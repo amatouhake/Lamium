@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 skinless entity ghosts as uploaded meshes (2026-11-29)
+
+`f5b2526e` (DLL
+`8a1f09f946065c66f383fc1ec64fb073b9372751a0568a7ffaa8729087a7344d`),
+1.26.60.05 Dev, local world, the maintainer. Not fixed: at 90% opacity
+llama ghosts still show in front of a dense log ghost, also with both in
+one placement; seen alone they show. The log confirms the blended material
+is used. A cat ghost is drawn with `textures/entity/cat/calico_tame`, the
+skin whose body drew no faces.
+
 ## L-186 skinless entity ghosts with the blended material (2026-11-29)
 
 `c1f20926` (DLL
