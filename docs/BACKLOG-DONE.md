@@ -259,6 +259,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Design
 
+- [L-422](backlog/done/L-422.md) Schematic materials of a file before placing
 - [L-411](backlog/done/L-411.md) Radar faces that are hard to read
 - [L-384](backlog/done/L-384.md) HUD: a wider scale range and placement past the screen edge
 - [L-330](backlog/done/L-330.md) Radar: mob icons that draw wrongly, then icons by default
