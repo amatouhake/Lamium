@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-422 Materials tab without ResourceCalculator's link (2026-11-29)
+
+`be87aba5` (DLL
+`4378ac1205d9e8de16f689ae543100e1f9cc196342541c93a9a4e3209c4b0466`),
+1.26.60.05 Dev, local world, the maintainer. Seen: the schematic Materials
+tab has no ResourceCalculator button and its footer no ResourceCalculator
+sentence; clicking where the button was does nothing; the switches and the
+list as before. Remark: the switch rows' labels ("Show on the schematic
+...", "Put what is left into th...") are cut far before the switches.
+
 ## L-186 opacity no longer experimental; skin lines once (2026-11-29)
 
 `2cfa0ef6` (DLL
