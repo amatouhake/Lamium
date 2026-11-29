@@ -104,6 +104,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Ready
 
+- [L-423](backlog/done/L-423.md) Schematic menu: go from an item to its key setting
 - [L-387](backlog/done/L-387.md) One way of writing counts in the recipe tips
 - [L-412](backlog/done/L-412.md) One overlap check for bindings, fixed presses and the game's keys
 - [L-372](backlog/done/L-372.md) Hotkeys: where and on what each action works

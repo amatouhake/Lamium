@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-423 two-line key card (2026-11-29)
+
+`49004aca` (DLL
+`da005292ec4d44a6d17cc91745db5baa47d305239be70ed20a40eb26a872662a`),
+1.26.60.05 Dev, the maintainer. Seen: with long chords (Ctrl + Shift + a
+side button) on both keys of an upper-right stepper, the key card splits
+into two lines and stays off the center panel; normal keys stay on one
+line; nothing else changed.
+
 ## L-425 centered Japanese labels in one call (2026-11-29)
 
 `8b6bc556` (DLL
