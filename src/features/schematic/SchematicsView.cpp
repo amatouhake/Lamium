@@ -30,6 +30,7 @@
 #include "app/Desktop.h"
 #include "features/information/SchematicTarget.h"
 #include "features/schematic/SchematicItems.h"
+#include "features/recipes/CountText.h"
 #include "features/recipes/RecipeState.h"
 #include "features/schematic/Selection.h"
 #include "features/schematic/MenuModel.h"
@@ -1567,46 +1568,32 @@ LineScroll scrollPaneLines(Body const& b, std::string of, size_t count, float to
     }
     return s;
 }
-// A file's block materials under its preview (L-422): kinds and short kinds,
-// then the Materials tab's needed and carried columns, most needed first.
-// Carried green when enough, yellow when short, "-" for a block no item places.
-void drawFileMaterials(Body& b, std::string const& relative, std::vector<schematic::MaterialLine> const& lines, float y, float bottom) {
+// A file's block materials under its preview (L-422, maintainer 2026-11-29):
+// the kinds, then slots with each item and its count as Lamium's slots write
+// it ("73k"), most needed first, `rows` at a time, scrolling under the wheel.
+// What a file needs at a glance: no names, carried or short counts (those
+// are the Materials tab's, for gathering); a slot under the pointer names
+// the item and its amount in chests and stacks.
+constexpr float fileSlot = 18;
+void drawFileMaterials(Body& b, std::string const& relative, std::vector<schematic::MaterialLine> const& lines, float gridTop, int rows, int cols) {
     auto& context = b.context;
     auto const pointer = b.pointer;
     float const dx = b.dx, dw = b.dw;
-    auto carried = carriedItems();
-    int shortKinds = 0;
-    for (auto const& line : lines)
-        if (!line.item.empty() && carried[line.item] < line.needed) ++shortKinds;
-    label(context,dx,y,dw/2,translated("schematic.materials.kinds", lines.size()),palette::text);
-    label(context,dx+dw/2,y,dw/2,translated("schematic.materials.short", shortKinds),shortKinds ? palette::warning : palette::accent,Align::Right);
-    float const head = y + 12, top = head + ShapesLayout::theadHeight;
-    auto const scroll = scrollPaneLines(b, "file:" + relative, lines.size(), top, bottom, ShapesLayout::rowHeight);
-    float const numW = 34, right = dx + dw - (scroll.overflows() ? 4 : 0);
-    float const carriedX = right - numW, neededX = carriedX - numW - 2;
-    label(context,dx+14,head+2,neededX-dx-16,translated("schematic.column.material"),palette::faint);
-    label(context,neededX,head+2,numW,translated("schematic.column.needed"),palette::faint,Align::Right);
-    label(context,carriedX,head+2,numW,translated("schematic.column.carried"),palette::faint,Align::Right);
-    fill(context,b.l.detailLeft,top-1,b.l.detailWidth,1,palette::white,.14f);
-    for (int i = scroll.first; i < scroll.first + scroll.visible; ++i) {
-        auto const& line = lines[static_cast<size_t>(i)];
-        float const ry = top + static_cast<float>(i - scroll.first) * ShapesLayout::rowHeight;
-        if ((i - scroll.first) % 2) fill(context,b.l.detailLeft+1,ry,b.l.detailWidth-2,ShapesLayout::rowHeight,palette::white,.025f);
-        bool const noItem = line.item.empty();
-        auto const have = noItem ? std::uint64_t{0} : carried[line.item];
-        drawItemIcon(context, line.icon, dx, ry + 1, 12);
-        float const nameW = neededX - dx - 16;
-        label(context,dx+14,ry+3,nameW,line.name,palette::text);
-        label(context,neededX,ry+3,numW,std::to_string(line.needed),palette::dim,Align::Right);
-        label(context,carriedX,ry+3,numW,noItem ? "-" : std::to_string(have),noItem ? palette::faint : have >= line.needed ? palette::accent : palette::warning,
-              Align::Right);
-        // Under the pointer: a cut name whole, a count in chests and stacks (as the Materials tab).
-        if (pointer.y >= ry && pointer.y < ry + ShapesLayout::rowHeight && pointer.x >= dx && pointer.x < right) {
-            if (pointer.x >= carriedX && !noItem) b.listTip = {translated("schematic.column.carried") + ": " + amountText(have, stackSizeOf(line)), pointer.x, pointer.y};
-            else if (pointer.x >= neededX) b.listTip = {translated("schematic.column.needed") + ": " + amountText(line.needed, stackSizeOf(line)), pointer.x, pointer.y};
-            else if (pointer.x < dx + 14 + nameW && textWidth(context, line.name) > nameW) b.listTip = {line.name, pointer.x, pointer.y};
+    label(context,dx,gridTop-12,dw,translated("schematic.materials.kinds", lines.size()),palette::text);
+    int const total = (static_cast<int>(lines.size()) + cols - 1) / cols;
+    auto const scroll = scrollPaneLines(b, "file:" + relative, static_cast<size_t>(total), gridTop, gridTop + rows * fileSlot, fileSlot);
+    for (int r = scroll.first; r < scroll.first + scroll.visible; ++r)
+        for (int c = 0; c < cols; ++c) {
+            size_t const i = static_cast<size_t>(r * cols + c);
+            if (i >= lines.size()) break;
+            auto const& line = lines[i];
+            float const x = dx + static_cast<float>(c) * fileSlot, y = gridTop + static_cast<float>(r - scroll.first) * fileSlot;
+            bool const hovered = pointer.x >= x && pointer.x < x + fileSlot && pointer.y >= y && pointer.y < y + fileSlot;
+            slot(context, x, y, hovered);
+            drawItemIcon(context, line.icon, x + 1, y + 1, 16);
+            slotCount(context, x, y, recipes::slotCountText(line.needed));
+            if (hovered) b.listTip = {line.name + ": " + amountText(line.needed, stackSizeOf(line)), pointer.x, pointer.y};
         }
-    }
 }
 void drawPlacementDetail(Body& b) {
     auto& context = b.context;
@@ -1693,15 +1680,24 @@ void drawFileDetail(Body& b) {
             paragraph(context,dx,std::max(l.previewY,l.actionsY-4-12.f*lines),dw,text,4,palette::warning);
         } else {
             info(f.relative, l.previewY);
-            // The 3D preview below the facts, turning slowly (L-114); with
-            // room for a few lines, smaller, the file's materials under it (L-422).
+            // The 3D preview below the facts, turning slowly (L-114); the
+            // file's materials as slots under it, three rows at most where the
+            // preview keeps 24 units, a column given up for the bar when they
+            // scroll (L-422).
             float top = l.previewY + 48, bottom = l.actionsY - 6;
             auto const& materials = fileMaterialsOf(f.relative);
-            float const listRoom = 12 + ShapesLayout::theadHeight + 2 * ShapesLayout::rowHeight;
-            bool const withMaterials = !materials.empty() && bottom - top >= 24 + 5 + listRoom;
-            float const listBottom = l.actionsY - 4;
-            if (withMaterials) bottom = top + std::clamp((bottom - top) * .4f, 24.f, 84.f);
-            if (withMaterials) drawFileMaterials(b, f.relative, materials, bottom + 5, listBottom);
+            int cols = std::max(1, static_cast<int>(dw / fileSlot));
+            int total = (static_cast<int>(materials.size()) + cols - 1) / cols;
+            if (total > 3) {
+                cols = std::max(1, static_cast<int>((dw - 4) / fileSlot));
+                total = (static_cast<int>(materials.size()) + cols - 1) / cols;
+            }
+            int const rows = std::min({3, total, static_cast<int>((bottom - top - 24 - 16) / fileSlot)});
+            if (!materials.empty() && rows >= 1) {
+                float const gridTop = l.actionsY - 4 - static_cast<float>(rows) * fileSlot;
+                bottom = gridTop - 16;
+                drawFileMaterials(b, f.relative, materials, gridTop, rows, cols);
+            }
             if (bottom - top >= 24) {
                 fill(context,dx,top,dw,bottom-top,palette::shade,.25f);
                 frame(context,dx,top,dw,bottom-top,palette::white,.1f);
