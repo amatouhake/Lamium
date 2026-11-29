@@ -788,13 +788,18 @@
       L.label(g, dx, l.previewY + 33, dw, facts.path || f.name + '.mcstructure', { color: 'faint' });
       if (opts.detail) opts.detail(g, geo);
       else {
-        // As built (L-422, cc23a32d): with room for a few lines, a smaller preview and the file's materials under it.
+        // drawFileDetail (L-422): the file's materials as slots under the preview, three rows at most where the
+        // preview keeps 24 units, a column given up for the bar when they scroll.
         const lines = opts.materials || [];
-        const top = geo.previewTop, listRoom = 12 + SL.theadHeight + 2 * SL.rowHeight;
-        let bottom = geo.previewBottom;
-        const withMaterials = lines.length > 0 && bottom - top >= 24 + 5 + listRoom;
-        if (withMaterials) bottom = top + Math.min(84, Math.max(24, (bottom - top) * .4));
-        if (withMaterials) L.fileMaterialList(g, geo, lines, bottom + 5, l.actionsY - 4);
+        const top = geo.previewTop, slot = 18;
+        let bottom = geo.previewBottom, cols = Math.max(1, Math.floor(dw / slot)), total = Math.ceil(lines.length / cols);
+        if (total > 3) { cols = Math.max(1, Math.floor((dw - 4) / slot)); total = Math.ceil(lines.length / cols); }
+        const rows = Math.min(3, total, Math.floor((bottom - top - 24 - 16) / slot));
+        if (lines.length && rows >= 1) {
+          const gridTop = l.actionsY - 4 - rows * slot;
+          bottom = gridTop - 16;
+          L.fileMaterialSlots(g, geo, lines, gridTop, rows, cols, opts.hoveredSlot);
+        }
         L.schematicPreview(g, dx, top, dw, bottom - top, opts.preview || [], opts.previewUnit);
       }
       L.button(g, l.detailLeft + SL.pad, l.actionsY + 2, Math.min(96, Math.max(40, l.detailWidth - 2 * SL.pad - SL.deleteWidth - 4)), 12,
@@ -822,7 +827,29 @@
     L.scene(clip, { x: (w - 2) / 2, y: (h - 2) / 2 - u, unit: u, cells });
     L.label(p, x + 4, y + 3, w - 8, L.t('schematic.previewHint'), { color: 'faint' });
   };
-  // drawFileMaterials (L-422, cc23a32d): kinds and short kinds, then needed and carried.
+  // drawFileMaterials (L-422): the kinds, then each item's slot with its count (slotCountText), most needed first;
+  // `hovered`: a slot index under the pointer, with its tip (name and amount).
+  L.fileMaterialSlots = (p, geo, lines, gridTop, rows, cols, hovered) => {
+    const { dx, dw } = geo, slot = 18, total = Math.ceil(lines.length / cols);
+    L.label(p, dx, gridTop - 12, dw, L.t('schematic.materials.kinds', lines.length));
+    const shown = Math.min(lines.length, rows * cols);
+    for (let i = 0; i < shown; i++) {
+      const x = dx + (i % cols) * slot, y = gridTop + Math.floor(i / cols) * slot;
+      L.slot(p, x, y, i === hovered);
+      L.iconSpot(p, x + 1, y + 1, 16);
+      L.slotCount(p, x, y, L.slotCountText(lines[i].needed));
+    }
+    if (total > rows) {
+      const track = rows * slot, thumb = Math.max(8, track * rows / total);
+      L.scrollbar(p, dx + dw - 3, gridTop, track, gridTop, thumb);
+    }
+    if (hovered !== undefined && lines[hovered]) {
+      const m = lines[hovered];
+      L.tip(p, dx + 10, gridTop - 30, [L.pick(m.name) + ': ' + L.amountText(m.needed)]);
+    }
+  };
+  // The list cc23a32d built before the slots (L-422), kept for the mockup's record: kinds and short kinds,
+  // then needed and carried.
   L.fileMaterialList = (p, geo, lines, y, bottom) => {
     const { dx, dw, l } = geo;
     const short = lines.filter((m) => m.carried < m.needed).length;

@@ -33,10 +33,10 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   with size and block-count columns (size first when narrow; filled one file per frame for unloaded
   files up to 2 MB, "-" above), rescans every two seconds while shown, and has "Open folder". A file
   over 2 MB shows a warning and "Load" first; over 256 MB it is refused.
-- The selected file's detail (L-422, to choose what to build): its facts, then with room a smaller
-  preview and the file's block materials under it: kinds, short kinds, needed and carried (counted
-  as the Materials tab, carried as the plan), most needed first, scrolling under the wheel. The
-  whole file, before any placement; entities, raw materials and the plan stay with placing.
+- The selected file's detail (L-422, to choose what to build): its facts, the preview, and under it
+  the kinds and the file's block materials as 18-unit slots: icon and count as Lamium's slots write
+  it ("73k"), most needed first, three rows at most (more scroll), the name and amount on hover. The
+  whole file, before any placement; no names, carried or raw materials (the Materials tab's).
 - Missing or unreadable files (L-237, L-241, L-242): failures are cached with the same two-second
   recheck as loads; read, size and I/O failures retry on the next check, parse failures wait for a
   changed file time; only a new or changed error is logged. While Schematics is on (else once it is

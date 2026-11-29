@@ -13,18 +13,18 @@
 <main class="lk-page">
   <div>
     <h1>設計図のファイルタブ: 置く前の材料（作り直し）</h1>
-    <p class="lk-lede">左が今のファイルタブ（cc23a32d で作った形: 縮めたプレビューの下に、材料タブと同じ名前・必要・手持ちの一覧）、右が作り直しの案です。数は砂漠の村（122 × 69 × 112、ブロック 141883、材料 70 種類）のスクリーンショットから取り、上位の 6 種類は同じ数にしています。プレビューはテクスチャなしの単色、アイコンは場所だけを示す四角です。</p>
-    <p class="lk-meta">L-422 · 2026-11-29 · 決めること: スロットの数の書き方、格子の段数、プレビューを枠を越えて拡大できるようにするか</p>
+    <p class="lk-lede">左が作り直す前のファイルタブ（cc23a32d で作った形: 縮めたプレビューの下に、材料タブと同じ名前・必要・手持ちの一覧）、右が決まった案で、今は kit のファイルタブそのものです（数の書き方の「チェスト単位」は比べた候補）。数は砂漠の村（122 × 69 × 112、ブロック 141883、材料 70 種類）のスクリーンショットから取り、上位の 6 種類は同じ数にしています。プレビューはテクスチャなしの単色、アイコンは場所だけを示す四角です。</p>
+    <p class="lk-meta">L-422 · 2026-11-29 · 決定: 格子、k 表記、3 段まで（枠を越える拡大は今はできない）</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項（2026-11-29）</b>
     <ul>
-      <li><b>格子</b>: 材料はインベントリのスロットと同じ 18 単位の枠にアイコンと数だけを並べ、必要数の多い順。名前・手持ち・足りない数は出さず、アイコンに重ねると名前と量（チェスト・スタック換算）が出る。これでよいか。</li>
-      <li><b>数の書き方</b>: 「k 表記」は Lamium のほかのスロット（レシピ一覧や計画）と同じ書き方（999 まではそのまま、以降は 3k・73k、1.2M）。「チェスト単位」は 1 チェスト以上を「42c」、1 スタック以上を「28s」のように書く。どちらにするか。</li>
-      <li><b>段数</b>: 格子は 3 段まで（この幅で 39 種類）とし、それより多いと格子の中でスクロール。プレビューは残りの高さを使う（今の 84 に対して約 150）。段数はこれでよいか。</li>
-      <li><b>拡大</b>: プレビューの拡大を枠の大きさで止めず、枠を越えて拡大できるようにする（はみ出しは枠で切る）。「プレビュー: 拡大したとき」で見られる。</li>
+      <li><b>格子</b>: 材料はインベントリと同じ 18 単位のスロットに、アイコンと数だけを必要数の多い順に並べる。名前・手持ち・足りない数は出さない（集めるときは材料タブ）。スロットに重ねると名前と量（チェスト・スタック換算）が出る。</li>
+      <li><b>数の書き方</b>: k 表記（Lamium のほかのスロットと同じ: 999 まではそのまま、以降は 3k・73k、1.2M）。</li>
+      <li><b>段数</b>: 3 段まで、それより多いと格子の中でスクロール（バーの分 1 列減る）。プレビューは残りの高さを使う。プレビューが 24 単位を保てないほど狭い表示では、入る段数だけ、1 段も入らなければプレビューだけ。</li>
+      <li><b>枠を越える拡大</b>: 今はできない。プレビューの 3D 描画には UI の切り抜きが効かず、枠より大きくすると画面のほかの部分に描かれてしまうため（L-114 の調査事項）。今の拡大の上限（枠に収まる大きさ）のまま。</li>
       <li>大きさ・ブロック数・エンティティ数・ファイル名の 4 行は今のまま。置いたあとの「残り」はこれまでどおり材料タブで見る。</li>
     </ul>
   </section>
@@ -32,7 +32,7 @@
 <script>
 const state = { counts: 'k', zoom: 'fit', hover: 'on' };
 const COUNTS = [['k', 'k 表記（73k）'], ['chest', 'チェスト単位（42c）']];
-const ZOOMS = [['fit', '枠に合わせた大きさ'], ['zoomed', '拡大したとき']];
+const ZOOMS = [['fit', '枠に合わせた大きさ'], ['zoomed', '拡大したとき（今はできない）']];
 const HOVERS = [['on', '先頭のスロットに重ねたとき'], ['off', '重ねていないとき']];
 
 const files = [
@@ -76,7 +76,13 @@ function countText(n) {
   if (n >= 64) return Math.floor(n / 64) + 's';
   return String(n);
 }
-// The proposal's detail: a taller preview, then the kinds and the slot grid (three rows at most).
+// Before (cc23a32d): a smaller preview with the Materials tab's list under it.
+function detailOld(g, geo) {
+  const top = geo.previewTop, bottom = top + Math.min(84, Math.max(24, (geo.previewBottom - top) * .4));
+  Lamium.fileMaterialList(g, geo, lines, bottom + 5, geo.l.actionsY - 4);
+  Lamium.schematicPreview(g, geo.dx, top, geo.dw, bottom - top, cells);
+}
+// The decided detail as mocked, with the count style to compare.
 function detailGrid(g, geo) {
   const { dx, dw, l } = geo;
   const slot = 18, maxRows = 3;
@@ -115,9 +121,9 @@ function controls() {
 }
 function draw() {
   Lamium.page.compare(document.getElementById('view'), [
-    { kind: 'today', title: Lamium.t('schematic.tab.files') + '（cc23a32d）',
-      draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts, preview: cells, materials: lines }) },
-    { kind: 'proposal', title: '案: アイコンの格子と大きいプレビュー',
+    { kind: 'today', title: '作り直す前（cc23a32d）',
+      draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts, detail: detailOld }) },
+    { kind: 'proposal', title: '決定: アイコンの格子と大きいプレビュー',
       note: '材料はアイコンと数だけの格子にして 3 段までに収め、空いた高さをプレビューに戻します。名前と正確な量はアイコンに重ねたときだけ出します。手持ちと足りない数は、選ぶときにはほとんど要らないので出しません（集めるときは材料タブ）。',
       draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts, detail: detailGrid }) },
   ]);
