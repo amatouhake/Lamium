@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-425 centered Japanese labels in one call (2026-11-29)
+
+`8b6bc556` (DLL
+`b79bc4c8a567e35ac5bd67516346d0b01fee5dfeeb6384c9c950ea84e0de0742`),
+1.26.60.05 Dev, the maintainer. Seen: in Japanese the schematic menu's key
+cards ("SHIFT + ホイール上", "ALT + W") even on both sides with the space
+after "+"; in Japanese and English the "+" between key caps centered;
+other centered Japanese text (buttons, the menu's values) at its height
+and place, mixed lines with unraised Latin not bothersome; left-aligned
+text unchanged.
+
 ## L-425 label widths traced (2026-11-29)
 
 `add470da` built with `label_trace` (DLL
