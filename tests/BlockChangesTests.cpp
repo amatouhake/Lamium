@@ -16,11 +16,12 @@ void blockChangesTests() {
           "and no section farther off, on any axis");
     Area one{8, 8, 8, 8, 8, 8};
     check(reaches(one, 1, 1, 1) && reaches(one, 0, 0, 0) && !reaches(one, 2, 1, 1), "an area of one cell reaches as a cell does");
-    check(refreshAfter(true, false) == 250ms && refreshAfter(false, false) == 2000ms && refreshAfter(true, true) == 2000ms
-              && refreshAfter(false, true) == 10000ms,
-          "told of changes, sections are hashed far less often; untold, as before");
-    check(retryAfter(false, 1h) == 500ms && retryAfter(true, 1s) == 500ms && retryAfter(true, 4s) == 5000ms,
-          "a section missing chunks waits long only while told, and not just after its chunks were told of");
+    check(refreshAfter(true, false, true) == 250ms && refreshAfter(false, false, true) == 2000ms && refreshAfter(true, true, true) == 2000ms
+              && refreshAfter(false, true, true) == 10000ms,
+          "relied on, the listener lets sections be hashed far less often; else as before");
+    check(refreshAfter(true, true, false) == 250ms && refreshAfter(false, true, false) == 1000ms
+              && refreshAfter(false, false, false) == 1000ms,
+          "a section missing chunks or blocks is hashed at a steady pace, relied on or not");
     Trust trust;
     auto const t = std::chrono::steady_clock::time_point{} + 100s;
     check(trust.told(true, t) && !trust.told(false, t), "the listener is relied on only while it listens");

@@ -257,10 +257,12 @@ source was seen to report its end) keeps it, and the next is listened on
 anew. Meaning: the listener's virtual order (source created, destroyed,
 area changed, block changed, brightness, block entity, entity, block
 event); that the client's source calls it on the frame's thread for every
-block change, a chunk arriving as an area a chunk wide, and block
-entities (probe `block_change_probe`, 26.60.5, a local world). What it is
-not told is found by hashing, which then takes over for a minute; a
-server was not seen. `features/schematic/BlockChangeProbe.cpp` logs the
+block change and for block entities (probe `block_change_probe`, 26.60.5,
+a local world). Terrain arriving after a world entry is not told of, and
+areas a chunk wide come at the edge of the loaded chunks, on arriving or
+leaving not known: a section is left to the listener only once whole and
+some seconds old. What it is not told is found by hashing, which then
+takes over for a minute; a server was not seen. `features/schematic/BlockChangeProbe.cpp` logs the
 calls of a second such listener.
 "Place" (`features/recipes/RecipePlace.cpp`, L-165) has no hook either and
 asks the TransferRoutes capability: on the screens named `inventory_screen`

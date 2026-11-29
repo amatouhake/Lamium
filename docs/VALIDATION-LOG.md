@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 the change not told of after a world entry (2026-11-30)
+
+`208791b6` with `frame_profile`, `schematic_perf_trace` and
+`block_change_probe` (DLL
+`ac2e58896ba142ef8b4bd6d9aeebc1e57a6babe0cb6f109c5ade5bc33f4d4285`),
+1.26.60.05 Dev, the maintainer: the world entered twice, a minute
+standing each time. Both times, 10 s after the entry, the first slow
+hashing found 54 and 44 sections changed since they were built, the
+first named 94-100 blocks from the camera, built 10 s before. In those
+10 s the probe was told of block entities, one grass block and no area:
+terrain still arriving after a world entry is not told of. Hashing then
+ran at the old pace for a minute, 6000 sections in 5 s, and found
+nothing more. So for 10 s after an entry, ghosts beyond 24 blocks could
+stand over blocks that had arrived; not noticed in game.
+
 ## L-426 the block-change listener through exits and switches (2026-11-30)
 
 `99b602f5` (DLL

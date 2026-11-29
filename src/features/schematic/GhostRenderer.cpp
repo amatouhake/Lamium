@@ -136,9 +136,10 @@ constexpr std::chrono::milliseconds lookedDelay{100};
 // Section rebuilds per frame stop once this much time went into them (a
 // count of 3 made 20-30 ms frames when large sections came together).
 constexpr std::chrono::microseconds buildTimeBudget{3000};
-// A section some of whose chunks were not loaded is built again after a
-// while (changes::retryAfter), not every frame: with a short render distance
-// they took the whole budget each frame (L-426, 28-44 thousand builds in 5 s).
+// A section some of whose chunks or blocks were not there is hashed at a
+// steady pace and built when the hash differs, not built every frame: with
+// a short render distance they took the whole budget each frame (L-426,
+// 28-44 thousand builds in 5 s). changes::incompleteRetry is the net.
 constexpr int sectionLimit = 32;
 std::map<SectionKey, Section> sections;
 std::vector<Resolved> resolved;
@@ -401,12 +402,12 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
                             if (auto found = sections.find({i, sx, sy, sz}); found != sections.end())
                                 reach(found->first, found->second, wait);
         }
-        // A chunk arriving comes as an area a chunk wide.
+        // Areas a chunk wide come at the edge of the loaded chunks; whether
+        // on arriving or leaving is not known.
         if (!heard.areas.empty())
             for (auto& [key, section] : sections)
                 for (auto const& a : heard.areas)
                     if (changes::reaches(a, std::get<1>(key), std::get<2>(key), std::get<3>(key))) {
-                        section.chunkTold = at;
                         reach(key, section, Clock::duration{});
                         break;
                     }
@@ -600,11 +601,14 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
         Section* found = w.section;
         if (!found)
             if (auto it = sections.find(w.key); it != sections.end()) found = wantedCache.list[w.slot].section = &it->second;
-        auto refreshAfter = std::chrono::duration_cast<Clock::duration>(changes::refreshAfter(w.distance <= nearDistance, told));
+        // The listener is relied on for a section that is whole and has stood a while.
+        bool const relied = told && found && now >= found->settle;
+        auto refreshAfter = std::chrono::duration_cast<Clock::duration>(
+            changes::refreshAfter(w.distance <= nearDistance, relied, !found || found->complete));
         // A mesh the renderer dropped is found where it is drawn, which
         // makes its section due (L-256: checked here for every section, it
         // cost a call per mesh each frame).
-        bool const retry = found && !found->complete && now - found->built >= changes::retryAfter(told, now - found->chunkTold);
+        bool const retry = found && !found->complete && now - found->built >= changes::incompleteRetry;
         bool stale = !found || retry || (found->due && now >= *found->due);
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
         int reason = !found ? 0 : retry ? 4 : (found->due && now >= *found->due) ? 1 : 3;
@@ -629,7 +633,7 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             found->checked = now;
             // A change told of and not hashed yet (or a looked-at cell's) is
             // not one the game missed, nor is a chunk that left.
-            bool const untold = stale && told && !found->prompt && !found->due && found->complete && chunksLoaded(region, w.key);
+            bool const untold = stale && relied && !found->prompt && !found->due && found->complete && chunksLoaded(region, w.key);
             if (prompted) found->prompt.reset();
             if (stale) noticeChange();
             if (untold) {
@@ -688,8 +692,10 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             };
         }
         dropGroup(groups::cubeOf(w.key)); // its sections draw on their own until the cube has stood again
+        bool const fresh = !found || !found->complete;
         auto& built = sections[w.key];
         wantedCache.list[w.slot].section = &built;
+        if (fresh) built.settle = now + changes::settleTime;
         buildSection(screen, region, *view, *own, snapshot.placements[index], resolved[index], w.key, buildCamera, owned,
                      others, built);
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE

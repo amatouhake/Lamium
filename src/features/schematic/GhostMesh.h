@@ -77,7 +77,7 @@ struct Section {
     std::vector<EntityCell> entities;
     Clock::time_point built{}, checked{};
     std::optional<Clock::time_point> due; // An early rebuild after a looked-at block changed.
-    Clock::time_point chunkTold{};        // when a chunk-wide change last reached it (BlockChanges.h)
+    Clock::time_point settle{};           // hashed at the old pace until then: blocks may still be arriving (BlockChanges.h)
     std::optional<Clock::time_point> prompt; // a change the game told of: hash the blocks then, build if they differ
     std::uint64_t signature = 0;          // the world's blocks in the section when built
     bool complete = false; // false while some chunk was not loaded

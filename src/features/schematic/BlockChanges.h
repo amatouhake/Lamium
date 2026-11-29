@@ -32,17 +32,21 @@ inline bool reaches(Area const& area, int sx, int sy, int sz) {
 }
 // How long a built section stands before its blocks are hashed again:
 // quickly near the camera, where blocks are placed; far less often while
-// the listener tells of changes.
-inline std::chrono::milliseconds refreshAfter(bool near, bool told) {
+// the listener is relied on for it. Terrain arriving is not told of (a
+// world entered, 2026-11-30): a section missing chunks or blocks is hashed
+// at a steady pace until they are there, and built when the hash differs.
+inline std::chrono::milliseconds refreshAfter(bool near, bool relied, bool complete) {
     using std::chrono::milliseconds;
-    return told ? (near ? milliseconds{2000} : milliseconds{10000}) : (near ? milliseconds{250} : milliseconds{2000});
+    if (!complete) return near ? milliseconds{250} : milliseconds{1000};
+    return relied ? (near ? milliseconds{2000} : milliseconds{10000}) : (near ? milliseconds{250} : milliseconds{2000});
 }
-// How long a section missing chunks waits to be built again: briefly after
-// its chunks were told of, else rarely while the listener tells of them.
-inline std::chrono::milliseconds retryAfter(bool told, std::chrono::nanoseconds sinceChunk) {
-    using std::chrono::milliseconds;
-    return told && sinceChunk > std::chrono::seconds(3) ? milliseconds{5000} : milliseconds{500};
-}
+// A section just built for the first time, or whole for the first time, is
+// not left to the listener for this long: blocks still arriving around it
+// change its hash untold.
+inline constexpr std::chrono::seconds settleTime{20};
+// A section missing chunks or blocks is built again this often whatever its
+// hash says, as the net for what the hash does not cover.
+inline constexpr std::chrono::seconds incompleteRetry{10};
 // Whether the listener is relied on now: listening on the present source,
 // and no reason to hash at the old pace (it just began, the placements or
 // the check's block entity verdicts changed, it missed a change, it flooded).
