@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 3D preview: skinless entity ghosts after the blocks (2026-11-29)
+
+`32bda3cd` (DLL
+`82ee5dfa73242ef1d1bdfcee49891000406cbee6e2f2170aebc48de3696eadaf`),
+1.26.60.05 Dev, the maintainer. Seen in the Files and Check previews:
+light-blue entity ghosts show in front of opaque blocks and hide behind
+them; skinned entities, turning, zoom and slicing as before. Found: behind
+glass and other see-through blocks the light-blue ones are hidden (only the
+glass shows), while skinned ones show through: the preview's mesh writes
+depth for glass too, and they are drawn after it.
+
 ## L-422 slots apart, the 16 MB load question (2026-11-29)
 
 `bb7521ac` (DLL
