@@ -625,6 +625,7 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             reason = 2;
 #endif
             stale = signatureOf(region, snapshot.placements[index], w.key) != found->signature;
+            [[maybe_unused]] auto const previous = found->checked;
             found->checked = now;
             // A change told of and not hashed yet (or a looked-at cell's) is
             // not one the game missed, nor is a chunk that left.
@@ -640,9 +641,12 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
                     log("a block change was not told of; sections are hashed as before for a minute after each");
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
                 if (++perf.toldMisses <= 4)
-                    log(std::format("untold change: placement {}, section at {} {} {}, {:.0f} blocks from the camera", std::get<0>(w.key),
-                                    std::get<1>(w.key) * sectionSize, std::get<2>(w.key) * sectionSize, std::get<3>(w.key) * sectionSize,
-                                    w.distance));
+                    log(std::format("untold change: placement {}, section at {} {} {}, {:.0f} blocks from the camera, built {} ms and "
+                                    "hashed {} ms before",
+                                    std::get<0>(w.key), std::get<1>(w.key) * sectionSize, std::get<2>(w.key) * sectionSize,
+                                    std::get<3>(w.key) * sectionSize, w.distance,
+                                    std::chrono::duration_cast<std::chrono::milliseconds>(now - found->built).count(),
+                                    std::chrono::duration_cast<std::chrono::milliseconds>(now - previous).count()));
 #endif
             }
         }
