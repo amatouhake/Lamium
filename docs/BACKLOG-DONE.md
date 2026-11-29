@@ -105,6 +105,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Ready
 
+- [L-434](backlog/done/L-434.md) World map opens in the minimap's Cave view choice
 - [L-427](backlog/done/L-427.md) Radar: draw the faces of a frame in one batch
 - [L-424](backlog/done/L-424.md) Schematic ghost look settings: size, opacity, outline width
 - [L-423](backlog/done/L-423.md) Schematic menu: go from an item to its key setting

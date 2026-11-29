@@ -232,7 +232,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
-- [L-434](backlog/L-434.md) World map opens in the minimap's Cave view choice (Ready): Seen in game one opening late (`215864c7`); fixed to read the setting at open, not checked yet
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
 
 ## Later / parked

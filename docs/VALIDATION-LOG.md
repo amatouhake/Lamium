@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map Cave view choice on the next opening; L-434 closed (2026-11-30)
+
+`cbf28828` (DLL
+`b99ff882e3211e3722ffd17782ce44065310b28597667a39d70995c298ee5114`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- A changed Cave view row applies on the very next opening (underground:
+  Surface opens on the surface, Automatic in the cave).
+- Nothing else changed.
+- Noticed: on Automatic the minimap and the world map switch to the cave
+  view at different moments; the maintainer would rather they agree.
+
 ## World map Cave view choice; placement assist support check (2026-11-30)
 
 `215864c7` (DLL
