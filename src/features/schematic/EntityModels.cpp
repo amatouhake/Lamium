@@ -346,10 +346,13 @@ Entry& entry(IClientInstance& client, std::string const& id) {
             trace(std::format("{}: geometries{}; drawing {}; texture {}{}; pose{}", id, geometries, made.geometry->mGeoName->getString(),
                 path.empty() ? std::string("none") : path, made.tinted ? " (a layer: light-blue faces)" : "", pose));
 #ifndef LAMIUM_SCHEMATIC_MODEL_TRACE
-            // Once per entity kind: which skin it is drawn with, to tell a
-            // layer drawn as the body (a collar, L-186) from the body.
-            log(std::format("{} drawn with {}{}", id, path.empty() ? std::string("no texture") : path,
-                            made.tinted ? " (a layer: light-blue faces)" : ""));
+            // Once per entity kind a session (models are forgotten on every
+            // ghost rebuild): which skin it is drawn with, to tell a layer
+            // drawn as the body (a collar, L-186) from the body.
+            static std::set<std::string> told;
+            if (told.insert(id).second)
+                log(std::format("{} drawn with {}{}", id, path.empty() ? std::string("no texture") : path,
+                                made.tinted ? " (a layer: light-blue faces)" : ""));
 #endif
         }
     } catch (...) {
