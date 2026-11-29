@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-422 slots apart, the 16 MB load question (2026-11-29)
+
+`bb7521ac` (DLL
+`4b6b454fcf70016d092d5ce3a0156cdba02ad3950f815bce3f2d8386fdd9eecf`),
+1.26.60.05 Dev, local world, the maintainer. Seen in all four languages:
+three-digit counts apart from the next slot. The 7.5 MB files open without
+the question; opening the tab stays light, the large files' columns "-".
+Log: read and parsed in 13 ms (desert village, 7.2 MB), 17 ms (terrain
+big, 7.4 MB) and 8 ms (terrain big 2, 6.8 MB).
+
 ## L-422 a file's materials as slots (2026-11-29)
 
 `50c1705a` (DLL
