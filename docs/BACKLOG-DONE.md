@@ -330,6 +330,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Research
 
+- [L-426](backlog/done/L-426.md) Schematic ghosts: draw many sections at a lower cost
 - [L-116](backlog/done/L-116.md) Raw materials from the game's recipes
 - [L-406](backlog/done/L-406.md) Edge Guard reads the client's player while guarding the local server's copy
 - [L-353](backlog/done/L-353.md) Input events and the client thread: what is still touched outside the tick

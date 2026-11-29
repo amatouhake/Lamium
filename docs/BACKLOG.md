@@ -154,8 +154,9 @@ from the file); never restate them here.
    selection and cross-links; the required 0.2.0 steps are complete.
 6. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
    initiation, L-30 dragon hitboxes, L-105 profiling, L-414 redstone power.
-   L-105's measured costs in Lamium: L-426 ghost draws, L-428 Debug View,
-   L-429 map recording.
+   L-105's measured costs in Lamium: L-429 map recording, L-428 Debug
+   View, L-433 HUD; left of L-426's ghost draws: L-431 far translucent
+   sections, L-432 smaller stages.
    L-151 body in first person, L-152 held map preview, L-153 last pressed
    movement key and the previously parked work remain later.
 7. **Before the next release:** what the next release takes is not decided
@@ -174,6 +175,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Bugs
 
+- [L-430](backlog/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera (Bug / Research): Open, not started (maintainer 2026-11-30, on `3e50b6f8`)
 - [L-415](backlog/L-415.md) Mouse bindings act while a field is typed (Ready): Open, not started (from L-390's questions 5 and 2, 2026-11-28)
 - [L-419](backlog/L-419.md) Enchantment Order: planner and anvil panel slips (Ready): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
@@ -204,7 +206,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
-- [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); left: light-blue entity feet changing shade, after L-426
+- [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); left: light-blue entity feet changing shade, low priority
 - [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Design): Direction decided (2026-11-06); waiting for the in-game range check.
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
@@ -222,10 +224,12 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-111](backlog/L-111.md) Integration between features: remaining shared controls (Design): Optional scope, nothing chosen for implementation or release
-- [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs became L-426, L-428 and L-429 (L-427 done); the game's side (render distance, mob drawing) is not taken up
-- [L-426](backlog/L-426.md) Schematic ghosts: draw many sections at a lower cost (Research): Open; done: entity ghosts kept, opaque faces joined a cube, the check's scan resting, block changes told by the game (ghost pass 3.9-4.0 to 1.9 ms at 100%); what is left is small, the maintainer chooses
+- [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs are L-428, L-429 and L-433 (L-426 and L-427 done); the game's side (render distance, mob drawing) is not taken up
 - [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Open, not started (from L-105's profiles, 2026-11-29)
-- [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open, not started (from L-105's profiles, 2026-11-29)
+- [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open; read in code 2026-11-30, nothing built (0.04 ms at a 5-chunk render distance against 1.07 at 64)
+- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug View (Research): Open, not started (from the L-426 profiles, 2026-11-30)
+- [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
+- [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 
 ## Later / parked

@@ -24,6 +24,16 @@ Left from 0.8.0 (published 2026-11-23): the same for 0.8.0.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
+### Since 0.9.0
+
+- Schematic ghosts (L-426, L-186; 2026-11-30), not seen: the block-change
+  listener on a server (hashing covers what is not told); Lamium disabled
+  from LeviLauncher and the game started again; a 32-block cube whose
+  opaque faces pass the 120000-vertex limit; a resource pack reload with
+  joined meshes; rain and name tags behind a translucent ghost. Seen once
+  and left: a change not told of right after the render distance was
+  lowered (found by hashing, the old pace for a minute).
+
 ### Left from 0.9.0
 
 - Not seen on a server: taking items out in creative (L-360), radar faces

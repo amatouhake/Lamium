@@ -12,6 +12,35 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Entity ghosts change brightness; L-426 closed (2026-11-30)
+
+`3e50b6f8` (DLL
+`9ad09f9e4b148efb0d0a8316a069d5932c774f67d97b45deb77b287621527096`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- The plain build behaves as the trace builds before it did.
+- Noticed: entity ghosts are not lit by block light, but turn darker and
+  lighter with the daylight and with Lamium's Night Vision; with Night
+  Vision on or off their brightness changes suddenly as the camera moves
+  or only turns. Since which build is not known. Opened as L-430.
+- Read again from the trace logs of `b3c34701` and `7136c95a` (the two
+  entries below; 100% opacity, Debug View off, settled windows, ms a
+  frame). Standing at the usual place, both launches: frame 12.4-12.7,
+  Lamium 5.4-5.5: play frame 1.07, HUD 1.22-1.27 (schematic part
+  0.52-0.55, info lines 0.33-0.35, target card 0.20-0.22, game HUD
+  0.06), ghost pass 1.84-1.90, blended pass 1.16-1.26, of which 227
+  sections with translucent ghosts drawn on their own 0.72-0.84. Another
+  view (`7136c95a`): 240 such sections 1.31-1.35, blended pass 1.77-1.82.
+  Flying at a 5-chunk render distance (`b3c34701`, frame 3.7-4.1): play
+  frame 0.03-0.04, HUD 0.95-1.07 (schematic 0.43-0.48, info 0.31-0.35,
+  target 0.10-0.17). The blended pass was 0.67-0.82 at the usual place
+  in the earlier launches below; why it differs was not looked into.
+- Read from the check page the same day: `9245f0a1` (2026-11-24, DLL
+  `81001b00e14b85d9731cba6d0671df3a2ccc152630053f58802fecfea927ee72`),
+  the recipe key hints wrapped at their size and color and clear of the
+  recipe window, both seen; replaced the same day by `5c4d27b7` and then
+  by L-398's keys button.
+
 ## L-426 ghost block actors counted (2026-11-30)
 
 `7136c95a` with `frame_profile` and `schematic_perf_trace` (DLL
