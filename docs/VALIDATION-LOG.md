@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 sections left to the listener once settled (2026-11-30)
+
+`b3c34701` with `frame_profile` and `schematic_perf_trace` (DLL
+`79514a95ad4d42c071a8453ac772c94c657385bf1a91ea124e2e942314808d24`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements, 100%
+opacity.
+
+- A world entered, standing a minute: no ghost left over blocks already
+  there, near or far. No untold change: for 20 s every section was
+  hashed at the old pace (6100-6200 in 5 s), 349 were built again in the
+  first 5 s as terrain arrived, then about 1200 hashes in 5 s.
+- A 5-chunk render distance, flying around the schematics: ghosts come
+  as chunks load. 900-1800 builds in 5 s, nearly all for a changed hash
+  (10-12 thousand before, 28-44 thousand at first), ghost pass 0.93-1.13
+  ms. One untold change 3 s after the render distance was lowered (a
+  whole section 21 blocks away, built two minutes before), after which
+  hashing ran at the old pace for the flight, 8000-9000 in 5 s.
+- Standing at the usual place: 1080-1240 hashes in 5 s, 0.057-0.063 ms a
+  frame; ghost pass 1.87-1.90; frame 12.6-12.8 ms.
+- Not seen: what the game does to loaded chunks when the render distance
+  changes; a server.
+
 ## L-426 the change not told of after a world entry (2026-11-30)
 
 `208791b6` with `frame_profile`, `schematic_perf_trace` and
