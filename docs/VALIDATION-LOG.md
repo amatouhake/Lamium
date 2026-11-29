@@ -12,6 +12,37 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 entity ghosts kept between frames (2026-11-30)
+
+`c98dc048` with `frame_profile` and `schematic_perf_trace` (DLL
+`3c5920cd486457bd8e264d9a5720c0b2bbe6b41acca021fb85783ecdc01cc89f`),
+1.26.60.05 Dev, the maintainer, the world, place and switches of the stage
+run below (13 placements, 2203 sections, VSync off); 58 missing entities
+in range, 54 as models and 4 as dashed frames.
+
+- Translucent ghosts (opacity 80, no outlines), standing still: entity
+  ghosts as before in skin, facing, place and depth against the block
+  ghosts. Their step before the blended pass 0.25-0.27 ms a frame against
+  1.10-1.16 (models 0.20, finding them 0.014, dashed frames 0.026); 54
+  models in 22 meshes, 6 builds until the world had settled (longest 5.21
+  ms), none after; frame 13.3-13.5 ms against 14.3-14.5 (75 against 69
+  fps).
+- Opacity 100, standing still: entity ghosts flickered at times (the
+  maintainer names the light-blue faced ones; whether the skinned ones too
+  is not known). No build in that time: 23 meshes, 8 builds, flat. The
+  step is 0.11 ms a frame there; no number from before.
+- Outlines on: the light-blue outlines as before (24 meshes).
+- Walking and flying near them: the same flicker; the walk covered both
+  looks and which one flickered is not known. Builds went from 11 to 34 in
+  two and a half minutes, 13 of them in 15 s flying where ghosts enter and
+  leave the 192 block range (0.5-3.3 ms each).
+- Also seen (the maintainer): white glass ghosts do not look like vanilla
+  glass, which shows no face hidden from the view: faces follow the view
+  late, and back faces stay drawn after coming back from far away. The
+  same on the previous release's build, so not from this change.
+- Not seen: the look once the 100% route draws every frame again
+  (the commit after this build).
+
 ## L-426 schematic ghost stages, the blended pass in parts (2026-11-29)
 
 `b4c29bd0` with `frame_profile` and `schematic_perf_trace` (DLL

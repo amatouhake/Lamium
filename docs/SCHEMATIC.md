@@ -118,8 +118,8 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   covered by a real opaque or see-through block's face is left out.
 - Ghosts with an opaque full block (real or ghost) on all six sides are not
   tessellated, except within two cells of the camera.
-- Missing file entities: their game model with light-blue part outlines (L-115), from meshes kept
-  while their set and the look stay (L-426), else a dashed frame with a name tag, hidden behind blocks.
+- Missing file entities: their game model with light-blue part outlines (L-115), below 100% opacity from
+  meshes kept while their set and look stay (L-426), else a dashed frame with a name tag, hidden behind blocks.
 - Vibrant Visuals: supported with limits. Every schematic line and the
   mistake faces keep their colors; ghost faces lose their tint.
 
