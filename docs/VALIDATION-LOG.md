@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-425 label widths traced (2026-11-29)
+
+`add470da` built with `label_trace` (DLL
+`f6e90c67f1c41ba7a42ab089990fb3b113ffcde04f94123c1e6718825c9832ce`),
+1.26.60.05 Dev, the maintainer's screenshots in Japanese and English and
+the log. English: whole-unit widths, marks on the glyphs, cards even; "+"
+leans left in its slot between caps (1 unit of spacing on its right).
+Japanese: another font, fractional widths rounded up by `getLineLength`
+at size 1 (space 3 against 2.25 at size 4); the glyphs end at the right
+mark but start inside the left one, so lines are drawn narrower than
+measured and lean right; no trailing space shows after "SHIFT +". Details
+in L-425.
+
 ## L-423 stepper rows in view; mixed-text spaces (2026-11-29)
 
 `2f7df5d9` (DLL
