@@ -396,7 +396,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"mapNetherView", "Nether view: {}", "ネザーの表示: {}"},
     {"netherView.same", "Same as others", "ほかと同じ"},
     {"help.map.netherView", "The view used in the Nether. Same as others: the Cave view row applies there too. This row has its own key; the Cave view row's key does not change it.", "ネザーで使う表示です。ほかと同じ: 洞窟表示の行がネザーでも使われます。この行には専用のキーがあり、洞窟表示の行のキーではこの行は変わりません。"},
-    {"help.map.caveView", "Automatic switches to the cave view under a dark ceiling and always in the Nether. Surface or Cave keeps that view until the key or this row changes it again.", "自動では、暗い天井の下とネザーで洞窟表示に切り替わります。地表か洞窟を選ぶと、キーかこの行で変えるまでその表示を保ちます。"},
+    {"help.map.caveView", "Automatic switches to the cave view under a dark ceiling and always in the Nether. Surface or Cave keeps that view until the key or this row changes it again. The world map opens in this view too, outside the Nether.", "自動では、暗い天井の下とネザーで洞窟表示に切り替わります。地表か洞窟を選ぶと、キーかこの行で変えるまでその表示を保ちます。ネザー以外では、ワールドマップもこの表示で開きます。"},
     {"mapCoordinates", "Coordinates below the map: {}", "地図の下に座標: {}"},
     {"mapBiome", "Biome below the map: {}", "地図の下にバイオーム: {}"},
     {"mapChunk", "Chunk below the map: {}", "地図の下にチャンク座標: {}"},

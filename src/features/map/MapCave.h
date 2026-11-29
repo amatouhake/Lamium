@@ -67,6 +67,11 @@ inline ViewForce resolveForce(int caveView, int netherView, bool nether) {
 // wherever the player is (L-317): the Cave view key walks cycleForce, the
 // Nether view key walks Same as others -> Automatic -> Surface -> Cave.
 inline int nextCaveView(int caveView) { return static_cast<int>(cycleForce(viewForceOf(caveView))); }
+// L-434: the Overworld world map opens in the Cave view row's choice;
+// Automatic keeps the roof's answer.
+inline bool opensInCave(int caveView, bool roofCave) {
+    return applyForce(viewForceOf(caveView), roofCave ? ViewMode::Cave : ViewMode::Surface) == ViewMode::Cave;
+}
 inline int nextNetherView(int netherView) { return netherOverrides(netherView) ? (netherView + 1) % 4 : 1; }
 
 // The height the cave view is drawn around. It stays put while the player

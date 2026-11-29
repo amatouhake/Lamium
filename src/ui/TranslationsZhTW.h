@@ -392,7 +392,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"mapNetherView", "地獄視圖: {}"},
     {"netherView.same", "與其他相同"},
     {"help.map.netherView", "在地獄使用的視圖。與其他相同：洞穴視圖這一列在地獄同樣適用。這一列有自己的按鍵，洞穴視圖那一列的按鍵不會更改它。"},
-    {"help.map.caveView", "自動時，在昏暗的頂棚下以及在地獄中會切換到洞穴視圖。選擇地表或洞穴後，會一直保持該視圖，直到按下的按鍵或這一列再次更改。"},
+    {"help.map.caveView", "自動時，在昏暗的頂棚下以及在地獄中會切換到洞穴視圖。選擇地表或洞穴後，會一直保持該視圖，直到按下的按鍵或這一列再次更改。在地獄以外，世界地圖也以該視圖開啟。"},
     {"mapCoordinates", "在地圖下方顯示座標: {}"},
     {"mapBiome", "在地圖下方顯示生態域: {}"},
     {"mapChunk", "在地圖下方顯示區塊座標: {}"},

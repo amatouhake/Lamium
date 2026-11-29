@@ -173,6 +173,7 @@ struct State {
     int dimension = 0;
     // The cave/surface state button and its panel (L-228).
     bool cave = false, broad = false, following = true, cavePanel = false;
+    int caveView = 0; // Settings::Map::caveView, kept from the last render for opening (L-434).
     bool cameraReference = false; // FreeCamera is the height/center source.
     int height = 64;
     bool editingHeight = false;
@@ -285,6 +286,12 @@ bool playerCave(PlayerSpot const& spot) {
     if (state.cameraReference) return map::automaticView() == ViewMode::Cave;
     return state.client && map::bodyCave(*state.client);
 }
+// How the map opens on the player: the Nether has only cave bands, the
+// Overworld follows the Cave view row (L-434).
+bool opensCave(PlayerSpot const& spot) {
+    if (spot.dimension != 0) return playerCave(spot);
+    return map::opensInCave(state.caveView, playerCave(spot));
+}
 bool canMatchHeight() {
     auto spot = sourceSpot();
     return spot && state.cave && spot->dimension == state.dimension && playerCave(*spot);
@@ -350,7 +357,7 @@ void returnToPlayer() {
     if (!spot) return;
     state.cameraReference = false;
     state.dimension = spot->dimension;
-    state.cave = playerCave(*spot);
+    state.cave = opensCave(*spot);
     state.broad = state.dimension == 1;
     state.height = state.cave ? recordedCaveHeight(*spot, state.dimension)
                               : clampHeight(state.dimension, blockFloor(spot->y));
@@ -367,7 +374,7 @@ void showDimension(int dimension) {
     if (!body || body->dimension != dimension) state.cameraReference = false;
     auto spot = sourceSpot();
     if (spot && spot->dimension == dimension) {
-        state.cave = playerCave(*spot);
+        state.cave = opensCave(*spot);
         state.height = state.cave ? recordedCaveHeight(*spot, dimension)
                                   : clampHeight(dimension, blockFloor(spot->y));
         state.following = state.cave;
@@ -2063,7 +2070,7 @@ void open(IClientInstance& client, bool resume) {
     state.cameraReference = cameraAvailable();
     if (auto spot = sourceSpot()) {
         state.dimension = spot->dimension;
-        state.cave = playerCave(*spot);
+        state.cave = opensCave(*spot);
         state.broad = state.dimension == 1;
         state.height = state.cave ? recordedCaveHeight(*spot, state.dimension)
                                   : clampHeight(state.dimension, blockFloor(spot->y));
@@ -2282,6 +2289,7 @@ Request key(int key, bool openKey) {
 }
 void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer, Settings::Map const& settings) {
     auto& client = context.mClient;
+    state.caveView = settings.caveView;
     if (!state.open) open(client);
     state.client = &client;
     // Recording goes on while the map is open: the HUD that drives it is

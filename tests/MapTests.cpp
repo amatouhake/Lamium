@@ -446,6 +446,10 @@ void image() {
 }
 void cave() {
     check(chooseView(ViewMode::Surface, true, false, 15) == ViewMode::Cave, "the Nether is always a cave");
+    check(opensInCave(0, true) && !opensInCave(0, false), "the world map opens by the roof on Automatic");
+    check(!opensInCave(1, true), "Surface opens the world map on the surface under a roof");
+    check(opensInCave(2, false), "Cave opens the world map in the cave under open sky");
+    check(opensInCave(7, true) && !opensInCave(-1, false), "a corrupt Cave view opens by the roof");
     check(chooseView(ViewMode::Cave, false, false, 0) == ViewMode::Surface, "open sky is the surface");
     check(chooseView(ViewMode::Surface, false, true, 13) == ViewMode::Surface, "tree shade stays on the surface");
     check(chooseView(ViewMode::Surface, false, true, 0) == ViewMode::Cave, "a dark covered spot is a cave");

@@ -266,11 +266,11 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
   it; an edit landing on the reference resumes following; the action returns
   to it. The render loop uses the same stable reference.
 - Reference: the FreeCamera eye while it owns the view (`freeCameraPose`),
-  else the body; the panel names it (`カメラ` / `本体`); each decides
-  cave/surface from its own roof. "Center on me" goes to the body; the green
-  camera arrow is display-only; reopening returns to the camera.
-- The Nether starts broad, an Overworld cave in the selected layer; the map
-  does not switch cave/surface while open.
+  else the body, named in the panel (`カメラ` / `本体`). "Center on me" goes
+  to the body; the camera arrow is display-only; reopening returns to it.
+- Overworld: opens in the minimap's Cave view choice, Automatic by the
+  reference's roof (L-434; the panel toggle lasts one opening). Caves start
+  layered, the Nether (cave bands only) broad; no switching while open.
 
 ### Recording and storage
 
