@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-423 menu middle click to the key settings (2026-11-29)
+
+`18c8414a` (DLL
+`eeda0a52d01d9ad829853f7cfe805216f82ce0dea45ce3e814579d745c4fa599`),
+1.26.60.05 Dev, local world, the maintainer. Seen: the Unbound line over
+the ring on an unbound item; a middle click opens the key settings at the
+item's row, scrolled into view, with the capture started, and the pressed
+key is taken (not the middle click or the wheel); a half-bound stepper
+selects its unbound key; Esc during the capture only cancels it, Esc after
+binding returns to the world with the new key working; the menu's clicks
+and wheel as before. Raised for discussion, not a fault: the key line over
+the ring is hard to read on a bright world (drawn without a card), and on
+a bound item the capture starts at once, so its current key is not shown
+in the settings.
+
 ## L-265 inventory blocks placed (2026-11-28)
 
 `83e3da7e` built with `assist_trace` (DLL
