@@ -24,6 +24,7 @@
 #include "features/schematic/Preview.h"
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/GhostCommon.h"
+#include "features/schematic/ResolvedPlacement.h"
 #include "features/schematic/SchematicFiles.h"
 #include "features/schematic/MaterialAmount.h"
 #include "app/Desktop.h"
@@ -1161,6 +1162,20 @@ std::map<std::string, std::uint64_t> carriedItems() {
     // With what the counted places of Recipes hold: one count for the plan and for this tab (L-359).
     return player ? recipes::state::heldByName(*player) : std::map<std::string, std::uint64_t>{};
 }
+// The selected file's block materials before placing (L-422), worked out
+// once per loaded structure: every palette entry is looked up.
+struct {
+    std::shared_ptr<schematic::Structure const> structure;
+    std::vector<schematic::MaterialLine> lines;
+} fileMaterialsCache;
+std::vector<schematic::MaterialLine> const& fileMaterialsOf(std::string const& relative) {
+    auto structure = schematic::session::structure(relative);
+    if (structure != fileMaterialsCache.structure) {
+        fileMaterialsCache.structure = structure;
+        fileMaterialsCache.lines = structure ? schematic::ghosts::fileMaterials(*structure) : std::vector<schematic::MaterialLine>{};
+    }
+    return fileMaterialsCache.lines;
+}
 Rgb mismatchColor(schematic::CellState state) {
     switch (state) {
     case schematic::CellState::Wrong: case schematic::CellState::Extra: return palette::mismatch;
@@ -1530,6 +1545,69 @@ void drawFileFacts(Body const& b, std::string const& relative, float y) {
     label(context,dx,y+22,dw,translated("schematic.entities", structure->entities.size()),palette::dim);
     label(context,dx,y+33,dw,relative,palette::faint);
 }
+// Lines in the detail pane that scroll under the wheel when they do not fit
+// (the Check pane's item lines, a file's materials); `of` names what they
+// list, and a new one starts at the top. The bar is the lists' own, at the
+// pane's right edge.
+LineScroll scrollPaneLines(Body const& b, std::string of, size_t count, float top, float bottom, float pitch) {
+    auto& context = b.context;
+    auto const pointer = b.pointer;
+    float const dx = b.dx, dw = b.dw;
+    if (of != itemScroll.of) { itemScroll.of = std::move(of); itemScroll.first = 0; }
+    itemScroll.drawn = true;
+    auto s = lineScroll(static_cast<int>(count), itemScroll.first, top, bottom, pitch, 10);
+    itemScroll.first = s.first;
+    itemScroll.count = s.count;
+    itemScroll.visible = s.visible;
+    if (s.overflows() && s.visible > 0) {
+        float track = s.visible * pitch, barX = dx + dw - 2;
+        itemScroll.x = dx; itemScroll.y = top - 1; itemScroll.w = dw; itemScroll.h = track;
+        auto const& bar = itemScroll.bar = rowScrollBar(barX, top - 1, track, s.count, s.visible, s.first, 6);
+        drawScrollbar(context,bar.x,bar.top,bar.track,bar.thumbTop(),bar.thumb,screen::scrollHeld(&itemScroll.first) || bar.hit(pointer.x,pointer.y));
+    }
+    return s;
+}
+// A file's block materials under its preview (L-422): kinds and short kinds,
+// then the Materials tab's needed and carried columns, most needed first.
+// Carried green when enough, yellow when short, "-" for a block no item places.
+void drawFileMaterials(Body& b, std::string const& relative, std::vector<schematic::MaterialLine> const& lines, float y, float bottom) {
+    auto& context = b.context;
+    auto const pointer = b.pointer;
+    float const dx = b.dx, dw = b.dw;
+    auto carried = carriedItems();
+    int shortKinds = 0;
+    for (auto const& line : lines)
+        if (!line.item.empty() && carried[line.item] < line.needed) ++shortKinds;
+    label(context,dx,y,dw/2,translated("schematic.materials.kinds", lines.size()),palette::text);
+    label(context,dx+dw/2,y,dw/2,translated("schematic.materials.short", shortKinds),shortKinds ? palette::warning : palette::accent,Align::Right);
+    float const head = y + 12, top = head + ShapesLayout::theadHeight;
+    auto const scroll = scrollPaneLines(b, "file:" + relative, lines.size(), top, bottom, ShapesLayout::rowHeight);
+    float const numW = 34, right = dx + dw - (scroll.overflows() ? 4 : 0);
+    float const carriedX = right - numW, neededX = carriedX - numW - 2;
+    label(context,dx+14,head+2,neededX-dx-16,translated("schematic.column.material"),palette::faint);
+    label(context,neededX,head+2,numW,translated("schematic.column.needed"),palette::faint,Align::Right);
+    label(context,carriedX,head+2,numW,translated("schematic.column.carried"),palette::faint,Align::Right);
+    fill(context,b.l.detailLeft,top-1,b.l.detailWidth,1,palette::white,.14f);
+    for (int i = scroll.first; i < scroll.first + scroll.visible; ++i) {
+        auto const& line = lines[static_cast<size_t>(i)];
+        float const ry = top + static_cast<float>(i - scroll.first) * ShapesLayout::rowHeight;
+        if ((i - scroll.first) % 2) fill(context,b.l.detailLeft+1,ry,b.l.detailWidth-2,ShapesLayout::rowHeight,palette::white,.025f);
+        bool const noItem = line.item.empty();
+        auto const have = noItem ? std::uint64_t{0} : carried[line.item];
+        drawItemIcon(context, line.icon, dx, ry + 1, 12);
+        float const nameW = neededX - dx - 16;
+        label(context,dx+14,ry+3,nameW,line.name,palette::text);
+        label(context,neededX,ry+3,numW,std::to_string(line.needed),palette::dim,Align::Right);
+        label(context,carriedX,ry+3,numW,noItem ? "-" : std::to_string(have),noItem ? palette::faint : have >= line.needed ? palette::accent : palette::warning,
+              Align::Right);
+        // Under the pointer: a cut name whole, a count in chests and stacks (as the Materials tab).
+        if (pointer.y >= ry && pointer.y < ry + ShapesLayout::rowHeight && pointer.x >= dx && pointer.x < right) {
+            if (pointer.x >= carriedX && !noItem) b.listTip = {translated("schematic.column.carried") + ": " + amountText(have, stackSizeOf(line)), pointer.x, pointer.y};
+            else if (pointer.x >= neededX) b.listTip = {translated("schematic.column.needed") + ": " + amountText(line.needed, stackSizeOf(line)), pointer.x, pointer.y};
+            else if (pointer.x < dx + 14 + nameW && textWidth(context, line.name) > nameW) b.listTip = {line.name, pointer.x, pointer.y};
+        }
+    }
+}
 void drawPlacementDetail(Body& b) {
     auto& context = b.context;
     auto const& l = b.l;
@@ -1615,8 +1693,15 @@ void drawFileDetail(Body& b) {
             paragraph(context,dx,std::max(l.previewY,l.actionsY-4-12.f*lines),dw,text,4,palette::warning);
         } else {
             info(f.relative, l.previewY);
-            // The 3D preview below the facts, turning slowly (L-114).
+            // The 3D preview below the facts, turning slowly (L-114); with
+            // room for a few lines, smaller, the file's materials under it (L-422).
             float top = l.previewY + 48, bottom = l.actionsY - 6;
+            auto const& materials = fileMaterialsOf(f.relative);
+            float const listRoom = 12 + ShapesLayout::theadHeight + 2 * ShapesLayout::rowHeight;
+            bool const withMaterials = !materials.empty() && bottom - top >= 24 + 5 + listRoom;
+            float const listBottom = l.actionsY - 4;
+            if (withMaterials) bottom = top + std::clamp((bottom - top) * .4f, 24.f, 84.f);
+            if (withMaterials) drawFileMaterials(b, f.relative, materials, bottom + 5, listBottom);
             if (bottom - top >= 24) {
                 fill(context,dx,top,dw,bottom-top,palette::shade,.25f);
                 frame(context,dx,top,dw,bottom-top,palette::white,.1f);
@@ -1888,22 +1973,7 @@ std::string CheckPane::distanceTo(schematic::Point p) const {
 // the preview stay); `of` names what they list, and a new one starts
 // at the top. The bar is the lists' own, at the pane's right edge.
 LineScroll CheckPane::scrollItems(std::string of, size_t count, float top, float bottom, float pitch) {
-    auto& context = b.context;
-    auto const pointer = b.pointer;
-    float const dx = b.dx, dw = b.dw;
-    if (of != itemScroll.of) { itemScroll.of = std::move(of); itemScroll.first = 0; }
-    itemScroll.drawn = true;
-    auto s = lineScroll(static_cast<int>(count), itemScroll.first, top, bottom, pitch, 10);
-    itemScroll.first = s.first;
-    itemScroll.count = s.count;
-    itemScroll.visible = s.visible;
-    if (s.overflows() && s.visible > 0) {
-        float track = s.visible * pitch, barX = dx + dw - 2;
-        itemScroll.x = dx; itemScroll.y = top - 1; itemScroll.w = dw; itemScroll.h = track;
-        auto const& bar = itemScroll.bar = rowScrollBar(barX, top - 1, track, s.count, s.visible, s.first, 6);
-        drawScrollbar(context,bar.x,bar.top,bar.track,bar.thumbTop(),bar.thumb,screen::scrollHeld(&itemScroll.first) || bar.hit(pointer.x,pointer.y));
-    }
-    return s;
+    return scrollPaneLines(b, std::move(of), count, top, bottom, pitch);
 }
 void CheckPane::drawIgnoreView() {
     auto& context = b.context;

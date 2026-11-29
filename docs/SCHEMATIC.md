@@ -29,23 +29,23 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
 
 ### Files
 
-- Files live in `mods/Lamium/schematics/` (subfolders allowed). The Files tab
-  groups them by folder with size and block-count columns (size first when
-  narrow; filled one file per frame for unloaded files up to 2 MB, "-" above),
-  rescans every two seconds while shown, and has "Open folder". A file over
-  2 MB shows a warning and "Load" first; over 256 MB it is refused.
-- Missing or unreadable files (L-237, L-241, L-242): failures are cached with
-  the same two-second recheck as loads; read, size and I/O failures retry on
-  the next check, parse failures wait for a changed file time; only a new or
-  changed error is logged. While Schematics is on (else once it is turned on),
-  unreadable placements are announced once per world generation: one toast
-  per frame with the count and at most two names, "Schematics:", six seconds,
-  warning-colored, shown even with toggle toasts off. Recovery and failure
-  again in the same world do not repeat it.
-- An unreadable placement: "!" and its name in the warning color in the Placed
-  list, the reason in its detail pane, "File unreadable" in the HUD layer
-  cell, layer fields that say the view is unavailable, and no ghosts (the size
-  is unknown). Restoring the file clears it after the next check.
+- Files live in `mods/Lamium/schematics/` (subfolders allowed). The Files tab groups them by folder
+  with size and block-count columns (size first when narrow; filled one file per frame for unloaded
+  files up to 2 MB, "-" above), rescans every two seconds while shown, and has "Open folder". A file
+  over 2 MB shows a warning and "Load" first; over 256 MB it is refused.
+- The selected file's detail (L-422, to choose what to build): its facts, then with room a smaller
+  preview and the file's block materials under it: kinds, short kinds, needed and carried (counted
+  as the Materials tab, carried as the plan), most needed first, scrolling under the wheel. The
+  whole file, before any placement; entities, raw materials and the plan stay with placing.
+- Missing or unreadable files (L-237, L-241, L-242): failures are cached with the same two-second
+  recheck as loads; read, size and I/O failures retry on the next check, parse failures wait for a
+  changed file time; only a new or changed error is logged. While Schematics is on (else once it is
+  turned on), unreadable placements are announced once per world generation: one toast per frame
+  with the count and at most two names, "Schematics:", six seconds, warning-colored, shown even with
+  toggle toasts off. Recovery and failure again in the same world do not repeat it.
+- An unreadable placement: "!" and its name in the warning color in the Placed list, the reason in
+  its detail pane, "File unreadable" in the HUD layer cell, layer fields that say the view is
+  unavailable, and no ghosts (the size is unknown). Restoring the file clears it after the next check.
 
 ### Placements
 

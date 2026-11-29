@@ -1372,6 +1372,18 @@ void verificationOrder() {
     sortMaterials(lines);
     check(lines[0].name == "Glass" && lines[1].name == "Planks" && lines[2].name == "Stone" && lines[2].remaining() == 0,
           "materials list the most remaining first and finished lines last");
+    {
+        // L-422: a file's materials before placing.
+        check(paletteCounts({0, 1, 1, -1, 2, 9}, 3) == std::vector<std::uint64_t>{1, 2, 1},
+              "a file's cells count per palette entry, void cells and stray indices left out");
+        struct Info { std::string item, name, icon; int perBlock = 1; };
+        std::vector<Info> items{{"", "", "", 1}, {"minecraft:oak_planks", "Oak Planks", "", 1}, {"minecraft:oak_slab", "Oak Slab", "", 2},
+                                {"minecraft:oak_planks", "Oak Planks", "", 1}, {"minecraft:water", "Water", "", 0}, {"", "Barrier", "", 1}};
+        auto lines = materialsFromCounts(std::vector<std::uint64_t>{50, 3, 4, 2, 9, 1}, items);
+        check(lines.size() == 3 && lines[0].name == "Oak Slab" && lines[0].needed == 8 && lines[1].item == "minecraft:oak_planks"
+                  && lines[1].needed == 5 && lines[2].name == "Barrier" && lines[2].placed == 0,
+              "a file's materials add up entries of one item, count double slabs twice, leave out air and flowing liquid, most first");
+    }
     check(itemsPerBlock("minecraft:oak_double_slab", false) == 2 && itemsPerBlock("minecraft:wooden_door", true) == 0
           && itemsPerBlock("minecraft:stone", false) == 1, "double slabs need two items; second halves none");
     // L-289: a liquid source needs a bucket, a flowing cell is filled by the game.

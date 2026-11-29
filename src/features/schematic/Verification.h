@@ -124,6 +124,40 @@ inline void sortMaterials(std::vector<MaterialLine>& lines) {
         return a.name < b.name;
     });
 }
+// Cells per palette entry in a file's block layer (void cells left out),
+// for its materials before placing (L-422).
+inline std::vector<std::uint64_t> paletteCounts(std::vector<std::int32_t> const& blocks, size_t paletteSize) {
+    std::vector<std::uint64_t> counts(paletteSize, 0);
+    for (auto index : blocks)
+        if (index >= 0 && static_cast<size_t>(index) < paletteSize) ++counts[static_cast<size_t>(index)];
+    return counts;
+}
+// A file's materials before placing (L-422): `counts[i]` cells of palette
+// entry i, each asking for `items[i].perBlock` of its item (Info: item, name,
+// icon, perBlock, as ghosts::ItemInfo). Entries of one item add up, as the
+// placement's lines do; air (no name) and lines that ask for nothing (all
+// flowing liquid) are left out. Most needed first, then by name.
+template <class Info>
+std::vector<MaterialLine> materialsFromCounts(std::vector<std::uint64_t> const& counts, std::vector<Info> const& items) {
+    std::vector<MaterialLine> out;
+    for (size_t i = 0; i < counts.size() && i < items.size(); ++i) {
+        auto const& info = items[i];
+        if (info.name.empty() || !counts[i] || info.perBlock <= 0) continue;
+        auto const key = info.item.empty() ? "block:" + info.name : info.item;
+        auto found = std::find_if(out.begin(), out.end(), [&](MaterialLine const& line) {
+            return (line.item.empty() ? "block:" + line.name : line.item) == key;
+        });
+        if (found == out.end()) {
+            out.push_back({info.item, info.name, info.icon, 0, 0, false});
+            found = out.end() - 1;
+        }
+        found->needed += counts[i] * static_cast<std::uint64_t>(info.perBlock);
+    }
+    std::stable_sort(out.begin(), out.end(), [](MaterialLine const& a, MaterialLine const& b) {
+        return a.needed != b.needed ? a.needed > b.needed : a.name < b.name;
+    });
+    return out;
+}
 // How many items one placed block stands for: two for a double slab, none
 // for the second half of a door or bed (the first half counts the item).
 inline int itemsPerBlock(std::string_view blockName, bool secondHalf) {

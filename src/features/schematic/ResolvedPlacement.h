@@ -5,6 +5,7 @@
 // (GhostRenderer.cpp), read by the meshes, verification and marks.
 #include "features/schematic/GhostCommon.h"
 #include "features/schematic/PlacementStore.h"
+#include "features/schematic/Verification.h"
 #include <memory>
 #include <optional>
 #include <string>
@@ -52,4 +53,7 @@ struct Resolved {
     std::vector<std::optional<bool>> entityPlaced;
 };
 Resolved resolve(Structure const& structure, SavedPlacement const& placement);
+// A file's block materials before placing (L-422), counted as a
+// placement's lines are; most needed first. Looks every palette entry up.
+std::vector<MaterialLine> fileMaterials(Structure const& structure);
 }

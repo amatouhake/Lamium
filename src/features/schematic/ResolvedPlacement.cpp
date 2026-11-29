@@ -44,6 +44,12 @@ ItemInfo itemFor(PaletteBlock const& entry, Block const* block) {
 }
 }
 
+std::vector<MaterialLine> fileMaterials(Structure const& structure) {
+    std::vector<ItemInfo> items;
+    items.reserve(structure.palette.size());
+    for (auto const& entry : structure.palette) items.push_back(itemFor(entry, entry.isAir() ? nullptr : lookup(entry)));
+    return materialsFromCounts(paletteCounts(structure.blocks, structure.palette.size()), items);
+}
 Block const* turnedBlock(Block const* block, int rotation, Mirror mirror) {
     if (block && (quarterTurns(rotation) || mirror != Mirror::None))
         if (auto const* turned = VanillaBlockStateTransformUtils::transformBlock(*block, gameRotation(quarterTurns(rotation)), gameMirror(mirror)))
