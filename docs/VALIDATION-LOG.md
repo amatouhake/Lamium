@@ -12,6 +12,33 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-105 every feature skipped against all started (2026-11-29)
+
+`42c61625` with `frame_profile` and `feature_skip` (DLL
+`4214b82288edb87abbc24f4cda6be21b3d192d69ade09a82144d643112cea5b8`),
+1.26.60.05 Dev, the maintainer, on two copies of one save so the player
+never moved: the line gave the same position, pitch and yaw in both runs.
+Render distance 64 chunks, VSync on. First run with 66 features in
+skip-features.txt (only the frame timing and its profile started; start and
+world entry fine, no HUD), second with none skipped and the radar, minimap,
+Debug View and schematics off. Settled windows, ms a frame:
+
+| Place | Run | Frame | Render | Pre | Level | UI | End frame | Tick |
+|---|---|---|---|---|---|---|---|---|
+| Light, 4-10 actors | skipped | 12.13-12.25 | 6.1 | 4.75 | 0.27 | 0.72 | 5.0 | 0.30 |
+| | started | 12.54-12.65 | 8.3 | 5.15 | 0.28 | 2.46 | 3.2 | 0.33 |
+| 180 mobs | skipped | 12.47-13.03 | 9.1-9.4 | 3.8 | 4.4 | 0.52 | 2.0 | 0.70 |
+| | started | 12.75-12.96 | 10.3-10.5 | 3.55 | 4.25 | 2.16 | 1.0 | 0.68 |
+
+- Lamium's own stages when started: recording 1.05-1.09, the HUD 0.45-0.48
+  (target card 0.2-0.33), the overlay 0.04. The UI stage less those: 0.94
+  against 0.72 at the light place, 0.64 against 0.52 with the mobs.
+- Skipped, the light place gave 409-413 frames in each of twelve 5 s
+  windows (82.4 fps, half of 164.8), 1 % low 13.5-16 ms.
+- Both runs took about 40 s after entry to settle (pre up to 8.4, frame up
+  to 18); the started run has two settled windows at each place.
+- Not seen: longer settled stretches of the started run; VSync off.
+
 ## L-105 render distance against the frame rate (2026-11-29)
 
 `15f70fee` (DLL

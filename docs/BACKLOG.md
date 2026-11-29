@@ -220,7 +220,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-111](backlog/L-111.md) Integration between features: remaining shared controls (Design): Optional scope, nothing chosen for implementation or release
-- [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; two profiles read 2026-11-29, the floor follows the render distance; Lamium's share of it and the scope decision outstanding
+- [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: the floor is the game's and follows the render distance; frame pacing and the scope decision outstanding
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 
 ## Later / parked
