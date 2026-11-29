@@ -62,6 +62,7 @@
 #include "mc/common/client/renderer/helpers/MeshHelpers.h"
 #include <glm/glm.hpp>
 #include <algorithm>
+#include <deque>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -148,6 +149,11 @@ int builtDimension = -1;
 std::atomic<bool> releaseRequested{false};
 ll::event::ListenerPtr exitListener;
 bool installed = false, blendInstalled = false;
+// The skinless entity faces uploaded last frame: a mesh drawn with
+// renderMeshImmediately still came out over the blended block ghosts drawn
+// after it (c1f20926, 90% opacity), so they go as uploaded meshes, kept
+// until the next frame's are made.
+std::deque<mce::Mesh> entityFaceMeshes; // a deque: a drawn mesh never moves
 // Whether entity ghosts are drawn in the alpha pass, before the blended
 // block ghosts (L-186): only while ghosts are translucent and that pass runs.
 bool entitiesWithBlended() {
@@ -192,6 +198,7 @@ constexpr size_t sortedBlendedQuads = 30000;
 
 void release() {
     forgetCombined();
+    entityFaceMeshes.clear();
     sections.clear();
     wantedCache.valid = false;
     resetMarks();
@@ -680,6 +687,7 @@ void setupBlendedShader(ScreenContext& screen, BlockSource& region, LightTexture
 void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
     if (!entitiesWithBlended() || !context.mImpl || entityFrame == ghostFrame) return;
     entityFrame = ghostFrame;
+    entityFaceMeshes.clear();
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
     if (!player) return;
@@ -701,12 +709,20 @@ void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
         faces.v = (uv._v0 + uv._v1) / 2;
         auto& region = player->getDimensionBlockSource();
         faces.render = [&, material](Tessellator& built) {
+            std::uint32_t const vertices = built.mCount;
+            if (!vertices) return;
             std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture> texture{moving->mAtlasTexture.get()};
+            entityFaceMeshes.push_back(built.end(Tessellator::UploadMode::Buffered, "Lamium schematic entity ghost faces",
+                                                 SupplementaryFieldAutoGenerationMode{}));
             setupBlendedShader(screen, region, *lightTexture);
-            MeshHelpers::renderMeshImmediately(screen, built, material, texture, OffscreenCaptureDescription{});
+            entityFaceMeshes.back().renderMesh(screen, material, texture, 0, vertices, OffscreenCaptureDescription{}, nullptr);
         };
         blended = &faces;
     }
+    static bool told = false;
+    if (!std::exchange(told, true))
+        log(blended ? "skinless entity ghosts use the blended material below 100% opacity"
+                    : "skinless entity ghosts keep the overlay material: no light texture, atlas, white concrete or blended material");
     drawEntities(screen, client, session::snapshot(), static_cast<int>(player->getDimensionId()), context.mImpl->mCameraPosition,
                  resolved, blended);
 }
