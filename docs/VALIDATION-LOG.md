@@ -12,6 +12,36 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 schematic ghost stages, the blended pass in parts (2026-11-29)
+
+`b4c29bd0` with `frame_profile` and `schematic_perf_trace` (DLL
+`06d45dea0fd5b7429d63df8017e5fe26e7668e0bddb53d1540581cac4c5ca5f2`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements (2205
+sections), VSync off, Debug View, minimap and radar off; the look as
+before. Every ghost face is in the blended meshes there (no face-mesh
+vertices, 1.93 million blended vertices). Standing still at one place and
+view, no builds, ms a frame:
+
+- Frame 14.3-14.5 with the schematics shown against 10.3-10.4 hidden (69
+  against 97 fps); ghost pass 2.25-2.29 and blended pass 2.24-2.33.
+- Ghost pass: block actors 0.38, the trace's own count 0.38 (not in a
+  plain build), check 0.34, check scan 0.27, lines 0.22 (308 line
+  meshes), name tags 0.20, in-view list 0.18, prepare 0.14, walk 0.09,
+  faces 0.04, frames 0.01.
+- Blended pass: the entity ghosts drawn before it 1.10-1.16; 520 sections
+  drawn on their own 0.92-0.93; listing and ordering the sections 0.22;
+  the sorted mesh 0.002 (one draw of 31598 quads from 119 parts); no
+  re-sort.
+
+Walking outside and flying inside the ghosts (the view moving):
+
+- Frame 15.8-24.8; ghost pass 1.9-4.1 with builds up to 400 in 5 s (0.5-1.9
+  ms a frame, at most 8 ms each); blended pass 1.9-3.0: sections drawn on
+  their own 1.0-1.8 (522-591 a frame), re-sorts 0.23-0.41 (17-20 in 5 s),
+  entity ghosts 0.01-1.24, list 0.21-0.27, sorted mesh 0.07-0.13.
+- Not seen: how many entity ghosts those placements hold and which part
+  of their step costs; the opaque ghost look; fewer or larger placements.
+
 ## L-427 radar faces in one batch (2026-11-29)
 
 `20e9a842` with `frame_profile` (DLL
