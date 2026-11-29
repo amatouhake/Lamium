@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 translucent ghost faces; L-265 reach and aim (2026-11-29)
+
+`3b19a338` (DLL
+`498e68956d7884bf1ef56b90d2ce66ca9a4166fe423ca56e70ceb129aeb1da9f`),
+1.26.60.05 Dev, local world, the maintainer. Seen: below 100% opacity the
+faces no longer change with distance; ghosts show only their front faces,
+as glass, without gaps while walking; entity ghosts with their own skin
+show behind block ghosts in front; the assist leaves ghosts out of reach
+and its aim covers the ghost outline at every width without flicker.
+Found: translucent, faces next to non-full ghosts went missing (a grass
+ghost's top under a fence ghost, shown when opaque; the same around stairs
+and panes): every translucent ghost went into the blended mesh and was
+culled as glass against a solid face. Entity ghosts drawn with light-blue
+faces (layered skins) stay in front of block ghosts.
+
 ## L-265 aim width and placement distances (2026-11-29)
 
 `33dac5a5` built with `assist_trace` (DLL
