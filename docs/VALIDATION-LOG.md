@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 opacity no longer experimental; skin lines once (2026-11-29)
+
+`2cfa0ef6` (DLL
+`53c67fc3c716d112ceabfe3cfbe1685ed7b38fafd724f94e667cecd7903de5cc`),
+1.26.60.05 Dev, local world, the maintainer. Seen in Japanese and English:
+the ghost opacity row without "(experimental)" and its glass-like help
+text. After several opacity changes the log has each entity kind's skin
+line once (31 lines, none repeated).
+
 ## L-186 skinless entity ghosts in the sorted blended mesh (2026-11-29)
 
 `0e0f0fd9` (DLL
