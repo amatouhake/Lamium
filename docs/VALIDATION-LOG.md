@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-265 review fixes: holds handed to vanilla, client thread only (2026-11-29)
+
+`a604d23c` (DLL
+`8771a4ac085b412cbe57717a70356b4ffbda5424a520dd85475b951f35e7ee8b`),
+1.26.60.05 Dev, local world, the maintainer. Seen: a hold started on a
+water or fire ghost goes on placing as vanilla off the ghosts; a hold
+started on a placeable ghost places only on ghosts; assist placements,
+placements in the air and the white/red aim outline as before; outline
+width none hides the light-blue outlines. Remarks: the aim is sometimes
+white beyond the real placing distance and the server then refuses the
+placement; a block from the inventory sometimes does not place on the
+first press, with no message, and places on the second; the aim outline
+ignores the width setting (thick even at 1 px, very thick at 4/64).
+
 ## L-423 two-line key card (2026-11-29)
 
 `49004aca` (DLL
