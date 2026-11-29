@@ -96,6 +96,11 @@ struct Perf {
     // L-193: blended re-sorts, and frames whose camera position differs from
     // the previous blended frame.
     std::uint64_t orderChanges = 0, cameraMoves = 0, blendedFrames = 0;
+    // L-426: the blended pass in parts (it had one timer): the entity ghosts
+    // drawn before it, listing and ordering the sections, a re-sort with its
+    // upload, the sections drawn on their own, and the sorted mesh.
+    std::uint64_t blendEntitiesNs = 0, blendListNs = 0, blendSortNs = 0, blendFarNs = 0, blendMeshNs = 0, blendFarDraws = 0,
+                  blendParts = 0, blendQuads = 0;
 } perf;
 Vec3 lastCamera{};
 struct PerfTimer {
@@ -827,6 +832,17 @@ void drawBlended(BaseActorRenderContext& context) {
     Vec3 const camera = context.mImpl->mCameraPosition;
     auto& region = player->getDimensionBlockSource();
     std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture> texture{moving->mAtlasTexture.get()};
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    auto stage = std::chrono::steady_clock::now();
+    auto lap = [&](std::uint64_t& into) {
+        auto at = std::chrono::steady_clock::now();
+        into += static_cast<std::uint64_t>((at - stage).count());
+        stage = at;
+    };
+#define LAMIUM_BLEND_LAP(field) lap(perf.field)
+#else
+#define LAMIUM_BLEND_LAP(field)
+#endif
     struct Blended { double gap; SectionKey key; Section* section; };
     std::vector<Blended> blendedSections;
     for (auto& [sectionKey, section] : sections) {
@@ -869,6 +885,11 @@ void drawBlended(BaseActorRenderContext& context) {
     bool resort = !parts.empty()
         && (!combined.mesh || !combined.mesh->isValid()
             || ((key != combined.key || moved >= resortDistance) && now - combined.sortedAt >= every));
+    LAMIUM_BLEND_LAP(blendListNs);
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    perf.blendParts += parts.size();
+    perf.blendQuads += total;
+#endif
     if (resort) {
         combined.mesh.reset();
         combined.anchor = {std::floor(camera.x), std::floor(camera.y), std::floor(camera.z)};
@@ -955,6 +976,7 @@ void drawBlended(BaseActorRenderContext& context) {
         ++perf.orderChanges;
 #endif
     }
+    LAMIUM_BLEND_LAP(blendSortNs);
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
     ++perf.blendedFrames;
     if (camera.x != lastCamera.x || camera.y != lastCamera.y || camera.z != lastCamera.z) ++perf.cameraMoves;
@@ -978,12 +1000,18 @@ void drawBlended(BaseActorRenderContext& context) {
             section->blendMesh->renderMesh(screen, material, texture, 0, section->blendVertices, OffscreenCaptureDescription{}, nullptr);
         });
     }
+    LAMIUM_BLEND_LAP(blendFarNs);
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    perf.blendFarDraws += far.size();
+#endif
     if (!combined.mesh || !combined.vertices) return;
     glm::vec3 offset{static_cast<float>(combined.anchor.x - camera.x), static_cast<float>(combined.anchor.y - camera.y),
                      static_cast<float>(combined.anchor.z - camera.z)};
     translated(screen, offset, [&] {
         combined.mesh->renderMesh(screen, material, texture, 0, combined.vertices, OffscreenCaptureDescription{}, nullptr);
     });
+    LAMIUM_BLEND_LAP(blendMeshNs);
+#undef LAMIUM_BLEND_LAP
 }
 // Calls of the alpha pass per ghost frame, logged once (spike: is it once a frame?).
 int alphaCalls = 0;
@@ -1001,7 +1029,12 @@ LL_TYPE_INSTANCE_HOOK(GhostBlendPass, ll::memory::HookPriority::Normal, LevelRen
         PerfTimer timer{perf.blendNs};
 #endif
         if (versionSensitiveAllowed(capabilities::Id::SchematicBlend)) {
-            drawEntitiesBeforeBlended(context);
+            {
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+                PerfTimer entities{perf.blendEntitiesNs};
+#endif
+                drawEntitiesBeforeBlended(context);
+            }
             drawBlended(context);
         }
     } catch (std::exception const& error) {
@@ -1029,7 +1062,9 @@ void perfReport() {
                     "blended pass {:.3f} ms/frame, sections {}, never-built waiting avg {:.1f} max {}, looked-at latency avg {:.0f} ms max {:.0f} ms; "
                     "prepare {:.3f}, faces {:.3f}, lines {:.3f}, block actors {:.3f}, frames {:.3f}, entities {:.3f}, name tags {:.3f} ms/frame; "
                     "blended frames {}, re-sorts {}, camera moves {}; vertices faces {} blended {} marks {}, line meshes {}; "
-                    "walk {:.3f} (builds and checks excluded), trace {:.3f}, in-view list {:.3f}, after placements {:.3f} ms/frame",
+                    "walk {:.3f} (builds and checks excluded), trace {:.3f}, in-view list {:.3f}, after placements {:.3f} ms/frame; "
+                    "blended pass parts: entities {:.3f}, list {:.3f}, sort {:.3f}, own draws {:.3f} ({:.1f} a frame), sorted mesh {:.3f} "
+                    "ms/frame, {:.1f} parts and {:.0f} quads a frame",
                     perf.frames, per(perf.frameNs), ms(perf.maxFrameNs), perf.builds, per(perf.buildNs), ms(perf.maxBuildNs), perf.reasons[0],
                     perf.reasons[1], perf.reasons[2], perf.reasons[3], perf.reasons[4], perf.checks, per(perf.checkNs), per(perf.scanNs),
                     per(perf.blendNs), perf.sections, static_cast<double>(perf.waiting) / static_cast<double>(perf.frames), perf.maxWaiting,
@@ -1037,7 +1072,10 @@ void perfReport() {
                     per(perf.prepareNs), per(perf.facesNs), per(perf.linesNs), per(perf.actorsNs), per(perf.framesNs), per(perf.entitiesNs),
                     per(perf.extrasNs), perf.blendedFrames, perf.orderChanges, perf.cameraMoves, faceVertices, blendVertices,
                     markVertices, lineMeshes, per(perf.walkNs > perf.buildNs + perf.checkNs ? perf.walkNs - perf.buildNs - perf.checkNs : 0), per(perf.traceNs),
-                    per(perf.shownNs), per(perf.afterNs)));
+                    per(perf.shownNs), per(perf.afterNs), per(perf.blendEntitiesNs), per(perf.blendListNs), per(perf.blendSortNs),
+                    per(perf.blendFarNs), static_cast<double>(perf.blendFarDraws) / static_cast<double>(perf.frames),
+                    per(perf.blendMeshNs), static_cast<double>(perf.blendParts) / static_cast<double>(perf.frames),
+                    static_cast<double>(perf.blendQuads) / static_cast<double>(perf.frames)));
     perf = Perf{};
 }
 #endif
