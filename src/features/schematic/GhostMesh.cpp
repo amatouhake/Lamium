@@ -591,8 +591,14 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                         glm::vec3 const center{x + .5f, y + .5f, z + .5f};
                         auto& positions = target.mMeshData->mPositions.get();
                         for (size_t v = before; v < positions.size(); ++v) positions[v] = center + (positions[v] - center) * shrink;
-                    } else
-                        cullAgainstGhosts(target, before, region, shown, blocks, {x, y, z}, camera, *expected, &target == &see, others, !translucent);
+                    } else {
+                        // See-through by its own layer (glass, honey), not because the
+                        // opacity setting put every ghost in the blended mesh: a
+                        // translucent grass ghost's top under a fence ghost was
+                        // dropped as glass against a solid face (L-186).
+                        cullAgainstGhosts(target, before, region, shown, blocks, {x, y, z}, camera, *expected, layer && blended(*layer), others,
+                                          !translucent);
+                    }
                     if (std::any_of(camera.cells.begin(), camera.cells.end(), [&](auto const& c) { return c == Point{x, y, z}; }))
                         dropBackFaces(target, before, camera);
                     auto const& positions = target.mMeshData->mPositions.get();
