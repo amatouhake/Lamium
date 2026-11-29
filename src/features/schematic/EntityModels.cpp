@@ -16,6 +16,7 @@
 #include "mc/common/client/renderer/helpers/MeshHelpers.h"
 #include "mc/deps/core_graphics/enums/PrimitiveMode.h"
 #include "mc/deps/minecraft_renderer/renderer/MaterialPtr.h"
+#include "mc/deps/minecraft_renderer/renderer/Mesh.h"
 #include "mc/deps/minecraft_renderer/renderer/MeshData.h"
 #include "mc/deps/minecraft_renderer/renderer/TexturePtr.h"
 #include "mc/deps/minecraft_renderer/resources/ClientTexture.h"
@@ -34,6 +35,8 @@
 #include "mc/world/actor/animation/KeyFrameTransform.h"
 #include "mc/world/actor/animation/KeyFrameTransformData.h"
 #include <glm/gtc/matrix_transform.hpp>
+#include <gsl/span>
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -74,6 +77,37 @@ struct Entry {
 };
 std::map<std::string, Entry> entries;
 std::map<ModelPart const*, std::vector<glm::vec3>> compiledMeshes;
+
+// The world's ghosts as built for one set of spots (drawKept).
+struct KeptMesh {
+    std::optional<mce::Mesh> mesh;
+    std::uint32_t vertices = 0;
+};
+struct Kept {
+    bool built = false;
+    std::uint64_t key = 0, revision = 0;
+    glm::dvec3 anchor{}; // positions are relative to it
+    std::vector<bool> drawn;
+    std::map<std::string, KeptMesh> skinned; // by identifier
+    KeptMesh tinted, lines;
+    std::vector<std::array<glm::vec3, 4>> quads; // skinless faces for the caller's blended mesh
+    std::size_t models = 0;
+};
+Kept kept;
+std::uint64_t keptBuilds = 0;
+// Member by member: the SDK does not export a mesh's assignment.
+void forgetKept() {
+    kept.built = false;
+    kept.key = 0;
+    kept.drawn.clear();
+    kept.skinned.clear();
+    kept.tinted.mesh.reset();
+    kept.tinted.vertices = 0;
+    kept.lines.mesh.reset();
+    kept.lines.vertices = 0;
+    kept.quads.clear();
+    kept.models = 0;
+}
 
 // A model holds several geometries (adult, baby, charged, variants); the one
 // a live entity uses is picked by its render controller, which needs the
@@ -425,6 +459,144 @@ std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 cons
     return drawn;
 }
 
+namespace {
+// A spot's model, turned to its facing, model pixels to blocks, at `at`.
+glm::mat4 spotBase(glm::vec3 at, float yaw) {
+    // Geometry x is mirrored in the world: the game draws the compiled
+    // (y-flipped) cubes with a proper transform, so x flips too.
+    return glm::scale(glm::rotate(glm::translate(glm::mat4{1.f}, at), glm::radians(180.f - yaw), glm::vec3{0, 1, 0}),
+                      glm::vec3{-1.f / 16, 1.f / 16, 1.f / 16});
+}
+int cubesOf(DataDrivenGeometry& geometry) {
+    int cubes = 0;
+    for (auto const& part : *geometry.mModelParts) cubes += static_cast<int>(part.mCubes->size());
+    return cubes;
+}
+void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots, bool outlineGhost,
+               bool collect, overlay::FaceMaterial const& tint, std::uint64_t key) {
+    static std::uint64_t revisions = 0;
+    forgetKept();
+    kept.built = true;
+    kept.key = key;
+    kept.revision = ++revisions;
+    kept.anchor = {std::floor(camera.x), std::floor(camera.y), std::floor(camera.z)};
+    kept.drawn.assign(spots.size(), false);
+    ++keptBuilds;
+    // Which spots have a model that can be drawn, by kind for the skinned.
+    std::map<std::string, std::vector<size_t>> skinned;
+    std::vector<size_t> tinted;
+    int skinlessCubes = 0, lineCubes = 0;
+    for (size_t i = 0; i < spots.size() && kept.models < maxModels; ++i) {
+        auto& model = entry(client, spots[i].identifier);
+        if (!model.geometry) continue;
+        auto const& material = static_cast<mce::MaterialPtr const&>(model.renderer->mEntityAlphatestMaterial);
+        if (!((model.tinted && collect) || (model.tinted ? tint.material : material).mRenderMaterialInfoPtr)) continue;
+        int const cubes = cubesOf(*model.geometry);
+        if (!cubes) continue;
+        if (model.tinted) {
+            tinted.push_back(i);
+            skinlessCubes += cubes;
+        } else skinned[spots[i].identifier].push_back(i);
+        lineCubes += cubes;
+        kept.drawn[i] = true;
+        ++kept.models;
+    }
+    if (!kept.models) return;
+    Tessellator lines(screen.tessellator.mBufferResourceService), light(screen.tessellator.mBufferResourceService);
+    if (outlineGhost) {
+        lines.begin({}, mce::PrimitiveMode::LineList, lineCubes * 48, false);
+        lines.color(.35f, .85f, 1.f, 1.f);
+    }
+    bool const lightDrawn = !collect && !tinted.empty();
+    if (lightDrawn) {
+        light.begin({}, mce::PrimitiveMode::QuadList, skinlessCubes * 48, false);
+        light.color(.35f, .85f, 1.f, tint.alpha);
+    }
+    auto add = [&](size_t i, Tessellator& faces) {
+        auto const& spot = spots[i];
+        auto& model = entry(client, spot.identifier);
+        auto& parts = *model.geometry->mModelParts;
+        glm::mat4 const base = spotBase({static_cast<float>(spot.at.x - kept.anchor.x), static_cast<float>(spot.at.y - kept.anchor.y),
+                                         static_cast<float>(spot.at.z - kept.anchor.z)}, spot.yaw);
+        Build build{screen, *model.geometry, model.pose, faces, lines, model.tinted, spot.identifier, !model.traced, outlineGhost,
+                    model.tinted && collect ? &kept.quads : nullptr};
+        model.traced = true;
+        for (auto root : *model.geometry->mRootModelParts)
+            if (root < parts.size()) addPart(build, parts[root], base, 0);
+    };
+    auto keep = [](Tessellator& from, KeptMesh& to, char const* name) {
+        std::uint32_t const vertices = from.mCount;
+        auto mesh = from.end(Tessellator::UploadMode::Buffered, name, SupplementaryFieldAutoGenerationMode{});
+        if (!vertices) return;
+        to.vertices = vertices;
+        to.mesh.emplace(std::move(mesh));
+    };
+    for (auto const& [id, members] : skinned) {
+        auto& model = entry(client, id);
+        Tessellator faces(screen.tessellator.mBufferResourceService);
+        faces.begin({}, mce::PrimitiveMode::QuadList, cubesOf(*model.geometry) * 48 * static_cast<int>(members.size()), false);
+        for (size_t i : members) add(i, faces);
+        keep(faces, kept.skinned[id], "Lamium schematic entity ghosts");
+    }
+    for (size_t i : tinted) add(i, light);
+    if (lightDrawn) keep(light, kept.tinted, "Lamium schematic entity ghosts");
+    if (outlineGhost) keep(lines, kept.lines, "Lamium schematic entity ghost outlines");
+}
+}
+std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
+                           std::function<void(glm::vec3 const&, std::function<void()> const&)> const& placed, BlendedFaces* blended) {
+    mce::MaterialPtr lineMaterial = overlay::lines::material();
+    // The faces of skinless models use the overlay's face material, which
+    // changes with the graphics mode (the hologram one draws nothing in Simple).
+    auto tint = overlay::faceMaterial(client);
+    // Width 0, none (L-254), draws no light-blue ghost outlines, entity
+    // ghosts included: the help text promises none (L-279).
+    bool const outlineGhost = Runtime::instance().snapshot()->schematic.ghostLineWidth != 0;
+    bool const collect = blended != nullptr;
+    std::uint64_t const look = (outlineGhost ? 1u : 0u) | (collect ? 2u : 0u) | (tint.material.mRenderMaterialInfoPtr ? 4u : 0u)
+        | (static_cast<std::uint64_t>(std::lround(std::clamp(tint.alpha, 0.f, 1.f) * 255)) << 8);
+    std::uint64_t const key = spotsKey(spots, look);
+    // A resource reload drops uploaded meshes.
+    auto lost = [](KeptMesh const& mesh) { return mesh.mesh && !mesh.mesh->isValid(); };
+    bool stale = !kept.built || kept.key != key || lost(kept.tinted) || lost(kept.lines)
+        || std::any_of(kept.skinned.begin(), kept.skinned.end(), [&](auto const& entry) { return lost(entry.second); });
+    if (stale) buildKept(screen, client, camera, spots, outlineGhost, collect, tint, key);
+    if (kept.models) {
+        using Texture = std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture>;
+        glm::vec3 const offset{static_cast<float>(kept.anchor.x - camera.x), static_cast<float>(kept.anchor.y - camera.y),
+                               static_cast<float>(kept.anchor.z - camera.z)};
+        placed(offset, [&] {
+            for (auto const& [id, mesh] : kept.skinned) {
+                if (!mesh.mesh) continue;
+                auto& model = entry(client, id);
+                if (!model.renderer) continue;
+                auto const& material = static_cast<mce::MaterialPtr const&>(model.renderer->mEntityAlphatestMaterial);
+                if (!material.mRenderMaterialInfoPtr) continue;
+                Texture texture{static_cast<mce::TexturePtr const&>(model.renderer->mDefaultSkin)};
+                mesh.mesh->renderMesh(screen, material, texture, 0, mesh.vertices, OffscreenCaptureDescription{}, nullptr);
+            }
+            if (kept.tinted.mesh && tint.material.mRenderMaterialInfoPtr)
+                kept.tinted.mesh->renderMesh(screen, tint.material, gsl::span<mce::ClientTexture const*>{}, 0, kept.tinted.vertices,
+                                             OffscreenCaptureDescription{}, nullptr);
+            if (kept.lines.mesh && lineMaterial.mRenderMaterialInfoPtr)
+                overlay::lines::colored(screen, .35f, .85f, 1.f, [&] {
+                    kept.lines.mesh->renderMesh(screen, lineMaterial, gsl::span<mce::ClientTexture const*>{}, 0, kept.lines.vertices,
+                                                OffscreenCaptureDescription{}, nullptr);
+                });
+        });
+    }
+    if (blended) {
+        blended->anchor = kept.anchor;
+        blended->changed = blended->revision != kept.revision;
+        if (blended->changed) blended->quads = kept.quads;
+        blended->revision = kept.revision;
+    }
+    return kept.drawn;
+}
+KeptStats keptStats() {
+    return {kept.models, kept.skinned.size() + (kept.tinted.mesh ? 1 : 0) + (kept.lines.mesh ? 1 : 0), keptBuilds};
+}
+
 void drawCollectedFaces(ScreenContext& screen, IClientInstance& client, std::vector<std::array<glm::vec3, 4>> const& quads) {
     if (quads.empty()) return;
     auto tint = overlay::faceMaterial(client);
@@ -442,5 +614,6 @@ void drawCollectedFaces(ScreenContext& screen, IClientInstance& client, std::vec
 void reset() {
     entries.clear();
     compiledMeshes.clear();
+    forgetKept();
 }
 } // namespace lamium::schematic::models

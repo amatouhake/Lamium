@@ -141,6 +141,8 @@ int main() try {
     translationTests();
     extern void schematicTests();
     schematicTests();
+    extern void entitySpotsTests();
+    entitySpotsTests();
     extern void lightOverlayTests();
     lightOverlayTests();
     extern void shapeEditorTests();

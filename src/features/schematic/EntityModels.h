@@ -3,10 +3,12 @@
 // outlines, without a live entity (BACKLOG L-115). The model comes from the
 // data-driven renderer named like the entity; the pose from the bone rest
 // values and the constant parts of the entity's setup animations.
+#include "features/schematic/EntitySpots.h"
 #include "features/schematic/Placement.h"
 #include "mc/deps/core/math/Vec3.h"
 #include <glm/vec3.hpp>
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -14,11 +16,6 @@
 class IClientInstance;
 class ScreenContext;
 namespace lamium::schematic::models {
-struct Spot {
-    Position at;            // world position of the feet
-    std::string identifier; // minecraft:wolf
-    float yaw = 0;          // world facing, degrees (0 = south)
-};
 // The light-blue faces of models without their skin, handed back instead of
 // drawn: while ghosts are translucent for the blended block ghosts' sorted
 // mesh (L-186: drawn apart, in any material, they came out in front of the
@@ -26,6 +23,11 @@ struct Spot {
 // (drawCollectedFaces). Camera-relative quads, one winding.
 struct BlendedFaces {
     std::vector<std::array<glm::vec3, 4>> quads;
+    // drawKept only: the quads are relative to `anchor`, and are handed over
+    // (`changed`) only when the caller came with another `revision`.
+    glm::dvec3 anchor{};
+    std::uint64_t revision = 0;
+    bool changed = false;
 };
 // Draws the spots whose entity has a model, camera-relative, each inside
 // `inWorld` (which pushes the world matrix). Returns which spots were drawn;
@@ -34,6 +36,16 @@ struct BlendedFaces {
 std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
                        std::function<void(std::function<void()> const&)> const& inWorld, bool outlines = true,
                        BlendedFaces* blended = nullptr);
+// The world's ghosts (L-426): what draw() draws with outlines, built once
+// into uploaded meshes (one per skinned kind, one of light-blue faces, one
+// of outlines) and kept while the spots and the look stay the same; a
+// change builds them again. `placed` draws at an offset from the camera.
+std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
+                           std::function<void(glm::vec3 const&, std::function<void()> const&)> const& placed,
+                           BlendedFaces* blended = nullptr);
+// What is kept now and how often it was built, for the stage trace.
+struct KeptStats { std::size_t models = 0, meshes = 0; std::uint64_t builds = 0; };
+KeptStats keptStats();
 // Collected skinless faces drawn with the overlay's face material, which tests
 // depth but writes none: drawn after the blocks they may stand behind, so a
 // block in front hides them and one behind does not (the 3D preview).

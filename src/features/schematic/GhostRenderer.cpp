@@ -155,7 +155,7 @@ bool installed = false, blendInstalled = false;
 // The skinless entity ghosts' faces as a part of the blended sort (L-186),
 // what it was built from, and the quad whose streams they copy.
 std::shared_ptr<BlendQuads const> entityPart;
-std::uint64_t entityPartHash = 0;
+std::uint64_t entityPartRevision = 0; // models::BlendedFaces::revision it was built from; 0: none
 std::optional<BlendQuads> quadTemplate;
 constexpr float entityFaceAlpha = .3f; // as faint as the mistake marks in that mesh
 // Whether entity ghosts are drawn in the alpha pass, before the blended
@@ -203,7 +203,7 @@ constexpr size_t sortedBlendedQuads = 30000;
 void release() {
     forgetCombined();
     entityPart.reset();
-    entityPartHash = 0;
+    entityPartRevision = 0;
     quadTemplate.reset();
     sections.clear();
     wantedCache.valid = false;
@@ -747,22 +747,19 @@ bool buildQuadTemplate(ScreenContext& screen, BlockSource& region) {
     return quadTemplate.has_value();
 }
 // The skinless entity faces as a part of the blended sort, rebuilt only
-// when they move in the world (camera-relative rounding does not count).
-void updateEntityPart(ScreenContext& screen, BlockSource& region, std::vector<std::array<glm::vec3, 4>> const& quads, Vec3 const& camera) {
+// when the kept entity ghosts were built again (L-426).
+void updateEntityPart(ScreenContext& screen, BlockSource& region, models::BlendedFaces const& faces) {
+    if (!faces.changed) return;
+    auto const& quads = faces.quads;
     if (quads.empty()) {
         entityPart.reset();
-        entityPartHash = 0;
+        entityPartRevision = faces.revision;
         return;
     }
-    glm::dvec3 const eye{camera.x, camera.y, camera.z};
-    std::uint64_t hash = 1469598103934665603ull;
-    for (auto const& quad : quads)
-        for (auto const& c : quad)
-            for (int i = 0; i < 3; ++i)
-                hash = (hash ^ static_cast<std::uint64_t>(std::llround((static_cast<double>(c[i]) + eye[i]) * 256))) * 1099511628211ull;
-    if (entityPart && hash == entityPartHash) return;
     if (!buildQuadTemplate(screen, region)) {
+        // Tried again next frame: the revision stays unseen.
         entityPart.reset();
+        entityPartRevision = 0;
         return;
     }
     auto const& t = *quadTemplate;
@@ -772,14 +769,13 @@ void updateEntityPart(ScreenContext& screen, BlockSource& region, std::vector<st
     std::uint32_t const color = channel(ui::palette::ghost.r, 0) | channel(ui::palette::ghost.g, 8) | channel(ui::palette::ghost.b, 16)
         | channel(entityFaceAlpha, 24);
     auto part = std::make_shared<BlendQuads>();
-    part->origin = glm::vec3{static_cast<float>(std::floor(camera.x)), static_cast<float>(std::floor(camera.y)), static_cast<float>(std::floor(camera.z))};
-    glm::dvec3 const shift = eye - glm::dvec3(part->origin);
+    part->origin = glm::vec3(faces.anchor);
     part->enabled = t.enabled;
     for (auto const& quad : quads) {
         glm::vec3 const n = glm::cross(quad[1] - quad[0], quad[2] - quad[0]);
         float const length = glm::length(n);
         for (size_t k = 0; k < 4; ++k) {
-            part->positions.push_back(glm::vec3(glm::dvec3(quad[k]) + shift));
+            part->positions.push_back(quad[k]);
             if (t.normals.size() == 4) part->normals.push_back(length > 0 ? glm::vec4(n / length, t.normals[k].w) : t.normals[k]);
             if (t.tangents.size() == 4) part->tangents.push_back(t.tangents[k]);
             part->colors.push_back(color);
@@ -793,11 +789,12 @@ void updateEntityPart(ScreenContext& screen, BlockSource& region, std::vector<st
         }
     }
     entityPart = std::move(part);
-    entityPartHash = hash;
+    entityPartRevision = faces.revision;
 }
 void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
     if (!entitiesWithBlended()) {
         entityPart.reset();
+        entityPartRevision = 0;
         return;
     }
     if (!context.mImpl || entityFrame == ghostFrame) return;
@@ -811,9 +808,10 @@ void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
     // ghosts (c1f20926, f5b2526e), as the mistake marks did before they
     // joined that mesh.
     models::BlendedFaces faces;
+    faces.revision = entityPartRevision;
     Vec3 const camera = context.mImpl->mCameraPosition;
     drawEntities(context.mScreenContext, client, session::snapshot(), static_cast<int>(player->getDimensionId()), camera, resolved, &faces);
-    updateEntityPart(context.mScreenContext, player->getDimensionBlockSource(), faces.quads, camera);
+    updateEntityPart(context.mScreenContext, player->getDimensionBlockSource(), faces);
 }
 void drawBlended(BaseActorRenderContext& context) {
     if ((sections.empty() && !entityPart) || !context.mImpl || blendedFrame == ghostFrame) return;
@@ -1064,7 +1062,7 @@ void perfReport() {
                     "blended frames {}, re-sorts {}, camera moves {}; vertices faces {} blended {} marks {}, line meshes {}; "
                     "walk {:.3f} (builds and checks excluded), trace {:.3f}, in-view list {:.3f}, after placements {:.3f} ms/frame; "
                     "blended pass parts: entities {:.3f}, list {:.3f}, sort {:.3f}, own draws {:.3f} ({:.1f} a frame), sorted mesh {:.3f} "
-                    "ms/frame, {:.1f} parts and {:.0f} quads a frame",
+                    "ms/frame, {:.1f} parts and {:.0f} quads a frame; entity ghosts kept: {} models in {} meshes, built {} times",
                     perf.frames, per(perf.frameNs), ms(perf.maxFrameNs), perf.builds, per(perf.buildNs), ms(perf.maxBuildNs), perf.reasons[0],
                     perf.reasons[1], perf.reasons[2], perf.reasons[3], perf.reasons[4], perf.checks, per(perf.checkNs), per(perf.scanNs),
                     per(perf.blendNs), perf.sections, static_cast<double>(perf.waiting) / static_cast<double>(perf.frames), perf.maxWaiting,
@@ -1075,7 +1073,8 @@ void perfReport() {
                     per(perf.shownNs), per(perf.afterNs), per(perf.blendEntitiesNs), per(perf.blendListNs), per(perf.blendSortNs),
                     per(perf.blendFarNs), static_cast<double>(perf.blendFarDraws) / static_cast<double>(perf.frames),
                     per(perf.blendMeshNs), static_cast<double>(perf.blendParts) / static_cast<double>(perf.frames),
-                    static_cast<double>(perf.blendQuads) / static_cast<double>(perf.frames)));
+                    static_cast<double>(perf.blendQuads) / static_cast<double>(perf.frames), models::keptStats().models,
+                    models::keptStats().meshes, models::keptStats().builds));
     perf = Perf{};
 }
 #endif

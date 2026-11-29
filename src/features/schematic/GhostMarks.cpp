@@ -297,9 +297,15 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
     // Entity models come from the game's actor renderers; without them every
     // missing entity is a dashed frame.
     auto modelled = versionSensitiveAllowed(capabilities::Id::SchematicEntities)
-        ? models::draw(screen, client, camera, spots, [&](std::function<void()> const& draw) { translated(screen, glm::vec3{0}, draw); }, true,
-                       blended)
+        ? models::drawKept(screen, client, camera, spots,
+                           [&](glm::vec3 const& offset, std::function<void()> const& draw) { translated(screen, offset, draw); }, blended)
         : std::vector<bool>(spots.size(), false);
+    // No models: the skinless faces the caller holds go too.
+    if (blended && !versionSensitiveAllowed(capabilities::Id::SchematicEntities)) {
+        blended->quads.clear();
+        blended->revision = 0;
+        blended->changed = true;
+    }
     // A model says what the entity is; only the frames get name tags.
     std::vector<std::pair<Position, std::string>> named;
     for (auto& [index, name] : names) {
