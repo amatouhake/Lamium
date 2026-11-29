@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-265 aim width and placement distances (2026-11-29)
+
+`33dac5a5` built with `assist_trace` (DLL
+`4982e635791ccbca3e9983a031c93d7d3b578693dd015f7d20b4526e0ca705df`),
+1.26.60.05 Dev, local world, survival, the maintainer. Seen: the aim
+outline follows the ghost outline width (thin lines at none and 1 px);
+inventory-only blocks placed on the first press; presses walking away
+from a ghost. Remarks: at none and 1 px the aim's lines sit apart from
+the light-blue ones; at 1/64-4/64 they share the bars' place and flicker.
+Log: the game's reach is 5.70, yet presses were taken up to 10.5 blocks
+(the ghost search runs to the game's hit, which can be far); placements
+held up to 7.25 blocks from the eye to the cell and failed from 7.04 on
+(9 placed, 14 read back as air, some of these after the player broke the
+block within the 2 s read-back).
+
 ## L-265 review fixes: holds handed to vanilla, client thread only (2026-11-29)
 
 `a604d23c` (DLL
