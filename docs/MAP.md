@@ -268,8 +268,8 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
 - Reference: the FreeCamera eye while it owns the view (`freeCameraPose`),
   else the body, named in the panel (`カメラ` / `本体`). "Center on me" goes
   to the body; the camera arrow is display-only; reopening returns to it.
-- Overworld: opens in the minimap's Cave view choice, Automatic by the
-  reference's roof (L-434; the panel toggle lasts one opening). Caves start
+- Overworld: opens in the minimap's Cave view choice, Automatic as the
+  minimap decides it (L-434; the panel toggle lasts one opening). Caves start
   layered, the Nether (cave bands only) broad; no switching while open.
 
 ### Recording and storage

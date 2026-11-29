@@ -247,6 +247,7 @@ State state;
 // The automatic view at the player's place, for the world map's initial
 // cave/surface choice (L-228). A forced HUD view does not change it.
 std::atomic<ViewMode> playerView{ViewMode::Surface};
+std::atomic<bool> playerViewAtCamera{false};
 // Fill for ground not loaded yet: the card color, half transparent.
 constexpr std::uint32_t unknownFill = ui::packed(ui::palette::panel, 150 / 255.f);
 
@@ -819,6 +820,7 @@ std::vector<Dot> collectDots(IClientInstance& client, double centerX, double cen
     return dots;
 }
 ViewMode automaticView() { return playerView.load(); }
+bool automaticViewAtCamera() { return playerViewAtCamera.load(); }
 std::optional<int> caveLayerY() { return state.layer; }
 bool bodyCave(IClientInstance& client) {
     auto* player = client.getLocalPlayer();
@@ -836,7 +838,9 @@ bool bodyCave(IClientInstance& client) {
     for (int dz = -1; dz <= 1; ++dz)
         for (int dx = -1; dx <= 1; ++dx)
             if (region.getHeightmapPos(BlockPos{feetPos.x + dx, 0, feetPos.z + dz}).y > head.y + 1) ++roofs;
-    return coveredByMost(roofs);
+    int sky = 15;
+    if (head.y >= region.getMinHeight() && head.y < region.getMaxHeight()) sky = region.getBrightnessPair(head).sky->mValue;
+    return chooseView(ViewMode::Surface, false, coveredByMost(roofs), sky) == ViewMode::Cave;
 }
 
 std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context, float width, float height,
@@ -860,6 +864,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         auto mode = applyForce(resolveForce(settings.caveView, settings.netherView, view->dimension == 1),
                                state.automatic.update(wanted, time));
         playerView = state.automatic.mode;
+        playerViewAtCamera = view->camera;
         bool cave = mode == ViewMode::Cave;
         auto& cache = cave ? state.cave : state.surface;
         state.layer = stableLayer(state.layer.value_or(0), blockFloor(view->y), !state.layer);
@@ -1125,7 +1130,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
 }
 
 void record(IClientInstance& client, Settings::Map const& settings, bool scanning) {
-    if ((scanning && !settings.worldMap) || state.failed) return;
+    if (state.failed) return;
     try {
         auto place = waypoints::place();
         auto* player = client.getLocalPlayer();
@@ -1136,12 +1141,15 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
         follow(view->dimension);
         // The Nether is cave-only. The Overworld records the surface and,
         // while the player is under a roof, the cave layer too (L-228).
-        // A forced HUD view does not decide what is recorded.
+        // A forced HUD view does not decide what is recorded. The view is
+        // kept with Record off too: the world map opens by it (L-434).
         bool const nether = view->dimension == 1;
         bool const end = view->dimension == 2;
         auto wanted = chooseView(state.recordView.mode, nether, view->covered, view->skyLight);
         bool const caveView = !end && state.recordView.update(wanted, time) == ViewMode::Cave;
         playerView = nether || caveView ? ViewMode::Cave : ViewMode::Surface;
+        playerViewAtCamera = view->camera;
+        if (scanning && !settings.worldMap) return;
         bool const surfaceWanted = !nether;
         state.layer = stableLayer(state.layer.value_or(0), blockFloor(view->y), !state.layer);
         int layer = *state.layer;

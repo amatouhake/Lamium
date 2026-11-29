@@ -282,7 +282,8 @@ int clampHeight(int dimension, int y) { return std::clamp(y, heightMin(dimension
 bool playerCave(PlayerSpot const& spot) {
     if (spot.dimension == 1) return true;
     if (spot.dimension != 0) return false;
-    if (state.cameraReference) return map::automaticView() == ViewMode::Cave;
+    // The minimap's decision when it is about this reference (L-434).
+    if (state.cameraReference || !map::automaticViewAtCamera()) return map::automaticView() == ViewMode::Cave;
     return state.client && map::bodyCave(*state.client);
 }
 // How the map opens on the player: the Nether has only cave bands, the
