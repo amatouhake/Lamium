@@ -5,6 +5,7 @@
 #include "app/SessionIds.h"
 #include <algorithm>
 #include <chrono>
+#include <format>
 #include <fstream>
 #include <map>
 #include <mutex>
@@ -104,6 +105,12 @@ std::shared_ptr<Structure const> load(std::string const& relative, std::string* 
     if (!file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()))) return fail("could not read the file");
     try {
         auto structure = std::make_shared<Structure const>(parseStructure(bytes, &inflateStructureBody));
+        // How long a large file takes, read and parsed, to set where the
+        // Files tab asks first (confirmFileBytes, 2026-11-29).
+        if (size >= 1024 * 1024) {
+            auto const took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - now).count();
+            log(std::format("{}: {:.1f} MB loaded in {} ms", relative, static_cast<double>(size) / (1024 * 1024), took));
+        }
         cache[relative] = {modified, now, structure, {}};
         if (error) error->clear();
         return structure;

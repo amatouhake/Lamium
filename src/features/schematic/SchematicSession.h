@@ -26,8 +26,14 @@ std::vector<FileEntry> files();
 // Opens the folder in the system's file browser; false when that failed.
 bool openFolder();
 // Files larger than this ask before they are loaded: parsing and drawing
-// them can stall the game (about a quarter million blocks; to be measured).
-inline constexpr std::uintmax_t largeFileBytes = 2ull * 1024 * 1024;
+// them can stall the game. 16 MB since 2026-11-29: 7.5 MB files (about
+// 140 thousand blocks) loaded without trouble and the question slowed
+// browsing; large loads are logged with their time to set it again.
+inline constexpr std::uintmax_t confirmFileBytes = 16ull * 1024 * 1024;
+// The Files tab's list reads unloaded files for its size and block columns,
+// one a frame, only up to this size: opening the tab must not read large
+// files one after another.
+inline constexpr std::uintmax_t listLoadBytes = 2ull * 1024 * 1024;
 // Loaded once per file and modification time; null with `error` set on failure.
 std::shared_ptr<Structure const> structure(std::string const& relative, std::string* error = nullptr);
 // Only what is already loaded; never reads the disk.
