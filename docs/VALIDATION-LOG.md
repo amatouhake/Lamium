@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 skinless entity ghosts with the blended material (2026-11-29)
+
+`c1f20926` (DLL
+`bbab0d736cab1f333d8df11acce5b0b0113fa0563d53ff0c82d06866955dcae4`),
+1.26.60.05 Dev, local world, the maintainer. Not fixed: at 90% opacity
+llama ghosts (light-blue faces) seen through a dense log ghost still look
+in front of it, as bright as without it; 50% was hard to judge. At 100%
+they are as before. Also seen: a cat ghost draws only its collar
+correctly, its body as outlines without faces (its skin is likely the
+collar layer).
+
 ## L-186 translucent faces next to non-full ghosts (2026-11-29)
 
 `43672867` (DLL
