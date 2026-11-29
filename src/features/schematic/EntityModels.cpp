@@ -37,6 +37,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <gsl/span>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -92,9 +93,14 @@ struct Kept {
     KeptMesh tinted, lines;
     std::vector<std::array<glm::vec3, 4>> quads; // skinless faces for the caller's blended mesh
     std::size_t models = 0;
+    // A spot was left out for a material not there yet: built again after a
+    // moment, as drawing every frame found it when it came.
+    bool waiting = false;
+    std::chrono::steady_clock::time_point builtAt{};
 };
 Kept kept;
 std::uint64_t keptBuilds = 0;
+double lastBuildMs = 0, longestBuildMs = 0;
 // Member by member: the SDK does not export a mesh's assignment.
 void forgetKept() {
     kept.built = false;
@@ -107,6 +113,7 @@ void forgetKept() {
     kept.lines.vertices = 0;
     kept.quads.clear();
     kept.models = 0;
+    kept.waiting = false;
 }
 
 // A model holds several geometries (adult, baby, charged, variants); the one
@@ -481,7 +488,15 @@ void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camer
     kept.revision = ++revisions;
     kept.anchor = {std::floor(camera.x), std::floor(camera.y), std::floor(camera.z)};
     kept.drawn.assign(spots.size(), false);
+    kept.builtAt = std::chrono::steady_clock::now();
     ++keptBuilds;
+    struct Timed {
+        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        ~Timed() {
+            lastBuildMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            longestBuildMs = std::max(longestBuildMs, lastBuildMs);
+        }
+    } timed;
     // Which spots have a model that can be drawn, by kind for the skinned.
     std::map<std::string, std::vector<size_t>> skinned;
     std::vector<size_t> tinted;
@@ -490,7 +505,10 @@ void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camer
         auto& model = entry(client, spots[i].identifier);
         if (!model.geometry) continue;
         auto const& material = static_cast<mce::MaterialPtr const&>(model.renderer->mEntityAlphatestMaterial);
-        if (!((model.tinted && collect) || (model.tinted ? tint.material : material).mRenderMaterialInfoPtr)) continue;
+        if (!((model.tinted && collect) || (model.tinted ? tint.material : material).mRenderMaterialInfoPtr)) {
+            kept.waiting = true;
+            continue;
+        }
         int const cubes = cubesOf(*model.geometry);
         if (!cubes) continue;
         if (model.tinted) {
@@ -559,7 +577,8 @@ std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 
     // A resource reload drops uploaded meshes.
     auto lost = [](KeptMesh const& mesh) { return mesh.mesh && !mesh.mesh->isValid(); };
     bool stale = !kept.built || kept.key != key || lost(kept.tinted) || lost(kept.lines)
-        || std::any_of(kept.skinned.begin(), kept.skinned.end(), [&](auto const& entry) { return lost(entry.second); });
+        || std::any_of(kept.skinned.begin(), kept.skinned.end(), [&](auto const& entry) { return lost(entry.second); })
+        || (kept.waiting && std::chrono::steady_clock::now() - kept.builtAt >= std::chrono::seconds(1));
     if (stale) buildKept(screen, client, camera, spots, outlineGhost, collect, tint, key);
     if (kept.models) {
         using Texture = std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture>;
@@ -594,7 +613,8 @@ std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 
     return kept.drawn;
 }
 KeptStats keptStats() {
-    return {kept.models, kept.skinned.size() + (kept.tinted.mesh ? 1 : 0) + (kept.lines.mesh ? 1 : 0), keptBuilds};
+    return {kept.models, kept.skinned.size() + (kept.tinted.mesh ? 1 : 0) + (kept.lines.mesh ? 1 : 0), keptBuilds, lastBuildMs,
+            longestBuildMs};
 }
 
 void drawCollectedFaces(ScreenContext& screen, IClientInstance& client, std::vector<std::array<glm::vec3, 4>> const& quads) {

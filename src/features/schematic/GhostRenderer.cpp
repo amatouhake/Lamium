@@ -1046,6 +1046,7 @@ void perfReport() {
     if (now - perf.since < std::chrono::seconds(5) || !perf.frames) return;
     auto ms = [](std::uint64_t ns) { return static_cast<double>(ns) / 1e6; };
     auto per = [&](std::uint64_t ns) { return ms(ns) / static_cast<double>(perf.frames); };
+    auto const entities = takeEntityTrace();
     // L-256: how much the built meshes hold now, for the mistake-box and
     // collapsed-quad candidates.
     std::uint64_t faceVertices = 0, blendVertices = 0, markVertices = 0, lineMeshes = 0;
@@ -1062,7 +1063,9 @@ void perfReport() {
                     "blended frames {}, re-sorts {}, camera moves {}; vertices faces {} blended {} marks {}, line meshes {}; "
                     "walk {:.3f} (builds and checks excluded), trace {:.3f}, in-view list {:.3f}, after placements {:.3f} ms/frame; "
                     "blended pass parts: entities {:.3f}, list {:.3f}, sort {:.3f}, own draws {:.3f} ({:.1f} a frame), sorted mesh {:.3f} "
-                    "ms/frame, {:.1f} parts and {:.0f} quads a frame; entity ghosts kept: {} models in {} meshes, built {} times",
+                    "ms/frame, {:.1f} parts and {:.0f} quads a frame; entity ghosts kept: {} models in {} meshes, built {} times "
+                    "(last {:.2f} ms, longest {:.2f}); entity step: find {:.3f}, models {:.3f}, frames {:.3f} ms/frame, {:.1f} spots and "
+                    "{:.1f} dashed frames a call",
                     perf.frames, per(perf.frameNs), ms(perf.maxFrameNs), perf.builds, per(perf.buildNs), ms(perf.maxBuildNs), perf.reasons[0],
                     perf.reasons[1], perf.reasons[2], perf.reasons[3], perf.reasons[4], perf.checks, per(perf.checkNs), per(perf.scanNs),
                     per(perf.blendNs), perf.sections, static_cast<double>(perf.waiting) / static_cast<double>(perf.frames), perf.maxWaiting,
@@ -1074,7 +1077,10 @@ void perfReport() {
                     per(perf.blendFarNs), static_cast<double>(perf.blendFarDraws) / static_cast<double>(perf.frames),
                     per(perf.blendMeshNs), static_cast<double>(perf.blendParts) / static_cast<double>(perf.frames),
                     static_cast<double>(perf.blendQuads) / static_cast<double>(perf.frames), models::keptStats().models,
-                    models::keptStats().meshes, models::keptStats().builds));
+                    models::keptStats().meshes, models::keptStats().builds, models::keptStats().lastBuildMs,
+                    models::keptStats().longestBuildMs, per(entities.gatherNs), per(entities.modelsNs), per(entities.framesNs),
+                    entities.calls ? static_cast<double>(entities.spots) / static_cast<double>(entities.calls) : 0.,
+                    entities.calls ? static_cast<double>(entities.frames) / static_cast<double>(entities.calls) : 0.));
     perf = Perf{};
 }
 #endif

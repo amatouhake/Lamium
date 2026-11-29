@@ -33,6 +33,12 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera);
 // (translucent ghosts, L-186).
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,
                   std::vector<Resolved> const& resolved, models::BlendedFaces* blended = nullptr);
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+// L-426: drawEntities in parts since last taken: finding the spots, the
+// models, the dashed frames; and how many spots and frames a call had.
+struct EntityTrace { std::uint64_t calls = 0, gatherNs = 0, modelsNs = 0, framesNs = 0, spots = 0, frames = 0; };
+EntityTrace takeEntityTrace();
+#endif
 void drawNameTags(ScreenContext& screen, IClientInstance& client, BlockSource& region, BaseActorRenderer& renderer, Vec3 const& camera);
 void drawPoint(ScreenContext& screen, Vec3 const& camera, mce::MaterialPtr const& faceMaterial, bool twoSided);
 // Drops the frame meshes and the name tags (world exit, dimension change).

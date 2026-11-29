@@ -277,8 +277,27 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
 }
 // Missing entities: their game model with part outlines (L-115), or a dashed
 // frame when the entity has no model.
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+namespace {
+EntityTrace entityTrace;
+}
+EntityTrace takeEntityTrace() { return std::exchange(entityTrace, {}); }
+#endif
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,
                   std::vector<Resolved> const& resolved, models::BlendedFaces* blended) {
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    auto stage = std::chrono::steady_clock::now();
+    auto lap = [&](std::uint64_t& into) {
+        auto at = std::chrono::steady_clock::now();
+        into += static_cast<std::uint64_t>((at - stage).count());
+        stage = at;
+    };
+    ++entityTrace.calls;
+    struct Rest { std::function<void()> run; ~Rest() { run(); } } rest{[&] { lap(entityTrace.framesNs); }};
+#define LAMIUM_ENTITY_LAP(field) lap(entityTrace.field)
+#else
+#define LAMIUM_ENTITY_LAP(field)
+#endif
     std::vector<models::Spot> spots;
     std::vector<std::pair<size_t, std::string>> names; // spot index, name
     for (size_t i = 0; i < snapshot.placements.size() && i < resolved.size(); ++i) {
@@ -294,6 +313,7 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
             if (distance < 32 * 32) names.push_back({spots.size() - 1, r.entities[e].name});
         }
     }
+    LAMIUM_ENTITY_LAP(gatherNs);
     // Entity models come from the game's actor renderers; without them every
     // missing entity is a dashed frame.
     auto modelled = versionSensitiveAllowed(capabilities::Id::SchematicEntities)
@@ -306,6 +326,8 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
         blended->revision = 0;
         blended->changed = true;
     }
+    LAMIUM_ENTITY_LAP(modelsNs);
+#undef LAMIUM_ENTITY_LAP
     // A model says what the entity is; only the frames get name tags.
     std::vector<std::pair<Position, std::string>> named;
     for (auto& [index, name] : names) {
@@ -317,6 +339,10 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
     std::vector<std::pair<Position, FrameSize>> frames;
     for (size_t i = 0; i < spots.size(); ++i)
         if (!modelled[i]) frames.push_back({spots[i].at, entityFrame(spots[i].identifier)});
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    entityTrace.spots += spots.size();
+    entityTrace.frames += frames.size();
+#endif
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     if (frames.empty() || !lineMaterial.mRenderMaterialInfoPtr) return;
     // Each edge as dashes. The frame does not claim the entity's real size,

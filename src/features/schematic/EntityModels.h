@@ -44,7 +44,7 @@ std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 
                            std::function<void(glm::vec3 const&, std::function<void()> const&)> const& placed,
                            BlendedFaces* blended = nullptr);
 // What is kept now and how often it was built, for the stage trace.
-struct KeptStats { std::size_t models = 0, meshes = 0; std::uint64_t builds = 0; };
+struct KeptStats { std::size_t models = 0, meshes = 0; std::uint64_t builds = 0; double lastBuildMs = 0, longestBuildMs = 0; };
 KeptStats keptStats();
 // Collected skinless faces drawn with the overlay's face material, which tests
 // depth but writes none: drawn after the blocks they may stand behind, so a

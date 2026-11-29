@@ -118,8 +118,8 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   covered by a real opaque or see-through block's face is left out.
 - Ghosts with an opaque full block (real or ghost) on all six sides are not
   tessellated, except within two cells of the camera.
-- Missing file entities: their game model with light-blue part outlines
-  (L-115), else a dashed frame with a name tag, hidden behind blocks.
+- Missing file entities: their game model with light-blue part outlines (L-115), from meshes kept
+  while their set and the look stay (L-426), else a dashed frame with a name tag, hidden behind blocks.
 - Vibrant Visuals: supported with limits. Every schematic line and the
   mistake faces keep their colors; ghost faces lose their tint.
 
@@ -283,12 +283,12 @@ Under `src/features/schematic/` unless stated.
   `ResolvedPlacement.*`; `GhostActors.*` (`makeBlockActor`,
   `renderBlockActor`, light hooks); `SchematicRegion.*`; `GhostVerify.*`
   (`classifyCell`, progress, entity spots); `GhostMarks.*` (frames, save area,
-  name tags); `EntityModels.*`, `RestPose.h`; `GhostPick.*`.
+  name tags); `EntityModels.*`, `EntitySpots.h`, `RestPose.h`; `GhostPick.*`.
 - Area save: `AreaSave.*`, `SaveArea.h`, `Selection.*`. Previews:
   `Preview.cpp`. Screen: `src/features/schematic/SchematicsView.cpp`. Lines:
   `src/overlay/LineColor.h`.
 - Tests: `tests/SchematicTests.cpp` (`structureWrittenShape` and the rest),
-  `BlockEntityCheckTests.cpp`, `CheckIgnoresTests.cpp`,
+  `BlockEntityCheckTests.cpp`, `CheckIgnoresTests.cpp`, `EntitySpotsTests.cpp`,
   `SectionLayersTests.cpp`. `LAMIUM_SAMPLE_STRUCTURES` (a folder or
   `;`-separated files) reads real exports, writes them back and checks layers,
   version and layer count. Traces: `schematic_perf_trace`,
