@@ -1137,6 +1137,17 @@ void menuRules() {
     check(small.cx > ring.cx && small.cy > ring.cy && small.cx + small.rx + sizes.itemWidth / 2 <= 640
           && fewer.cx == small.cx && fewer.cy == small.cy, "the small menu sits in the lower right, inside the screen, and stays put");
     check(repeatable(Stepper::Layer) && !repeatable(Stepper::Target), "the adjust key does not repeat choosing the target");
+    {
+        // L-423: the key card under an item grows away from the center.
+        auto five = RadialLayout::at(640, 360, 5, sizes, false);
+        float const w = sizes.itemWidth, wide = 180;
+        float right = five.cardX(1, w, wide, 640), left = five.cardX(4, w, wide, 640), top = five.cardX(0, w, 60, 640);
+        float centerLeft = five.cx - sizes.centerWidth / 2, centerRight = five.cx + sizes.centerWidth / 2;
+        check(right == std::round(five.itemX(1) - w / 2) && right >= centerRight
+                  && left + wide == std::round(five.itemX(4) + w / 2) && left + wide <= centerLeft
+                  && top == std::round(five.cx - 30) && five.cardX(1, w, 600, 640) == 36,
+              "a key card grows outward from a side item, centers under the top one and stays on screen (L-423)");
+    }
 
     // Long names: every plate takes the widest label and the ring grows with
     // it, unclamped. Estimate the text like the game font does (ASCII about

@@ -49,6 +49,14 @@ struct RadialLayout {
     float angle(int i) const { return static_cast<float>(i) * 2 * std::numbers::pi_v<float> / count - std::numbers::pi_v<float> / 2; }
     float itemX(int i) const { return cx + std::cos(angle(i)) * rx; }
     float itemY(int i) const { return cy + std::sin(angle(i)) * ry; }
+    // Where a card under item i starts (L-423): it grows away from the center,
+    // so it does not reach the center panel, and is centered under the top
+    // and bottom items; kept on screen.
+    float cardX(int i, float itemWidth, float cardWidth, float screenW) const {
+        float ix = itemX(i);
+        float x = std::abs(ix - cx) < 1 ? ix - cardWidth / 2 : ix > cx ? ix - itemWidth / 2 : ix + itemWidth / 2 - cardWidth;
+        return std::round(std::clamp(x, 4.f, std::max(4.f, screenW - cardWidth - 4)));
+    }
     // The item the pointer points at, by direction from the center; -1 near
     // the center (where nothing is chosen).
     int hit(float x, float y) const {

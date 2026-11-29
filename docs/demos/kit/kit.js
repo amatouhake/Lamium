@@ -353,7 +353,13 @@
     const halfW = rx + s.itemWidth / 2 + gap, halfH = ry + s.itemHeight / 2 + gap;
     const cx = Math.max(halfW, screenW / 2), cy = Math.max(halfH, screenH / 2);
     const angle = (i) => (i * 2 * Math.PI) / count - Math.PI / 2;
-    return { cx, cy, rx, ry, count, itemX: (i) => cx + Math.cos(angle(i)) * rx, itemY: (i) => cy + Math.sin(angle(i)) * ry };
+    const itemX = (i) => cx + Math.cos(angle(i)) * rx, itemY = (i) => cy + Math.sin(angle(i)) * ry;
+    // RadialLayout::cardX: a card under item i grows away from the center, centered under the top and bottom.
+    const cardX = (i, itemWidth, cardWidth) => {
+      const ix = itemX(i), x = Math.abs(ix - cx) < 1 ? ix - cardWidth / 2 : ix > cx ? ix - itemWidth / 2 : ix + itemWidth / 2 - cardWidth;
+      return Math.round(Math.min(Math.max(x, 4), Math.max(4, screenW - cardWidth - 4)));
+    };
+    return { cx, cy, rx, ry, count, itemX, itemY, cardX };
   };
   // The bound keys of an item as the menu names them ("Keys: A / B"), from the default bindings or
   // `chords` ({action id: chord}, a player's own); '' when unbound.
@@ -362,11 +368,13 @@
     const names = item.keys.map((k) => chords[k.action] || k.default).filter((c) => c.length).map((c) => L.keyNames(c).join(' + '));
     return names.length ? L.t('schematic.menu.key', names.join(' / ')) : '';
   };
-  // schematicMenu(stage, {category, hover, values, bound, chords, lines(defaultLines, hovered), centerLines, extraHints, overRing})
+  // schematicMenu(stage, {category, hover, values, bound, chords, lines(defaultLines, hovered), centerLines, extraHints,
+  //   keyCard, overRing})
   //   category: an index into L.menu.categories, or -1 for the category list; values: {label key: text};
   //   extraHints: more center lines the center's width must hold (string keys or Lamium.text arrays);
-  //   lines() may replace the center's lines; centerLines is the line count the center is sized for (4 today);
-  //   overRing(hovered, keysText) may replace the line above the ring ({text, color, card} or null).
+  //   lines() may replace the center's lines; centerLines is the line count the center is sized for (5 today);
+  //   keyCard: false leaves out the card under the hovered item; overRing(hovered, keysText) draws a line
+  //   above the ring ({text, color, card} or null; today only the Repeat pointer is there).
   //   Returns the layout and the item boxes, for what a proposal draws beside them.
   L.schematicMenu = (stage, opts = {}) => {
     const { width, height } = stage.size;
@@ -374,7 +382,7 @@
     const inset = L.lang === 1 ? 0 : 1, w = (text) => L.textWidth(text);
     const targets = ['schematic.target.placement', 'schematic.target.corner1', 'schematic.target.corner2', 'schematic.target.area', 'schematic.target.none'];
     const hints = ['schematic.menu.hintList', 'schematic.menu.hintClose', 'schematic.menu.hintStep', 'schematic.menu.hintStepClick',
-      'schematic.menu.hintRun', 'schematic.menu.hintBack', ...(opts.extraHints || [])];
+      'schematic.menu.hintRun', 'schematic.menu.hintKeys', 'schematic.menu.hintBack', ...(opts.extraHints || [])];
     let widest = 72, centerWide = 100;
     for (const c of RM.categories) {
       widest = Math.max(widest, w(L.t(c.label)) + 16);
@@ -383,7 +391,7 @@
     }
     for (const key of hints) centerWide = Math.max(centerWide, w(Array.isArray(key) ? L.pick(key) : L.t(key)) + 16);
     for (const key of targets) centerWide = Math.max(centerWide, w(L.t('schematic.menu.target', L.t(key))) + 16);
-    const line = 11, title = 16, capacity = opts.centerLines ?? 4;
+    const line = 11, title = 16, capacity = opts.centerLines ?? 5;
     const sizes = { itemWidth: widest, itemHeight: RM.itemHeight, centerWidth: centerWide, centerHeight: title + 3 + capacity * line + 3 };
     const items = list ? RM.categories : RM.categories[category].items;
     const l = L.radialLayout(width, height, items.length, sizes);
@@ -409,6 +417,7 @@
     else {
       if (hovered && hovered.stepper) { hint('schematic.menu.hintStep'); hint('schematic.menu.hintStepClick'); }
       else if (hovered) hint('schematic.menu.hintRun');
+      if (hovered && hovered.keys.length) hint('schematic.menu.hintKeys');
       hint('schematic.menu.hintBack');
     }
     if (opts.lines) lines = opts.lines(lines, hovered);
@@ -417,10 +426,16 @@
     L.label(stage, cx + 4, cy + 4 + inset, cw - 8, L.t(list ? 'schematic.menu.title' : RM.categories[category].label), { align: 'center' });
     L.rule(stage, cx + 1, cy + title, cw - 2);
     lines.forEach((ln, i) => L.label(stage, cx + 4, cy + title + 3 + i * line + inset, cw - 8, ln.text, { color: ln.color, align: 'center' }));
-    // Above the ring: the hovered item's keys; today without a card, dim.
+    // Under the hovered item, on a card: its keys, or Unbound (L-423).
     const keysText = hovered ? L.menuKeys(hovered, bound, opts.chords) : '';
-    const today = hovered && !keysText && hovered.keys.length ? L.t('schematic.menu.unbound') : keysText;
-    const over = opts.overRing ? opts.overRing(hovered, keysText) : { text: today };
+    const card = hovered && hovered.keys.length ? keysText || L.t('schematic.menu.key', L.t('unbound')) : '';
+    if (card && opts.keyCard !== false) {
+      const b = boxes[opts.hover], tw = Math.min(w(card) + 10, width - 8), th = line + 2;
+      const tx = l.cardX(opts.hover, widest, tw), ty = b.y + b.h + 3;
+      L.panel(stage, tx, ty, tw, th);
+      L.label(stage, tx + 5, ty + 1 + inset, tw - 10, card, { align: 'center' });
+    }
+    const over = opts.overRing ? opts.overRing(hovered, keysText) : null;
     if (over && over.text) {
       const tw = Math.min(w(over.text) + 10, width - 8), th = line + 2;
       const tx = Math.round(Math.min(Math.max(l.cx - tw / 2, 4), width - tw - 4));

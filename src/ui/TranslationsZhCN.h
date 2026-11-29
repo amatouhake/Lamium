@@ -836,7 +836,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"schematic.menu.materialsTab", "材料标签"},
     {"schematic.menu.keySettings", "按键设置"},
     {"schematic.menu.key", "按键: {}"},
-    {"schematic.menu.unbound", "未分配  中键: 按键设置"},
+    {"schematic.menu.hintKeys", "中键: 按键设置"},
     {"schematic.adjust.hint", "滚轮: {}"},
     {"schematic.withDetail", "{}（{}）"},
     {"schematic.adjust.none", "请先在蓝图菜单中使用一次调整"},

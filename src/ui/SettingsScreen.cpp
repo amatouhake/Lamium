@@ -769,8 +769,8 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
     auto width = [&](std::string const& text) { return textWidthScaled(context, text, s); };
     static constexpr std::array<char const*, 5> targets{"schematic.target.placement", "schematic.target.corner1",
         "schematic.target.corner2", "schematic.target.area", "schematic.target.none"};
-    static constexpr std::array<char const*, 6> hints{"schematic.menu.hintList", "schematic.menu.hintClose", "schematic.menu.hintStep",
-        "schematic.menu.hintStepClick", "schematic.menu.hintRun", "schematic.menu.hintBack"};
+    static constexpr std::array<char const*, 7> hints{"schematic.menu.hintList", "schematic.menu.hintClose", "schematic.menu.hintStep",
+        "schematic.menu.hintStepClick", "schematic.menu.hintRun", "schematic.menu.hintKeys", "schematic.menu.hintBack"};
     // Sizes for every level at once, so nothing moves between levels.
     float widest = 72 * s, centerWide = 100 * s;
     for (auto const& category : menu::categories) {
@@ -779,7 +779,7 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
         for (auto const& item : category.items) widest = std::max(widest, width(translated(item.label)) + 16 * s);
     }
     // The keys for an item (L-238): bound ones only, forward / back. Drawn
-    // above the ring, not in the center, so a long chord cannot widen it.
+    // under the item (L-423), not in the center, so a long chord cannot widen it.
     auto keyLine = [&](menu::Item const& item) {
         std::string text;
         for (auto action : {item.key, item.keyBack}) {
@@ -788,14 +788,14 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
             if (chord.empty()) continue;
             text += (text.empty() ? "" : " / ") + bindingChordName(*client, chord);
         }
-        // Unbound: where to bind it (L-423). An item without a key has nothing to say.
-        if (text.empty()) return item.key == menu::noKey ? text : translated("schematic.menu.unbound");
-        return translated("schematic.menu.key", text);
+        if (item.key == menu::noKey) return text; // Nothing to bind: no card.
+        return translated("schematic.menu.key", text.empty() ? translated("unbound") : text);
     };
     for (auto const* key : hints) centerWide = std::max(centerWide, width(translated(key)) + 16 * s);
     for (auto const* key : targets) centerWide = std::max(centerWide, width(translated("schematic.menu.target", translated(key))) + 16 * s);
     float line = 11 * s, title = 16 * s;
-    menuSizes = {widest, RadialLayout::itemHeight(s), centerWide, title + 3 * s + 4 * line + 3 * s};
+    // Five lines: Move's target, a stepper's two hints, the middle click, back.
+    menuSizes = {widest, RadialLayout::itemHeight(s), centerWide, title + 3 * s + 5 * line + 3 * s};
     auto l = menuLayout(size);
     int hover = l.hit(pointer.x, pointer.y);
     bool list = schematicMenu->category < 0;
@@ -804,6 +804,7 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
         : RadialLayout::spread(std::chrono::duration<float>(std::chrono::steady_clock::now() - schematicMenu->shown).count());
     auto const& category = list ? menu::categories[0] : menu::categories[static_cast<size_t>(schematicMenu->category)];
     menu::Item const* hovered = nullptr;
+    float hoveredBottom = 0;
     float textInset = boxTextInset() * s;
     for (int i = 0; i < l.count; ++i) {
         std::string name, value;
@@ -816,6 +817,7 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
         }
         float h = value.empty() ? 16 * s : menuSizes.itemHeight;
         float x = std::round(l.itemX(i, opened) - widest / 2), y = std::round(l.itemY(i, opened) - h / 2);
+        if (i == hover) hoveredBottom = y + h;
         panel(context, x, y, widest, h, opacity::screen * opened);
         frame(context, x, y, widest, h, palette::white, .14f * opened);
         rowBackground(context, x, y, widest, h, i == hover && opened >= 1, false);
@@ -837,6 +839,7 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
     else {
         if (hovered && hovered->stepper()) { hint("schematic.menu.hintStep"); hint("schematic.menu.hintStepClick"); }
         else if (hovered) hint("schematic.menu.hintRun");
+        if (hovered && hovered->key != menu::noKey) hint("schematic.menu.hintKeys"); // L-423
         hint("schematic.menu.hintBack");
     }
     float cw = menuSizes.centerWidth, ch = menuSizes.centerHeight;
@@ -871,18 +874,24 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
         for (size_t i = 0; i < parts.size(); ++i)
             labelScaled(context, tx + 5, ty + 1 + textInset + line * static_cast<float>(i), tw - 10, parts[i], s, color, Align::Center);
     };
+    // Under the hovered item, on a card so it reads over a bright world: its
+    // keys, or Unbound (L-423). Once the ring has settled, like the hover.
+    if (auto keys = hovered && opened >= 1 ? keyLine(*hovered) : std::string{}; !keys.empty()) {
+        float tw = std::min(width(keys) + 10, size.x - 8), th = line + 2;
+        float tx = l.cardX(hover, widest, tw, size.x), ty = hoveredBottom + 3 * s;
+        panel(context, tx, ty, tw, th, opacity::screen);
+        labelScaled(context, tx + 5, ty + 1 + textInset, tw - 10, keys, s, palette::text, Align::Center);
+        below = std::max(below, ty + th + 3); // The bottom item's card pushes the toast down.
+    }
     // The game's toasts are not drawn over this screen: what an item just
     // did (or why it did nothing, such as no area yet) shows under the ring.
     if (auto toast = currentToggleToast(toastNow()))
         note(toast->plain ? toast->text : toast->text + ": " + translated(toast->on ? "on" : "off"),
             toast->warning ? palette::warning : palette::text, true, false);
-    // Above the ring: the hovered item's keys, and a quiet pointer to the
-    // adjust key while it is unbound.
-    std::string overRing = hovered ? keyLine(*hovered) : std::string{};
+    // Above the ring: a quiet pointer to the adjust key while it is unbound.
     if (hovered && hovered->stepper() && schematic::menu::repeatable(std::get<menu::Stepper>(hovered->what))
         && input::effectiveChord(preferences.bindings, input::Action::AdjustSchematic).empty())
-        overRing += (overRing.empty() ? "" : "\n") + translated("schematic.menu.hintAdjust");
-    if (!overRing.empty()) note(overRing, palette::dim, false, true);
+        note(translated("schematic.menu.hintAdjust"), palette::dim, false, true);
     context.flushText(0, std::nullopt);
 }
 // ---- Schematic save prompt ----
