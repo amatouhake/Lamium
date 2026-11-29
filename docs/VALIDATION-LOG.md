@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-422 a file's materials as slots (2026-11-29)
+
+`50c1705a` (DLL
+`f9de30afc4cfa5d2c4fcaa8e8136a7a351556ea952fc0626dcd4cacff139a379`),
+1.26.60.05 Dev, local world, the maintainer. Seen: under a taller preview
+"70 materials" and the slots with icons and k counts, most needed first,
+three rows scrolling under the wheel, the name and amount on hover; docked
+it keeps fewer rows or the preview alone. Remarks: in English and both
+Chinese files three-character counts ("773", "751") run past their slots
+into the next and read as one number (Japanese fits); the 2 MB load
+question gets in the way while browsing, and loading the 7.5 MB files
+(desert village, terrain big) costs less than feared.
+
 ## L-422 a file's materials in the Files tab; switch labels (2026-11-29)
 
 `cc23a32d` (DLL
