@@ -83,8 +83,8 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   about the cell's centre (a bed, one model, about its middle), every face kept, aimed at only
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
-  (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too,
-  back faces left out of the sorted blended mesh (0.3 margin), entity ghosts before it, skinless ones' faces in it. Defaults stay.
+  (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. Blended ghosts
+  cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults stay.
 - Where neighbors' bars meet, only the strongest result's copy is drawn within
   a section, slightly wider to cover the other across sections: wrong block >
   unknown block > wrong state > ghost/missing.
@@ -118,8 +118,8 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   covered by a real opaque or see-through block's face is left out.
 - Ghosts with an opaque full block (real or ghost) on all six sides are not
   tessellated, except within two cells of the camera.
-- Missing file entities: their game model with light-blue part outlines (L-115), below 100% opacity from
-  meshes kept while their set and look stay (L-426), else a dashed frame with a name tag, hidden behind blocks.
+- Missing file entities: their game model with light-blue part outlines (L-115), from meshes kept
+  while their set and look stay (L-426), else a dashed frame with a name tag, hidden behind blocks.
 - Vibrant Visuals: supported with limits. Every schematic line and the
   mistake faces keep their colors; ghost faces lose their tint.
 
@@ -333,8 +333,8 @@ Game and SDK:
 - Faces: the moving-block renderer's alpha-test material and terrain atlas
   after `ActorShaderManager::setupShaderParameters(..., ignoreLighting)`.
   Blended mesh: drawn from `LevelRendererCamera::$renderBlockEntities` when
-  `renderAlphaLayer` is set (once a frame, after translucent terrain) with
-  `beacon_beam_transparent`; marks over real blended blocks use
+  `renderAlphaLayer` is set (once a frame, after translucent terrain) with the moving block renderer's
+  blend material (without it `beacon_beam_transparent`); marks over real blended blocks use
   `holo_hand_pointer`. Lines: `selection_box` keeps its color under Vibrant
   Visuals.
 - Block actors: `VanillaBlockActorFactory::createBlockActor`, loaded with
@@ -366,8 +366,8 @@ Game and SDK:
   is by value in the game, by reference in the SDK); `getBrightnessPair`: no effect.
 - A `static` block pointer in `liquidShell`: crashed after a registry reload.
   Look it up each time.
-- `beacon_beam_transparent` in the previews: no depth, so the far-to-near
-  order alone erred inside cells (parts above water looked submerged).
+- `beacon_beam_transparent` (both sides, no depth): in the previews the order alone erred inside cells; in the
+  world back faces left out on the CPU came late and only near the camera (L-186, 2026-11-30).
 - Insetting near-camera ghost faces by 0.4%: still z-fought; opening the
   camera's cells: hollows at the near plane.
 - Drawing see-through marks in the cracks, name tag or block entity alpha

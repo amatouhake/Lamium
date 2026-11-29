@@ -841,7 +841,9 @@ tessellation reads for its plant, L-302), the mesh data streams
 (positions, colors, light UVs) it edits, the vertex streams, bounds and
 count it fills directly (the sorted blended mesh; outlines after their
 first primitive), the alpha pass order,
-and the material names `beacon_beam_transparent`, `holo_hand_pointer`. Gated
+the moving block renderer's blend material (taken to cull back faces and
+write depth; `beacon_beam_transparent` without it) and the material name
+`holo_hand_pointer`. Gated
 (Schematic ghost blocks; entity models in `GhostMarks.cpp`).
 
 ### `src/features/visuals/BlockHighlightHooks.cpp`

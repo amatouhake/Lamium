@@ -822,9 +822,6 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         // sections themselves are ordered when drawn.
         auto const& positions = see.mMeshData->mPositions.get();
         glm::vec3 eye{static_cast<float>(camera.eye.x), static_cast<float>(camera.eye.y), static_cast<float>(camera.eye.z)};
-        std::vector<unsigned char> frontOnly(positions.size() / 4, 0);
-        for (auto [from, to] : faded)
-            for (size_t q = from / 4; q < to / 4 && q < frontOnly.size(); ++q) frontOnly[q] = 1;
         auto const order = faces::farToNear(std::span<glm::vec3 const>(positions), eye);
         reorderQuads(see, order);
         for (auto& p : see.mMeshData->mPositions.get()) p -= out.origin;
@@ -841,10 +838,6 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         for (int i = 0; i < 3; ++i) kept->uvs[i] = *data.mTextureUVs[i];
         kept->geo = *data.mGeoType;
         kept->enabled = *data.mFieldEnabled;
-        if (!faded.empty()) {
-            kept->frontOnly.resize(order.size());
-            for (size_t q = 0; q < order.size(); ++q) kept->frontOnly[q] = order[q] < frontOnly.size() ? frontOnly[order[q]] : 0;
-        }
         out.blendVertices = see.mCount;
         out.blend = std::move(kept);
         out.blendMesh.emplace(see.end(Tessellator::UploadMode::Buffered, "Lamium schematic blended ghosts", SupplementaryFieldAutoGenerationMode{}));

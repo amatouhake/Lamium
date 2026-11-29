@@ -90,7 +90,7 @@ struct Kept {
     glm::dvec3 anchor{}; // positions are relative to it
     std::vector<bool> drawn;
     std::map<std::string, KeptMesh> skinned; // by identifier
-    KeptMesh tinted, lines;
+    KeptMesh lines;
     std::vector<std::array<glm::vec3, 4>> quads; // skinless faces for the caller's blended mesh
     std::size_t models = 0;
     // A spot was left out for a material not there yet: built again after a
@@ -107,8 +107,6 @@ void forgetKept() {
     kept.key = 0;
     kept.drawn.clear();
     kept.skinned.clear();
-    kept.tinted.mesh.reset();
-    kept.tinted.vertices = 0;
     kept.lines.mesh.reset();
     kept.lines.vertices = 0;
     kept.quads.clear();
@@ -480,7 +478,7 @@ int cubesOf(DataDrivenGeometry& geometry) {
     return cubes;
 }
 void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots, bool outlineGhost,
-               bool collect, overlay::FaceMaterial const& tint, std::uint64_t key) {
+               std::uint64_t key) {
     static std::uint64_t revisions = 0;
     forgetKept();
     kept.built = true;
@@ -500,35 +498,29 @@ void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camer
     // Which spots have a model that can be drawn, by kind for the skinned.
     std::map<std::string, std::vector<size_t>> skinned;
     std::vector<size_t> tinted;
-    int skinlessCubes = 0, lineCubes = 0;
+    int lineCubes = 0;
     for (size_t i = 0; i < spots.size() && kept.models < maxModels; ++i) {
         auto& model = entry(client, spots[i].identifier);
         if (!model.geometry) continue;
         auto const& material = static_cast<mce::MaterialPtr const&>(model.renderer->mEntityAlphatestMaterial);
-        if (!((model.tinted && collect) || (model.tinted ? tint.material : material).mRenderMaterialInfoPtr)) {
+        if (!model.tinted && !material.mRenderMaterialInfoPtr) {
             kept.waiting = true;
             continue;
         }
         int const cubes = cubesOf(*model.geometry);
         if (!cubes) continue;
-        if (model.tinted) {
-            tinted.push_back(i);
-            skinlessCubes += cubes;
-        } else skinned[spots[i].identifier].push_back(i);
+        if (model.tinted) tinted.push_back(i);
+        else skinned[spots[i].identifier].push_back(i);
         lineCubes += cubes;
         kept.drawn[i] = true;
         ++kept.models;
     }
     if (!kept.models) return;
-    Tessellator lines(screen.tessellator.mBufferResourceService), light(screen.tessellator.mBufferResourceService);
+    // `none`: never begun; a skinless model's faces go to kept.quads.
+    Tessellator lines(screen.tessellator.mBufferResourceService), none(screen.tessellator.mBufferResourceService);
     if (outlineGhost) {
         lines.begin({}, mce::PrimitiveMode::LineList, lineCubes * 48, false);
         lines.color(.35f, .85f, 1.f, 1.f);
-    }
-    bool const lightDrawn = !collect && !tinted.empty();
-    if (lightDrawn) {
-        light.begin({}, mce::PrimitiveMode::QuadList, skinlessCubes * 48, false);
-        light.color(.35f, .85f, 1.f, tint.alpha);
     }
     auto add = [&](size_t i, Tessellator& faces) {
         auto const& spot = spots[i];
@@ -537,7 +529,7 @@ void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camer
         glm::mat4 const base = spotBase({static_cast<float>(spot.at.x - kept.anchor.x), static_cast<float>(spot.at.y - kept.anchor.y),
                                          static_cast<float>(spot.at.z - kept.anchor.z)}, spot.yaw);
         Build build{screen, *model.geometry, model.pose, faces, lines, model.tinted, spot.identifier, !model.traced, outlineGhost,
-                    model.tinted && collect ? &kept.quads : nullptr};
+                    model.tinted ? &kept.quads : nullptr};
         model.traced = true;
         for (auto root : *model.geometry->mRootModelParts)
             if (root < parts.size()) addPart(build, parts[root], base, 0);
@@ -556,30 +548,23 @@ void buildKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camer
         for (size_t i : members) add(i, faces);
         keep(faces, kept.skinned[id], "Lamium schematic entity ghosts");
     }
-    for (size_t i : tinted) add(i, light);
-    if (lightDrawn) keep(light, kept.tinted, "Lamium schematic entity ghosts");
+    for (size_t i : tinted) add(i, none);
     if (outlineGhost) keep(lines, kept.lines, "Lamium schematic entity ghost outlines");
 }
 }
 std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
-                           std::function<void(glm::vec3 const&, std::function<void()> const&)> const& placed, BlendedFaces* blended) {
+                           std::function<void(glm::vec3 const&, std::function<void()> const&)> const& placed, BlendedFaces& blended) {
     mce::MaterialPtr lineMaterial = overlay::lines::material();
-    // The faces of skinless models use the overlay's face material, which
-    // changes with the graphics mode (the hologram one draws nothing in Simple).
-    auto tint = overlay::faceMaterial(client);
     // Width 0, none (L-254), draws no light-blue ghost outlines, entity
     // ghosts included: the help text promises none (L-279).
     bool const outlineGhost = Runtime::instance().snapshot()->schematic.ghostLineWidth != 0;
-    bool const collect = blended != nullptr;
-    std::uint64_t const look = (outlineGhost ? 1u : 0u) | (collect ? 2u : 0u) | (tint.material.mRenderMaterialInfoPtr ? 4u : 0u)
-        | (static_cast<std::uint64_t>(std::lround(std::clamp(tint.alpha, 0.f, 1.f) * 255)) << 8);
-    std::uint64_t const key = spotsKey(spots, look);
+    std::uint64_t const key = spotsKey(spots, outlineGhost ? 1u : 0u);
     // A resource reload drops uploaded meshes.
     auto lost = [](KeptMesh const& mesh) { return mesh.mesh && !mesh.mesh->isValid(); };
-    bool stale = !kept.built || kept.key != key || lost(kept.tinted) || lost(kept.lines)
+    bool stale = !kept.built || kept.key != key || lost(kept.lines)
         || std::any_of(kept.skinned.begin(), kept.skinned.end(), [&](auto const& entry) { return lost(entry.second); })
         || (kept.waiting && std::chrono::steady_clock::now() - kept.builtAt >= std::chrono::seconds(1));
-    if (stale) buildKept(screen, client, camera, spots, outlineGhost, collect, tint, key);
+    if (stale) buildKept(screen, client, camera, spots, outlineGhost, key);
     if (kept.models) {
         using Texture = std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture>;
         glm::vec3 const offset{static_cast<float>(kept.anchor.x - camera.x), static_cast<float>(kept.anchor.y - camera.y),
@@ -594,9 +579,6 @@ std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 
                 Texture texture{static_cast<mce::TexturePtr const&>(model.renderer->mDefaultSkin)};
                 mesh.mesh->renderMesh(screen, material, texture, 0, mesh.vertices, OffscreenCaptureDescription{}, nullptr);
             }
-            if (kept.tinted.mesh && tint.material.mRenderMaterialInfoPtr)
-                kept.tinted.mesh->renderMesh(screen, tint.material, gsl::span<mce::ClientTexture const*>{}, 0, kept.tinted.vertices,
-                                             OffscreenCaptureDescription{}, nullptr);
             if (kept.lines.mesh && lineMaterial.mRenderMaterialInfoPtr)
                 overlay::lines::colored(screen, .35f, .85f, 1.f, [&] {
                     kept.lines.mesh->renderMesh(screen, lineMaterial, gsl::span<mce::ClientTexture const*>{}, 0, kept.lines.vertices,
@@ -604,17 +586,14 @@ std::vector<bool> drawKept(ScreenContext& screen, IClientInstance& client, Vec3 
                 });
         });
     }
-    if (blended) {
-        blended->anchor = kept.anchor;
-        blended->changed = blended->revision != kept.revision;
-        if (blended->changed) blended->quads = kept.quads;
-        blended->revision = kept.revision;
-    }
+    blended.anchor = kept.anchor;
+    blended.changed = blended.revision != kept.revision;
+    if (blended.changed) blended.quads = kept.quads;
+    blended.revision = kept.revision;
     return kept.drawn;
 }
 KeptStats keptStats() {
-    return {kept.models, kept.skinned.size() + (kept.tinted.mesh ? 1 : 0) + (kept.lines.mesh ? 1 : 0), keptBuilds, lastBuildMs,
-            longestBuildMs};
+    return {kept.models, kept.skinned.size() + (kept.lines.mesh ? 1 : 0), keptBuilds, lastBuildMs, longestBuildMs};
 }
 
 void drawCollectedFaces(ScreenContext& screen, IClientInstance& client, std::vector<std::array<glm::vec3, 4>> const& quads) {

@@ -316,11 +316,11 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
     LAMIUM_ENTITY_LAP(gatherNs);
     // Entity models come from the game's actor renderers; without them every
     // missing entity is a dashed frame.
-    // Kept meshes only with the translucent ghosts: at 100% opacity they
-    // flickered in game (2026-11-30, cause open), so those draw as before.
+    // Kept meshes with the blended pass, which takes the skinless faces;
+    // without that pass every model is drawn each frame.
     auto modelled = !versionSensitiveAllowed(capabilities::Id::SchematicEntities) ? std::vector<bool>(spots.size(), false)
         : blended ? models::drawKept(screen, client, camera, spots,
-                                     [&](glm::vec3 const& offset, std::function<void()> const& draw) { translated(screen, offset, draw); }, blended)
+                                     [&](glm::vec3 const& offset, std::function<void()> const& draw) { translated(screen, offset, draw); }, *blended)
         : models::draw(screen, client, camera, spots, [&](std::function<void()> const& draw) { translated(screen, glm::vec3{0}, draw); }, true,
                        nullptr);
     // No models: the skinless faces the caller holds go too.

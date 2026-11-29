@@ -217,16 +217,6 @@ bool facesAway(P const& n, P const& center, P const& eye) {
     if (n.x * n.x + n.y * n.y + n.z * n.z < 1e-12f) return false;
     return (eye.x - center.x) * n.x + (eye.y - center.y) * n.y + (eye.z - center.z) * n.z < 0;
 }
-// Whether `eye` is more than `margin` blocks behind the plane of a quad with
-// normal `n` at `center`: a translucent ghost's face then is not drawn, as
-// the game culls glass's back faces (L-186). The margin covers the camera's
-// move between the blended mesh's re-sorts, so no front face goes missing.
-template <class P>
-bool behindBy(P const& n, P const& center, P const& eye, float margin) {
-    float const length = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
-    if (!(length > 1e-6f)) return false;
-    return ((eye.x - center.x) * n.x + (eye.y - center.y) * n.y + (eye.z - center.z) * n.z) / length < -margin;
-}
 // The order to draw a quad list's quads in for blending: farthest from
 // `eye` first, by their centers; equally far quads keep their order.
 template <class P>

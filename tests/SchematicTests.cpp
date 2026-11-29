@@ -1031,10 +1031,6 @@ void ghostFaces() {
     Vertex up{0, 1, 0}, center{0, 0, 0};
     check(facesAway(up, center, Vertex{0, -1, 0}) && !facesAway(up, center, Vertex{0, 1, 0})
           && !facesAway(Vertex{0, 0, 0}, center, Vertex{0, -1, 0}), "a face is seen from behind only past its plane, and only with a normal");
-    using lamium::schematic::faces::behindBy;
-    check(behindBy(Vertex{0, 2, 0}, center, Vertex{0, -1, 0}, .3f) && !behindBy(Vertex{0, 2, 0}, center, Vertex{0, -.2f, 0}, .3f)
-              && !behindBy(Vertex{0, 2, 0}, center, Vertex{0, 1, 0}, .3f) && !behindBy(Vertex{0, 0, 0}, center, Vertex{0, -1, 0}, .3f),
-          "a translucent face drops only with the eye past the margin behind its plane, and only with a normal (L-186)");
     using lamium::schematic::faces::farToNear;
     std::array<Vertex, 12> three{{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},     // near
                                   {0, 0, 9}, {1, 0, 9}, {1, 1, 9}, {0, 1, 9},     // far
