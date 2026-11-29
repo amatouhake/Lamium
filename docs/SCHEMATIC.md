@@ -185,10 +185,10 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
 - Amounts convert to "1 chest + 4 stacks + 5" (a chest is 27 stacks; smaller
   stack sizes respected) on hover and in the right pane. The right pane has
   the switches (a cut name whole, their help in the footer, under the
-  pointer) and "Open in ResourceCalculator", what is missing in the URL.
+  pointer), no action: ResourceCalculator's link went (2026-11-29).
 - Blocks still to place only (L-383); "Put what is left into the plan"
   (saved, off) hands them to the plan ([PLAN.md](PLAN.md)), which traces
-  them. Japanese: "材料". ResourceCalculator is only linked to (GPL-3.0).
+  them. Japanese: "材料".
 - One material identity for the list, the check and later placing assistance.
 
 ### Target card and ghost pick

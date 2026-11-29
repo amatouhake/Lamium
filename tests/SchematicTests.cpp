@@ -454,11 +454,6 @@ void placementTransforms() {
     check(amountOf(2000, 64) == Amount{1, 4, 16} && amountOf(52, 64) == Amount{0, 0, 52}
           && amountOf(1728, 64) == Amount{1, 0, 0} && amountOf(40, 16) == Amount{0, 2, 8},
           "amounts split into chests of 27 stacks, stacks and items, by the item's stack size");
-    check(calculatorName("minecraft:oak_planks") == "oakplanks" && calculatorName("minecraft:stonebrick") == "stonebricks",
-          "calculator names drop underscores and fix the ids the site names differently");
-    check(calculatorUrl({{"minecraft:oak_planks", 32}, {"", 4}, {"minecraft:glass", 0}, {"minecraft:oak_stairs", 5}})
-              == "https://resourcecalculator.com/minecraft/#oakplanks=32&oakstairs=5",
-          "the calculator link carries the remaining items and skips empty ones");
     {
         std::map<std::string, std::string> expected{{"direction", "2"}, {"half", "top"}, {"open", "0"}};
         std::map<std::string, std::string> actual{{"direction", "1"}, {"open", "0"}, {"powered", "1"}};

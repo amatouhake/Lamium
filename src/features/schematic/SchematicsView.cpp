@@ -844,19 +844,6 @@ int stackSizeOf(schematic::MaterialLine const& line) {
     return stack ? std::max(1, static_cast<int>(stack->getMaxStackSize())) : 64;
 }
 std::map<std::string, std::uint64_t> carriedItems();
-// Materials still to gather: remaining minus what the player carries.
-struct Missing { schematic::MaterialLine const* line; std::uint64_t missing; };
-std::vector<Missing> missingMaterials() {
-    std::vector<Missing> out;
-    auto carried = carriedItems();
-    for (auto const* line : materialRows) {
-        bool noItem = line->item.empty() || (line->entity && !schematic::items::iconStack(line->icon));
-        if (noItem || !line->remaining()) continue;
-        auto have = carried[line->item];
-        if (have < line->remaining()) out.push_back({line, line->remaining() - have});
-    }
-    return out;
-}
 void pickInPreview(glm::vec2 at) {
     auto& t = previewTurn();
     t.picked = schematic::preview::pickAt(at.x * screen::scale(), at.y * screen::scale());
@@ -1036,15 +1023,6 @@ void handleSchematicClick(float x, float y, bool right) {
         }
         // The Check pane's buttons are its own controls (pressIgnoreControl).
         if (schematicTab == SchematicTab::Verify) return;
-        if (schematicTab == SchematicTab::Materials) {
-            if (hit.index != 0) return;
-            auto items = missingMaterials();
-            if (items.empty()) return;
-            std::vector<std::pair<std::string, std::uint64_t>> wanted;
-            for (auto const& m : items) wanted.push_back({m.line->item, m.missing});
-            if (!openUrl(schematic::calculatorUrl(wanted))) screen::setMessage(translated("worldMap.linkFailed"));
-            return;
-        }
         if (schematicTab != SchematicTab::Placements || hit.index != 1 || !selectedPlacement()) return;
         if (!schematicDeleteArmed) { schematicDeleteArmed = true; return; }
         deleteSelectedPlacement();
@@ -2275,10 +2253,8 @@ void drawMaterialsDetail(Body& b) {
             amountText(line.remaining(), stackSizeOf(line))),palette::dim);
         y += 26;
     }
-    bool missing = !missingMaterials().empty();
-    fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
-    drawButton(context,l.actionX(0),l.actionsY+2,l.firstActionWidth,12,translated("schematic.openCalculator"),
-        over(ShapeZone::Action,0), ButtonKind::Plain, missing);
+    // No action: ResourceCalculator's link went (maintainer 2026-11-29); the plan traces what is left with the
+    // game's own recipes, and an outside tool with Java Edition's recipes beside it read as a second answer.
 }
 void drawSchematicFooter(Body& b) {
     auto& context = b.context;
@@ -2365,8 +2341,6 @@ ShapesLayout fitSchematics(SettingsTable const& t, glm::vec2 size, bool docked) 
         schematicTab != SchematicTab::Files ? data_notice::height(data_notice::Kind::Placements) : 0);
     // The first action never runs into the one at the right edge.
     l.firstActionWidth = std::clamp(l.detailWidth - 2 * ShapesLayout::pad - ShapesLayout::deleteWidth - 4, 40.f, 96.f);
-    // Materials has one action: the calculator link, readable across the pane.
-    if (schematicTab == SchematicTab::Materials) l.firstActionWidth = std::max(40.f, l.detailWidth - 2 * ShapesLayout::pad);
     if (schematicTab == SchematicTab::Placements && placementRows.several()) l.selecting = bulkActions(SelectionList::Placements);
     if (schematicTab == SchematicTab::Verify && !ignoreView && checkRows.several() && checkedPlacement()) {
         l.selecting = bulkActions(SelectionList::Check);
