@@ -88,6 +88,11 @@ struct SettingsTable {
         if (row >= first + visible) return row - visible + 1;
         return first;
     }
+    // Both rows in view, `row` first when they do not fit together (L-423:
+    // a stepper's other key row, just below the selected one).
+    static int revealPair(int first, int row, int also, int visible) {
+        return reveal(also >= 0 ? reveal(first, also, visible) : first, row, visible);
+    }
     bool usable() const { return visible > 0; }
     // Scrollbars in the right padding of the list and of the footer (the
     // press zones; the bar and its drag are the shared ones, ScrollBar.h).

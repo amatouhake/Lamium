@@ -103,6 +103,9 @@ void settingsTableTests() {
     check(SettingsTable::fit(640, 360, 5, 3).first == 0, "short lists do not scroll");
     check(SettingsTable::reveal(10, 5, 8) == 5 && SettingsTable::reveal(10, 20, 8) == 13 && SettingsTable::reveal(10, 12, 8) == 10,
         "reveal scrolls minimally");
+    check(SettingsTable::revealPair(0, 7, 8, 8) == 1 && SettingsTable::revealPair(10, 9, 10, 8) == 9
+              && SettingsTable::revealPair(0, 7, -1, 8) == 0 && SettingsTable::revealPair(0, 20, 30, 8) == 20,
+        "a pair of rows is revealed together, the selected one first when they cannot both show (L-423)");
 
     // Hit testing: header controls, sidebar, rows by column, footer.
     auto t = SettingsTable::fit(640, 360, 60, 4);

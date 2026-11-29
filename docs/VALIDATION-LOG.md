@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-423 centered card, bare keys, select-only (2026-11-29)
+
+`c8682d7e` (DLL
+`ed0923ff7dc6b9dbb7357921a852e7524236f435585cb1b916ff216c945ec405`),
+1.26.60.05 Dev, local world, the maintainer. Seen: the key card centered
+under the item and clear of the center panel; keys alone or "Unbound"; a
+middle click on a bound key selects its row with the key in view, an
+unbound one starts the capture; nothing else changed. Also seen: a
+stepper's second key row could be left just below the bottom edge (only
+the selected row was scrolled into view); in Japanese a mixed card such as
+"ALT +左手" lost the space after "+" and had a wider left margin.
+
 ## L-423 key card under the menu item (2026-11-29)
 
 `25600422` (DLL

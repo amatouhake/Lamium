@@ -154,8 +154,9 @@ bool onMapCacheButton(float x) { return mapCacheButtonWidth > 0 && x >= mapCache
 std::optional<input::Action> capturing_;
 int captureRow = -1; // The edited row: its buttons replace its switch or stepper.
 // Set when a row is chosen before the table was laid out (from the schematic
-// menu): scrolled into view on the next draw.
+// menu): scrolled into view on the next draw, with its partner row if any.
 bool revealPending = false;
+int revealAlso = -1;
 input::BindingCapture capture;
 struct BindingEdit { input::Action action; std::optional<input::Chord> binding; };
 std::optional<BindingEdit> bindingEdit;
@@ -1487,7 +1488,7 @@ void drawTableFooter(MinecraftUIRenderContext& context, SettingsTable const& t, 
 void renderTable(MinecraftUIRenderContext& context, IClientInstance& current, glm::vec2 size, glm::vec2 pointer) {
     auto t = SettingsTable::fit(size.x, size.y, static_cast<int>(rows.size()), first, nav::count);
     if (std::exchange(revealPending, false) && valid(selected) && t.visible > 0) {
-        first = SettingsTable::reveal(t.first, selected, t.visible);
+        first = SettingsTable::revealPair(t.first, selected, valid(revealAlso) ? revealAlso : -1, t.visible);
         t = SettingsTable::fit(size.x, size.y, static_cast<int>(rows.size()), first, nav::count);
     }
     placeWidth = hotkeysView() ? placeColumnWidth(context, t) : 0;
@@ -1661,11 +1662,15 @@ void selectFeature(std::string_view featureId) {
         if (rows[i].heading() && rows[i].feature->id == featureId) { selected = static_cast<int>(i); break; }
     first = SettingsTable::reveal(first, selected, displayed.visible);
 }
-bool selectAction(input::Action action, bool capture) {
+bool selectAction(input::Action action, bool capture, std::optional<input::Action> also) {
     for (size_t i = 0; i < rows.size(); ++i) {
         if (rowAction(rows[i]) != action) continue;
         selected = static_cast<int>(i);
         revealPending = true;
+        revealAlso = -1;
+        if (also)
+            for (size_t j = 0; j < rows.size(); ++j)
+                if (rowAction(rows[j]) == *also) { revealAlso = static_cast<int>(j); break; }
         if (capture) startCapture(action);
         return true;
     }

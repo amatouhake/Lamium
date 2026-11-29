@@ -7,6 +7,7 @@
 #include "input/Binding.h"
 #include "ui/SettingsTable.h"
 #include <glm/vec2.hpp>
+#include <optional>
 #include <string>
 #include <string_view>
 class IClientInstance;
@@ -72,6 +73,7 @@ int selectedRow();
 void expand(std::string_view featureId);
 void selectFeature(std::string_view featureId);
 // Selects the row carrying an action's key, and with `capture` starts its
-// capture (L-423); false when the shown rows have none.
-bool selectAction(input::Action action, bool capture);
+// capture (L-423); `also` is a row kept in view with it (a stepper's other
+// key). False when the shown rows have none.
+bool selectAction(input::Action action, bool capture, std::optional<input::Action> also = std::nullopt);
 }

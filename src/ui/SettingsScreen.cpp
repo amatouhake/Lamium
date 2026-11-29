@@ -709,12 +709,15 @@ void showItemKey(int hit) {
     auto items = menu::categories[static_cast<size_t>(schematicMenu->category)].items;
     if (hit >= static_cast<int>(items.size())) return;
     auto const preferences = Runtime::instance().preferences();
-    auto target = menu::keyToSet(items[static_cast<size_t>(hit)],
-        [&](input::Action a) { return !input::effectiveChord(preferences.bindings, a).empty(); });
+    auto const& item = items[static_cast<size_t>(hit)];
+    auto target = menu::keyToSet(item, [&](input::Action a) { return !input::effectiveChord(preferences.bindings, a).empty(); });
     if (target.action == menu::noKey) return;
+    // A stepper's other key shows too (its row is just below in the menu's order).
+    auto other = target.action == item.key ? item.keyBack : item.key;
     leaveMenu();
     screen::showFeatureKeys(keyFeature(target.action));
-    table_view::selectAction(target.action, target.capture);
+    table_view::selectAction(target.action, target.capture,
+        other == menu::noKey ? std::nullopt : std::optional<input::Action>{other});
 }
 // `hit` is the item under the click itself: the pointer may have moved since.
 void handleMenuClick(bool right, bool middle, int hit) {
