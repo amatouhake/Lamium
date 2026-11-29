@@ -51,6 +51,9 @@ struct BlendQuads {
     std::vector<glm::vec2> uvs[3];
     std::vector<unsigned char> geo;
     std::array<bool, 15> enabled{};
+    // Per quad: a translucent ghost's face, drawn only from in front, as
+    // glass (L-186); other blended quads (glass ghosts, water, marks) keep both.
+    std::vector<unsigned char> frontOnly;
 };
 struct Section {
     glm::vec3 origin{};

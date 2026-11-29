@@ -192,10 +192,11 @@ bool enclosed(BlockSource& region, session::Shown const& shown, Resolved const& 
 // keeps one face instead: the one facing the camera. Every such plane then
 // has exactly one face, so the cells around the camera look solid even when
 // the near clip plane cuts the closest face, with nothing fighting in one
-// plane (the material draws both sides).
+// plane (the material draws both sides). `pairNear` false (translucent
+// ghosts, L-186): no such face, near or far, since it shows through.
 void cullAgainstGhosts(Tessellator& batch, size_t from, BlockSource& region, session::Shown const& shown, Resolved const& blocks, Point at,
                        BuildCamera const& camera, Block const& self, bool selfBlended,
-                       std::function<NeighborGhost(Point)> const& others) {
+                       std::function<NeighborGhost(Point)> const& others, bool pairNear) {
     auto& positions = batch.mMeshData->mPositions.get();
     std::array<std::optional<bool>, 6> hidden;
     for (size_t q = from; q + 4 <= positions.size(); q += 4) {
@@ -229,7 +230,7 @@ void cullAgainstGhosts(Tessellator& batch, size_t from, BlockSource& region, ses
                 && (another ? near.block && near.sides == 63 && near.block->getBlockType().mIsOpaqueFullBlock && !nearBlended
                             : ghostOpaqueAt(region, shown, blocks, n));
             bool shared = !realOpaque && (ghostOpaque || (pairAllGhostFaces && reaches));
-            bool nearCamera = shared && (camera.near(at) || camera.near(n));
+            bool nearCamera = pairNear && shared && (camera.near(at) || camera.near(n));
             bool beyond = nearCamera && faces::beyond(side, at.x, at.y, at.z, camera.eye.x, camera.eye.y, camera.eye.z);
             bool sameType = near.block && &near.block->getBlockType() == &self.getBlockType();
             // Two see-through ghosts of a kind never keep a face between them,
@@ -318,9 +319,10 @@ Block const* fileBlockAt(session::Shown const& shown, Resolved const& blocks, Po
 // else there (water, the area's edge), unless the real half is placed. An opaque full ghost that
 // must not hide its neighbor's face (no mesh, or either cell next to the
 // camera, where cullAgainstGhosts keeps the face toward the camera) reads
-// as the world, so the tessellator keeps that face.
+// as the world, so the tessellator keeps that face; not for translucent
+// ghosts (`pairNear` false, L-186), where that face shows through.
 Block const* ghostNeighbor(BlockSource& region, session::Shown const& shown, Resolved const& blocks, Point n, Point at, int drawn,
-                           BuildCamera const& camera) {
+                           BuildCamera const& camera, bool pairNear) {
     if (drawn >= 0 && static_cast<size_t>(drawn) < blocks.halves.size() && blocks.halfSteps[static_cast<size_t>(drawn)]
         && n.x == at.x && n.z == at.z && n.y == at.y + blocks.halfSteps[static_cast<size_t>(drawn)]) {
         Block const* half = blocks.halves[static_cast<size_t>(drawn)];
@@ -344,7 +346,7 @@ Block const* ghostNeighbor(BlockSource& region, session::Shown const& shown, Res
     if (!ghost || !region.getBlock(BlockPos{n.x, n.y, n.z}).isAir()) return nullptr;
     if (ghost->getBlockType().mIsOpaqueFullBlock) {
         bool meshless = static_cast<size_t>(index) < blocks.meshless.size() && blocks.meshless[static_cast<size_t>(index)];
-        if (meshless || camera.near(n) || camera.near(at)) return nullptr;
+        if (meshless || (pairNear && (camera.near(n) || camera.near(at)))) return nullptr;
     }
     return ghost;
 }
@@ -480,7 +482,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     Point drawing{};
     int drawn = -1;
     view.answer = [&](BlockPos const& p) -> Block const* {
-        Block const* ghost = ghostNeighbor(region, shown, blocks, {p.x, p.y, p.z}, drawing, drawn, camera);
+        Block const* ghost = ghostNeighbor(region, shown, blocks, {p.x, p.y, p.z}, drawing, drawn, camera, !translucent);
         if (shrink < 1.f && airCell) {
             Block const* near = ghost ? ghost : &region.getBlock(p);
             if (near->getBlockType().mIsOpaqueFullBlock) return airCell;
@@ -567,7 +569,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                 }
                 // Within two cells of the camera a ghost may own the face the
                 // camera sees, so it is never skipped as enclosed.
-                if (shrink >= 1.f && !camera.near({x, y, z}, 2) && enclosed(region, shown, blocks, {x, y, z})) continue;
+                if (shrink >= 1.f && (translucent || !camera.near({x, y, z}, 2)) && enclosed(region, shown, blocks, {x, y, z})) continue;
                 // The ghost the eye is in is not drawn, as the inside of a
                 // block shows nothing (faces kept from where it was entered did).
                 if (camera.inCore && camera.cells[0] && *camera.cells[0] == Point{x, y, z}) continue;
@@ -590,7 +592,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                         auto& positions = target.mMeshData->mPositions.get();
                         for (size_t v = before; v < positions.size(); ++v) positions[v] = center + (positions[v] - center) * shrink;
                     } else
-                        cullAgainstGhosts(target, before, region, shown, blocks, {x, y, z}, camera, *expected, &target == &see, others);
+                        cullAgainstGhosts(target, before, region, shown, blocks, {x, y, z}, camera, *expected, &target == &see, others, !translucent);
                     if (std::any_of(camera.cells.begin(), camera.cells.end(), [&](auto const& c) { return c == Point{x, y, z}; }))
                         dropBackFaces(target, before, camera);
                     auto const& positions = target.mMeshData->mPositions.get();
@@ -814,7 +816,11 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         // sections themselves are ordered when drawn.
         auto const& positions = see.mMeshData->mPositions.get();
         glm::vec3 eye{static_cast<float>(camera.eye.x), static_cast<float>(camera.eye.y), static_cast<float>(camera.eye.z)};
-        reorderQuads(see, faces::farToNear(std::span<glm::vec3 const>(positions), eye));
+        std::vector<unsigned char> frontOnly(positions.size() / 4, 0);
+        for (auto [from, to] : faded)
+            for (size_t q = from / 4; q < to / 4 && q < frontOnly.size(); ++q) frontOnly[q] = 1;
+        auto const order = faces::farToNear(std::span<glm::vec3 const>(positions), eye);
+        reorderQuads(see, order);
         for (auto& p : see.mMeshData->mPositions.get()) p -= out.origin;
         auto& data = static_cast<mce::MeshData&>(see.mMeshData);
         auto kept = std::make_shared<BlendQuads>();
@@ -829,6 +835,10 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         for (int i = 0; i < 3; ++i) kept->uvs[i] = *data.mTextureUVs[i];
         kept->geo = *data.mGeoType;
         kept->enabled = *data.mFieldEnabled;
+        if (!faded.empty()) {
+            kept->frontOnly.resize(order.size());
+            for (size_t q = 0; q < order.size(); ++q) kept->frontOnly[q] = order[q] < frontOnly.size() ? frontOnly[order[q]] : 0;
+        }
         out.blendVertices = see.mCount;
         out.blend = std::move(kept);
         out.blendMesh.emplace(see.end(Tessellator::UploadMode::Buffered, "Lamium schematic blended ghosts", SupplementaryFieldAutoGenerationMode{}));

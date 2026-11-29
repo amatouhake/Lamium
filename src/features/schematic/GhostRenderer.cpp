@@ -145,6 +145,12 @@ int builtDimension = -1;
 std::atomic<bool> releaseRequested{false};
 ll::event::ListenerPtr exitListener;
 bool installed = false, blendInstalled = false;
+// Whether entity ghosts are drawn in the alpha pass, before the blended
+// block ghosts (L-186): only while ghosts are translucent and that pass runs.
+bool entitiesWithBlended() {
+    return blendInstalled && Runtime::instance().snapshot()->schematic.ghostOpacity < 100
+        && versionSensitiveAllowed(capabilities::Id::SchematicBlend);
+}
 
 // Every section's blended quads in one mesh, sorted far to near from where
 // the camera was (L-192, L-193). Sorted again when the camera has moved or
@@ -170,6 +176,10 @@ void forgetCombined() {
 }
 constexpr std::chrono::milliseconds resortEvery{50};
 constexpr float resortDistance = .25f;
+// How far behind a translucent face's plane the camera must be before the
+// face is left out (L-186): past the re-sort distance, so a face the camera
+// steps in front of is back by the next re-sort.
+constexpr float backFaceMargin = .3f;
 constexpr size_t manyBlendedQuads = 20000;
 // The nearest sections (to their closest point) join the camera-sorted mesh
 // up to this many quads; the rest draw their own meshes, sections far to
@@ -633,7 +643,9 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     drawPlacementFrames(screen, snapshot, dimension, camera);
     drawAssistAim(screen, dimension, camera);
     LAMIUM_PERF_LAP(framesNs);
-    drawEntities(screen, client, snapshot, dimension, camera, resolved);
+    // Translucent ghosts: entity ghosts go in the alpha pass, before the
+    // blended block ghosts that may stand in front of them (L-186).
+    if (!entitiesWithBlended()) drawEntities(screen, client, snapshot, dimension, camera, resolved);
     LAMIUM_PERF_LAP(entitiesNs);
     drawNameTags(screen, client, region, *moving, camera);
     LAMIUM_PERF_LAP(extrasNs);
@@ -645,7 +657,19 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
 // depth, and without depth writes (a beacon beam's material), so one
 // sorted mesh decides what lies over what. Drawn as separate passes before,
 // marks and blended ghosts swapped order from frame to frame.
-std::uint64_t ghostFrame = 0, blendedFrame = 0;
+std::uint64_t ghostFrame = 0, blendedFrame = 0, entityFrame = 0;
+// Entity ghosts drawn before the blended block ghosts in the alpha pass,
+// once a ghost frame, while ghosts are translucent (L-186): drawn in the
+// ghost pass, they lay over the translucent block ghosts in front of them.
+void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
+    if (!entitiesWithBlended() || !context.mImpl || entityFrame == ghostFrame) return;
+    entityFrame = ghostFrame;
+    IClientInstance& client = context.mClientInstance;
+    auto* player = client.getLocalPlayer();
+    if (!player) return;
+    drawEntities(context.mScreenContext, client, session::snapshot(), static_cast<int>(player->getDimensionId()),
+                 context.mImpl->mCameraPosition, resolved);
+}
 void drawBlended(BaseActorRenderContext& context) {
     if (sections.empty() || !context.mImpl || blendedFrame == ghostFrame) return;
     blendedFrame = ghostFrame;
@@ -709,61 +733,76 @@ void drawBlended(BaseActorRenderContext& context) {
         std::vector<Quad> quads;
         for (std::uint32_t p = 0; p < parts.size(); ++p) {
             auto const& b = *parts[p];
+            bool const oneSided = b.frontOnly.size() == b.positions.size() / 4;
             for (std::uint32_t q = 0; q < b.positions.size() / 4; ++q) {
                 glm::vec3 c = (b.positions[q * 4] + b.positions[q * 4 + 1] + b.positions[q * 4 + 2] + b.positions[q * 4 + 3]) * .25f
                     + b.origin;
+                // A translucent ghost's face seen from behind is left out, as
+                // the game culls glass's back faces (L-186).
+                if (oneSided && b.frontOnly[q]) {
+                    glm::vec3 const n = b.normals.size() == b.positions.size()
+                        ? glm::vec3(b.normals[q * 4])
+                        : glm::cross(b.positions[q * 4 + 1] - b.positions[q * 4], b.positions[q * 4 + 2] - b.positions[q * 4]);
+                    glm::vec3 const eye{static_cast<float>(camera.x), static_cast<float>(camera.y), static_cast<float>(camera.z)};
+                    if (faces::behindBy(n, c, eye, backFaceMargin)) continue;
+                }
                 float dx = c.x - camera.x, dy = c.y - camera.y, dz = c.z - camera.z;
                 quads.push_back({dx * dx + dy * dy + dz * dz, p, q});
             }
         }
         std::stable_sort(quads.begin(), quads.end(), [](Quad const& a, Quad const& b) { return a.distance > b.distance; });
-        Tessellator batch(screen.tessellator.mBufferResourceService);
-        batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads.size() * 4), false);
-        auto& data = static_cast<mce::MeshData&>(batch.mMeshData);
-        // A stream is kept only when every part has it for every vertex.
-        auto merge = [&](auto member, auto& to) {
-            to.clear();
-            for (auto const* b : parts)
-                if ((b->*member).size() != b->positions.size()) return;
-            to.reserve(quads.size() * 4);
-            for (auto const& q : quads)
-                for (std::uint32_t k = 0; k < 4; ++k) to.push_back((parts[q.part]->*member)[q.index * 4 + k]);
-        };
-        auto& positions = *data.mPositions;
-        positions.clear();
-        positions.reserve(quads.size() * 4);
-        glm::vec3 low{1e9f}, high{-1e9f};
-        for (auto const& q : quads) {
-            auto const& b = *parts[q.part];
-            glm::dvec3 shift = glm::dvec3(b.origin) - combined.anchor;
-            for (std::uint32_t k = 0; k < 4; ++k) {
-                glm::vec3 v = glm::vec3(glm::dvec3(b.positions[q.index * 4 + k]) + shift);
-                positions.push_back(v);
-                low = glm::min(low, v);
-                high = glm::max(high, v);
+        // Every face seen from behind (a single translucent plane): nothing
+        // to upload; the members are still these sections, drawn as nothing.
+        combined.vertices = 0;
+        if (!quads.empty()) {
+            Tessellator batch(screen.tessellator.mBufferResourceService);
+            batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads.size() * 4), false);
+            auto& data = static_cast<mce::MeshData&>(batch.mMeshData);
+            // A stream is kept only when every part has it for every vertex.
+            auto merge = [&](auto member, auto& to) {
+                to.clear();
+                for (auto const* b : parts)
+                    if ((b->*member).size() != b->positions.size()) return;
+                to.reserve(quads.size() * 4);
+                for (auto const& q : quads)
+                    for (std::uint32_t k = 0; k < 4; ++k) to.push_back((parts[q.part]->*member)[q.index * 4 + k]);
+            };
+            auto& positions = *data.mPositions;
+            positions.clear();
+            positions.reserve(quads.size() * 4);
+            glm::vec3 low{1e9f}, high{-1e9f};
+            for (auto const& q : quads) {
+                auto const& b = *parts[q.part];
+                glm::dvec3 shift = glm::dvec3(b.origin) - combined.anchor;
+                for (std::uint32_t k = 0; k < 4; ++k) {
+                    glm::vec3 v = glm::vec3(glm::dvec3(b.positions[q.index * 4 + k]) + shift);
+                    positions.push_back(v);
+                    low = glm::min(low, v);
+                    high = glm::max(high, v);
+                }
             }
+            merge(&BlendQuads::normals, *data.mNormals);
+            merge(&BlendQuads::tangents, *data.mTangents);
+            merge(&BlendQuads::colors, *data.mColors);
+            merge(&BlendQuads::mers, *data.mMERS);
+            merge(&BlendQuads::bones, *data.mBoneId0s);
+            merge(&BlendQuads::pbr, *data.mPBRTextureIndices);
+            merge(&BlendQuads::geo, *data.mGeoType);
+            for (int i = 0; i < 3; ++i) {
+                auto& to = *data.mTextureUVs[i];
+                to.clear();
+                bool all = std::all_of(parts.begin(), parts.end(), [&](auto const* b) { return b->uvs[i].size() == b->positions.size(); });
+                if (!all) continue;
+                to.reserve(quads.size() * 4);
+                for (auto const& q : quads)
+                    for (std::uint32_t k = 0; k < 4; ++k) to.push_back(parts[q.part]->uvs[i][q.index * 4 + k]);
+            }
+            *data.mFieldEnabled = parts.front()->enabled;
+            *data.mAABB = {low, high};
+            static_cast<unsigned&>(batch.mCount) = static_cast<unsigned>(quads.size() * 4);
+            combined.vertices = static_cast<std::uint32_t>(quads.size() * 4);
+            combined.mesh.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium schematic blended ghosts", SupplementaryFieldAutoGenerationMode{}));
         }
-        merge(&BlendQuads::normals, *data.mNormals);
-        merge(&BlendQuads::tangents, *data.mTangents);
-        merge(&BlendQuads::colors, *data.mColors);
-        merge(&BlendQuads::mers, *data.mMERS);
-        merge(&BlendQuads::bones, *data.mBoneId0s);
-        merge(&BlendQuads::pbr, *data.mPBRTextureIndices);
-        merge(&BlendQuads::geo, *data.mGeoType);
-        for (int i = 0; i < 3; ++i) {
-            auto& to = *data.mTextureUVs[i];
-            to.clear();
-            bool all = std::all_of(parts.begin(), parts.end(), [&](auto const* b) { return b->uvs[i].size() == b->positions.size(); });
-            if (!all) continue;
-            to.reserve(quads.size() * 4);
-            for (auto const& q : quads)
-                for (std::uint32_t k = 0; k < 4; ++k) to.push_back(parts[q.part]->uvs[i][q.index * 4 + k]);
-        }
-        *data.mFieldEnabled = parts.front()->enabled;
-        *data.mAABB = {low, high};
-        static_cast<unsigned&>(batch.mCount) = static_cast<unsigned>(quads.size() * 4);
-        combined.vertices = static_cast<std::uint32_t>(quads.size() * 4);
-        combined.mesh.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium schematic blended ghosts", SupplementaryFieldAutoGenerationMode{}));
         combined.key = key;
         combined.members = {partKeys.begin(), partKeys.end()};
         combined.sortedFrom = camera;
@@ -820,7 +859,10 @@ LL_TYPE_INSTANCE_HOOK(GhostBlendPass, ll::memory::HookPriority::Normal, LevelRen
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
         PerfTimer timer{perf.blendNs};
 #endif
-        if (versionSensitiveAllowed(capabilities::Id::SchematicBlend)) drawBlended(context);
+        if (versionSensitiveAllowed(capabilities::Id::SchematicBlend)) {
+            drawEntitiesBeforeBlended(context);
+            drawBlended(context);
+        }
     } catch (std::exception const& error) {
         static bool reported = false;
         if (!std::exchange(reported, true)) log(std::string("drawing blended ghosts failed: ") + error.what());
