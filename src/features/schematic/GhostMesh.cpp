@@ -534,6 +534,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     out.faceVertices = out.blendVertices = out.markVertices = 0;
     out.entities.clear();
     out.due.reset();
+    out.prompt.reset();
     out.origin = {static_cast<float>(low.x), static_cast<float>(low.y), static_cast<float>(low.z)};
     out.built = out.checked = Clock::now();
     // The check's block entity verdicts, taken once: the signature this section

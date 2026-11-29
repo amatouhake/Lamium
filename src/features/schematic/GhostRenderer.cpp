@@ -3,6 +3,7 @@
 #include "mc/world/level/block/actor/BlockActorType.h"
 #include "features/schematic/AreaSave.h"
 #include "features/schematic/BlockChangeProbe.h"
+#include "features/schematic/BlockChanges.h"
 #include "features/schematic/PlacementOverlap.h"
 #include "features/schematic/EntityModels.h"
 #include "features/schematic/GhostActors.h"
@@ -24,6 +25,8 @@
 #include "app/CapabilityHooks.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
+#include "ll/api/service/TargetedBedrock.h"
+#include "mc/client/game/ClientInstance.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/gui/screens/ScreenContext.h"
@@ -106,6 +109,9 @@ struct Perf {
     // L-426: opaque faces in joined meshes: finding and joining cubes, and
     // the face draws a frame of either kind.
     std::uint64_t groupNs = 0, joins = 0, joinNs = 0, maxJoinNs = 0, groupDraws = 0, sectionFaceDraws = 0;
+    // L-426: block changes the game told of, the sections they made due,
+    // changes found by hashing that it did not tell of, frames it was relied on.
+    std::uint64_t toldCells = 0, toldAreas = 0, toldDue = 0, toldMisses = 0, toldFrames = 0;
 } perf;
 Vec3 lastCamera{};
 struct PerfTimer {
@@ -116,19 +122,23 @@ struct PerfTimer {
 void perfReport();
 #endif
 constexpr int checkBudget = 32;       // Sections whose blocks are compared per frame.
-// Look at the world this often: quickly near the camera, where blocks are
-// being placed, slowly elsewhere. A section is rebuilt only when its blocks
-// changed since it was built.
-constexpr std::chrono::milliseconds refreshNear{250}, refreshFar{2000};
+// The world's blocks are hashed again quickly near the camera, where blocks
+// are being placed, slowly elsewhere, and far less often while the game
+// tells of changes (changes::refreshAfter). A section is rebuilt only when
+// its blocks changed since it was built.
 constexpr double nearDistance = 24;
+static_assert(changes::sectionEdge == sectionSize);
+// A change the game told of has a section's blocks hashed no sooner than
+// this after its last build, as hashing near the camera found it: a piston
+// or a clock next to a ghost would have it hashed and built every tick.
+constexpr std::chrono::milliseconds toldSpacing{250};
 constexpr std::chrono::milliseconds lookedDelay{100};
 // Section rebuilds per frame stop once this much time went into them (a
 // count of 3 made 20-30 ms frames when large sections came together).
 constexpr std::chrono::microseconds buildTimeBudget{3000};
-// A section some of whose chunks were not loaded is built again this often,
-// not every frame: with a short render distance they took the whole budget
-// each frame (L-426, 28-44 thousand builds in 5 s).
-constexpr std::chrono::milliseconds incompleteRetry{500};
+// A section some of whose chunks were not loaded is built again after a
+// while (changes::retryAfter), not every frame: with a short render distance
+// they took the whole budget each frame (L-426, 28-44 thousand builds in 5 s).
 constexpr int sectionLimit = 32;
 std::map<SectionKey, Section> sections;
 std::vector<Resolved> resolved;
@@ -353,6 +363,8 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
         actors.clear();
         builtRevision = snapshot.revision;
         builtDimension = dimension;
+        // Layers, ignore entries and overlaps change marks by hashing alone.
+        changes::hurry(std::chrono::milliseconds(2500));
     }
     ScreenContext& screen = context.mScreenContext;
     Vec3 const camera = context.mImpl->mCameraPosition;
@@ -360,6 +372,51 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
 #ifdef LAMIUM_BLOCK_CHANGE_PROBE
     blockprobe::frame(region);
 #endif
+    // L-426: what the game told of block changes since the last frame has
+    // the sections it reaches hashed soon (their `prompt`); they are built
+    // only if their blocks differ, as with the periodic hash: a block
+    // entity's data, or a state a ghost does not show, changes nothing.
+    if (versionSensitiveAllowed(capabilities::Id::SchematicBlocks)) changes::listen(region);
+    if (auto heard = changes::take(); !heard.cells.empty() || !heard.areas.empty() || heard.flooded) {
+        auto const at = Clock::now();
+        if (heard.flooded) changes::hurry(std::chrono::seconds(5));
+        bool selectedReached = false;
+        std::uint64_t reached = 0;
+        auto reach = [&](SectionKey const& key, Section& section, Clock::duration wait) {
+            auto const when = std::max(at + wait, section.built + std::chrono::duration_cast<Clock::duration>(toldSpacing));
+            if (!section.prompt || when < *section.prompt) section.prompt = when;
+            selectedReached = selectedReached || std::get<0>(key) == snapshot.selected;
+            ++reached;
+        };
+        for (auto const& c : heard.cells) {
+            // A placed block's ghost goes a little later, as below.
+            auto const wait = c.air ? Clock::duration{} : std::chrono::duration_cast<Clock::duration>(lookedDelay);
+            auto const [fx, tx] = changes::sectionsAt(c.x);
+            auto const [fy, ty] = changes::sectionsAt(c.y);
+            auto const [fz, tz] = changes::sectionsAt(c.z);
+            for (int i = 0; i < static_cast<int>(snapshot.placements.size()); ++i)
+                for (int sx = fx; sx <= tx; ++sx)
+                    for (int sy = fy; sy <= ty; ++sy)
+                        for (int sz = fz; sz <= tz; ++sz)
+                            if (auto found = sections.find({i, sx, sy, sz}); found != sections.end())
+                                reach(found->first, found->second, wait);
+        }
+        // A chunk arriving comes as an area a chunk wide.
+        if (!heard.areas.empty())
+            for (auto& [key, section] : sections)
+                for (auto const& a : heard.areas)
+                    if (changes::reaches(a, std::get<1>(key), std::get<2>(key), std::get<3>(key))) {
+                        section.chunkTold = at;
+                        reach(key, section, Clock::duration{});
+                        break;
+                    }
+        if (selectedReached) noticeChange();
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+        perf.toldCells += heard.cells.size();
+        perf.toldAreas += heard.areas.size();
+        perf.toldDue += reached;
+#endif
+    }
     // When the camera moves to another cell, rebuild the sections around
     // the old and the new cells (which ghosts are drawn whole changes). Only
     // a ghost drawn within two cells depends on the camera, so only sections
@@ -527,6 +584,11 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     std::unique_ptr<SchematicRegion> view;
     std::unique_ptr<BlockTessellator> own;
     auto now = Clock::now();
+    // Whether the game's telling of block changes is relied on this frame.
+    bool told = changes::told();
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    perf.toldFrames += told;
+#endif
     // Ghost blocks come from the game's block tessellator and mesh streams;
     // frames, the Check list and materials do not, and keep working without
     // them. The in-world mistake outlines are built with the sections, so
@@ -538,12 +600,11 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
         Section* found = w.section;
         if (!found)
             if (auto it = sections.find(w.key); it != sections.end()) found = wantedCache.list[w.slot].section = &it->second;
-        auto refreshAfter = w.distance <= nearDistance ? std::chrono::duration_cast<Clock::duration>(refreshNear)
-            : std::chrono::duration_cast<Clock::duration>(refreshFar);
+        auto refreshAfter = std::chrono::duration_cast<Clock::duration>(changes::refreshAfter(w.distance <= nearDistance, told));
         // A mesh the renderer dropped is found where it is drawn, which
         // makes its section due (L-256: checked here for every section, it
         // cost a call per mesh each frame).
-        bool const retry = found && !found->complete && now - found->built >= incompleteRetry;
+        bool const retry = found && !found->complete && now - found->built >= changes::retryAfter(told, now - found->chunkTold);
         bool stale = !found || retry || (found->due && now >= *found->due);
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
         int reason = !found ? 0 : retry ? 4 : (found->due && now >= *found->due) ? 1 : 3;
@@ -554,7 +615,8 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             perf.maxDueLatencyNs = std::max(perf.maxDueLatencyNs, late);
         }
 #endif
-        if (!stale && now - found->checked > refreshAfter && checks > 0) {
+        bool const prompted = found && found->prompt && now >= *found->prompt;
+        if (!stale && (prompted || now - found->checked > refreshAfter) && checks > 0) {
             --checks;
             auto const index = static_cast<size_t>(std::get<0>(w.key));
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
@@ -564,7 +626,25 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
 #endif
             stale = signatureOf(region, snapshot.placements[index], w.key) != found->signature;
             found->checked = now;
+            // A change told of and not hashed yet (or a looked-at cell's) is
+            // not one the game missed.
+            bool const untold = stale && told && !found->prompt && !found->due;
+            if (prompted) found->prompt.reset();
             if (stale) noticeChange();
+            if (untold) {
+                // At the old pace for a minute.
+                changes::hurry(std::chrono::seconds(60));
+                told = false;
+                static bool said = false;
+                if (!std::exchange(said, true))
+                    log("a block change was not told of; sections are hashed as before for a minute after each");
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+                if (++perf.toldMisses <= 4)
+                    log(std::format("untold change: placement {}, section at {} {} {}, {:.0f} blocks from the camera", std::get<0>(w.key),
+                                    std::get<1>(w.key) * sectionSize, std::get<2>(w.key) * sectionSize, std::get<3>(w.key) * sectionSize,
+                                    w.distance));
+#endif
+            }
         }
         if (!stale) continue;
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
@@ -1231,7 +1311,8 @@ void perfReport() {
                     "(last {:.2f} ms, longest {:.2f}); entity step: find {:.3f}, models {:.3f}, frames {:.3f} ms/frame, {:.1f} spots and "
                     "{:.1f} dashed frames a call; face groups: {} holding {} sections and {} vertices, {} joins ({:.3f} ms/frame, "
                     "longest {:.2f} ms), look and join {:.3f} ms/frame, face draws a frame {:.1f} groups and {:.1f} sections, face data "
-                    "kept {:.1f} MB",
+                    "kept {:.1f} MB; block changes told: {} cells and {} areas, {} sections to hash, {} found untold, relied on in "
+                    "{:.0f}% of frames",
                     perf.frames, per(perf.frameNs), ms(perf.maxFrameNs), perf.builds, per(perf.buildNs), ms(perf.maxBuildNs), perf.reasons[0],
                     perf.reasons[1], perf.reasons[2], perf.reasons[3], perf.reasons[4], perf.checks, per(perf.checkNs), per(perf.scanNs),
                     per(perf.blendNs), perf.sections, static_cast<double>(perf.waiting) / static_cast<double>(perf.frames), perf.maxWaiting,
@@ -1249,7 +1330,9 @@ void perfReport() {
                     entities.calls ? static_cast<double>(entities.frames) / static_cast<double>(entities.calls) : 0., faceGroups.size(),
                     joinedSections, joinedVertices, perf.joins, per(perf.joinNs), ms(perf.maxJoinNs), per(perf.groupNs),
                     static_cast<double>(perf.groupDraws) / static_cast<double>(perf.frames),
-                    static_cast<double>(perf.sectionFaceDraws) / static_cast<double>(perf.frames), static_cast<double>(faceBytes) / 1048576.));
+                    static_cast<double>(perf.sectionFaceDraws) / static_cast<double>(perf.frames), static_cast<double>(faceBytes) / 1048576.,
+                    perf.toldCells, perf.toldAreas, perf.toldDue, perf.toldMisses,
+                    100. * static_cast<double>(perf.toldFrames) / static_cast<double>(perf.frames)));
     perf = Perf{};
 }
 #endif
@@ -1418,7 +1501,7 @@ void start() {
         capabilities::attachHook<GhostBlendPass>(blendInstalled,{capabilities::Id::SchematicBlend}));
     capabilities::hooks(capabilities::Id::SchematicActorLight,startActorLight());
     exitListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::ClientExitLevelEvent>(
-        [](auto&) { releaseRequested = true; items::forget(); selection::clear(); });
+        [](auto&) { releaseRequested = true; items::forget(); selection::clear(); changes::forget(); });
     capabilities::ready(capabilities::Id::SchematicBlocks);
     capabilities::ready(capabilities::Id::SchematicEntities);
 }
@@ -1434,6 +1517,15 @@ void stop() {
 #ifdef LAMIUM_BLOCK_CHANGE_PROBE
     blockprobe::stop();
 #endif
+    {
+        // Taken off the player's block source while it is known to live.
+        BlockSource* live = nullptr;
+        try {
+            if (auto client = ll::service::getClientInstance())
+                if (auto* player = client->getLocalPlayer()) live = &player->getDimensionBlockSource();
+        } catch (...) {}
+        changes::quiet(live);
+    }
     capabilities::detachHook<GhostBlendPass>(blendInstalled,{capabilities::Id::SchematicBlend});
     stopActorLight();
     capabilities::detachHook<GhostPass>(installed,{capabilities::Id::SchematicBlocks,capabilities::Id::SchematicEntities});

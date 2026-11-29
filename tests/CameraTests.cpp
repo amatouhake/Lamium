@@ -145,6 +145,8 @@ int main() try {
     entitySpotsTests();
     extern void sectionGroupsTests();
     sectionGroupsTests();
+    extern void blockChangesTests();
+    blockChangesTests();
     extern void lightOverlayTests();
     lightOverlayTests();
     extern void shapeEditorTests();

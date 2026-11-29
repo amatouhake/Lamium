@@ -1,5 +1,6 @@
 #include "features/schematic/GhostVerify.h"
 #include "features/schematic/GhostRenderer.h"
+#include "features/schematic/BlockChanges.h"
 #include "features/schematic/CheckRules.h"
 #include "features/schematic/CheckIgnores.h"
 #include "features/schematic/BlockEntityCheck.h"
@@ -120,6 +121,11 @@ void publishEntityMistakes(std::string key, std::set<std::tuple<int, int, int>> 
     value->cells = std::move(cells);
     value->ignored = std::move(ignored);
     std::lock_guard lock(resultMutex);
+    // Sections draw these verdicts as marks and learn of new ones by
+    // hashing: at the old pace for a moment (L-426).
+    if (publishedEntityMistakes->key != value->key || publishedEntityMistakes->cells != value->cells
+        || publishedEntityMistakes->ignored != value->ignored)
+        changes::hurry(std::chrono::milliseconds(2500));
     publishedEntityMistakes = std::move(value);
 }
 void publish(std::shared_ptr<Verification const> value) {

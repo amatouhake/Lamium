@@ -247,6 +247,20 @@ anvil (`inspection/render/HeldItem.cpp`: the container manager's
 (L-375), asked for from the settings, opens the inventory by calling
 `LocalPlayer::openInventory` once the `hud_screen` has the focus; if no item
 screen follows within a few seconds the request is dropped.
+Schematic ghosts' block changes (`features/schematic/BlockChanges.cpp`,
+L-426) have no hook: a `BlockSourceListener` of Lamium's own is added to the
+player's block source with `BlockSource::addListener` (gated with ghost
+blocks). When the feature stops it is taken off with `removeListener` if
+that source is the player's then; a source left behind (a world exit, no
+source was seen to report its end) keeps it, and the next is listened on
+anew. Meaning: the listener's virtual order (source created, destroyed,
+area changed, block changed, brightness, block entity, entity, block
+event); that the client's source calls it on the frame's thread for every
+block change, a chunk arriving as an area a chunk wide, and block
+entities (probe `block_change_probe`, 26.60.5, a local world). What it is
+not told is found by hashing, which then takes over for a minute; a
+server was not seen. `features/schematic/BlockChangeProbe.cpp` logs the
+calls of a second such listener.
 "Place" (`features/recipes/RecipePlace.cpp`, L-165) has no hook either and
 asks the TransferRoutes capability: on the screens named `inventory_screen`
 and `crafting_screen` it reads the collections `hotbar_items`,
