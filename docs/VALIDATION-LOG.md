@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Glass ghosts against vanilla glass, the maintainer's notes (2026-11-30)
+
+Seen on `c98dc048` and on the previous release's build, 1.26.60.05, white
+glass ghosts: they do not look as vanilla glass does. Vanilla, as the
+maintainer describes it: of glass placed without gaps, the faces hidden
+behind the nearer ones are not seen (pressed against a 2x2x2 block of
+glass, only the side next to the eye shows); with air between, glass,
+air, glass, the glass behind shows too. The ghosts: which faces show
+follows the view late, and after coming back from far away back faces
+stay drawn. The maintainer suspects the translucent ghost look (L-186)
+was built on a wrong reading of vanilla. Not looked into: which rule in
+the code gives each of these (the sorted mesh holds the nearest 30000
+quads, is sorted again after a 0.25 block move and at most each 250 ms
+above 20000 quads, and leaves back faces out with a 0.3 margin; sections
+outside it draw every face).
+
 ## L-426 entity ghosts kept between frames (2026-11-30)
 
 `c98dc048` with `frame_profile` and `schematic_perf_trace` (DLL
