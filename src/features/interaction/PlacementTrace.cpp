@@ -191,7 +191,7 @@ void start() {
     sent = PlacementTraceSend::hook(true) == 0;
     usedItem = PlacementTraceUseItem::hook(true) == 0;
     if (!calculated || !used || !usedSurvival || !sent || !usedItem) { stop(); throw std::runtime_error("Could not install placement diagnostics"); }
-    Runtime::instance().self().getLogger().warn("Placement diagnostics enabled: first 200 local calls and 800 L-265 lines only");
+    Runtime::instance().self().getLogger().warn("Placement diagnostics enabled: first 200 local calls and 4000 L-265 lines only");
 }
 void stop() {
     if (usedItem && PlacementTraceUseItem::unhook(true)) usedItem = false;
