@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-427 radar faces in one batch (2026-11-29)
+
+`20e9a842` with `frame_profile` (DLL
+`31974f5f57ed68d46b677c409c0be9e33180ececf67605d2bbc8d76b7be706aa`),
+1.26.60.05 Dev, the maintainer, on the copied save at the mob place
+(180-185 actors, one position and view throughout), VSync off, Debug View
+off, Info HUD on. Seen: the minimap's faces as before (place, size,
+overlap, the faint faces of mobs above or below, nothing missing or
+flickering); world map and player list faces as before. Settled windows,
+ms a frame:
+
+| Minimap | Radar | Frame | HUD map part | UI | End frame |
+|---|---|---|---|---|---|
+| off | off | 13.70-13.91 | 0 | 2.42-2.47 | 0.96-0.98 |
+| on | on | 14.41-15.10 | 0.98-1.06 | 3.39-3.52 | 1.17-1.26 |
+| on | off | 13.55-13.89 | 0.42-0.52 | 2.83-2.93 | 0.87-0.91 |
+
+- The radar adds about 1.1 ms to the frame here (73 to 67 fps), 0.55 of
+  it in the HUD's map part (collecting and placing the dots 0.15) and 0.3
+  in `endFrame`. Before the batch, in another session (second L-105
+  profile: the original save, 187 actors, VSync on, no position logged):
+  2.3 ms, 0.9 and 1.1.
+- Not seen: faces at mixed heights in number (many draws of two
+  opacities), other players' heads, a resource reload with the radar on.
+
 ## L-105 frame profile with VSync off (2026-11-29)
 
 `c3f1b922` with `frame_profile` (DLL
