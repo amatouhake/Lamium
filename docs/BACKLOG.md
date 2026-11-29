@@ -231,6 +231,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
+- [L-434](backlog/L-434.md) World map opens in the minimap's Cave view choice (Ready): Open, not started (requested on Discord 2026-11-30; choice agreed by the maintainer the same day)
+- [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
 
 ## Later / parked
 
@@ -245,6 +247,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-282](backlog/L-282.md) Toggle Vibrant Visuals with a key (Research): Open, not started; low priority, no release target
 - [L-283](backlog/L-283.md) Stronger block outline and a crosshair face highlight (Design): Open, not started; no release target selected
 - [L-284](backlog/L-284.md) Custom crosshair (Design): Open, nothing decided; low priority, no release target
+- [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): Open, not started; low priority, no release target (requested on Discord 2026-11-29)
 - [L-287](backlog/L-287.md) Make the minimap arrows legible at every map size (Design): Parked (2026-10-31), no release target; reopen with a new marker idea or if the Map Size 18 % distortion matters
 
 ### Previously parked work

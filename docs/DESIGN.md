@@ -48,6 +48,7 @@ stop and ask the maintainer (AGENTS.md "When to stop").
 - Windows x64 with LeviLamina Client only; Android is not planned.
 - Prior art may inform behavior, but specs describe Lamium in its own terms
   and nothing is copied ([PROVENANCE.md](PROVENANCE.md)).
+- Lamium is not a base for other mods ([DISTRIBUTION.md](DISTRIBUTION.md)).
 
 ## Engineering
 

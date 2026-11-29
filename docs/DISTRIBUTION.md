@@ -88,6 +88,19 @@ from that deletion and is matched against the file name, not the path; it is
 not a way to protect runtime-created settings. LeviLauncher's own LIP daemon
 behaved this way in the 2026-09-28 update and uninstall checks.
 
+## Other mods
+
+Lamium is not a base for other mods (maintainer 2026-11-30):
+
+- No code API, and Lamium does not host other mods' settings or keys; each
+  mod keeps its own settings screen.
+- When a feature could take input from other mods, start with nothing. On a
+  real request, first check whether the game can carry it (a tag the other
+  mod sets on its own block or item), else read a data file the other mod
+  drops in.
+- `config/settings.json` is Lamium's own storage, not an interface: other
+  mods may read it, but its keys may change in any version.
+
 ## Version and asset contract
 
 A release is valid only when these agree:
