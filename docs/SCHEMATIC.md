@@ -32,10 +32,10 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
 - Files live in `mods/Lamium/schematics/` (subfolders allowed). The Files tab groups them by folder
   with size and block-count columns (size first when narrow; filled one file per frame for unloaded
   files up to 2 MB, "-" above), rescans every two seconds while shown, and has "Open folder". A file
-  over 2 MB shows a warning and "Load" first; over 256 MB it is refused.
+  over 16 MB shows a warning and "Load" first (loads from 1 MB are logged with their time); over 256 MB it is refused.
 - The selected file's detail (L-422, to choose what to build): its facts, the preview, and under it
-  the kinds and the file's block materials as 18-unit slots: icon and count as Lamium's slots write
-  it ("73k"), most needed first, three rows at most (more scroll), the name and amount on hover. The
+  the kinds and the file's block materials as 18-unit slots two apart: icon and count as Lamium's
+  slots write it ("73k"), most needed first, three rows at most (more scroll), name and amount on hover. The
   whole file, before any placement; no names, carried or raw materials (the Materials tab's).
 - Missing or unreadable files (L-237, L-241, L-242): failures are cached with the same two-second
   recheck as loads; read, size and I/O failures retry on the next check, parse failures wait for a
