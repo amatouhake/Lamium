@@ -12,6 +12,38 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 opaque face meshes joined a cube (2026-11-30)
+
+`c2d549a6` with `frame_profile` and `schematic_perf_trace` (DLL
+`5aa17379a30a29c3a3fc784a45aa8d77e358b70c263f9775d4b102d4ced3c74e`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements, 100%
+opacity.
+
+- Seen: placing and breaking a block inside a ghost, the ghost goes and
+  returns as fast as before and nothing stays over the placed block;
+  hiding, moving and removing a placement and changing its layers leave
+  no ghost behind; flying past the draw distance and back, nothing
+  missing; outlines against the faces near and far, walking and turning,
+  no new flicker; the look as before.
+- Standing still at the usual place, ms a frame: the opaque faces
+  0.33 against 2.14-2.21 on `f085fbcb` (another launch); 25 joined
+  meshes and 12 sections drawn a frame; 28 joined meshes hold all 452
+  sections that have opaque faces but those 12 (610312 of 617820
+  vertices); looking for cubes and joining 0.016-0.017; no join. Ghost
+  pass 2.80-2.89 against 3.94-4.02, frame 13.3-13.6 against 14.8-14.9
+  (75 against 67 fps); the outline setting differed between the two runs
+  (lines 0.21 against 0.08), so the faces stage is the number to go by.
+- The rest of the ghost pass there: the check 0.31-0.34 and its scan
+  0.56-0.58, block actors 0.37-0.38, lines 0.21, the in-view list 0.19;
+  blended pass 0.80-0.82.
+- Walking and flying through the ghosts: 0-30 joins in 5 s, the longest
+  1.06 ms, mostly 0.3-0.9; 2-83 sections drawn on their own a frame;
+  the faces 0.06-0.47. The kept face vertices take 18.9 MB.
+- Found, older: with the render distance at 5 chunks, sections in chunks
+  not loaded are built again every frame at the full budget (28-44
+  thousand builds in 5 s, logged as incomplete), ghost pass 1.2-2.2.
+- Not seen: a cube above the 120000 vertex limit; a resource reload.
+
 ## L-186 a mistake mark's face behind a ghost seen through (2026-11-30)
 
 `43d4df71` (DLL
