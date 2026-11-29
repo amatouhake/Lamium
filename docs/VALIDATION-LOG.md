@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-423 stepper rows in view; mixed-text spaces (2026-11-29)
+
+`2f7df5d9` (DLL
+`8ec899e2c28ef24244ff18441558d291a0de3c9b6c96331910c3f04a24368ec6`),
+1.26.60.05 Dev, local world, the maintainer. Seen: a stepper's middle
+click shows both of its key rows; nothing else changed. Failed: the end
+space handling of mixed-script runs changed nothing visible. In Japanese
+"SHIFT +ホイール上" still lost its space, "ALT + W" still had a wider left
+margin, and between key caps "+" had more room on its left; in English the
+menu cards looked even, and "+" between caps had room on its right only.
+Taken back in `56122228`; the cause is L-425.
+
 ## L-423 centered card, bare keys, select-only (2026-11-29)
 
 `c8682d7e` (DLL

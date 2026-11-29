@@ -172,6 +172,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Bugs
 
+- [L-425](backlog/L-425.md) Japanese labels with Latin text lean right and lose spaces (Bug / Research): Open; one fix tried and taken back (2026-11-29), cause not measured yet
 - [L-415](backlog/L-415.md) Mouse bindings act while a field is typed (Ready): Open, not started (from L-390's questions 5 and 2, 2026-11-28)
 - [L-419](backlog/L-419.md) Enchantment Order: planner and anvil panel slips (Ready): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
@@ -196,7 +197,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (maintainer 2026-11-29) until L-423's menu-to-keys work and better translucent ghosts (L-186); look settings done as L-424
 - [L-424](backlog/L-424.md) Schematic ghost look settings: size, opacity, outline width (Ready): Built and checked in game through `9993902c` (2026-11-28); saved looks next (L-421)
 - [L-422](backlog/L-422.md) Schematic materials before placing, with their raw materials (Design): Open, not started; independent of the other schematic items (maintainer 2026-11-28)
-- [L-423](backlog/L-423.md) Schematic menu: go from an item to its key setting (Design): Checked in game; stepper pair in view and mixed-text spacing not yet seen
+- [L-423](backlog/L-423.md) Schematic menu: go from an item to its key setting (Design): Built and checked in game (2026-11-29); only the long-chord point open
 - [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-417](backlog/L-417.md) Keyboard and Esc behave alike on every page (Design): Open, not started; the Tab bug can be fixed first (from L-342, rechecked 2026-11-28)
