@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-423 key card under the menu item (2026-11-29)
+
+`25600422` (DLL
+`4ddc3d64be18a070dc8bcdff747bc5318d21145eff07ecc00ef0af7fd7276302`),
+1.26.60.05 Dev, local world, the maintainer. Seen: the hovered item's keys
+on a card right under it, readable on a bright world, growing outward on
+side items without reaching the center panel; "Keys: Unbound"; the center's
+middle-click hint, absent with no card on items without a key; with Small,
+the bottom item's card clear of the hotbar and screen edge, and a toast
+under the card; the menu's clicks, wheel and middle click as before.
+Raised for discussion: center the card under every item, drop the "Keys:"
+prefix, and on a bound item select the row without starting the capture.
+
 ## L-423 menu middle click to the key settings (2026-11-29)
 
 `18c8414a` (DLL
