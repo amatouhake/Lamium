@@ -206,9 +206,9 @@ void traceLog(std::string const& line) {
 }
 void traceLabel(MinecraftUIRenderContext& context, Font& font, std::string_view text, std::vector<LabelRun> const& runs) {
     static std::set<std::string> seen;
-    static bool probed = false;
-    if (!probed) {
-        probed = true;
+    // Once per language: the game may draw Japanese with another font.
+    static std::set<bool> probed;
+    if (probed.insert(japaneseLocale()).second) {
         traceLog(std::format("japanese={} latinRaise={}", japaneseLocale(), latinRaise()));
         for (std::string_view probe : {" ", "+", " + ", "A", "AA", "A A", "SHIFT", "SHIFT +", "SHIFT + ", "ALT + W", "ホ", "ホイール上",
                                        "SHIFT + ホイール上", "ALT + 左手"})
@@ -216,7 +216,7 @@ void traceLabel(MinecraftUIRenderContext& context, Font& font, std::string_view 
         for (int ch : {0x20, 0x2B, 0x41, 0x57, 0x30DB})
             traceLog(std::format("charWidth U+{:04X} = {}", ch, font._getCharWidth(ch, false)));
     }
-    if (!seen.insert(std::string(text)).second || seen.size() > 64) return;
+    if (seen.size() > 64 || !seen.insert(std::string(japaneseLocale() ? "ja:" : "en:") + std::string(text)).second) return;
     traceLog("label " + widthsOf(context, font, text));
     for (auto const& run : runs) traceLog(std::format("  run kind={} {}", static_cast<int>(run.kind), widthsOf(context, font, run.text)));
 }
