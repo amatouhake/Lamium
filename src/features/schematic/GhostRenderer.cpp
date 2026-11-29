@@ -57,9 +57,6 @@
 #include "mc/world/level/block/actor/BlockActorRendererId.h"
 #include "mc/world/phys/AABB.h"
 #include "mc/world/phys/HitResult.h"
-#include "mc/client/renderer/block/BlockGraphics.h"
-#include "mc/client/renderer/texture/TextureUVCoordinateSet.h"
-#include "mc/common/client/renderer/helpers/MeshHelpers.h"
 #include <glm/glm.hpp>
 #include <algorithm>
 #include <deque>
@@ -149,11 +146,12 @@ int builtDimension = -1;
 std::atomic<bool> releaseRequested{false};
 ll::event::ListenerPtr exitListener;
 bool installed = false, blendInstalled = false;
-// The skinless entity faces uploaded last frame: a mesh drawn with
-// renderMeshImmediately still came out over the blended block ghosts drawn
-// after it (c1f20926, 90% opacity), so they go as uploaded meshes, kept
-// until the next frame's are made.
-std::deque<mce::Mesh> entityFaceMeshes; // a deque: a drawn mesh never moves
+// The skinless entity ghosts' faces as a part of the blended sort (L-186),
+// what it was built from, and the quad whose streams they copy.
+std::shared_ptr<BlendQuads const> entityPart;
+std::uint64_t entityPartHash = 0;
+std::optional<BlendQuads> quadTemplate;
+constexpr float entityFaceAlpha = .3f; // as faint as the mistake marks in that mesh
 // Whether entity ghosts are drawn in the alpha pass, before the blended
 // block ghosts (L-186): only while ghosts are translucent and that pass runs.
 bool entitiesWithBlended() {
@@ -198,7 +196,9 @@ constexpr size_t sortedBlendedQuads = 30000;
 
 void release() {
     forgetCombined();
-    entityFaceMeshes.clear();
+    entityPart.reset();
+    entityPartHash = 0;
+    quadTemplate.reset();
     sections.clear();
     wantedCache.valid = false;
     resetMarks();
@@ -684,50 +684,133 @@ void setupBlendedShader(ScreenContext& screen, BlockSource& region, LightTexture
     ActorShaderManager::setupShaderParameters(screen, region, full, glm::vec4{1, 1, 1, 1}, 1.f, true, lightTexture, Vec2{1, 1},
         Vec4{0, 0, 1, 1});
 }
+// White concrete's top face as the blended mesh holds it, every vertex
+// stream (L-186): the sort keeps a stream only when every part has it, so
+// the skinless entity faces copy this quad's streams. Built once a world.
+bool buildQuadTemplate(ScreenContext& screen, BlockSource& region) {
+    if (quadTemplate) return true;
+    auto white = Block::tryGetFromRegistry(HashedString{"minecraft:white_concrete"});
+    auto air = Block::tryGetFromRegistry(HashedString{"minecraft:air"});
+    if (!white || !air) return false;
+    Block const* airBlock = &*air;
+    // Air all around, so every face is tessellated.
+    SchematicRegion view(region);
+    view.answer = [airBlock](BlockPos const&) -> Block const* { return airBlock; };
+    BlockTessellator tessellator(&view);
+    // Primed with one appended block, as the section builds' tessellator.
+    if (auto stone = Block::tryGetFromRegistry(HashedString{"minecraft:stone"})) {
+        Tessellator primer(screen.tessellator.mBufferResourceService);
+        primer.begin({}, mce::PrimitiveMode::QuadList, 64, false);
+        tessellator.appendTessellatedBlock(primer, *stone);
+    }
+    Tessellator batch(screen.tessellator.mBufferResourceService);
+    batch.begin({}, mce::PrimitiveMode::QuadList, 64, false);
+    BlockPos const at{0, 0, 0};
+    tessellateLayer(tessellator, batch, *white, at, std::nullopt);
+    view.answer = nullptr;
+    auto& data = static_cast<mce::MeshData&>(batch.mMeshData);
+    auto const& positions = *data.mPositions;
+    std::optional<size_t> top;
+    for (size_t q = 0; q + 4 <= positions.size() && !top; q += 4) {
+        std::array<faces::Vertex, 4> quad;
+        for (size_t k = 0; k < 4; ++k) quad[k] = {positions[q + k].x, positions[q + k].y, positions[q + k].z};
+        if (faces::sideOf(quad, at.x, at.y, at.z) == 1) top = q;
+    }
+    if (top) {
+        BlendQuads t;
+        auto copy = [&](auto const& from, auto& to) {
+            if (from.size() == positions.size()) to.assign(from.begin() + static_cast<std::ptrdiff_t>(*top), from.begin() + static_cast<std::ptrdiff_t>(*top + 4));
+        };
+        copy(positions, t.positions);
+        copy(*data.mNormals, t.normals);
+        copy(*data.mTangents, t.tangents);
+        copy(*data.mColors, t.colors);
+        copy(*data.mMERS, t.mers);
+        copy(*data.mBoneId0s, t.bones);
+        copy(*data.mPBRTextureIndices, t.pbr);
+        for (int i = 0; i < 3; ++i) copy(*data.mTextureUVs[i], t.uvs[i]);
+        copy(*data.mGeoType, t.geo);
+        t.enabled = *data.mFieldEnabled;
+        if (t.uvs[0].size() == 4) quadTemplate = std::move(t);
+    }
+    batch.end(Tessellator::UploadMode::Buffered, "Lamium schematic entity face template", SupplementaryFieldAutoGenerationMode{});
+    static bool told = false;
+    if (!std::exchange(told, true))
+        log(quadTemplate ? "skinless entity ghosts join the blended ghosts' sorted mesh below 100% opacity"
+                         : "skinless entity ghosts: no white concrete quad to copy; not drawn below 100% opacity");
+    return quadTemplate.has_value();
+}
+// The skinless entity faces as a part of the blended sort, rebuilt only
+// when they move in the world (camera-relative rounding does not count).
+void updateEntityPart(ScreenContext& screen, BlockSource& region, std::vector<std::array<glm::vec3, 4>> const& quads, Vec3 const& camera) {
+    if (quads.empty()) {
+        entityPart.reset();
+        entityPartHash = 0;
+        return;
+    }
+    glm::dvec3 const eye{camera.x, camera.y, camera.z};
+    std::uint64_t hash = 1469598103934665603ull;
+    for (auto const& quad : quads)
+        for (auto const& c : quad)
+            for (int i = 0; i < 3; ++i)
+                hash = (hash ^ static_cast<std::uint64_t>(std::llround((static_cast<double>(c[i]) + eye[i]) * 256))) * 1099511628211ull;
+    if (entityPart && hash == entityPartHash) return;
+    if (!buildQuadTemplate(screen, region)) {
+        entityPart.reset();
+        return;
+    }
+    auto const& t = *quadTemplate;
+    glm::vec2 white{0.f};
+    for (auto const& uv : t.uvs[0]) white += uv * .25f; // the middle of white concrete's texture
+    auto channel = [](float v, int shift) { return static_cast<std::uint32_t>(std::lround(std::clamp(v, 0.f, 1.f) * 255)) << shift; };
+    std::uint32_t const color = channel(ui::palette::ghost.r, 0) | channel(ui::palette::ghost.g, 8) | channel(ui::palette::ghost.b, 16)
+        | channel(entityFaceAlpha, 24);
+    auto part = std::make_shared<BlendQuads>();
+    part->origin = glm::vec3{static_cast<float>(std::floor(camera.x)), static_cast<float>(std::floor(camera.y)), static_cast<float>(std::floor(camera.z))};
+    glm::dvec3 const shift = eye - glm::dvec3(part->origin);
+    part->enabled = t.enabled;
+    for (auto const& quad : quads) {
+        glm::vec3 const n = glm::cross(quad[1] - quad[0], quad[2] - quad[0]);
+        float const length = glm::length(n);
+        for (size_t k = 0; k < 4; ++k) {
+            part->positions.push_back(glm::vec3(glm::dvec3(quad[k]) + shift));
+            if (t.normals.size() == 4) part->normals.push_back(length > 0 ? glm::vec4(n / length, t.normals[k].w) : t.normals[k]);
+            if (t.tangents.size() == 4) part->tangents.push_back(t.tangents[k]);
+            part->colors.push_back(color);
+            if (t.mers.size() == 4) part->mers.push_back(t.mers[k]);
+            if (t.bones.size() == 4) part->bones.push_back(t.bones[k]);
+            if (t.pbr.size() == 4) part->pbr.push_back(t.pbr[k]);
+            part->uvs[0].push_back(white);
+            part->uvs[1].push_back(glm::vec2{1.f, 1.f}); // full light, as finishColors gives
+            if (t.uvs[2].size() == 4) part->uvs[2].push_back(t.uvs[2][k]);
+            if (t.geo.size() == 4) part->geo.push_back(t.geo[k]);
+        }
+    }
+    entityPart = std::move(part);
+    entityPartHash = hash;
+}
 void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
-    if (!entitiesWithBlended() || !context.mImpl || entityFrame == ghostFrame) return;
+    if (!entitiesWithBlended()) {
+        entityPart.reset();
+        return;
+    }
+    if (!context.mImpl || entityFrame == ghostFrame) return;
     entityFrame = ghostFrame;
-    entityFaceMeshes.clear();
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
     if (!player) return;
-    ScreenContext& screen = context.mScreenContext;
-    // Skinless models' light-blue faces go with the blended block ghosts'
-    // material, the terrain atlas and a white concrete texel, as the mistake
-    // marks in that mesh do: the overlay's material kept them in front.
+    // Skinned models draw here, before the blended block ghosts, and write
+    // depth; the skinless ones' faces come back for the sorted mesh: drawn
+    // apart, in any material or way, they came out in front of the block
+    // ghosts (c1f20926, f5b2526e), as the mistake marks did before they
+    // joined that mesh.
     models::BlendedFaces faces;
-    models::BlendedFaces const* blended = nullptr;
-    auto* lightTexture = client.getLightTexture();
-    auto& dispatcher = client.getBlockEntityRenderDispatcher();
-    auto* moving = static_cast<MovingBlockActorRenderer*>(dispatcher.mRenderers.get()[BlockActorRendererId::MovingBlock].get());
-    auto white = Block::tryGetFromRegistry(HashedString{"minecraft:white_concrete"});
-    auto const* graphics = white ? BlockGraphics::getForBlock(*white) : nullptr;
-    mce::MaterialPtr material = blendedMaterial();
-    if (lightTexture && moving && graphics && material.mRenderMaterialInfoPtr) {
-        TextureUVCoordinateSet const& uv = graphics->getTexture(1, 0);
-        faces.u = (uv._u0 + uv._u1) / 2;
-        faces.v = (uv._v0 + uv._v1) / 2;
-        auto& region = player->getDimensionBlockSource();
-        faces.render = [&, material](Tessellator& built) {
-            std::uint32_t const vertices = built.mCount;
-            if (!vertices) return;
-            std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture> texture{moving->mAtlasTexture.get()};
-            entityFaceMeshes.push_back(built.end(Tessellator::UploadMode::Buffered, "Lamium schematic entity ghost faces",
-                                                 SupplementaryFieldAutoGenerationMode{}));
-            setupBlendedShader(screen, region, *lightTexture);
-            entityFaceMeshes.back().renderMesh(screen, material, texture, 0, vertices, OffscreenCaptureDescription{}, nullptr);
-        };
-        blended = &faces;
-    }
-    static bool told = false;
-    if (!std::exchange(told, true))
-        log(blended ? "skinless entity ghosts use the blended material below 100% opacity"
-                    : "skinless entity ghosts keep the overlay material: no light texture, atlas, white concrete or blended material");
-    drawEntities(screen, client, session::snapshot(), static_cast<int>(player->getDimensionId()), context.mImpl->mCameraPosition,
-                 resolved, blended);
+    Vec3 const camera = context.mImpl->mCameraPosition;
+    drawEntities(context.mScreenContext, client, session::snapshot(), static_cast<int>(player->getDimensionId()), camera, resolved, &faces);
+    updateEntityPart(context.mScreenContext, player->getDimensionBlockSource(), faces.quads, camera);
 }
 void drawBlended(BaseActorRenderContext& context) {
-    if (sections.empty() || !context.mImpl || blendedFrame == ghostFrame) return;
+    if ((sections.empty() && !entityPart) || !context.mImpl || blendedFrame == ghostFrame) return;
     blendedFrame = ghostFrame;
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
@@ -765,8 +848,13 @@ void drawBlended(BaseActorRenderContext& context) {
             key = (key ^ reinterpret_cast<std::uintptr_t>(b.section->blend.get())) * 1099511628211ull;
         }
     }
+    // The skinless entity ghosts' faces sort with the block ghosts' (L-186).
+    if (entityPart && !entityPart->positions.empty()) {
+        parts.push_back(entityPart.get());
+        key = (key ^ reinterpret_cast<std::uintptr_t>(entityPart.get())) * 1099511628211ull;
+    }
     if (parts.empty()) forgetCombined();
-    if (blendedSections.empty()) return;
+    if (parts.empty()) return;
     auto now = Clock::now();
     float moved = std::max({std::abs(camera.x - combined.sortedFrom.x), std::abs(camera.y - combined.sortedFrom.y),
                             std::abs(camera.z - combined.sortedFrom.z)});

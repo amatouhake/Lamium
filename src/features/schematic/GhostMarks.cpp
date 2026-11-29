@@ -278,7 +278,7 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
 // Missing entities: their game model with part outlines (L-115), or a dashed
 // frame when the entity has no model.
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,
-                  std::vector<Resolved> const& resolved, models::BlendedFaces const* blended) {
+                  std::vector<Resolved> const& resolved, models::BlendedFaces* blended) {
     std::vector<models::Spot> spots;
     std::vector<std::pair<size_t, std::string>> names; // spot index, name
     for (size_t i = 0; i < snapshot.placements.size() && i < resolved.size(); ++i) {

@@ -127,7 +127,7 @@ the package/SDK loader-policy alignment in CI.
 | FreeCamera hide (HUD pass) | `FreeCameraHide.cpp` | whole HUD drawn | FreeCamera and hand hiding |
 | Hide effects (particle passes) | `HideEffects.cpp` | particles drawn | independent hide selections |
 | Hide boss bars (boss bar passes) | `HideEffects.cpp` `BossBarPosition.cpp` | boss bars drawn | Hide effects; boss bar placement; the other parts of Game HUD placement |
-| Schematic ghosts (blended pass) | `GhostRenderer.cpp`; `EntityModels.cpp` (`Tessellator::mNextUV` for skinless entity faces drawn with it below 100% opacity) | no blended ghost pass; entity ghosts in the ghost pass | ordinary ghosts and checking |
+| Schematic ghosts (blended pass) | `GhostRenderer.cpp` (below 100% opacity also skinless entity faces in its sorted mesh, with a white concrete quad's vertex streams) | no blended ghost pass; entity ghosts in the ghost pass | ordinary ghosts and checking |
 | Schematic ghosts (actor lighting) | `GhostActors.cpp` | vanilla ghost actor lighting | ghost rendering and checking |
 | Schematic pick (creative inventory give) | `GhostPick.cpp`, `InventoryMove.cpp` (`giveCreative`) | a creative ghost pick of a block not carried does nothing | picks of carried blocks, survival picks |
 | Sneak placement (use gate and sneak state) | `SneakPlacement.cpp` | every use goes through the game's own sneak state | the setting and key (no effect) |

@@ -5,26 +5,26 @@
 // values and the constant parts of the entity's setup animations.
 #include "features/schematic/Placement.h"
 #include "mc/deps/core/math/Vec3.h"
+#include <glm/vec3.hpp>
+#include <array>
 #include <functional>
 #include <string>
 #include <vector>
 
 class IClientInstance;
 class ScreenContext;
-class Tessellator;
 namespace lamium::schematic::models {
 struct Spot {
     Position at;            // world position of the feet
     std::string identifier; // minecraft:wolf
     float yaw = 0;          // world facing, degrees (0 = south)
 };
-// The light-blue faces of models without their skin drawn as the blended
-// block ghosts are, while ghosts are translucent (L-186): the overlay's
-// material kept them in front of the block ghosts. `u`, `v`: a white texel
-// of the texture `render` draws with; `render` draws the faces.
+// The light-blue faces of models without their skin, handed back instead of
+// drawn while ghosts are translucent (L-186), for the blended block ghosts'
+// sorted mesh: drawn apart, in any material, they came out in front of the
+// block ghosts. Camera-relative quads, one winding.
 struct BlendedFaces {
-    float u = 0, v = 0;
-    std::function<void(Tessellator&)> render;
+    std::vector<std::array<glm::vec3, 4>> quads;
 };
 // Draws the spots whose entity has a model, camera-relative, each inside
 // `inWorld` (which pushes the world matrix). Returns which spots were drawn;
@@ -32,7 +32,7 @@ struct BlendedFaces {
 // outlines of world ghosts (off in the screen previews).
 std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
                        std::function<void(std::function<void()> const&)> const& inWorld, bool outlines = true,
-                       BlendedFaces const* blended = nullptr);
+                       BlendedFaces* blended = nullptr);
 // Forgets models, poses and measurements (world exit, resource reload).
 void reset();
 } // namespace lamium::schematic::models

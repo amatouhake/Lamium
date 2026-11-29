@@ -32,7 +32,7 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera);
 // `blended`: skinless models' faces drawn as the blended block ghosts are
 // (translucent ghosts, L-186).
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,
-                  std::vector<Resolved> const& resolved, models::BlendedFaces const* blended = nullptr);
+                  std::vector<Resolved> const& resolved, models::BlendedFaces* blended = nullptr);
 void drawNameTags(ScreenContext& screen, IClientInstance& client, BlockSource& region, BaseActorRenderer& renderer, Vec3 const& camera);
 void drawPoint(ScreenContext& screen, Vec3 const& camera, mce::MaterialPtr const& faceMaterial, bool twoSided);
 // Drops the frame meshes and the name tags (world exit, dimension change).
