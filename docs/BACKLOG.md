@@ -154,8 +154,8 @@ from the file); never restate them here.
    selection and cross-links; the required 0.2.0 steps are complete.
 6. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
    initiation, L-30 dragon hitboxes, L-105 profiling, L-414 redstone power.
-   L-105's measured costs in Lamium: L-426 ghost draws, L-427 radar
-   faces, L-428 Debug View, L-429 map recording.
+   L-105's measured costs in Lamium: L-426 ghost draws, L-428 Debug View,
+   L-429 map recording.
    L-151 body in first person, L-152 held map preview, L-153 last pressed
    movement key and the previously parked work remain later.
 7. **Before the next release:** what the next release takes is not decided
@@ -222,9 +222,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-111](backlog/L-111.md) Integration between features: remaining shared controls (Design): Optional scope, nothing chosen for implementation or release
-- [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs became L-426 to L-429; the game's side (render distance, mob drawing) is not taken up
+- [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs became L-426, L-428 and L-429 (L-427 done); the game's side (render distance, mob drawing) is not taken up
 - [L-426](backlog/L-426.md) Schematic ghosts: draw many sections at a lower cost (Research): Open, not started (from L-105's profiles, 2026-11-29)
-- [L-427](backlog/L-427.md) Radar: draw the faces of a frame in one batch (Ready): Checked in game 2026-11-29: the radar adds about 1.1 ms with 183 mobs (2.3 before); closing waits for the maintainer
 - [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Open, not started (from L-105's profiles, 2026-11-29)
 - [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open, not started (from L-105's profiles, 2026-11-29)
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)

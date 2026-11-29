@@ -104,6 +104,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Ready
 
+- [L-427](backlog/done/L-427.md) Radar: draw the faces of a frame in one batch
 - [L-424](backlog/done/L-424.md) Schematic ghost look settings: size, opacity, outline width
 - [L-423](backlog/done/L-423.md) Schematic menu: go from an item to its key setting
 - [L-387](backlog/done/L-387.md) One way of writing counts in the recipe tips
