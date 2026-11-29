@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 a mistake mark's face behind a ghost seen through (2026-11-30)
+
+`43d4df71` (DLL
+`0e6f504a68c5027c3d3dc5a7932f7a80410c8edad150e427bdf252f5f775eff0`),
+1.26.60.05 Dev, the maintainer. At 100% opacity a mark's red face next to
+a glass ghost shows through the glass, near, far and at a shallow angle,
+without flicker; at 80% a mark's face shows through the ghost beside it,
+glass or not, without flicker; at 100% marks next to opaque ghosts are as
+before. The maintainer on the entity ghost faults left (feet changing
+shade, layers of one model flickering): slight, the ghosts still tell
+what they are, and saving entities is off by default; whether light-blue
+faces stay or the entity's own look is aimed for decides what to do with
+them. The lower cost comes first.
+
 ## L-186 entity ghosts drawn nearer than block ghosts (2026-11-30)
 
 `d5ffb64f` (DLL
