@@ -840,7 +840,9 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     // mistake and unknown-block outlines stay, thin. 1 is game lines, then bars.
     int const lineWidth = look.ghostLineWidth;
     if (lineWidth == 0)
-        std::erase_if(outlines, [](Outline const& o) { return o.r == .35f && o.g == .85f && o.b == 1.f; });
+        std::erase_if(outlines, [](Outline const& o) {
+            return o.r == ui::palette::ghost.r && o.g == ui::palette::ghost.g && o.b == ui::palette::ghost.b;
+        });
     if (!outlines.empty()) {
         std::map<std::tuple<float, float, float>, std::vector<Outline const*>> byColor;
         for (auto const& o : outlines) byColor[{o.r, o.g, o.b}].push_back(&o);
