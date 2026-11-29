@@ -27,8 +27,12 @@
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
-#ifdef LAMIUM_RESEARCH_TRACE
+#if defined(LAMIUM_RESEARCH_TRACE) || defined(LAMIUM_LABEL_TRACE)
 #include "app/Runtime.h"
+#endif
+#ifdef LAMIUM_LABEL_TRACE
+#include <format>
+#include <set>
 #endif
 #ifdef LAMIUM_UI_DRAW_TRACE
 #include <chrono>
@@ -179,6 +183,45 @@ float labelWidth(MinecraftUIRenderContext& context, std::string_view text, float
         total += measured(font, run.text, size);
     return total;
 }
+#ifdef LAMIUM_LABEL_TRACE
+bool labelTraceMarks = false;
+namespace {
+// Every width the font gives for `text`: Lamium's measure, the font's at
+// sizes 1 and 4 (rounding), the render context's, and each prefix (the
+// advance of each character as the font sums it).
+std::string widthsOf(MinecraftUIRenderContext& context, Font& font, std::string_view text) {
+    auto line = [&](std::string_view part, float size) { return font.getLineLength(part, size, false); };
+    std::string prefixes;
+    for (size_t at = 0; at < text.size();) {
+        size_t next = at + 1;
+        while (next < text.size() && (static_cast<unsigned char>(text[next]) & 0xc0) == 0x80) ++next;
+        prefixes += std::format("{}{}", prefixes.empty() ? "" : ",", line(text.substr(0, next), 1.f));
+        at = next;
+    }
+    return std::format("'{}' measured={} font1={} font4={} context1={} prefixes=[{}]", text, measured(font, text, 1.f),
+        line(text, 1.f), line(text, 4.f), context.getLineLength(font, std::string(text), 1.f, false), prefixes);
+}
+void traceLog(std::string const& line) {
+    try { Runtime::instance().self().getLogger().info("[label_trace] {}", line); } catch (...) {}
+}
+void traceLabel(MinecraftUIRenderContext& context, Font& font, std::string_view text, std::vector<LabelRun> const& runs) {
+    static std::set<std::string> seen;
+    static bool probed = false;
+    if (!probed) {
+        probed = true;
+        traceLog(std::format("japanese={} latinRaise={}", japaneseLocale(), latinRaise()));
+        for (std::string_view probe : {" ", "+", " + ", "A", "AA", "A A", "SHIFT", "SHIFT +", "SHIFT + ", "ALT + W", "ホ", "ホイール上",
+                                       "SHIFT + ホイール上", "ALT + 左手"})
+            traceLog("probe " + widthsOf(context, font, probe));
+        for (int ch : {0x20, 0x2B, 0x41, 0x57, 0x30DB})
+            traceLog(std::format("charWidth U+{:04X} = {}", ch, font._getCharWidth(ch, false)));
+    }
+    if (!seen.insert(std::string(text)).second || seen.size() > 64) return;
+    traceLog("label " + widthsOf(context, font, text));
+    for (auto const& run : runs) traceLog(std::format("  run kind={} {}", static_cast<int>(run.kind), widthsOf(context, font, run.text)));
+}
+}
+#endif
 void label(MinecraftUIRenderContext& context, float x, float y, float width, std::string text, Rgb value, Align align) {
     labelScaled(context, x, y, width, std::move(text), 1.f, value, align);
 }
@@ -238,6 +281,25 @@ void labelScaled(MinecraftUIRenderContext& context, float x, float y, float widt
         paint(x + offset, y + offset, Rgb{value.r * .25f, value.g * .25f, value.b * .25f});
     }
     paint(x, y, value);
+#ifdef LAMIUM_LABEL_TRACE
+    if (labelTraceMarks) {
+        // Where the label thinks its line and runs are: the line's ends in
+        // the warning color, run boundaries in the accent, 1 unit wide, above
+        // and below the text so the glyphs stay visible.
+        traceLabel(context, font, text, parts);
+        float total = 0;
+        for (auto const& part : parts) total += measure(part.text);
+        float left = align == Align::Left ? x : align == Align::Right ? x + width - total : x + (width - total) / 2;
+        auto tick = [&](float at, Rgb ink) {
+            fill(context, at, y - 3 * size, 1, 2 * size, ink);
+            fill(context, at, y + 10 * size, 1, 2 * size, ink);
+        };
+        tick(left, palette::warning);
+        tick(left + total, palette::warning);
+        float at = left;
+        for (size_t i = 0; i + 1 < parts.size(); ++i) { at += measure(parts[i].text); tick(at, palette::accent); }
+    }
+#endif
 }
 void gameText(MinecraftUIRenderContext& context, float x, float y, float width, std::string_view text, Rgb value) {
     if (text.empty()) return;
@@ -591,7 +653,18 @@ float keycaps(MinecraftUIRenderContext& context, float x, float y, float width, 
     for (size_t i = 0; i < keys.size(); ++i) {
         if (i) {
             if (used + 6 > width) break;
+#ifdef LAMIUM_LABEL_TRACE
+            labelTraceMarks = true;
+            {
+                // The 6-unit slot "+" is centered in, for the L-425 trace.
+                fill(context, x + used, y + capHeight + 1, 1, 2, palette::cornerOne);
+                fill(context, x + used + 5, y + capHeight + 1, 1, 2, palette::cornerOne);
+            }
+#endif
             label(context,x+used,y+boxTextInset(),6,"+",palette::faint,Align::Center);
+#ifdef LAMIUM_LABEL_TRACE
+            labelTraceMarks = false;
+#endif
             used += 6;
         }
         float capWidth = std::min(textWidth(context, keys[i]) + 6, width - used);

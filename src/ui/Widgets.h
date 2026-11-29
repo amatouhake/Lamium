@@ -135,6 +135,11 @@ void label(MinecraftUIRenderContext&, float x, float y, float width, std::string
 // lines. `shadow` false draws the text alone.
 void labelScaled(MinecraftUIRenderContext&, float x, float y, float width, std::string text, float scale,
                  Rgb color = palette::text, Align align = Align::Left, bool shadow = true);
+#ifdef LAMIUM_LABEL_TRACE
+// L-425 trace: while set, labels log their widths once per text and mark
+// where they place the line and its runs.
+extern bool labelTraceMarks;
+#endif
 // Text as the game formats it (L-363: an item's hover text): its section-sign codes are left in for the game's
 // font to color and style, from the left, Latin text raised and zero-wide characters placed as label does,
 // `color` where no code says otherwise.

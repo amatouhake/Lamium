@@ -884,7 +884,13 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
         float tw = std::min(width(keys) + 10, size.x - 8), th = line + 2;
         float ty = hoveredBottom + 3 * s, tx = l.cardX(hover, tw, ty, th, menuSizes, size.x);
         panel(context, tx, ty, tw, th, opacity::screen);
+#ifdef LAMIUM_LABEL_TRACE
+        labelTraceMarks = true;
+#endif
         labelScaled(context, tx + 5, ty + 1 + textInset, tw - 10, keys, s, palette::text, Align::Center);
+#ifdef LAMIUM_LABEL_TRACE
+        labelTraceMarks = false;
+#endif
         below = std::max(below, ty + th + 3); // The bottom item's card pushes the toast down.
     }
     // The game's toasts are not drawn over this screen: what an item just
