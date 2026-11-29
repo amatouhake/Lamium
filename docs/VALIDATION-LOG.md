@@ -12,6 +12,13 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 the check running while the Schematics screen is drawn (2026-11-30)
+
+`51ceff03` (DLL
+`154facc6e00e93660ee8d20987442e84c8bb3d94e74a03c335a669439f36a85a`),
+1.26.60.05 Dev, the maintainer. With the Check tab open, the list follows
+changes in the world (crops growing, water flowing) at once.
+
 ## L-426 the check's scan resting, sections waiting for chunks, the block-change probe (2026-11-30)
 
 `8161622c` with `frame_profile`, `schematic_perf_trace` and
