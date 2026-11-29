@@ -1557,6 +1557,10 @@ void ghostLook() {
     check(barHalfWidth(0) == 0.f && barHalfWidth(2) > barHalfWidth(1) && barHalfWidth(1) > 0.f
               && std::abs(barHalfWidth(1) * 2 - 1.f / 64) < 1e-7f && std::abs(barHalfWidth(4) * 2 - 4.f / 64) < 1e-7f,
           "width 0 is a game line, then bars a 64th of a block wider each step (L-424)");
+    using lamium::schematic::faces::aimBarHalfWidth;
+    check(aimBarHalfWidth(0) == 0.f && aimBarHalfWidth(1) == 0.f && aimBarHalfWidth(2) == barHalfWidth(1)
+              && aimBarHalfWidth(5) == barHalfWidth(4),
+          "the assist's aim is as wide as the ghost outline, a game line for none and 1 px (L-265)");
     using lamium::schematic::faces::ghostScale;
     check(ghostScale(100) == 1.f && ghostScale(60) == .6f && ghostScale(20) == .5f && ghostScale(140) == 1.f,
           "the ghost size runs from half a cell to the whole cell (L-424)");

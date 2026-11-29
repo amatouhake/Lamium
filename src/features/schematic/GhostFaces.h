@@ -26,6 +26,10 @@ inline constexpr std::array<float, 3> ghostTint(int percent) {
 // game lines. Copies of a line at small offsets left visible gaps up close
 // (2026-10-15), so wider outlines are square bars.
 inline constexpr float barHalfWidth(int width) { return width <= 0 ? 0.f : .0078125f * static_cast<float>(width); }
+// The placement assist's aim outline (L-265, maintainer 2026-11-29): as wide
+// as the ghost outline setting (0 none, 1 game lines, 2-5 bars 1/64-4/64),
+// told apart by its color; with none still game lines. 0: game lines.
+inline constexpr float aimBarHalfWidth(int ghostLineWidth) { return barHalfWidth(ghostLineWidth - 1); }
 // The share of its cell a ghost is drawn and aimed at (L-424), from the
 // size setting in percent.
 inline constexpr float ghostScale(int percent) { return percent >= 100 ? 1.f : percent <= 50 ? .5f : static_cast<float>(percent) / 100.f; }

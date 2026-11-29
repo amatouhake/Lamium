@@ -239,9 +239,9 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
     if (!assist::aimed(aim) || aim.dimension != dimension) return;
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     if (!lineMaterial.mRenderMaterialInfoPtr) return;
-    int const width = std::max(1, Runtime::instance().snapshot()->schematic.ghostLineWidth);
-    // Just outside the ghost's own bars, so the two never share a plane.
-    float const half = faces::barHalfWidth(width) + .003f, grow = .003f;
+    float const bar = faces::aimBarHalfWidth(Runtime::instance().snapshot()->schematic.ghostLineWidth);
+    // Just outside the ghost's own bars or lines, so the two never share a plane.
+    float const half = bar + .003f, grow = bar > 0 ? .003f : .006f;
     glm::vec3 a{static_cast<float>(aim.low[0] - camera.x) - grow, static_cast<float>(aim.low[1] - camera.y) - grow,
                 static_cast<float>(aim.low[2] - camera.z) - grow};
     glm::vec3 b{static_cast<float>(aim.high[0] - camera.x) + grow, static_cast<float>(aim.high[1] - camera.y) + grow,
@@ -251,10 +251,19 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
     constexpr int edges[12][2] = {{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}};
     ui::Rgb const color = aim.placeable ? ui::palette::white : ui::palette::mismatch;
     Tessellator bars(screen.tessellator.mBufferResourceService);
-    bars.begin({}, mce::PrimitiveMode::QuadList, 12 * 32, false);
-    bars.color(color.r, color.g, color.b, 1.f);
-    for (auto [p, q] : edges)
-        for (auto const& v : faces::barQuads({c[p].x, c[p].y, c[p].z}, {c[q].x, c[q].y, c[q].z}, half)) bars.vertex(v[0], v[1], v[2]);
+    if (bar > 0) {
+        bars.begin({}, mce::PrimitiveMode::QuadList, 12 * 32, false);
+        bars.color(color.r, color.g, color.b, 1.f);
+        for (auto [p, q] : edges)
+            for (auto const& v : faces::barQuads({c[p].x, c[p].y, c[p].z}, {c[q].x, c[q].y, c[q].z}, half)) bars.vertex(v[0], v[1], v[2]);
+    } else {
+        bars.begin({}, mce::PrimitiveMode::LineList, 24, false);
+        bars.color(color.r, color.g, color.b, 1.f);
+        for (auto [p, q] : edges) {
+            bars.vertex(c[p].x, c[p].y, c[p].z);
+            bars.vertex(c[q].x, c[q].y, c[q].z);
+        }
+    }
     translated(screen, glm::vec3{0}, [&] {
         overlay::lines::colored(screen, color.r, color.g, color.b,
                                 [&] { MeshHelpers::renderMeshImmediately(screen, bars, lineMaterial, OffscreenCaptureDescription{}); });
