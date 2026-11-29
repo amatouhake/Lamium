@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 translucent faces next to non-full ghosts (2026-11-29)
+
+`43672867` (DLL
+`4e2b30dbe64e336cbffb66cdc91091af33af9e69c04886e171c5ed2507603cb9`),
+1.26.60.05 Dev, local world, the maintainer. Seen: at 50% opacity a grass
+ghost's top under a fence ghost shows as when opaque; faces around stairs
+and panes are whole and the same near and far.
+
 ## L-186 translucent ghost faces; L-265 reach and aim (2026-11-29)
 
 `3b19a338` (DLL
