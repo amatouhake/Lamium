@@ -198,9 +198,10 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
   pickles, turtle eggs, snow layers) are refused, a comparator's mode is
   left to the Check (read in code; finishing them with more presses:
   [L-437](backlog/L-437.md)).
-- A block that needs support below (a door) is outlined white and offered
-  where only a side neighbor can be clicked: whether it may stand there is
-  not asked ([L-438](backlog/L-438.md)).
+- A block that needs support (a door, a torch) is placed only where the
+  game says it may stand (`BlockType::mayPlace` with the clicked face, after
+  the state matches); elsewhere it is red and refused (L-438, not checked
+  in game).
 - States no placement makes (a stair's corner shape, fence connections,
   `minecraft:connection_*` since 2026-11-28) follow the neighbors as in
   vanilla.

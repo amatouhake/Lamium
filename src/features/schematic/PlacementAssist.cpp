@@ -360,6 +360,12 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
         std::string const predictedName = nameOf(*predicted);
         States const predictedStates = ghosts::blockStates(*predicted);
         if (placesAs(predictedName, predictedStates, plan.wantName, plan.wantStates)) {
+            // A door or a torch needs its support: the state can match while
+            // the game would not place it here at all (L-438).
+            if (!predicted->getBlockType().mayPlace(region, plan.cell, c.face)) {
+                if (explain && plan.difference.empty()) plan.difference = predictedName + " may not stand here";
+                continue;
+            }
             plan.chosen = c;
             plan.verdict = Plan::Placeable;
             return plan;
