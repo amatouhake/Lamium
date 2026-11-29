@@ -547,6 +547,21 @@
   // A text for a new row: one string for every language, or [en, ja, zh_CN, zh_TW].
   L.text = (value) => (Array.isArray(value) ? value : [value, value, value, value]);
 
+  // The settings screen's sidebar (drawTableSidebar): the categories, then the pinned views.
+  function sidebar(g, nav, footerTop) {
+    const navTop = T.headerHeight, navBottom = footerTop, items = D.navigation;
+    L.fill(g, T.sidebarWidth - 1, navTop, 1, navBottom - navTop, 'white', .14);
+    const pinnedFrom = items.length - T.pinnedItems;
+    items.forEach((item, i) => {
+      const pinned = i >= pinnedFrom;
+      const y = pinned ? navBottom - 4 - (T.pinnedItems - (i - pinnedFrom)) * T.navItemHeight : navTop + 4 + i * T.navItemHeight;
+      if (i === pinnedFrom) L.rule(g, 7, y - 4, T.sidebarWidth - 14);
+      const active = item.key === nav;
+      if (active) { L.fill(g, 1, y, T.sidebarWidth - 2, T.navItemHeight, 'accent', .16); L.fill(g, 1, y, 2, T.navItemHeight, 'accent'); }
+      L.label(g, 8, y + 3, T.sidebarWidth - 14, L.t(item.key), { color: active ? 'text' : 'dim' });
+    });
+  }
+
   // ---- The settings screen, as SettingsTableView draws it ----
   // settings(stage, {nav, rows, open, selected, first, footer, hint, x, y}) -> {rowY(id), left, top, table}
   //   nav: the sidebar item ('section.view' ... 'nav.hotkeys'); rows: from L.rows(nav), edited by a proposal;
@@ -581,18 +596,7 @@
     L.frame(g, T.closeX, 4, T.closeWidth, 12, 'keyEdge');
     L.label(g, T.closeX, 6, T.closeWidth, L.t('closeButton'), { color: 'dim', align: 'center' });
     L.rule(g, 0, T.headerHeight - 1, w);
-    // Sidebar
-    const navTop = T.headerHeight, navBottom = footerTop, items = D.navigation;
-    L.fill(g, tableLeft - 1, navTop, 1, navBottom - navTop, 'white', .14);
-    const pinnedFrom = items.length - T.pinnedItems;
-    items.forEach((item, i) => {
-      const pinned = i >= pinnedFrom;
-      const y = pinned ? navBottom - 4 - (T.pinnedItems - (i - pinnedFrom)) * T.navItemHeight : navTop + 4 + i * T.navItemHeight;
-      if (i === pinnedFrom) L.rule(g, 7, y - 4, T.sidebarWidth - 14);
-      const active = item.key === nav;
-      if (active) { L.fill(g, 1, y, T.sidebarWidth - 2, T.navItemHeight, 'accent', .16); L.fill(g, 1, y, 2, T.navItemHeight, 'accent'); }
-      L.label(g, 8, y + 3, T.sidebarWidth - 14, L.t(item.key), { color: active ? 'text' : 'dim' });
-    });
+    sidebar(g, nav, footerTop);
     // Column heads
     const theadY = T.headerHeight + 2;
     if (hotkeys) L.label(g, T.nameX, theadY, keyX - T.nameX - T.gap, L.t('column.action'), { color: 'faint' });
@@ -689,6 +693,154 @@
         return i >= 0 && i < visible ? rows[first + i] || null : null;
       },
     };
+  };
+  // ---- The schematic screen's Files tab, undocked in the settings panel ----
+  // ShapesLayout::fit (undocked) with SchematicsView's drawSchematicTabs / Headings / Rows (Files),
+  // drawFileDetail and drawSchematicFooter; the header and sidebar as the settings screen draws them
+  // around a tool view (no search field). The 3D preview is the kit's untextured scene.
+  // schematicFiles(stage, {files, selected, facts, preview, columns, detail, footer, hint}) -> geometry
+  //   files: [{folder} | {name, size: [x, y, z], blocks}]; selected: index into files;
+  //   facts: {entities, path}; preview: scene cells; columns: extra list columns left of the size,
+  //   [{heading, width, value(file) -> {text, color}}] (a proposal); detail(g, geo): draws below the
+  //   facts instead of the preview (a proposal; geo.previewTop/previewBottom bound today's preview).
+  const SL = { rowHeight: 14, toolbarHeight: 16, theadHeight: 12, headerHeight: 20, pad: 6, previewSize: 60, actionsHeight: 16,
+    closeWidth: 58, dockWidth: 62, keysWidth: 58, drawAllWidth: 78, actionWidth: 56, deleteWidth: 96 };
+  L.shapesLayout = SL;
+  L.schematicTab = (p, x, y, w, text, selected) => { // Widgets.cpp drawTab
+    if (selected) { L.fill(p, x, y, w, W.tabHeight, 'accent', .18); L.fill(p, x, y + W.tabHeight - 1, w, 1, 'accent'); }
+    L.label(p, x, y + 2, w, text, { color: selected ? 'text' : 'dim', align: 'center' });
+  };
+  // An item icon's place in a list: the game draws the item there (no textures in the kit).
+  L.iconSpot = (p, x, y, size = 12) => { L.fill(p, x + 1, y + 1, size - 2, size - 2, 'shade', .5); L.frame(p, x + 1, y + 1, size - 2, size - 2, 'keyEdge'); };
+  L.schematicFiles = (stage, opts = {}) => {
+    const files = opts.files || [];
+    const left = Math.round((stage.size.width - T.width) / 2), top = Math.round((stage.size.height - T.height) / 2);
+    const g = L.group(stage, left, top);
+    const w = T.width, h = T.height, footerTop = h - T.footerHeight;
+    L.panel(g, 0, 0, w, h, { frame: true });
+    // Header: no search field while a tool view is open.
+    L.label(g, T.pad, 6, 80, 'Lamium');
+    L.label(g, T.pad + L.textWidth('Lamium') + 4, 6, 60, opts.version || '0.9.0', { color: 'faint' });
+    L.frame(g, T.closeX, 4, T.closeWidth, 12, 'keyEdge');
+    L.label(g, T.closeX, 6, T.closeWidth, L.t('closeButton'), { color: 'dim', align: 'center' });
+    L.rule(g, 0, T.headerHeight - 1, w);
+    sidebar(g, 'nav.schematics', footerTop);
+    // ShapesLayout::fit, undocked.
+    const tableLeft = T.sidebarWidth, tableWidth = w - T.sidebarWidth;
+    const detailWidth = Math.min(280, Math.max(190, tableWidth * .5));
+    const l = { listLeft: tableLeft, listWidth: tableWidth - detailWidth, detailLeft: tableLeft + tableWidth - detailWidth, detailWidth };
+    const bodyTop = T.headerHeight, bodyBottom = footerTop;
+    l.closeX = w - SL.pad - SL.closeWidth; l.dockX = l.closeX - 4 - SL.dockWidth; l.keysX = l.dockX - 4 - SL.keysWidth;
+    l.drawAllX = l.keysX - 4 - SL.drawAllWidth; l.drawAllY = 4;
+    l.toolbarTop = bodyTop; l.theadTop = bodyTop + SL.toolbarHeight; l.rowsTop = l.theadTop + SL.theadHeight;
+    l.actionsY = bodyBottom - SL.actionsHeight - 2;
+    l.nameY = bodyTop + 4; l.previewY = l.nameY + SL.rowHeight + 4;
+    const visible = Math.max(0, Math.floor((bodyBottom - l.rowsTop - 2) / SL.rowHeight));
+    // drawToolHeader
+    L.label(g, l.drawAllX, l.drawAllY + 2, SL.drawAllWidth - W.switchWidth - 4, L.t('waypoint.showAll'), { color: 'dim', align: 'right' });
+    L.switch(g, l.drawAllX + SL.drawAllWidth - W.switchWidth, l.drawAllY + 2, opts.showAll ?? true);
+    L.label(g, l.keysX, 6, SL.keysWidth, L.t('shape.keys'), { color: 'accent', align: 'center' });
+    L.fill(g, l.keysX + 6, 15, SL.keysWidth - 12, 1, 'accent', .5);
+    L.button(g, l.dockX, 4, SL.dockWidth, 12, L.t('shape.dock'));
+    // drawSchematicTabs
+    const tabNames = ['schematic.tab.files', 'schematic.tab.placements', 'schematic.tab.verify', 'schematic.tab.materials'];
+    const tabW = (l.listWidth - 2 * SL.pad) / tabNames.length;
+    tabNames.forEach((key, i) => L.schematicTab(g, l.listLeft + SL.pad + i * tabW, l.toolbarTop + 2, tabW, L.t(key), i === 0));
+    L.fill(g, l.listLeft + SL.pad, l.toolbarTop + 2 + W.tabHeight, tabW * tabNames.length, 1, 'white', .22);
+    L.fill(g, l.listLeft, l.theadTop - 1, l.listWidth, 1, 'white', .14);
+    // Columns: schematics_rows::listPlaces, a proposal's columns left of the size.
+    const scroll = files.length > visible;
+    const listRight = l.listLeft + l.listWidth - (scroll ? 4 : 0), colLeft = l.listLeft + SL.pad;
+    const blocksW = 40, blocksX = listRight - SL.pad - blocksW;
+    const extra = opts.columns || [];
+    let cursor = blocksX;
+    const extraX = extra.map((c) => (cursor -= 4 + c.width));
+    const sizeW = 54, sizeX = cursor - 4 - sizeW, showSize = sizeX - colLeft >= 80;
+    const nameEnd = (showSize ? sizeX : cursor) - 4;
+    L.label(g, colLeft, l.theadTop + 2, nameEnd - colLeft, L.t('shape.columnName'), { color: 'faint' });
+    if (showSize) L.label(g, sizeX, l.theadTop + 2, sizeW, L.t('schematic.column.size'), { color: 'faint', align: 'right' });
+    extra.forEach((c, i) => L.label(g, extraX[i], l.theadTop + 2, c.width, L.pick(c.heading), { color: 'faint', align: 'right' }));
+    L.label(g, blocksX, l.theadTop + 2, blocksW, L.t('schematic.column.blockCount'), { color: 'faint', align: 'right' });
+    if (extra.length) L.fill(g, extraX[extra.length - 1] - 2, l.theadTop, 2, SL.theadHeight, 'info'); // what the proposal added
+    L.fill(g, l.listLeft, l.rowsTop - 1, l.listWidth, 1, 'white', .14);
+    const indent = files.length && files[0].folder !== undefined ? 6 : 0;
+    for (let i = 0; i < Math.min(files.length, visible); i++) {
+      const f = files[i], y = l.rowsTop + i * SL.rowHeight, rowWidth = l.listWidth - (scroll ? 4 : 0) - 2;
+      if (i % 2) L.fill(g, l.listLeft + 1, y, rowWidth, SL.rowHeight, 'white', .025);
+      if (f.folder !== undefined) { L.label(g, colLeft, y + 3, l.listWidth - 2 * SL.pad, '/' + f.folder, { color: 'faint' }); continue; }
+      L.rowBackground(g, l.listLeft + 1, y, rowWidth, SL.rowHeight, i === opts.selected, false);
+      L.label(g, colLeft + indent, y + 3, nameEnd - colLeft - indent, f.name);
+      if (showSize) L.label(g, sizeX, y + 3, sizeW, f.size.join('x'), { color: 'dim', align: 'right' });
+      extra.forEach((c, k) => { const v = c.value(f); L.label(g, extraX[k], y + 3, c.width, v.text, { color: v.color || 'dim', align: 'right' }); });
+      L.label(g, blocksX, y + 3, blocksW, String(f.blocks), { color: 'dim', align: 'right' });
+    }
+    L.fill(g, l.detailLeft - 1, l.toolbarTop, 1, footerTop - l.toolbarTop, 'white', .14);
+    // drawFileDetail
+    const dx = l.detailLeft + SL.pad, dw = l.detailWidth - 2 * SL.pad;
+    const f = files[opts.selected];
+    const geo = { left, top, l, dx, dw, previewTop: l.previewY + 48, previewBottom: l.actionsY - 6, footerTop };
+    if (f && f.name) {
+      L.label(g, dx, l.nameY + 2, dw, f.name);
+      const facts = opts.facts || {};
+      L.label(g, dx, l.previewY, dw, L.t('schematic.size', ...f.size), { color: 'dim' });
+      L.label(g, dx, l.previewY + 11, dw, L.t('schematic.blocks', f.blocks), { color: 'dim' });
+      L.label(g, dx, l.previewY + 22, dw, L.t('schematic.entities', facts.entities ?? 0), { color: 'dim' });
+      L.label(g, dx, l.previewY + 33, dw, facts.path || f.name + '.mcstructure', { color: 'faint' });
+      if (opts.detail) opts.detail(g, geo);
+      else L.schematicPreview(g, dx, geo.previewTop, dw, geo.previewBottom - geo.previewTop, opts.preview || []);
+      L.button(g, l.detailLeft + SL.pad, l.actionsY + 2, Math.min(96, Math.max(40, l.detailWidth - 2 * SL.pad - SL.deleteWidth - 4)), 12,
+        L.t('schematic.place'), { kind: 'primary' });
+    }
+    L.fill(g, l.detailLeft, l.actionsY - 2, l.detailWidth, 1, 'white', .14);
+    L.button(g, l.detailLeft + l.detailWidth - SL.pad - SL.deleteWidth, l.actionsY + 2, SL.deleteWidth, 12, L.t('schematic.openFolder'));
+    // drawSchematicFooter, undocked: two description lines, then how to operate it.
+    L.rule(g, 0, footerTop, w);
+    const text = opts.footer ?? (f && f.name ? L.t('schematic.fileHint', f.name) : L.t('schematic.fileSelectHint'));
+    String(text).split('\n').slice(0, 2).forEach((line, i) => L.label(g, T.pad, footerTop + 3 + i * 12, w - 2 * T.pad, line));
+    L.label(g, T.pad, footerTop + 30, w - 2 * T.pad, opts.hint ?? L.t('schematic.screenHint'), { color: 'faint' });
+    return geo;
+  };
+  // The Files tab's preview box with the kit's untextured scene centred in it.
+  L.schematicPreview = (p, x, y, w, h, cells, unit) => {
+    if (h < 24) return;
+    L.fill(p, x, y, w, h, 'shade', .25);
+    L.frame(p, x, y, w, h, 'white', .1);
+    const clip = L.box(p, x + 1, y + 1, w - 2, h - 2);
+    clip.style.overflow = 'hidden';
+    clip.size = { width: w - 2, height: h - 2 };
+    const u = unit ?? Math.max(4, Math.min(12, (h - 2) / 9));
+    L.scene(clip, { x: (w - 2) / 2, y: (h - 2) / 2 - u, unit: u, cells });
+  };
+  // The Materials tab's rows (drawSchematicRows, Materials) in a given box: an icon, the name, then counts
+  // right-aligned; carried green when enough, yellow when short. columns: [{key, width, value(line)}],
+  // left to right; `carried` (the last) gets the color.
+  L.materialRows = (p, x, y, w, lines, { columns, heading = true, rows } = {}) => {
+    const numW = 34, right = x + w - SL.pad;
+    const cols = columns || [{ key: 'schematic.column.needed', value: (m) => m.needed }, { key: 'schematic.column.carried', value: (m) => m.carried, carried: true }];
+    const xs = cols.map((c, i) => right - (cols.length - i) * numW - (cols.length - 1 - i) * 2);
+    let cy = y;
+    if (heading) {
+      L.label(p, x + SL.pad + 14, cy + 2, xs[0] - x - SL.pad - 16, L.t('schematic.column.material'), { color: 'faint' });
+      cols.forEach((c, i) => L.label(p, xs[i], cy + 2, numW, L.t(c.key), { color: 'faint', align: 'right' }));
+      cy += SL.theadHeight;
+      L.fill(p, x, cy - 1, w, 1, 'white', .14);
+    }
+    const shown = Math.min(lines.length, rows ?? lines.length);
+    for (let i = 0; i < shown; i++) {
+      const m = lines[i], ry = cy + i * SL.rowHeight;
+      if (i % 2) L.fill(p, x + 1, ry, w - 2, SL.rowHeight, 'white', .025);
+      L.iconSpot(p, x + SL.pad, ry + 1);
+      L.label(p, x + SL.pad + 14, ry + 3, xs[0] - x - SL.pad - 16, L.pick(m.name));
+      cols.forEach((c, k) => {
+        const v = c.value(m), color = c.carried ? (v >= m.needed ? 'accent' : 'warning') : 'dim';
+        L.label(p, xs[k], ry + 3, numW, String(v), { color, align: 'right' });
+      });
+    }
+    if (lines.length > shown && shown > 0) {
+      const track = shown * SL.rowHeight, thumb = Math.max(8, track * shown / lines.length);
+      L.scrollbar(p, x + w - 3, cy, track, cy, thumb);
+    }
+    return cy + shown * SL.rowHeight;
   };
   // A stage position (GUI units) from a pointer event on the page.
   L.pointer = (stage, event) => {
