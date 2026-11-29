@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-105 render distance against the frame rate (2026-11-29)
+
+`15f70fee` (DLL
+`49c046915f3b2fa4f8dd47ae00d442e368b67ec99d03dd61ac7110038e3bca59`),
+1.26.60.05 Dev, the maintainer, read from the Info HUD: at a place that
+runs at 70-75 fps with the usual settings, render distance 64 chunks down
+to 48 gave 100-105 fps. Nothing else changed; no stage times (plain build).
+
 ## L-105 second frame profile: many mobs with the radar, the floor (2026-11-29)
 
 `4c525a84` with `frame_profile` (DLL
