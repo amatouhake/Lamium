@@ -20,6 +20,9 @@
 //    pair (schematic ghosts: `GhostFaces.h`).
 namespace lamium::overlay::depth {
 inline constexpr float ghostPull = .998f;
+// Schematic entity ghosts over the block ghosts they touch (rule 3): in one
+// plane with a glass ghost's face they fought as the camera moved (L-186).
+inline constexpr float entityGhostPull = .9975f;
 inline constexpr float facePull = .997f;   // Shapes, restriction faces, light tints
 // Chunk Borders and Hitboxes: over shape faces (L-157) and over the vanilla
 // block selection outline, which beats .996 but not .995 (decided 2026-10-12).

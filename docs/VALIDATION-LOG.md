@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 blended ghosts on the block blend material; L-426 entity ghosts at 100% (2026-11-30)
+
+`f085fbcb` with `frame_profile` and `schematic_perf_trace` (DLL
+`0a73965a01a2e585365546ce6a2308cc539f61e5342eac5615baf1dea633e202`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements. The log
+names the block blend material.
+
+- Opacity 80: as the trial's route 1 (back faces gone at every distance
+  without delay, nothing behind lost, marks and liquids steady).
+- Glass over light-blue entity ghosts still flickers: not standing still
+  with the view at rest, only while the camera moves or turns; the entity
+  touches the glass.
+- Opacity 100: light-blue entity ghosts behind glass ghosts show; their
+  look as at 80% (fainter, front faces only) is accepted ("ordinary entity
+  ghosts do not change with the opacity either"); entity ghosts behind
+  real glass and in real water look right; block ghosts as before.
+- Vibrant Visuals (graphics mode 2 in the log for 50 s): ticked OK.
+- Standing still at the usual place, opacity 100, ms a frame: the entity
+  step 0.105-0.110 (models 0.07) against 0.95-0.99 drawn every frame on
+  `e2fc72ed`; 54 models in 22 meshes, no build; frame 14.8-14.9 against
+  15.5-15.9 (two launches). Ghost pass 3.94-4.02, of which the opaque
+  face meshes 2.14-2.21; blended pass 0.67-0.70.
+- Not seen: Simple graphics; the cost at 80% settled; rain and name tags
+  behind a ghost.
+
 ## L-186 blended ghosts with the game's block blend material, a trial (2026-11-30)
 
 `d4a54fbe` with `ghost_blend_trial`, `frame_profile` and

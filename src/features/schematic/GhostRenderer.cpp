@@ -930,11 +930,17 @@ void drawBlended(BaseActorRenderContext& context) {
             positions.clear();
             positions.reserve(quads.size() * 4);
             glm::vec3 low{1e9f}, high{-1e9f};
+            // The skinless entity faces as near as the entity ghosts' own
+            // meshes are drawn (Depth.h rule 3), from where the camera is now.
+            glm::dvec3 const eye = glm::dvec3{camera.x, camera.y, camera.z} - combined.anchor;
+            double const nearer = overlay::depth::entityGhostPull / towardEye;
             for (auto const& q : quads) {
                 auto const& b = *parts[q.part];
                 glm::dvec3 shift = glm::dvec3(b.origin) - combined.anchor;
                 for (std::uint32_t k = 0; k < 4; ++k) {
-                    glm::vec3 v = glm::vec3(glm::dvec3(b.positions[q.index * 4 + k]) + shift);
+                    glm::dvec3 at = glm::dvec3(b.positions[q.index * 4 + k]) + shift;
+                    if (&b == entityPart.get()) at = eye + (at - eye) * nearer;
+                    glm::vec3 v = glm::vec3(at);
                     positions.push_back(v);
                     low = glm::min(low, v);
                     high = glm::max(high, v);

@@ -320,9 +320,12 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
     // without that pass every model is drawn each frame.
     auto modelled = !versionSensitiveAllowed(capabilities::Id::SchematicEntities) ? std::vector<bool>(spots.size(), false)
         : blended ? models::drawKept(screen, client, camera, spots,
-                                     [&](glm::vec3 const& offset, std::function<void()> const& draw) { translated(screen, offset, draw); }, *blended)
-        : models::draw(screen, client, camera, spots, [&](std::function<void()> const& draw) { translated(screen, glm::vec3{0}, draw); }, true,
-                       nullptr);
+                                     [&](glm::vec3 const& offset, std::function<void()> const& draw) {
+                                         overlay::drawPulled(screen, offset, overlay::depth::entityGhostPull, draw);
+                                     }, *blended)
+        : models::draw(screen, client, camera, spots, [&](std::function<void()> const& draw) {
+              overlay::drawPulled(screen, glm::vec3{0}, overlay::depth::entityGhostPull, draw);
+          }, true, nullptr);
     // No models: the skinless faces the caller holds go too.
     if (blended && !versionSensitiveAllowed(capabilities::Id::SchematicEntities)) {
         blended->quads.clear();
