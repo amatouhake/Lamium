@@ -500,6 +500,20 @@ bool runtimeImage(MinecraftUIRenderContext& context, ResourceLocation const& tex
     context.flushImages(white, std::clamp(opacity, 0.f, 1.f) * currentOpacity, HashedString{"ui_textured_and_glcolor"});
     return true;
 }
+bool runtimeImages(MinecraftUIRenderContext& context, ResourceLocation const& texture, std::vector<ImageCell> const& cells,
+                   float opacity) {
+    auto data = context.getTexture(texture, false).mClientTexture;
+    if (!data) return false;
+    IsMissingTexture missing = data->mIsMissingTexture;
+    if (missing == IsMissingTexture::Yes) return false;
+    if (cells.empty() || currentOpacity <= 0) return true;
+    for (auto const& cell : cells)
+        context.drawImage(*data->mClientTexture, glm::vec2{cell.rect.x, cell.rect.y} * currentScale,
+                          glm::vec2{cell.rect.w, cell.rect.h} * currentScale, glm::vec2{cell.u, cell.v},
+                          glm::vec2{cell.uSpan, cell.vSpan}, false);
+    context.flushImages(white, std::clamp(opacity, 0.f, 1.f) * currentOpacity, HashedString{"ui_textured_and_glcolor"});
+    return true;
+}
 void windowSlot(MinecraftUIRenderContext& context, float x, float y, bool hovered, bool missing) {
     namespace v = palette::vanilla;
     fill(context, x, y, 18, 18, missing ? v::slotMissing : v::slot);

@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace lamium::map {
@@ -518,6 +519,16 @@ inline void writeFace(std::vector<std::uint32_t>& atlas, int index, Face const& 
 // even, and the same for every mob (maintainer 2026-11-26, L-330): an
 // 8-texel face fills about `target` screen pixels, the others keep their
 // models' sizes beside it, and the one-texel outline is as wide on all.
+// The stretches of equal opacity in draw order, each [first, end): a
+// stretch is one draw, and the order between faces stays (L-427).
+inline std::vector<std::pair<std::size_t, std::size_t>> opacityRuns(std::vector<float> const& alphas) {
+    std::vector<std::pair<std::size_t, std::size_t>> runs;
+    for (std::size_t i = 0; i < alphas.size(); ++i) {
+        if (!runs.empty() && alphas[i] == alphas[runs.back().first]) runs.back().second = i + 1;
+        else runs.push_back({i, i + 1});
+    }
+    return runs;
+}
 inline int faceTexelPixels(int longerSide, double target) {
     if (longerSide <= 0 || !(target > 0)) return 1;
     return std::max(1, static_cast<int>(std::lround(target / 8)));

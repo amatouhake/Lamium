@@ -307,6 +307,11 @@ void radarFaces() {
           "texels take whole screen pixels, the same for taller faces, at least one");
     check(faceTexelPixels(4, 24) == 3 && faceTexelPixels(2, 24) == 3 && faceTexelPixels(16, 24) == 3,
           "every mob's texels are the same size, so outlines match and sizes follow the models (L-330)");
+    using Runs = std::vector<std::pair<std::size_t, std::size_t>>;
+    check(opacityRuns({}).empty() && opacityRuns({1.f, 1.f, 1.f}) == Runs{{0, 3}},
+          "faces of one opacity are one draw");
+    check(opacityRuns({1.f, .4f, .4f, 1.f, .7f}) == Runs{{0, 1}, {1, 3}, {3, 4}, {4, 5}},
+          "a change of opacity starts a new draw and the faces keep their order");
 }
 void modelFaces() {
     using namespace lamium::map;

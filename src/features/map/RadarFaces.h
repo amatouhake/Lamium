@@ -1,5 +1,6 @@
 #pragma once
 #include "features/map/MapFaces.h"
+#include <vector>
 class Actor;
 class SerializedSkinRef;
 class IClientInstance;
@@ -24,6 +25,11 @@ void sweep(IClientInstance&);
 // `size` units, each texel a whole number of screen pixels, inside a black
 // ring. False when it could not be drawn (the caller draws a dot).
 bool draw(MinecraftUIRenderContext&, int index, float x, float y, float size, float alpha);
+// The faces of one frame in their order, each as the call above would draw
+// it, in one draw per stretch of equal opacity (L-427). One that cannot be
+// drawn is left out.
+struct Placed { int index; float x, y, size, alpha; };
+void draw(MinecraftUIRenderContext&, std::vector<Placed> const& faces);
 // A new world may bring other resource packs.
 void forget(IClientInstance*);
 }

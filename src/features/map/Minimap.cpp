@@ -1079,11 +1079,14 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         // Mob faces and player heads (docs/demos/radar-icons.html, B): about 8 mockup pixels,
         // shrinking with range like the dots. A face that cannot be drawn
         // this frame is skipped; its dot returns once faces are off.
+        // One draw for the faces of a frame (L-427), not one each.
+        std::vector<faces::Placed> shownFaces;
         for (auto const& dot : state.shown.dots) {
             if (dot.face < 0) continue;
             float fx = mapX + static_cast<float>(dot.px + .5) * size / pixels, fy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            faces::draw(context, dot.face, fx, fy, static_cast<float>(8 * dotScale(blocksAcross(zoom))) * baseSize / 216, dot.alpha);
+            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * dotScale(blocksAcross(zoom))) * baseSize / 216, dot.alpha});
         }
+        faces::draw(context, shownFaces);
         // Player names beside their dots, inside the map where they fit.
         for (auto const& dot : state.shown.dots) {
             if (dot.name.empty()) continue;

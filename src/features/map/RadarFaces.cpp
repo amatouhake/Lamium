@@ -614,14 +614,17 @@ void sweep(IClientInstance& client) {
     (void)client;
 #endif
 }
-bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha) {
-    if (index < 0 || index >= static_cast<int>(found.size())) return false;
-    auto& client = context.mClient;
+namespace {
+// The atlas is uploaded before a face is drawn from it.
+bool atlasReady(IClientInstance& client) {
     if (atlasDirty || !atlasUploaded) {
         try { atlasUploaded = upload(client); } catch (...) { atlasUploaded = false; }
         atlasDirty = false;
-        if (!atlasUploaded) return false;
     }
+    return atlasUploaded;
+}
+// Where a face goes on the screen and which part of the atlas it is.
+ui::ImageCell placed(IClientInstance& client, int index, float x, float y, float size) {
     auto const& face = found[static_cast<size_t>(index)];
     double inverse = client.getGuiData()->mInvGuiScale;
     double scale = std::isfinite(inverse) && inverse > 0 ? 1 / inverse : 1; // Screen pixels per GUI unit.
@@ -634,13 +637,39 @@ bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float 
     auto gui = [&](double pixels) { return static_cast<float>(pixels / scale); };
     auto cell = faceAtlasCell(index);
     float span = 1.f / faceAtlasSide;
-    if (!ui::runtimeImage(context, atlasLocation(), {gui(left), gui(top), gui(w), gui(h)}, cell.x * span, cell.y * span,
-                          cols * span, rows * span, alpha)) {
+    return {{gui(left), gui(top), gui(w), gui(h)}, cell.x * span, cell.y * span, cols * span, rows * span};
+}
+}
+bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha) {
+    if (index < 0 || index >= static_cast<int>(found.size())) return false;
+    auto& client = context.mClient;
+    if (!atlasReady(client)) return false;
+    auto cell = placed(client, index, x, y, size);
+    if (!ui::runtimeImage(context, atlasLocation(), cell.rect, cell.u, cell.v, cell.uSpan, cell.vSpan, alpha)) {
         // Resource reloads drop runtime textures; upload again next time.
         atlasUploaded = false;
         return false;
     }
     return true;
+}
+void draw(MinecraftUIRenderContext& context, std::vector<Placed> const& faces) {
+    auto& client = context.mClient;
+    std::vector<Placed> known;
+    for (auto const& face : faces)
+        if (face.index >= 0 && face.index < static_cast<int>(found.size())) known.push_back(face);
+    if (known.empty() || !atlasReady(client)) return;
+    std::vector<float> alphas;
+    for (auto const& face : known) alphas.push_back(face.alpha);
+    std::vector<ui::ImageCell> cells;
+    for (auto [first, end] : opacityRuns(alphas)) {
+        cells.clear();
+        for (auto i = first; i < end; ++i) cells.push_back(placed(client, known[i].index, known[i].x, known[i].y, known[i].size));
+        if (!ui::runtimeImages(context, atlasLocation(), cells, known[first].alpha)) {
+            // Resource reloads drop runtime textures; upload again next time.
+            atlasUploaded = false;
+            return;
+        }
+    }
 }
 void forget(IClientInstance* client) {
     byRenderer.clear();

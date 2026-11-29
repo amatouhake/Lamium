@@ -264,6 +264,11 @@ bool runtimeImage(MinecraftUIRenderContext&, ResourceLocation const& texture, Im
 // Part of it: u, v is the top-left corner and `span` the side, both 0-1.
 bool runtimeImage(MinecraftUIRenderContext&, ResourceLocation const& texture, ImageRect rect, float u, float v,
                   float uSpan, float vSpan, float opacity = 1);
+// Several parts of it as one draw, in the order given (the radar's faces,
+// L-427): a later rectangle is drawn over an earlier one.
+struct ImageCell { ImageRect rect; float u, v, uSpan, vSpan; };
+bool runtimeImages(MinecraftUIRenderContext&, ResourceLocation const& texture, std::vector<ImageCell> const& cells,
+                   float opacity = 1);
 constexpr float switchWidth = 18, switchHeight = 9;
 // Bedrock-style slider in the switch's colors: filled track, square knob.
 // `fraction` is 0-1 along the track; the knob stays inside x..x+width.
