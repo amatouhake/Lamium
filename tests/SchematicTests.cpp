@@ -1750,6 +1750,7 @@ void pickRayRules() {
     check(ghostReach(true, 3, 5) < 3.2,
           "a ghost behind a block the player aimed at stays out of the shortened reach");
     check(!(ghostReach(true, .04, 5) > 0), "a hit closer than the clearance leaves nothing to search");
+    check(ghostReach(true, 50, 5.7) == 5.7, "a far hit never lets the ghost search past the pick range (L-265)");
 }
 void unreadableNoticeRules() {
     using namespace lamium::schematic;

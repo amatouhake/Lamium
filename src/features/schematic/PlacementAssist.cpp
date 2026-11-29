@@ -341,7 +341,16 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     Vec2 const rot = lastSentLook.value_or(player.getRotation());
     plan.wantName = nameOf(want);
     plan.wantStates = ghosts::blockStates(want);
+    Vec3 const eyePos = player.getEyePos();
+    std::array<double, 3> const eye{eyePos.x, eyePos.y, eyePos.z};
+    double const reach = player.getPickRange();
+    bool outOfReach = false;
     for (Candidate const& c : candidates(clickable, rot.x, rot.y)) {
+        BlockPos const neighbor = step(plan.cell, c.dir);
+        if (!clickInReach(eye, {neighbor.x, neighbor.y, neighbor.z}, c.click, reach)) {
+            outOfReach = true;
+            continue;
+        }
         Vec3 const click{c.click[0], c.click[1], c.click[2]};
         Block const* predicted = nullptr;
         {
@@ -364,7 +373,9 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     std::string around;
     for (unsigned char dir = 0; dir < 6; ++dir)
         around += std::format("{}{}{}", dir ? ", " : "", nameOf(region.getBlock(step(plan.cell, dir))), clickable[dir] ? "" : " (no)");
-    if (plan.difference.empty()) plan.difference = "no neighbor to click among " + around;
+    if (plan.difference.empty())
+        plan.difference = (outOfReach ? std::format("no click within reach {:.2f} among ", reach) : std::string{"no neighbor to click among "})
+            + around;
     else plan.difference += "; neighbors " + around;
     return plan;
 }

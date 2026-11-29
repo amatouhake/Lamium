@@ -78,6 +78,19 @@ inline std::vector<Candidate> candidates(std::array<bool, 6> const& clickable, f
     return out;
 }
 
+// Whether a candidate's click point (on the neighbor at `neighbor`, `click`
+// relative to it) is within `reach` of the eye: a placement carries only a
+// click the player could make by hand (maintainer 2026-11-29; the server
+// refused beyond about 7 blocks).
+inline bool clickInReach(std::array<double, 3> eye, std::array<int, 3> neighbor, std::array<float, 3> click, double reach) {
+    double sum = 0;
+    for (int i = 0; i < 3; ++i) {
+        double const d = neighbor[i] + static_cast<double>(click[i]) - eye[i];
+        sum += d * d;
+    }
+    return sum <= reach * reach;
+}
+
 using States = std::map<std::string, std::string>;
 // States a placement does not decide: the neighbors set them (a stair's
 // corner, a wall's connections), or later use and redstone do (open,

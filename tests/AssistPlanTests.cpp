@@ -38,6 +38,9 @@ void assistPlanTests() {
     for (size_t i = firstFaked; i < every.size(); ++i) afterAllFaked = afterAllFaked && every[i].look.faked;
     check(firstFaked == 10 && afterAllFaked, "L-265: every unfaked click is tried before any faked look");
     check(candidates({}, 0, 0).empty(), "L-265: no clickable neighbor, no candidate");
+    check(clickInReach({0.5, 1.62, 0.5}, {0, -1, 4}, {0.5f, 1.0f, 0.5f}, 5.7)
+              && !clickInReach({0.5, 1.62, 0.5}, {0, -1, 6}, {0.5f, 1.0f, 0.5f}, 5.7),
+          "L-265: a click point within the game's reach is kept, one past it left out");
 
     States stair{{"weirdo_direction", "2"}, {"upside_down_bit", "0"}, {"minecraft:corner", "none"}};
     States ghostStair{{"weirdo_direction", "2"}, {"upside_down_bit", "0"}, {"minecraft:corner", "outer_left"}};

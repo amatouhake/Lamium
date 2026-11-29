@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 
 // What the game's pick means for a ghost pick (BACKLOG L-285). When the view
@@ -29,7 +30,10 @@ inline bool onRay(double sx, double sy, double sz, double dx, double dy, double 
 // aimed at shortens it to just before the hit, so a real block in front of a
 // ghost still wins; the engine's fallback off the ray leaves the whole pick
 // range, so the ghost under the crosshair wins instead of the feet block.
+// Never past the pick range: the game's hit can be a block 45-62 blocks off
+// with no outline (2026-11-28), and the placement assist then aimed at
+// ghosts the server refused (beyond about 7 blocks, 2026-11-29).
 inline double ghostReach(bool aimed, double hitDistance, double pickRange) {
-    return aimed ? hitDistance - .05 : pickRange;
+    return aimed ? std::min(hitDistance - .05, pickRange) : pickRange;
 }
 }

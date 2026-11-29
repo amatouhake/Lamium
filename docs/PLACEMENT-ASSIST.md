@@ -32,6 +32,12 @@ Decided by the maintainer on 2026-11-28.
 - **Real blocks on the ray.** A real block stops the search only where
   the ray meets its outline: right against a fence post the eye shares the
   post's cell column (2026-11-28).
+- **Reach.** The search ends at the game's reach (5.7 blocks in survival)
+  even when the game's hit is farther (it can be a block 45-62 blocks off),
+  and a candidate whose click point lies past that reach is not used: the
+  server refused placements beyond about 7 blocks from the eye
+  (2026-11-29 trace). A ghost with no click within reach is red and
+  refused as "cannot be placed from here".
 - **Target.** The ghost under the crosshair, the first on the ray (its
   drawn box), never one behind it (maintainer 2026-11-28, after the second
   run; built with the pre-press outline): one that cannot be placed, or
