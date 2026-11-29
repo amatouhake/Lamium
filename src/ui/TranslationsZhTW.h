@@ -658,7 +658,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"schematic.noMistakes", "這裡沒有要顯示的內容。"},
     {"schematic.noMaterials", "不需要任何材料。"},
     {"schematic.verifyHint", "所選放置在顯示的層中與世界比對的結果。「在世界中標示」會標出所選的位置。"},
-    {"schematic.materialsHint", "攜帶數量包括物品欄及其中界伏蚌盒裡的物品。"},
+    {"schematic.materialsHint", "攜帶數量與計畫的算法相同：隨身物品（含界伏蚌盒和組合包裡的物品）和儲存處裡的物品。"},
     {"schematic.column.material", "材料"},
     {"schematic.column.needed", "需要"},
     {"schematic.column.placed", "已放"},

@@ -667,7 +667,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"schematic.noMistakes", "Nothing to show here.", "ここに表示するものはありません。"},
     {"schematic.noMaterials", "No materials needed.", "必要な材料はありません。"},
     {"schematic.verifyHint", "The selected placement compared with the world, in the shown layers. \"Show in world\" marks the selected places.", "選択中の配置を、表示中の層についてワールドと照らし合わせた結果です。「ワールドで示す」で選んだ場所に印を出します。"},
-    {"schematic.materialsHint", "Carried counts the inventory and the shulker boxes in it.", "手持ちはインベントリと、その中のシュルカーボックスの中身です。"},
+    {"schematic.materialsHint", "Carried counts as the plan does: what you carry, shulker boxes and bundles included, and the stores.", "手持ちは計画と同じ数え方です。持ち物（シュルカーボックスとバンドルの中身を含む）と保管場所の分を数えます。"},
     {"schematic.column.material", "Material", "材料"},
     {"schematic.column.needed", "Need", "必要"},
     {"schematic.column.placed", "Placed", "設置済"},

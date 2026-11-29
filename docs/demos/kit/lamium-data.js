@@ -1470,7 +1470,7 @@ window.LAMIUM_DATA = {
  "schematic.noMistakes": ["Nothing to show here.","ここに表示するものはありません。","这里没有要显示的内容。","這裡沒有要顯示的內容。"],
  "schematic.noMaterials": ["No materials needed.","必要な材料はありません。","不需要材料。","不需要任何材料。"],
  "schematic.verifyHint": ["The selected placement compared with the world, in the shown layers. \"Show in world\" marks the selected places.","選択中の配置を、表示中の層についてワールドと照らし合わせた結果です。「ワールドで示す」で選んだ場所に印を出します。","将所选放置在显示的层中与世界对照的结果。「在世界中标出」会标记所选位置。","所選放置在顯示的層中與世界比對的結果。「在世界中標示」會標出所選的位置。"],
- "schematic.materialsHint": ["Carried counts the inventory and the shulker boxes in it.","手持ちはインベントリと、その中のシュルカーボックスの中身です。","携带数量包括物品栏和其中潜影盒里的物品。","攜帶數量包括物品欄及其中界伏蚌盒裡的物品。"],
+ "schematic.materialsHint": ["Carried counts as the plan does: what you carry, shulker boxes and bundles included, and the stores.","手持ちは計画と同じ数え方です。持ち物（シュルカーボックスとバンドルの中身を含む）と保管場所の分を数えます。","携带数量与计划的算法相同：随身物品（含潜影盒和收纳袋里的物品）和储存处里的物品。","攜帶數量與計畫的算法相同：隨身物品（含界伏蚌盒和組合包裡的物品）和儲存處裡的物品。"],
  "schematic.column.material": ["Material","材料","材料","材料"],
  "schematic.column.needed": ["Need","必要","需要","需要"],
  "schematic.column.placed": ["Placed","設置済","已放","已放"],
