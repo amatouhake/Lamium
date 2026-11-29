@@ -1031,6 +1031,13 @@ void ghostFaces() {
     Vertex up{0, 1, 0}, center{0, 0, 0};
     check(facesAway(up, center, Vertex{0, -1, 0}) && !facesAway(up, center, Vertex{0, 1, 0})
           && !facesAway(Vertex{0, 0, 0}, center, Vertex{0, -1, 0}), "a face is seen from behind only past its plane, and only with a normal");
+    {
+        using namespace std::chrono_literals;
+        using lamium::schematic::passStarts;
+        check(passStarts(true, false, 0ms, 2s) && passStarts(false, true, 0ms, 2s) && !passStarts(false, false, 1999ms, 2s)
+                  && passStarts(false, false, 2s, 2s),
+              "a verification pass follows at once on a noticed change or with the check on screen, else after the rest");
+    }
     using lamium::schematic::faces::markFaceHidden;
     check(markFaceHidden(true, false, false, false) && markFaceHidden(false, true, false, false) && !markFaceHidden(false, false, false, false),
           "a mark's face is left out against a mark of its color or an opaque ghost that fills that side");

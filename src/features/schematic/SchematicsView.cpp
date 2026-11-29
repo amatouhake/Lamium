@@ -399,6 +399,7 @@ void refreshSchematics(bool files) {
     placementRows.retain([](std::uint64_t id) { return indexOfId(schematicSet.placements, id) >= 0; });
     placementRows.follow(schematicPick == SchematicPick::Placement && schematicIndex >= 0
         ? std::optional{schematicSet.placements[static_cast<size_t>(schematicIndex)].id} : std::nullopt);
+    schematic::ghosts::wantCheck();
     verification = schematic::ghosts::verification();
     refreshIgnoreList();
     verifyRows.clear();

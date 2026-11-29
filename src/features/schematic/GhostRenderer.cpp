@@ -2,6 +2,7 @@
 #include "features/schematic/GhostFaces.h"
 #include "mc/world/level/block/actor/BlockActorType.h"
 #include "features/schematic/AreaSave.h"
+#include "features/schematic/BlockChangeProbe.h"
 #include "features/schematic/PlacementOverlap.h"
 #include "features/schematic/EntityModels.h"
 #include "features/schematic/GhostActors.h"
@@ -124,6 +125,10 @@ constexpr std::chrono::milliseconds lookedDelay{100};
 // Section rebuilds per frame stop once this much time went into them (a
 // count of 3 made 20-30 ms frames when large sections came together).
 constexpr std::chrono::microseconds buildTimeBudget{3000};
+// A section some of whose chunks were not loaded is built again this often,
+// not every frame: with a short render distance they took the whole budget
+// each frame (L-426, 28-44 thousand builds in 5 s).
+constexpr std::chrono::milliseconds incompleteRetry{500};
 constexpr int sectionLimit = 32;
 std::map<SectionKey, Section> sections;
 std::vector<Resolved> resolved;
@@ -352,6 +357,9 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     ScreenContext& screen = context.mScreenContext;
     Vec3 const camera = context.mImpl->mCameraPosition;
     auto& region = player.getDimensionBlockSource();
+#ifdef LAMIUM_BLOCK_CHANGE_PROBE
+    blockprobe::frame(region);
+#endif
     // When the camera moves to another cell, rebuild the sections around
     // the old and the new cells (which ghosts are drawn whole changes). Only
     // a ghost drawn within two cells depends on the camera, so only sections
@@ -491,6 +499,7 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     for (auto const& [pos, seen] : watched) {
         Block const& current = region.getBlock(pos);
         if (&current == seen) continue;
+        noticeChange();
         auto due = Clock::now() + (current.isAir() ? Clock::duration{} : std::chrono::duration_cast<Clock::duration>(lookedDelay));
         auto section = [](int v) { return static_cast<int>(std::floor(v / static_cast<double>(sectionSize))); };
         // The cell's own section and any section across a face of it.
@@ -534,9 +543,10 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
         // A mesh the renderer dropped is found where it is drawn, which
         // makes its section due (L-256: checked here for every section, it
         // cost a call per mesh each frame).
-        bool stale = !found || !found->complete || (found->due && now >= *found->due);
+        bool const retry = found && !found->complete && now - found->built >= incompleteRetry;
+        bool stale = !found || retry || (found->due && now >= *found->due);
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
-        int reason = !found ? 0 : !found->complete ? 4 : (found->due && now >= *found->due) ? 1 : 3;
+        int reason = !found ? 0 : retry ? 4 : (found->due && now >= *found->due) ? 1 : 3;
         if (stale && reason == 1) {
             auto late = static_cast<std::uint64_t>((now - *found->due).count()) + static_cast<std::uint64_t>(std::chrono::nanoseconds(lookedDelay).count());
             perf.dueLatencyNs += late;
@@ -554,6 +564,7 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
 #endif
             stale = signatureOf(region, snapshot.placements[index], w.key) != found->signature;
             found->checked = now;
+            if (stale) noticeChange();
         }
         if (!stale) continue;
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
@@ -1420,6 +1431,9 @@ void stop() {
         ll::event::EventBus::getInstance().removeListener(exitListener);
         exitListener.reset();
     }
+#ifdef LAMIUM_BLOCK_CHANGE_PROBE
+    blockprobe::stop();
+#endif
     capabilities::detachHook<GhostBlendPass>(blendInstalled,{capabilities::Id::SchematicBlend});
     stopActorLight();
     capabilities::detachHook<GhostPass>(installed,{capabilities::Id::SchematicBlocks,capabilities::Id::SchematicEntities});

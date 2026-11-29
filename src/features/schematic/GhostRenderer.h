@@ -124,7 +124,11 @@ void stop();
 // Native language/subpack updates can replace retained resource data.
 void invalidateResources();
 // The latest finished verification of the selected placement (never null).
+// A pass follows the last at once only after noticeChange() or for about a
+// second after wantCheck() (the Schematics screen), else after a rest (L-426).
 std::shared_ptr<Verification const> verification();
+void wantCheck();
+void noticeChange();
 // What an ignore rule's item (L-183, itemId) is called on a block of type
 // `identifier`: a state's readable name, or a block entity field's label as
 // the Check rows draw it.

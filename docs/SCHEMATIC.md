@@ -348,8 +348,8 @@ Game and SDK:
 - The client knows entities only within about 48 blocks, and container items
   only when synced; other block entity fields stay at the copy the world
   loaded with except the ones the client draws.
-- Budgets (L-256): the verification scan is capped at 0.5 ms a frame,
-  rebuilds at 3 ms and 32 sections a frame.
+- Budgets (L-256, L-426): the verification scan is capped at 0.5 ms a frame and rests 2 s between passes unless a change was
+  noticed or the Schematics screen is open; rebuilds at 3 ms and 32 sections a frame, a section missing chunks each 500 ms.
 
 ## Tried
 

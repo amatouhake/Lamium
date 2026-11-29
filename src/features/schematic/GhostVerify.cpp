@@ -103,6 +103,13 @@ struct Scan {
     std::set<std::tuple<int, int, int>> entityMistakes, entityIgnored;
 };
 Scan scan;
+// L-426: a pass ran every frame whether or not anything changed. When the
+// last one ended, whether a change was noticed since a pass began, and when
+// the Schematics screen last asked (steady-clock milliseconds).
+constexpr std::chrono::milliseconds passRest{2000};
+Clock::time_point passEnded{};
+std::atomic<bool> changeNoticed{true};
+std::atomic<std::int64_t> checkWanted{0};
 std::mutex resultMutex;
 std::shared_ptr<Verification const> published = std::make_shared<Verification const>();
 std::shared_ptr<EntityMistakes const> publishedEntityMistakes = std::make_shared<EntityMistakes const>();
@@ -175,6 +182,10 @@ void checkEntities(BlockSource& region, LocalPlayer& player, session::Snapshot c
     if (now - entitiesChecked < entityRefresh) return;
     entitiesChecked = now;
     Vec3 feet = player.getFeetPos();
+    // The selected placement's entities reach the check's rows only when a
+    // pass ends (L-426): one found or lost asks for a pass.
+    size_t const selected = snapshot.selected >= 0 ? static_cast<size_t>(snapshot.selected) : resolved.size();
+    auto const before = selected < resolved.size() ? resolved[selected].entityPlaced : std::vector<std::optional<bool>>{};
     for (size_t i = 0; i < snapshot.placements.size() && i < resolved.size(); ++i) {
         auto const& shown = snapshot.placements[i];
         auto& r = resolved[i];
@@ -214,6 +225,7 @@ void checkEntities(BlockSource& region, LocalPlayer& player, session::Snapshot c
         auto placed = matchEntities(expected, actual);
         for (size_t k = 0; k < judged.size(); ++k) r.entityPlaced[judged[k]] = placed[k];
     }
+    if (selected < resolved.size() && resolved[selected].entityPlaced != before) changeNoticed = true;
 }
 namespace {
 // The schematic's entities in the finished pass: their own material lines
@@ -495,6 +507,7 @@ void stepScan(BlockSource& region, session::Snapshot const& snapshot, int dimens
         scan = {};
         scan.key = key;
         scan.drawn = drawn;
+        changeNoticed = true;
         std::lock_guard lock(resultMutex);
         // Another placement's block entity mistakes are not this one's.
         if (moved) publishedEntityMistakes = std::make_shared<EntityMistakes const>();
@@ -504,6 +517,9 @@ void stepScan(BlockSource& region, session::Snapshot const& snapshot, int dimens
             published = std::move(kept);
         }
     }
+    // Readers hold the published revision against the session's (the target
+    // card's line): another one asks for a pass.
+    if (scan.revision != snapshot.revision) changeNoticed = true;
     scan.revision = snapshot.revision;
     scan.placement = index;
     auto const& shown = snapshot.placements[static_cast<size_t>(index)];
@@ -519,6 +535,9 @@ void stepScan(BlockSource& region, session::Snapshot const& snapshot, int dimens
         line.needed += static_cast<std::uint64_t>(info.perBlock);
         if (correct) line.placed += static_cast<std::uint64_t>(info.perBlock);
     };
+    if (scan.next == 0
+        && !passStarts(changeNoticed.exchange(false), steadyMs() - checkWanted.load() <= 1000, Clock::now() - passEnded, passRest))
+        return;
     auto const scanUntil = Clock::now() + scanTime;
     // A block entity read (L-303) costs about as much as hundreds of plain
     // cells, so the clock is looked at after each one too.
@@ -582,6 +601,7 @@ void stepScan(BlockSource& region, session::Snapshot const& snapshot, int dimens
     publish(std::move(result));
     publishEntityMistakes(drawKey(placement), std::move(scan.entityMistakes), std::move(scan.entityIgnored));
     // Start the next pass.
+    passEnded = Clock::now();
     scan.entityMistakes.clear();
     scan.entityIgnored.clear();
     scan.next = 0;
@@ -595,6 +615,8 @@ void stepScan(BlockSource& region, session::Snapshot const& snapshot, int dimens
 }
 
 void wantProgress() { progressWanted = steadyMs(); }
+void wantCheck() { checkWanted = steadyMs(); }
+void noticeChange() { changeNoticed = true; }
 std::optional<Tally> progress(SavedPlacement const& placement) {
     std::lock_guard lock(progressMutex);
     auto found = progressDone.find(drawKey(placement));
@@ -657,6 +679,8 @@ std::string itemName(std::string_view item, std::string_view identifier) {
 void resetVerification() {
     entitiesChecked = {};
     scan = {};
+    passEnded = {};
+    changeNoticed = true;
     lastEntityRead = {};
     publish(std::make_shared<Verification const>());
     publishEntityMistakes({}, {}, {});

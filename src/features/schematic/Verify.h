@@ -1,5 +1,6 @@
 #pragma once
 #include "features/schematic/Placement.h"
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -207,6 +208,14 @@ struct Material {
     std::uint64_t remaining() const { return needed - placed; }
 };
 using Materials = std::map<std::string, Material>;
+// Whether the next verification pass of the selected placement starts now
+// (L-426): at once after a change was noticed or while the check is on
+// screen, else once `rest` has passed since the last one ended. The rest is
+// for what nothing notices: block entity data, blocks beyond the drawn
+// sections.
+inline bool passStarts(bool noticed, bool onScreen, std::chrono::nanoseconds sinceLast, std::chrono::nanoseconds rest) {
+    return noticed || onScreen || sinceLast >= rest;
+}
 inline void addMaterial(Materials& materials, PaletteBlock const& expected, CellState state) {
     if (expected.isAir()) return;
     auto& material = materials[expected.name];
