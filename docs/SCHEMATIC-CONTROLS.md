@@ -184,7 +184,16 @@ radial menu, from keys, or both; neither path is required):
 3. **One vocabulary.** Menu and key settings share names, groups and order.
 4. **The menu teaches the keys.** The hovered item's bound keys show above
    the ring, with the Repeat pointer (in the center a long chord would widen
-   the whole ring).
+   the whole ring). An item with no key bound shows "Unbound  Middle click:
+   key settings" there instead.
+5. **The menu leads to its keys** (L-423). Middle click on an item opens the
+   key settings at that item's row with the capture started, bound or not,
+   so it also looks a key up. Of a stepper's two keys it takes the unbound
+   one, else the first; the other row is just below. Esc during the capture
+   cancels it; Esc after leaves to the world, as the Key settings item does.
+   Items without a key ("Move placement →", "Move area →") and the category
+   level do nothing on a middle click. Binding stays in the key settings
+   (conflicts, chords; SETTINGS-KEYMAP.md); the menu takes only the mouse.
 
 The menu is two levels: categories, then their items. Click runs an item,
 the wheel over a stepper changes it, right click goes back, the menu key or

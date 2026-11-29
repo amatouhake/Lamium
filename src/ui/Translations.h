@@ -845,6 +845,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"schematic.menu.materialsTab", "Materials tab", "材料タブ"},
     {"schematic.menu.keySettings", "Key settings", "キーの設定"},
     {"schematic.menu.key", "Keys: {}", "キー: {}"},
+    {"schematic.menu.unbound", "Unbound  Middle click: key settings", "未割り当て  ホイールクリック: キーの設定"},
     {"schematic.adjust.hint", "Wheel: {}", "ホイール: {}"},
     {"schematic.withDetail", "{} ({})", "{}（{}）"},
     {"schematic.adjust.none", "Use an adjustment in the schematic menu first", "先に設計図メニューで調整を使ってください"},

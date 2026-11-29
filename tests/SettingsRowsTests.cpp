@@ -1,6 +1,7 @@
 #include "app/PausedFeatures.h"
 #include "features/map/MapCave.h"
 #include "ui/SettingsRows.h"
+#include "features/schematic/MenuModel.h"
 #include "ui/KeyLabel.h"
 #include "ui/HudEditorLayout.h"
 #include "ui/SettingsNavigation.h"
@@ -614,4 +615,18 @@ void settingsRowsTests() {
     for (auto action : {input::Action::OpenSchematicFiles, input::Action::OpenSchematicCheck, input::Action::ToggleShapes,
                         input::Action::ToggleWorldMap, input::Action::Settings})
         check(!ui::opensTool(action), "tab variants and toggles get no Open button");
+    {
+        // L-423: a middle click on a menu item finds its key row after
+        // expanding keyFeature in that feature's section.
+        bool found = true;
+        for (auto const& category : schematic::menu::categories)
+            for (auto const& item : category.items)
+                for (auto action : {item.key, item.keyBack}) {
+                    if (action == schematic::menu::noKey) continue;
+                    auto feature = ui::keyFeature(action);
+                    auto rows = ui::buildSettingsRows(false, ui::featureSection(feature), {}, {feature}, translate);
+                    found = found && std::ranges::any_of(rows, [&](auto const& row) { return ui::rowAction(row) == action; });
+                }
+        check(found, "every schematic menu key has a row in its feature's settings (L-423)");
+    }
 }

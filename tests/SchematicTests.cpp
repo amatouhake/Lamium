@@ -1077,6 +1077,23 @@ void menuRules() {
     }
     check(keyed && covered, "every schematic key has a menu item and every menu item a key, accelerators aside");
     check(categories.size() == 6 && sizedWell, "six menu categories of five or six items");
+    {
+        using lamium::input::Action;
+        Item const stepper{"", Stepper::ForwardBack, Action::MovePlacementForward, Action::MovePlacementBack};
+        auto boundIs = [](bool forward, bool back) {
+            return [=](Action a) { return a == Action::MovePlacementForward ? forward : back; };
+        };
+        check(keyToSet(stepper, boundIs(true, false)) == Action::MovePlacementBack
+                  && keyToSet(stepper, boundIs(false, true)) == Action::MovePlacementForward
+                  && keyToSet(stepper, boundIs(true, true)) == Action::MovePlacementForward
+                  && keyToSet(stepper, boundIs(false, false)) == Action::MovePlacementForward,
+              "a middle click sets a stepper's unbound key, else its first (L-423)");
+        Item const single{"", Command::ToFeet, Action::MovePlacementHere};
+        check(keyToSet(single, boundIs(true, true)) == Action::MovePlacementHere
+                  && keyToSet(single, boundIs(false, false)) == Action::MovePlacementHere
+                  && keyToSet({"", Command::MoveArea}, boundIs(false, false)) == noKey,
+              "a one-key item sets its key; an item without one has none (L-423)");
+    }
     check(openAt(false, 3) == -1 && openAt(true, 3) == 3 && openAt(true, -1) == -1 && openAt(true, 99) == -1,
           "the menu opens at the list unless set to reopen where it was closed");
     bool switchThere = false;

@@ -153,6 +153,9 @@ float mapCacheButtonX = 0, mapCacheButtonWidth = 0;
 bool onMapCacheButton(float x) { return mapCacheButtonWidth > 0 && x >= mapCacheButtonX && x < mapCacheButtonX + mapCacheButtonWidth; }
 std::optional<input::Action> capturing_;
 int captureRow = -1; // The edited row: its buttons replace its switch or stepper.
+// Set when a row is chosen before the table was laid out (from the schematic
+// menu): scrolled into view on the next draw.
+bool revealPending = false;
 input::BindingCapture capture;
 struct BindingEdit { input::Action action; std::optional<input::Chord> binding; };
 std::optional<BindingEdit> bindingEdit;
@@ -1483,6 +1486,10 @@ void drawTableFooter(MinecraftUIRenderContext& context, SettingsTable const& t, 
 }
 void renderTable(MinecraftUIRenderContext& context, IClientInstance& current, glm::vec2 size, glm::vec2 pointer) {
     auto t = SettingsTable::fit(size.x, size.y, static_cast<int>(rows.size()), first, nav::count);
+    if (std::exchange(revealPending, false) && valid(selected) && t.visible > 0) {
+        first = SettingsTable::reveal(t.first, selected, t.visible);
+        t = SettingsTable::fit(size.x, size.y, static_cast<int>(rows.size()), first, nav::count);
+    }
     placeWidth = hotkeysView() ? placeColumnWidth(context, t) : 0;
     auto row = valid(selected) ? std::optional{rows[selected]} : std::nullopt;
     if (row != descriptionRow) {
@@ -1653,5 +1660,15 @@ void selectFeature(std::string_view featureId) {
     for (size_t i = 0; i < rows.size(); ++i)
         if (rows[i].heading() && rows[i].feature->id == featureId) { selected = static_cast<int>(i); break; }
     first = SettingsTable::reveal(first, selected, displayed.visible);
+}
+bool selectAction(input::Action action) {
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (rowAction(rows[i]) != action) continue;
+        selected = static_cast<int>(i);
+        revealPending = true;
+        startCapture(action);
+        return true;
+    }
+    return false;
 }
 }

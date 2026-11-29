@@ -617,6 +617,11 @@ void bindingTests() {
     capture.observe(shift, true, Behavior::Press);
     check(capture.observe(wheel, true, Behavior::Press) == canonicalChord(scroll, Behavior::Press),
           "capture completes modified wheel immediately");
+    capture.begin({Token{Device::Mouse, 3}});
+    check(!capture.observe({Device::Mouse, 3}, false, Behavior::Press), "the opening middle click's release is ignored (L-423)");
+    capture.observe({Device::Mouse, 3}, true, Behavior::Press);
+    check(capture.observe({Device::Mouse, 3}, false, Behavior::Press) == Chord{{Device::Mouse, 3}},
+          "a fresh middle click after it still binds");
     capture.clear();
     capture.observe({Device::Mouse, 5}, true, Behavior::Press);
     check(capture.observe({Device::Mouse, 5}, false, Behavior::Press) == Chord{{Device::Mouse, 5}},

@@ -139,7 +139,7 @@ glm::vec2 lastPointer{-1, -1};
 // and releases them with its own pointer and button.
 void followScrollbar(float y) { scroll_drag::follow(y); }
 // GUI coordinates; resolved against the layout drawn in the next frame.
-struct Click { float x, y; bool right; };
+struct Click { float x, y; bool right; bool middle = false; }; // middle: only queued over the schematic menu
 std::optional<Click> pendingClick;
 std::vector<int> pendingKeys;
 bool pendingSearch = false; // Ctrl+F, applied with the next frame.
@@ -699,9 +699,26 @@ void runMenuItem(schematic::menu::Item const& item, int amount) {
     default: schematic::actions::run(*client, command); return;
     }
 }
+// Middle click on an item (L-423): its key row in the key settings, capture
+// started. Left as the Key settings item leaves, so Esc goes to the world.
+// Binding works with Schematics off too, so this skips runMenuItem's gate.
+void showItemKey(int hit) {
+    namespace menu = schematic::menu;
+    if (schematicMenu->category < 0 || hit < 0) return;
+    auto items = menu::categories[static_cast<size_t>(schematicMenu->category)].items;
+    if (hit >= static_cast<int>(items.size())) return;
+    auto const preferences = Runtime::instance().preferences();
+    auto action = menu::keyToSet(items[static_cast<size_t>(hit)],
+        [&](input::Action a) { return !input::effectiveChord(preferences.bindings, a).empty(); });
+    if (action == menu::noKey) return;
+    leaveMenu();
+    screen::showFeatureKeys(keyFeature(action));
+    table_view::selectAction(action);
+}
 // `hit` is the item under the click itself: the pointer may have moved since.
-void handleMenuClick(bool right, int hit) {
+void handleMenuClick(bool right, bool middle, int hit) {
     if (!schematicMenu) return;
+    if (middle) { showItemKey(hit); return; }
     if (right) {
         if (schematicMenu->category >= 0) schematicMenu->show(-1);
         else close();
@@ -771,7 +788,9 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
             if (chord.empty()) continue;
             text += (text.empty() ? "" : " / ") + bindingChordName(*client, chord);
         }
-        return text.empty() ? text : translated("schematic.menu.key", text);
+        // Unbound: where to bind it (L-423). An item without a key has nothing to say.
+        if (text.empty()) return item.key == menu::noKey ? text : translated("schematic.menu.unbound");
+        return translated("schematic.menu.key", text);
     };
     for (auto const* key : hints) centerWide = std::max(centerWide, width(translated(key)) + 16 * s);
     for (auto const* key : targets) centerWide = std::max(centerWide, width(translated("schematic.menu.target", translated(key))) + 16 * s);
@@ -1257,7 +1276,7 @@ void render(ll::event::UIRenderEvent& event) {
         if (!closing) {
             schematicMenu->hover = menuLayout(size).hit(pointer.x, pointer.y);
             if (auto click = std::exchange(pendingClick, std::nullopt))
-                handleMenuClick(click->right, menuLayout(size).hit(click->x, click->y));
+                handleMenuClick(click->right, click->middle, menuLayout(size).hit(click->x, click->y));
             for (auto wheel : std::exchange(pendingWheels, {})) if (schematicMenu && !closing) handleMenuWheel(wheel.direction);
             for (int key : std::exchange(pendingKeys, {})) if (schematicMenu && !closing) handleMenuKey(key);
         }
@@ -1814,6 +1833,7 @@ void start() {
         if (!scaled || !down) return;
         if (button == MouseAction::ActionLeft) { pendingClick = Click{x, y, false}; pressOrder.pressed(); }
         if (button == MouseAction::ActionRight) pendingClick = Click{x, y, true};
+        if (button == MouseAction::ActionMiddle && schematicMenu) pendingClick = Click{x, y, false, true};
     });
     listeners[2] = bus.emplaceListener<ll::event::input::KeyInputEvent>([](auto& event) {
         std::lock_guard lock(mutex);

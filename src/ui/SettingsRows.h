@@ -400,6 +400,13 @@ inline std::optional<input::Action> rowAction(SettingsRow const& row) {
     if (row.kind == RowKind::Feature && row.feature) return primaryAction(*row.feature);
     return std::nullopt;
 }
+// The feature whose rows carry an action's key: a keyed option's feature
+// when the key sits on that option's row (L-423).
+inline std::string_view keyFeature(input::Action action) {
+    for (auto const& option : settings::options)
+        if (optionAction(option.id) == action) return option.feature;
+    return input::actions[static_cast<size_t>(action)].feature;
+}
 // Category is a section key, or empty for all sections. A query searches every
 // section and initially expands features whose settings, but not name, match it.
 // Rows are headed by group in every view, a category of one group by its own name (L-340).
