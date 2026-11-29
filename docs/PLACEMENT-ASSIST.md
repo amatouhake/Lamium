@@ -15,8 +15,6 @@ the schematic HUD shows "Placement assist on" while it is on.
 
 Decided by the maintainer on 2026-11-28.
 
-- **Server rules.** Some servers forbid this kind of help; following a
-  server's rules is the player's part, as for the rest of Lamium.
 - **Packets.** A placement carries only what the player could send by hand,
   with two exceptions decided for this mode: the look sent for that one
   placement (where a state follows the player's facing), and a click on a
@@ -196,6 +194,13 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
 - A double slab and the second half of a two-cell block (a door's top, a
   bed's head) are not placed ("Cannot be placed in this state from here");
   aim at a door's lower half.
+- A repeater's delay other than the first and a count (candles, sea
+  pickles, turtle eggs, snow layers) are refused, a comparator's mode is
+  left to the Check (read in code; finishing them with more presses:
+  [L-437](backlog/L-437.md)).
+- A block that needs support below (a door) is outlined white and offered
+  where only a side neighbor can be clicked: whether it may stand there is
+  not asked ([L-438](backlog/L-438.md)).
 - States no placement makes (a stair's corner shape, fence connections,
   `minecraft:connection_*` since 2026-11-28) follow the neighbors as in
   vanilla.

@@ -301,7 +301,7 @@ build them.
   also on a ghost with only air behind it. The block comes into your hand
   first; when you do not carry it, a message says so. Where the state
   follows your facing, Lamium tells the server you look the needed way for
-  that one placement; some servers forbid this kind of help. Off by
+  that one placement. Off by
   default, with an optional key.
 - **Materials:** count the materials left against what you carry, Shulker
   Boxes included, in chests and stacks. A switch shows them as raw materials
