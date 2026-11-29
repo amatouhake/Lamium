@@ -627,8 +627,8 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             stale = signatureOf(region, snapshot.placements[index], w.key) != found->signature;
             found->checked = now;
             // A change told of and not hashed yet (or a looked-at cell's) is
-            // not one the game missed.
-            bool const untold = stale && told && !found->prompt && !found->due;
+            // not one the game missed, nor is a chunk that left.
+            bool const untold = stale && told && !found->prompt && !found->due && found->complete && chunksLoaded(region, w.key);
             if (prompted) found->prompt.reset();
             if (stale) noticeChange();
             if (untold) {
@@ -1360,6 +1360,7 @@ LL_TYPE_INSTANCE_HOOK(GhostPass, ll::memory::HookPriority::Normal, LevelRenderer
     auto& runtime = Runtime::instance();
     if (releaseRequested.exchange(false)) { release(); stopSave(); }
     if (!runtime.enabled() || !runtime.snapshot()->schematic.enabled || !context.mImpl) {
+        changes::rest();
         stopSave();
         if (!sections.empty() || !resolved.empty()) release();
         return;

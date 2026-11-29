@@ -483,6 +483,16 @@ std::uint64_t signatureOf(BlockSource& region, session::Shown const& shown, Sect
 std::uint64_t signatureOf(BlockSource& region, session::Shown const& shown, SectionKey key) {
     return signatureOf(region, shown, key, entityMistakes());
 }
+bool chunksLoaded(BlockSource& region, SectionKey key) {
+    auto [index, sx, sy, sz] = key;
+    int const y = sy * sectionSize;
+    for (int x : {sx * sectionSize - 1, (sx + 1) * sectionSize})
+        for (int z : {sz * sectionSize - 1, (sz + 1) * sectionSize}) {
+            auto* chunk = region.getChunkAt(BlockPos{x, y, z});
+            if (!chunk || chunk->mLoadState->load() < ChunkState::Loaded) return false;
+        }
+    return true;
+}
 
 // The bed partner read from the states must be the game's own second part;
 // logged once if not, since the shrunk bed then sits off its cells (L-424).

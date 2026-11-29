@@ -250,8 +250,9 @@ screen follows within a few seconds the request is dropped.
 Schematic ghosts' block changes (`features/schematic/BlockChanges.cpp`,
 L-426) have no hook: a `BlockSourceListener` of Lamium's own is added to the
 player's block source with `BlockSource::addListener` (gated with ghost
-blocks). When the feature stops it is taken off with `removeListener` if
-that source is the player's then; a source left behind (a world exit, no
+blocks). When Lamium is disabled it is taken off with `removeListener` if
+that source is the player's then; with Schematics switched off in the
+settings it stays and keeps nothing; a source left behind (a world exit, no
 source was seen to report its end) keeps it, and the next is listened on
 anew. Meaning: the listener's virtual order (source created, destroyed,
 area changed, block changed, brightness, block entity, entity, block

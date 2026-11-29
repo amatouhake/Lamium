@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 block changes told by the game (2026-11-30)
+
+`8819a73b` with `frame_profile` and `schematic_perf_trace` (DLL
+`55c249355c49d69a4c1d70d07f2cc5901e0ba29e95645ec689bf9e58b7348927`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements, 100%
+opacity.
+
+- Seen: ghosts follow water flowing, a piston and crops as fast as
+  before, and blocks placed and broken; with a 5-chunk render distance
+  ghosts come as chunks load.
+- Standing still at the usual place, the listener relied on: 64-87 and
+  2244-2265 hashes in alternate 5 s (about 1170 against about 6000),
+  0.001-0.003 and 0.12-0.14 ms a frame (0.06 against 0.30-0.34); ghost
+  pass 1.77-1.92 against 2.13-2.17; frame 12.7-12.9, as before.
+- A 5-chunk render distance, standing: 1208 builds in 5 s, every section
+  missing chunks once (10-12 thousand before), ghost pass 0.77-0.83.
+- One change found by hashing that was not told, flying at 5 chunks
+  (placement 6, a section 24 blocks from the camera): taken as a chunk
+  leaving. Hashing then ran at the old pace for the minute after, with
+  8.5-11 thousand builds in 5 s again; a chunk that left no longer
+  counts as untold (after this build).
+- Not done: a trip to another dimension, leaving and entering the world,
+  the feature off and on. Not seen: a hopper or furnace beside a ghost
+  apart from the 5-chunk builds; a server.
+
 ## L-426 the check running while the Schematics screen is drawn (2026-11-30)
 
 `51ceff03` (DLL

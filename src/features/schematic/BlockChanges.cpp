@@ -47,7 +47,8 @@ struct Listener final : BlockSourceListener {
 } // namespace
 
 void listen(BlockSource& region) {
-    collecting = true;
+    // What changed while nothing was kept is for the hashing to find.
+    if (!collecting.exchange(true)) hurry(std::chrono::milliseconds(2500));
     if (attached.load() == &region) return;
     // A source it was on before is left alone: whether it still lives is
     // not known, and it is not told when one is destroyed.
@@ -68,6 +69,9 @@ bool listening() { return collecting && attached.load() != nullptr; }
 void forget() {
     attached = nullptr;
     inbox.take();
+}
+void rest() {
+    if (collecting.exchange(false)) inbox.take();
 }
 void quiet(BlockSource* live) {
     collecting = false;

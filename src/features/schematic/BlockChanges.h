@@ -90,6 +90,9 @@ void listen(BlockSource& region);
 bool listening();
 // The world closed: its source is gone, the next one is listened on anew.
 void forget();
+// Schematics are switched off in the settings: nothing is kept until the
+// next listen(), which hashes at the old pace for a moment.
+void rest();
 // The feature stopped: nothing is kept, and the listener is taken off
 // `live` (the player's block source now, or null) when that is the one it
 // is on. Any other source is left alone: it is not known to live.

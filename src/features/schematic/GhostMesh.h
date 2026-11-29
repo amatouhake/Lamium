@@ -85,6 +85,10 @@ struct Section {
     SectionLayers layers; // the shown layers it was built for (sectionLayersOf)
 };
 using SectionKey = std::tuple<int, int, int, int>; // placement, section x, y, z
+// Whether the chunks under a section's cells and the one cell around them
+// are loaded: a chunk that left changes the section's signature, and the
+// game tells of no block change then (L-426).
+bool chunksLoaded(BlockSource& region, SectionKey key);
 // Whether two kept meshes fill the same vertex streams, so one mesh can hold both.
 bool sameStreams(BlendQuads const& a, BlendQuads const& b);
 // One mesh of several sections' kept opaque faces, relative to `anchor`
