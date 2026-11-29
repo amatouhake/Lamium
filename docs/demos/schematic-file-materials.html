@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L-422 設計図のファイルタブ: 置く前の材料</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>設計図のファイルタブ: 置く前の材料</h1>
+    <p class="lk-lede">左が今のファイルタブ（設定画面の中に開いた設計図の画面、src/ の配置どおり）、右が案です。選んだファイルの材料を、置く前にブロックだけで見せます（原料は出さない、計画には渡さない: L-422）。プレビューはテクスチャなしの単色、アイコンは場所だけを示す四角です。ファイルと材料の数は例です。</p>
+    <p class="lk-meta">L-422 · 2026-11-29 · 決めること: 材料の一覧をどこに置くか、どの列を出すか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li><b>置き場所</b>: 案 A（プレビューを縮めて下に一覧）、案 B（プレビューと材料を切り替え）、案 C（案 A に加えて、ファイルの一覧に「足りない」種類数の列）のどれか。</li>
+      <li><b>列</b>: 必要と手持ちの 2 列でよいか。手持ちは足りれば緑、足りなければ黄色（材料タブと同じ）。</li>
+      <li><b>手持ちの数え方</b>: 材料タブ・計画と同じ（シュルカーボックス、バンドル、登録した保管場所を含む）でよいか。</li>
+      <li><b>並び順</b>: 必要数の多い順でよいか（材料タブと揃えるなら、そちらの順）。</li>
+      <li>置いたあとの「残り」はこれまでどおり材料タブで見る。ファイルタブの一覧はファイル全体の数で、層の表示や置く場所には左右されない。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { proposal: 'A', bView: 'materials' };
+const PROPOSALS = [['A', '案 A: プレビューの下に一覧'], ['B', '案 B: プレビューと材料を切り替え'], ['C', '案 C: 案 A ＋ 一覧に「足りない」列']];
+const VIEWS = [['materials', '材料を選んだとき'], ['preview', 'プレビューを選んだとき']];
+const previewTab = Lamium.text(['Preview', 'プレビュー', '预览', '預覽']);
+const shortHeading = Lamium.text(['Short', '足りない', '不足', '不足']);
+
+const files = [
+  { folder: '' },
+  { name: 'cottage', size: [13, 9, 11], blocks: 896, short: 4 },
+  { name: 'wheat_farm', size: [17, 4, 17], blocks: 612, short: 0 },
+  { folder: 'storage' },
+  { name: 'chest_room', size: [9, 6, 15], blocks: 520, short: 6 },
+  { name: 'item_sorter', size: [11, 7, 25], blocks: 1340, short: 9 },
+];
+const selected = 1;
+// The cottage's materials (blocks only), most needed first.
+const lines = [
+  { name: Lamium.text(['Oak Planks', 'オークの板材', '橡木木板', '橡木材']), needed: 412, carried: 640 },
+  { name: Lamium.text(['Cobblestone', '丸石', '圆石', '鵝卵石']), needed: 236, carried: 64 },
+  { name: Lamium.text(['Oak Stairs', 'オークの階段', '橡木楼梯', '橡木樓梯']), needed: 96, carried: 0 },
+  { name: Lamium.text(['Oak Log', 'オークの原木', '橡木原木', '橡木原木']), needed: 64, carried: 12 },
+  { name: Lamium.text(['Glass Pane', 'ガラス板', '玻璃板', '玻璃片']), needed: 40, carried: 40 },
+  { name: Lamium.text(['Lantern', 'ランタン', '灯笼', '燈籠']), needed: 6, carried: 8 },
+  { name: Lamium.text(['Oak Door', 'オークのドア', '橡木门', '橡木門']), needed: 2, carried: 1 },
+];
+const shortKinds = lines.filter((m) => m.carried < m.needed).length;
+// A small house for the untextured preview.
+const cells = [];
+for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++) cells.push({ x, y: 0, z, kind: 'block', shade: 'faint' });
+for (let y = 1; y < 3; y++) for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++)
+  if (x === 0 || x === 3 || z === 0 || z === 2) cells.push({ x, y, z, kind: 'block', shade: 'dim' });
+for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++) cells.push({ x, y: 3, z, kind: 'block', shade: 'warning' });
+
+// The totals line and the list, from `y` down to just above the actions.
+function materials(g, geo, y) {
+  const { dx, dw, l } = geo;
+  Lamium.label(g, dx, y, dw / 2, Lamium.t('schematic.materials.kinds', lines.length), { color: 'text' });
+  Lamium.label(g, dx + dw / 2, y, dw / 2, Lamium.t('schematic.materials.short', shortKinds), { color: shortKinds ? 'warning' : 'accent', align: 'right' });
+  const top = y + 12, rows = Math.floor((l.actionsY - 4 - top - Lamium.shapesLayout.theadHeight) / Lamium.shapesLayout.rowHeight);
+  Lamium.materialRows(g, l.detailLeft, top, l.detailWidth, lines, { rows });
+  Lamium.fill(g, l.detailLeft - 1, y - 3, 2, l.actionsY - y, 'info'); // what the proposal added
+}
+function detailA(g, geo) {
+  const previewH = 84;
+  Lamium.schematicPreview(g, geo.dx, geo.previewTop, geo.dw, previewH, cells, 7);
+  materials(g, geo, geo.previewTop + previewH + 5);
+}
+function detailB(g, geo) {
+  const half = geo.dw / 2, y = geo.previewTop;
+  Lamium.schematicTab(g, geo.dx, y, half, Lamium.pick(previewTab), state.bView === 'preview');
+  Lamium.schematicTab(g, geo.dx + half, y, half, Lamium.t('schematic.tab.materials'), state.bView === 'materials');
+  Lamium.fill(g, geo.dx, y + Lamium.sizes.widgets.tabHeight, geo.dw, 1, 'white', .22);
+  Lamium.fill(g, geo.l.detailLeft - 1, y, 2, Lamium.sizes.widgets.tabHeight, 'info');
+  const below = y + Lamium.sizes.widgets.tabHeight + 4;
+  if (state.bView === 'preview') Lamium.schematicPreview(g, geo.dx, below, geo.dw, geo.previewBottom - below, cells);
+  else materials(g, geo, below + 2);
+}
+const shortColumn = {
+  heading: shortHeading, width: 40,
+  value: (f) => ({ text: String(f.short), color: f.short ? 'warning' : 'accent' }),
+};
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '案', PROPOSALS, state.proposal, (v) => { state.proposal = v; controls(); draw(); });
+  if (state.proposal === 'B') Lamium.page.choice(c, '案 B の表示', VIEWS, state.bView, (v) => { state.bView = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const notes = {
+    A: 'プレビューを縮め、その下に材料の種類数・足りない種類数と一覧を出します。ファイルを選ぶだけで両方見えますが、一覧は 7 行ほどで、それより多いとスクロールになります。',
+    B: 'プレビューの上に「プレビュー / 材料」の切り替えを置き、選んだほうを今のプレビューの広さで出します。一覧は 13 行ほど見えますが、プレビューと材料は同時には見えません。',
+    C: '案 A に加え、ファイルの一覧に「足りない」種類数の列を足します。ファイルを選ばなくても、どれが今の手持ちで建てやすいかを比べられます。足りない数を出すには、一覧のファイルを全部読む必要があります（今もブロック数のために読んでいます）。',
+  };
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title: Lamium.t('schematic.tab.files'),
+      draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts: { entities: 0 }, preview: cells }) },
+    { kind: 'proposal', title: PROPOSALS.find(([v]) => v === state.proposal)[1], note: notes[state.proposal],
+      draw: (stage) => Lamium.schematicFiles(stage, {
+        files, selected, facts: { entities: 0 },
+        detail: state.proposal === 'B' ? detailB : detailA,
+        columns: state.proposal === 'C' ? [shortColumn] : [],
+      }) },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
