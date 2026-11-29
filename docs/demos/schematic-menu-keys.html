@@ -21,17 +21,18 @@
   <section class="lk-box">
     <b>決定事項（2026-11-29）</b>
     <ul>
-      <li><b>案 4</b>: ホバーした項目のキーは、どの項目でもその項目のすぐ下に、下地つきのカードで出す。左右の項目では中央から離れる側へ伸ばし（右側は左端をそろえ、左側は右端をそろえる）、真上と真下の項目では中央寄せ。画面の端からははみ出さない。</li>
+      <li><b>案 4</b>: ホバーした項目のキーは、どの項目でもその項目のすぐ下に、下地つきのカードで出す。カードは項目の中央寄せで、中央の枠と同じ高さにあってかかるときだけ、かからないところまで外側へずらす。画面の端からははみ出さない（ゲームで見たあと、外側へ伸ばす形から変えた）。</li>
       <li><b>中央にホイールクリックの案内</b>: キーを持つ項目では「右クリック: 戻る」の上に「ホイールクリック: キーの設定」を出す。キーのない項目では出さない。中央の枠は 5 行分。</li>
-      <li><b>未割り当て</b>: カードは「キー: 未割り当て」。キーのない項目（「配置を移動 →」など）にはカードを出さない。</li>
+      <li><b>カードの文字</b>: 「キー:」は付けず、キーだけ（例「SHIFT + ホイール上」）、なければ「未割り当て」。キーのない項目（「配置を移動 →」など）にはカードを出さない。</li>
+      <li><b>ホイールクリックの行き先</b>: 割り当て済みのキーは行を選ぶだけ（今のキーと重なりが見える。変えるなら Enter かクリック）。未割り当てのキーは入力待ちにする。前後のステッパーは、片方だけ未割り当てならその行で入力待ち、両方割り当て済みなら先頭の行を選ぶだけ。</li>
       <li>リングの上には、繰り返しキーが未割り当てのときの案内だけが残る。真下の項目のカードがあると、通知はその下に出る。</li>
-      <li>まだ決めていないこと: とても長いキーの組み合わせ（右上のステッパーで画面の右端に押し戻され、中央の枠にかかる）の扱い。小さく右下に出す設定（初期値）で下端の項目のカードがホットバーにかからないかは、ゲームで確かめる。割り当て済みの項目をホイールクリックしたとき、行を選ぶだけにするか（前回の C）。</li>
+      <li>まだ決めていないこと: とても長いキーの組み合わせ（右上のステッパーで、ずらしても画面の右端に押し戻されて中央の枠にかかる）の扱い。</li>
     </ul>
   </section>
 </main>
 <script>
 const state = { proposal: '4', category: 'layers', hover: 1, bound: 'bound', length: 'normal', world: 'bright' };
-const PROPOSALS = [['1', '案 1: 中央の枠の中'], ['2', '案 2: リングの上、下地つき'], ['3', '案 3: 項目のすぐ外'], ['4', '案 4: 常に項目の下（決定）']];
+const PROPOSALS = [['1', '案 1: 中央の枠の中'], ['2', '案 2: リングの上、下地つき'], ['3', '案 3: 項目のすぐ外'], ['4', '案 4: 常に項目の下（決定、作った形）']];
 const CATEGORIES = [['layers', '層（切断位置）'], ['move', '移動（前後）']];
 const BOUND = [['bound', '割り当て済み'], ['unbound', '未割り当て']];
 const LENGTHS = [['normal', 'ふつう'], ['long', '長い組み合わせ']];
@@ -61,16 +62,19 @@ function values() {
 function baseOptions() {
   return { category: categoryIndex[state.category], hover: state.hover, values: values(), bound: state.bound === 'bound', chords: activeChords() };
 }
-// What the proposals show for the keys: the bound keys, or "Keys: Unbound".
+// The proposals said "Keys: ..." before the prefix was dropped (2026-11-29).
+const keysLabel = Lamium.text(['Keys: {}', 'キー: {}', '按键: {}', '按鍵: {}']);
+const keysLine = (text) => Lamium.pick(keysLabel).replace('{}', text);
+// What proposals 1 to 3 show for the keys: the bound keys, or "Keys: Unbound".
 function keyText(hovered, keysText) {
   if (!hovered || !hovered.keys.length) return '';
-  return keysText || Lamium.t('schematic.menu.key', Lamium.t('unbound'));
+  return keysLine(keysText || Lamium.t('unbound'));
 }
 function drawBefore(stage) {
   const hint = Lamium.t('schematic.menu.hintKeys');
   Lamium.schematicMenu(stage, { ...baseOptions(), centerLines: 4, keyCard: false,
     lines: (lines) => lines.filter((ln) => ln.text !== hint),
-    overRing: (hovered, keysText) => ({ text: keysText || (hovered && hovered.keys.length ? Lamium.pick(oldUnbound) : '') }) });
+    overRing: (hovered, keysText) => ({ text: keysText ? keysLine(keysText) : hovered && hovered.keys.length ? Lamium.pick(oldUnbound) : '' }) });
 }
 function drawProposal(stage) {
   const opts = baseOptions();
@@ -125,7 +129,7 @@ function draw() {
     '1': 'キーは中央の案内と一緒に読めます。中央の枠が 2 行伸び、リングが少し広がります。',
     '2': '置き場所は前のまま。下地と白い文字で明るい場所でも読めます。視線は上の端まで動きます。',
     '3': 'ホバーした項目のすぐ下（下半分の項目では上）に出ます。項目ごとに位置が変わります。',
-    '4': 'どの項目でも、ホバーした項目のすぐ下に出ます。左右の項目では外側へ伸ばすので、中央の枠にかかりません。',
+    '4': 'どの項目でも、ホバーした項目のすぐ下に中央寄せで出します。中央の枠にかかるときだけ外側へずらします。「キー:」は付けません。',
   };
   Lamium.page.compare(document.getElementById('view'), [
     { kind: 'today', title: '決める前: リングの上、下地なし', width: 534, height: 303, world, draw: drawBefore },

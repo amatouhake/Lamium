@@ -1647,7 +1647,6 @@ window.LAMIUM_DATA = {
  "schematic.menu.checkTab": ["Check tab","照合タブ","核对标签","「檢查」分頁"],
  "schematic.menu.materialsTab": ["Materials tab","材料タブ","材料标签","「材料」分頁"],
  "schematic.menu.keySettings": ["Key settings","キーの設定","按键设置","按鍵設定"],
- "schematic.menu.key": ["Keys: {}","キー: {}","按键: {}","按鍵: {}"],
  "schematic.menu.hintKeys": ["Middle click: key settings","ホイールクリック: キーの設定","中键: 按键设置","中鍵: 按鍵設定"],
  "schematic.adjust.hint": ["Wheel: {}","ホイール: {}","滚轮: {}","滾輪: {}"],
  "schematic.withDetail": ["{} ({})","{}（{}）","{}（{}）","{}（{}）"],

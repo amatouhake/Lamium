@@ -1083,16 +1083,17 @@ void menuRules() {
         auto boundIs = [](bool forward, bool back) {
             return [=](Action a) { return a == Action::MovePlacementForward ? forward : back; };
         };
-        check(keyToSet(stepper, boundIs(true, false)) == Action::MovePlacementBack
-                  && keyToSet(stepper, boundIs(false, true)) == Action::MovePlacementForward
-                  && keyToSet(stepper, boundIs(true, true)) == Action::MovePlacementForward
-                  && keyToSet(stepper, boundIs(false, false)) == Action::MovePlacementForward,
-              "a middle click sets a stepper's unbound key, else its first (L-423)");
+        auto is = [](KeyToSet got, Action action, bool capture) { return got.action == action && got.capture == capture; };
+        check(is(keyToSet(stepper, boundIs(true, false)), Action::MovePlacementBack, true)
+                  && is(keyToSet(stepper, boundIs(false, true)), Action::MovePlacementForward, true)
+                  && is(keyToSet(stepper, boundIs(true, true)), Action::MovePlacementForward, false)
+                  && is(keyToSet(stepper, boundIs(false, false)), Action::MovePlacementForward, true),
+              "a middle click captures a stepper's unbound key, else selects its first (L-423)");
         Item const single{"", Command::ToFeet, Action::MovePlacementHere};
-        check(keyToSet(single, boundIs(true, true)) == Action::MovePlacementHere
-                  && keyToSet(single, boundIs(false, false)) == Action::MovePlacementHere
-                  && keyToSet({"", Command::MoveArea}, boundIs(false, false)) == noKey,
-              "a one-key item sets its key; an item without one has none (L-423)");
+        check(is(keyToSet(single, boundIs(true, true)), Action::MovePlacementHere, false)
+                  && is(keyToSet(single, boundIs(false, false)), Action::MovePlacementHere, true)
+                  && keyToSet({"", Command::MoveArea}, boundIs(false, false)).action == noKey,
+              "a bound key is only selected, an unbound one captured; an item without one has none (L-423)");
     }
     check(openAt(false, 3) == -1 && openAt(true, 3) == 3 && openAt(true, -1) == -1 && openAt(true, 99) == -1,
           "the menu opens at the list unless set to reopen where it was closed");
@@ -1138,15 +1139,18 @@ void menuRules() {
           && fewer.cx == small.cx && fewer.cy == small.cy, "the small menu sits in the lower right, inside the screen, and stays put");
     check(repeatable(Stepper::Layer) && !repeatable(Stepper::Target), "the adjust key does not repeat choosing the target");
     {
-        // L-423: the key card under an item grows away from the center.
+        // L-423: the key card is centered under its item, off the center panel.
         auto five = RadialLayout::at(640, 360, 5, sizes, false);
-        float const w = sizes.itemWidth, wide = 180;
-        float right = five.cardX(1, w, wide, 640), left = five.cardX(4, w, wide, 640), top = five.cardX(0, w, 60, 640);
+        float const level = five.cy - 10, high = five.cy - 200, wide = 180;
         float centerLeft = five.cx - sizes.centerWidth / 2, centerRight = five.cx + sizes.centerWidth / 2;
-        check(right == std::round(five.itemX(1) - w / 2) && right >= centerRight
-                  && left + wide == std::round(five.itemX(4) + w / 2) && left + wide <= centerLeft
-                  && top == std::round(five.cx - 30) && five.cardX(1, w, 600, 640) == 36,
-              "a key card grows outward from a side item, centers under the top one and stays on screen (L-423)");
+        float right = five.cardX(1, wide, level, 13, sizes, 640), left = five.cardX(4, wide, level, 13, sizes, 640);
+        check(five.cardX(1, 60, level, 13, sizes, 640) == std::round(five.itemX(1) - 30)
+                  && five.cardX(0, 60, high, 13, sizes, 640) == std::round(five.cx - 30)
+                  && five.cardX(1, wide, high, 13, sizes, 640) == std::round(five.itemX(1) - wide / 2),
+              "a narrow key card, or one above the center panel, is centered under its item (L-423)");
+        check(right == std::round(centerRight + RadialLayout::gap) && left + wide == std::round(centerLeft - RadialLayout::gap)
+                  && five.cardX(1, 600, level, 13, sizes, 640) == 36,
+              "a wide key card level with the center panel moves outward just enough, and stays on screen (L-423)");
     }
 
     // Long names: every plate takes the widest label and the ring grows with

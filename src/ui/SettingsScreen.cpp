@@ -699,8 +699,9 @@ void runMenuItem(schematic::menu::Item const& item, int amount) {
     default: schematic::actions::run(*client, command); return;
     }
 }
-// Middle click on an item (L-423): its key row in the key settings, capture
-// started. Left as the Key settings item leaves, so Esc goes to the world.
+// Middle click on an item (L-423): its key row in the key settings, with the
+// capture started when unbound. Left as the Key settings item leaves, so Esc
+// goes to the world.
 // Binding works with Schematics off too, so this skips runMenuItem's gate.
 void showItemKey(int hit) {
     namespace menu = schematic::menu;
@@ -708,12 +709,12 @@ void showItemKey(int hit) {
     auto items = menu::categories[static_cast<size_t>(schematicMenu->category)].items;
     if (hit >= static_cast<int>(items.size())) return;
     auto const preferences = Runtime::instance().preferences();
-    auto action = menu::keyToSet(items[static_cast<size_t>(hit)],
+    auto target = menu::keyToSet(items[static_cast<size_t>(hit)],
         [&](input::Action a) { return !input::effectiveChord(preferences.bindings, a).empty(); });
-    if (action == menu::noKey) return;
+    if (target.action == menu::noKey) return;
     leaveMenu();
-    screen::showFeatureKeys(keyFeature(action));
-    table_view::selectAction(action);
+    screen::showFeatureKeys(keyFeature(target.action));
+    table_view::selectAction(target.action, target.capture);
 }
 // `hit` is the item under the click itself: the pointer may have moved since.
 void handleMenuClick(bool right, bool middle, int hit) {
@@ -789,7 +790,7 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
             text += (text.empty() ? "" : " / ") + bindingChordName(*client, chord);
         }
         if (item.key == menu::noKey) return text; // Nothing to bind: no card.
-        return translated("schematic.menu.key", text.empty() ? translated("unbound") : text);
+        return text.empty() ? translated("unbound") : text; // Under the item it needs no "Keys:".
     };
     for (auto const* key : hints) centerWide = std::max(centerWide, width(translated(key)) + 16 * s);
     for (auto const* key : targets) centerWide = std::max(centerWide, width(translated("schematic.menu.target", translated(key))) + 16 * s);
@@ -878,7 +879,7 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
     // keys, or Unbound (L-423). Once the ring has settled, like the hover.
     if (auto keys = hovered && opened >= 1 ? keyLine(*hovered) : std::string{}; !keys.empty()) {
         float tw = std::min(width(keys) + 10, size.x - 8), th = line + 2;
-        float tx = l.cardX(hover, widest, tw, size.x), ty = hoveredBottom + 3 * s;
+        float ty = hoveredBottom + 3 * s, tx = l.cardX(hover, tw, ty, th, menuSizes, size.x);
         panel(context, tx, ty, tw, th, opacity::screen);
         labelScaled(context, tx + 5, ty + 1 + textInset, tw - 10, keys, s, palette::text, Align::Center);
         below = std::max(below, ty + th + 3); // The bottom item's card pushes the toast down.

@@ -137,14 +137,17 @@ inline constexpr bool repeatableAll(Stepper stepper) {
     return repeatable(stepper) || stepper == Stepper::LayerAxis || stepper == Stepper::LayerMode
         || stepper == Stepper::LayerKeep;
 }
-// The key a middle click on an item goes to set (L-423): of a stepper's two,
-// the unbound one; both bound or both unbound, the first. `bound` says
-// whether an action has an effective key. An item without a key has none.
+// The key row a middle click on an item goes to (L-423): of a stepper's two,
+// the unbound one; both bound or both unbound, the first. An unbound key
+// starts its capture; a bound one is only selected, so its key and overlaps
+// stay in view. `bound` says whether an action has an effective key. An
+// item without a key has none.
+struct KeyToSet { Action action = noKey; bool capture = false; };
 template<class Bound>
-constexpr Action keyToSet(Item const& item, Bound bound) {
-    if (item.key == noKey) return noKey;
-    if (item.keyBack != noKey && bound(item.key) && !bound(item.keyBack)) return item.keyBack;
-    return item.key;
+constexpr KeyToSet keyToSet(Item const& item, Bound bound) {
+    if (item.key == noKey) return {};
+    auto action = item.keyBack != noKey && bound(item.key) && !bound(item.keyBack) ? item.keyBack : item.key;
+    return {action, !bound(action)};
 }
 // Where the menu opens: the category list, or (an option) the level shown
 // when it was last closed.

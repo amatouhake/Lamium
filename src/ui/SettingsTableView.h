@@ -71,7 +71,7 @@ int selectedRow();
 // after, so the row is there and in view.
 void expand(std::string_view featureId);
 void selectFeature(std::string_view featureId);
-// Selects the row carrying an action's key and starts its capture (L-423);
-// false when the shown rows have none.
-bool selectAction(input::Action action);
+// Selects the row carrying an action's key, and with `capture` starts its
+// capture (L-423); false when the shown rows have none.
+bool selectAction(input::Action action, bool capture);
 }

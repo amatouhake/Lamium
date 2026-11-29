@@ -354,19 +354,24 @@
     const cx = Math.max(halfW, screenW / 2), cy = Math.max(halfH, screenH / 2);
     const angle = (i) => (i * 2 * Math.PI) / count - Math.PI / 2;
     const itemX = (i) => cx + Math.cos(angle(i)) * rx, itemY = (i) => cy + Math.sin(angle(i)) * ry;
-    // RadialLayout::cardX: a card under item i grows away from the center, centered under the top and bottom.
-    const cardX = (i, itemWidth, cardWidth) => {
-      const ix = itemX(i), x = Math.abs(ix - cx) < 1 ? ix - cardWidth / 2 : ix > cx ? ix - itemWidth / 2 : ix + itemWidth / 2 - cardWidth;
+    // RadialLayout::cardX: a card under item i, centered; on a side item pushed outward only as far as
+    // needed to keep `gap` from the center panel when level with it; kept on screen.
+    const cardX = (i, cardWidth, cardTop, cardHeight) => {
+      const ix = itemX(i);
+      let x = ix - cardWidth / 2;
+      const level = cardTop < cy + s.centerHeight / 2 + gap && cardTop + cardHeight > cy - s.centerHeight / 2 - gap;
+      if (level && ix > cx + 1) x = Math.max(x, cx + s.centerWidth / 2 + gap);
+      else if (level && ix < cx - 1) x = Math.min(x, cx - s.centerWidth / 2 - gap - cardWidth);
       return Math.round(Math.min(Math.max(x, 4), Math.max(4, screenW - cardWidth - 4)));
     };
     return { cx, cy, rx, ry, count, itemX, itemY, cardX };
   };
-  // The bound keys of an item as the menu names them ("Keys: A / B"), from the default bindings or
+  // The bound keys of an item as the menu names them ("A / B"), from the default bindings or
   // `chords` ({action id: chord}, a player's own); '' when unbound.
   L.menuKeys = (item, bound = true, chords = {}) => {
     if (!bound || !item.keys.length) return '';
     const names = item.keys.map((k) => chords[k.action] || k.default).filter((c) => c.length).map((c) => L.keyNames(c).join(' + '));
-    return names.length ? L.t('schematic.menu.key', names.join(' / ')) : '';
+    return names.join(' / ');
   };
   // schematicMenu(stage, {category, hover, values, bound, chords, lines(defaultLines, hovered), centerLines, extraHints,
   //   keyCard, overRing})
@@ -426,12 +431,12 @@
     L.label(stage, cx + 4, cy + 4 + inset, cw - 8, L.t(list ? 'schematic.menu.title' : RM.categories[category].label), { align: 'center' });
     L.rule(stage, cx + 1, cy + title, cw - 2);
     lines.forEach((ln, i) => L.label(stage, cx + 4, cy + title + 3 + i * line + inset, cw - 8, ln.text, { color: ln.color, align: 'center' }));
-    // Under the hovered item, on a card: its keys, or Unbound (L-423).
+    // Under the hovered item, on a card: its keys, or Unbound (L-423), without "Keys:".
     const keysText = hovered ? L.menuKeys(hovered, bound, opts.chords) : '';
-    const card = hovered && hovered.keys.length ? keysText || L.t('schematic.menu.key', L.t('unbound')) : '';
+    const card = hovered && hovered.keys.length ? keysText || L.t('unbound') : '';
     if (card && opts.keyCard !== false) {
       const b = boxes[opts.hover], tw = Math.min(w(card) + 10, width - 8), th = line + 2;
-      const tx = l.cardX(opts.hover, widest, tw), ty = b.y + b.h + 3;
+      const ty = b.y + b.h + 3, tx = l.cardX(opts.hover, tw, ty, th);
       L.panel(stage, tx, ty, tw, th);
       L.label(stage, tx + 5, ty + 1 + inset, tw - 10, card, { align: 'center' });
     }

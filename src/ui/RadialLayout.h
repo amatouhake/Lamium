@@ -49,12 +49,14 @@ struct RadialLayout {
     float angle(int i) const { return static_cast<float>(i) * 2 * std::numbers::pi_v<float> / count - std::numbers::pi_v<float> / 2; }
     float itemX(int i) const { return cx + std::cos(angle(i)) * rx; }
     float itemY(int i) const { return cy + std::sin(angle(i)) * ry; }
-    // Where a card under item i starts (L-423): it grows away from the center,
-    // so it does not reach the center panel, and is centered under the top
-    // and bottom items; kept on screen.
-    float cardX(int i, float itemWidth, float cardWidth, float screenW) const {
-        float ix = itemX(i);
-        float x = std::abs(ix - cx) < 1 ? ix - cardWidth / 2 : ix > cx ? ix - itemWidth / 2 : ix + itemWidth / 2 - cardWidth;
+    // Where a card under item i starts (L-423): centered under the item; on a
+    // side item pushed outward only as far as needed to keep `gap` from the
+    // center panel when the card is level with it; kept on screen.
+    float cardX(int i, float cardWidth, float cardTop, float cardHeight, Sizes const& s, float screenW) const {
+        float ix = itemX(i), x = ix - cardWidth / 2;
+        bool level = cardTop < cy + s.centerHeight / 2 + gap && cardTop + cardHeight > cy - s.centerHeight / 2 - gap;
+        if (level && ix > cx + 1) x = std::max(x, cx + s.centerWidth / 2 + gap);
+        else if (level && ix < cx - 1) x = std::min(x, cx - s.centerWidth / 2 - gap - cardWidth);
         return std::round(std::clamp(x, 4.f, std::max(4.f, screenW - cardWidth - 4)));
     }
     // The item the pointer points at, by direction from the center; -1 near
