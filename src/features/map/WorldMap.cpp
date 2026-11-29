@@ -173,7 +173,6 @@ struct State {
     int dimension = 0;
     // The cave/surface state button and its panel (L-228).
     bool cave = false, broad = false, following = true, cavePanel = false;
-    int caveView = 0; // Settings::Map::caveView, kept from the last render for opening (L-434).
     bool cameraReference = false; // FreeCamera is the height/center source.
     int height = 64;
     bool editingHeight = false;
@@ -290,7 +289,10 @@ bool playerCave(PlayerSpot const& spot) {
 // Overworld follows the Cave view row (L-434).
 bool opensCave(PlayerSpot const& spot) {
     if (spot.dimension != 0) return playerCave(spot);
-    return map::opensInCave(state.caveView, playerCave(spot));
+    // Read now, not kept from the last render: the map opens before its first
+    // draw, so a kept value lagged one opening behind a changed row.
+    auto settings = Runtime::instance().snapshot();
+    return map::opensInCave(settings ? settings->map.caveView : 0, playerCave(spot));
 }
 bool canMatchHeight() {
     auto spot = sourceSpot();
@@ -2289,7 +2291,6 @@ Request key(int key, bool openKey) {
 }
 void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer, Settings::Map const& settings) {
     auto& client = context.mClient;
-    state.caveView = settings.caveView;
     if (!state.open) open(client);
     state.client = &client;
     // Recording goes on while the map is open: the HUD that drives it is

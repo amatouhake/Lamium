@@ -7,6 +7,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Bugs
 
+- [L-438](backlog/done/L-438.md) Placement assist outlines a door ghost white where it cannot stand
 - [L-425](backlog/done/L-425.md) Japanese labels with Latin text lean right and lose spaces
 - [L-342](backlog/done/L-342.md) Lower findings of the 2026-11-14 review, kept for later
 - [L-390](backlog/done/L-390.md) Findings of the 2026-11-23 review of the changes since 0.7.0

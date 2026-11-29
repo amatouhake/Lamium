@@ -177,7 +177,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-430](backlog/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera (Bug / Research): Open, not started (maintainer 2026-11-30, on `3e50b6f8`)
 - [L-415](backlog/L-415.md) Mouse bindings act while a field is typed (Ready): Open, not started (from L-390's questions 5 and 2, 2026-11-28)
-- [L-438](backlog/L-438.md) Placement assist outlines a door ghost white where it cannot stand (Ready): Built, not checked in game (seen by the maintainer 2026-11-30)
 - [L-419](backlog/L-419.md) Enchantment Order: planner and anvil panel slips (Ready): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
 - [L-245](backlog/L-245.md) Ghost face disappears next to real glass or a beacon from some angles (Bug / Research): Open, not reproduced on purpose yet.
@@ -233,7 +232,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
-- [L-434](backlog/L-434.md) World map opens in the minimap's Cave view choice (Ready): Built, not checked in game (requested on Discord 2026-11-30)
+- [L-434](backlog/L-434.md) World map opens in the minimap's Cave view choice (Ready): Seen in game one opening late (`215864c7`); fixed to read the setting at open, not checked yet
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
 
 ## Later / parked

@@ -200,8 +200,8 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
   [L-437](backlog/L-437.md)).
 - A block that needs support (a door, a torch) is placed only where the
   game says it may stand (`BlockType::mayPlace` with the clicked face, after
-  the state matches); elsewhere it is red and refused (L-438, not checked
-  in game).
+  the state matches); elsewhere it is red and refused (L-438; a door seen,
+  2026-11-30).
 - States no placement makes (a stair's corner shape, fence connections,
   `minecraft:connection_*` since 2026-11-28) follow the neighbors as in
   vanilla.

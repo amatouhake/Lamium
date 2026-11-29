@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map Cave view choice; placement assist support check (2026-11-30)
+
+`215864c7` (DLL
+`4bdd9a0e9122b5d5efc941ab7cfdfa07e7bb763f04d8b0666f7a24a69ed0d0e8`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- L-434: the world map followed the minimap's Cave view row, but one
+  opening late: after changing the row the next opening still used the old
+  choice, the one after it the new one (the open ran before the first draw,
+  which kept the setting). Fixed after this run by reading the setting at
+  open; the fix is not checked in game yet.
+- L-434: the terrain panel's cave toggle lasts for that opening and leaves
+  the setting alone.
+- L-438: a door ghost over air is outlined red and a press is refused with
+  the toast; a door ghost on a floor is white and placed.
+- Nothing else changed.
+- Not seen: a torch or sign ghost against a wall; servers.
+
 ## Entity ghosts change brightness; L-426 closed (2026-11-30)
 
 `3e50b6f8` (DLL
