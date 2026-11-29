@@ -158,6 +158,20 @@ std::vector<LabelRun> labelRuns(std::string_view text, IsZero isZero) {
     }
     return runs;
 }
+// Whether a label draws its line in one engine call (L-425) and how far that
+// line is raised. Japanese raises Latin text, which needs runs drawn apart;
+// but laid out from measured widths a centered or right-aligned line leans
+// right, as the Japanese font draws narrower than it measures. So only a
+// left-aligned line keeps separate runs; a centered or right-aligned one is
+// one call, the engine placing it, raised whole when it is all Latin. A
+// zero-wide character always needs runs.
+struct LineDraw { bool oneCall; bool raiseWhole; };
+inline LineDraw lineDraw(bool raises, bool hasLatin, bool hasOther, bool zeros, bool leftAligned) {
+    if (zeros) return {false, false};
+    if (!raises || !hasLatin) return {true, false};
+    if (leftAligned && hasOther) return {false, false};
+    return {true, !hasOther};
+}
 // How many characters of `text` are zero-wide ones.
 template<class IsZero>
 size_t zeroGlyphs(std::string_view text, IsZero isZero) {

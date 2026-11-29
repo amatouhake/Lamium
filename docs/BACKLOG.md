@@ -172,7 +172,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Bugs
 
-- [L-425](backlog/L-425.md) Japanese labels with Latin text lean right and lose spaces (Bug / Research): Measured (`add470da`, 2026-11-29); the fix's approach to agree
+- [L-425](backlog/L-425.md) Japanese labels with Latin text lean right and lose spaces (Bug / Research): One-call centered lines and the centered "+" built, not checked in game
 - [L-415](backlog/L-415.md) Mouse bindings act while a field is typed (Ready): Open, not started (from L-390's questions 5 and 2, 2026-11-28)
 - [L-419](backlog/L-419.md) Enchantment Order: planner and anvil panel slips (Ready): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.

@@ -357,9 +357,9 @@ dark look. No control plays a sound.
 - A label with a value is one string with `{}` and an ASCII ": "
   ("Radius: {}"); the table splits there.
 - Draw text only through `ui::label` / `ui::paragraph` / `labelScaled`,
-  never raw font calls. They handle the Japanese adjustments (Latin runs
-  raised 1 unit, `boxTextInset()` inside frames, `shapeTextDrop()` for shapes
-  beside text). These are fixed, not settings.
+  never raw font calls. They handle the Japanese adjustments (Latin raised
+  1 unit, in runs only when left-aligned, L-425; `boxTextInset()` inside
+  frames, `shapeTextDrop()` beside shapes). These are fixed, not settings.
 - Lamium draws its own text shadow half a unit away (the engine's reads as
   doubled on Japanese lines).
 - Deleting what the player made or saved (waypoints, shapes, placements,

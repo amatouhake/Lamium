@@ -237,16 +237,18 @@ void labelScaled(MinecraftUIRenderContext& context, float x, float y, float widt
     auto paint = [&](float px, float py, Rgb ink) {
         float raise = latinRaise() * size;
         bool latin = std::any_of(text.begin(), text.end(), [](unsigned char ch) { return ch < 0x80 && ch != ' '; });
-        if ((!raise || !latin) && !zeros) {
+        bool other = std::any_of(text.begin(), text.end(), [](unsigned char ch) { return ch >= 0x80; });
+        if (auto how = lineDraw(raise > 0, latin, other, zeros, align == Align::Left); how.oneCall) {
             auto native = align == Align::Right ? ::ui::TextAlignment::Right
                 : align == Align::Center ? ::ui::TextAlignment::Center : ::ui::TextAlignment::Left;
-            drawRun(context, font, px, py, width, text, ink, native, size);
+            drawRun(context, font, px, how.raiseWhole ? py - raise : py, width, text, ink, native, size);
             return;
         }
-        // Mixed or Latin-only text: the runs are drawn separately so Latin runs
-        // can be raised. Right and center lines are laid out from the anchored
-        // right edge with the engine's own right alignment, so a run's measured
-        // width being slightly off stays between runs instead of moving the edge
+        // Left-aligned mixed text: the runs are drawn separately so Latin runs
+        // can be raised (TextFit.h lineDraw). With a zero-wide character, right
+        // and center lines are laid out from the anchored right edge with the
+        // engine's own right alignment, so a run's measured width being
+        // slightly off stays between runs instead of moving the edge
         // (positioning runs left to right was visibly ragged). A zero-wide
         // character is drawn one width left of the pen: from the left its pen
         // starts a width further right, and right alignment already ends it
@@ -661,7 +663,9 @@ float keycaps(MinecraftUIRenderContext& context, float x, float y, float width, 
                 fill(context, x + used + 5, y + capHeight + 1, 1, 2, palette::cornerOne);
             }
 #endif
-            label(context,x+used,y+boxTextInset(),6,"+",palette::faint,Align::Center);
+            // Centered by its advance, the glyph sits left of the slot's middle: the advance ends
+            // in a unit of spacing (L-425), so the half of that moves it back to the middle.
+            label(context,x+used+.5f,y+boxTextInset(),6,"+",palette::faint,Align::Center);
 #ifdef LAMIUM_LABEL_TRACE
             labelTraceMarks = false;
 #endif

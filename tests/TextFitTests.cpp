@@ -51,6 +51,15 @@ void textFitTests() {
     check(runs.size() == 3 && runs[0].text == "10 " && runs[0].kind == RunKind::Ascii && runs[1].text == "件"
               && runs[1].kind == RunKind::Zero && runs[2].text == "あり" && runs[2].kind == RunKind::Wide,
           "a zero-wide character is a run of its own between the ASCII and the other text");
+    using lamium::ui::lineDraw;
+    auto one = [](lamium::ui::LineDraw d, bool raised) { return d.oneCall && d.raiseWhole == raised; };
+    check(one(lineDraw(false, true, true, false, false), false) && one(lineDraw(true, false, true, false, false), false)
+              && one(lineDraw(true, true, true, false, false), false) && one(lineDraw(true, true, false, false, false), true)
+              && one(lineDraw(true, true, false, false, true), true),
+          "a centered or right-aligned line is one call, raised whole only when all Latin (L-425)");
+    check(!lineDraw(true, true, true, false, true).oneCall && !lineDraw(true, true, true, true, false).oneCall
+              && !lineDraw(false, false, true, true, false).oneCall,
+          "a left-aligned mixed line keeps its raised runs; a zero-wide character always needs runs");
     auto pair = lamium::ui::labelRuns("件件", zero);
     check(pair.size() == 2 && pair[0].text == "件" && pair[1].text == "件", "zero-wide characters never share a run");
     check(lamium::ui::labelRuns("", zero).empty() && lamium::ui::labelRuns("条目", zero).size() == 1,
