@@ -12,6 +12,40 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 blended ghosts with the game's block blend material, a trial (2026-11-30)
+
+`d4a54fbe` with `ghost_blend_trial`, `frame_profile` and
+`schematic_perf_trace` (DLL
+`41326bf79c79f77a8d34d7e33e0db2f0d1d20786c7649402491aca61b4699177`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements. F8 cycled 0
+the released route, 1 the block blend material in the sorted mesh with no
+face left out on the CPU, 2 that material with every section drawn on its
+own.
+
+- 1 and 2: back faces gone at every distance and without delay, as
+  vanilla glass looks.
+- 1: the same near and far; nothing behind vanishes or flickers (glass,
+  air, glass; the overlapping ghosts that flickered before); mistake
+  marks stay; water and lava behind translucent ghosts steady; light-blue
+  entity ghosts behind glass as ordinary entities behind glass.
+- 2: faces shown far away go missing near the camera, most with air
+  between (block, air, block); faces behind vanish and flicker; mark
+  faces vanish where ghosts overlap them; light-blue entity ghosts are
+  not seen through translucent ghosts (the trial drew them last).
+- 1, not right: flicker where glass and light-blue entity ghosts overlap;
+  at 100% opacity light-blue entity ghosts behind glass ghosts are not
+  drawn.
+- 0, 1 and 2, every opacity: a mistake mark's red face next to a glass
+  ghost is not drawn; flicker where glass and a frog ghost overlap (the
+  maintainer names 0 and 2, and 1 "in addition"). Apart from the trial: a
+  camel ghost's saddle and skin swap order and flicker.
+- Cost standing still at the usual place, 80%, one launch, ms a frame:
+  blended pass 1.83-1.89 on 0, 1.78-1.86 on 1, 2.09-2.19 on 2 (636
+  sections drawn on their own against 519); frame 14.3-14.7, 14.5-14.7,
+  14.5-14.9. The render thread is not in these numbers.
+- Not seen: why each fault; rain and name tags behind a ghost; the cost
+  moving on each.
+
 ## L-426 entity ghosts at 100% opacity drawn every frame again (2026-11-30)
 
 `e2fc72ed` with `frame_profile` and `schematic_perf_trace` (DLL
