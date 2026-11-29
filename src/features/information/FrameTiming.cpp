@@ -13,7 +13,7 @@ bool installed = false;
 double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 LL_TYPE_INSTANCE_HOOK(FrameCompleted, ll::memory::HookPriority::Normal, MinecraftGame,
     &MinecraftGame::endFrame, void) {
-    origin();
+    { LAMIUM_STAGE(EndFrame); origin(); }
     LAMIUM_STAGE_FRAME();
     std::lock_guard lock(mutex);
     meter.frame(now());

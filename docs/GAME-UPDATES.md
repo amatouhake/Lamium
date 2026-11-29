@@ -284,7 +284,7 @@ before a world is joined, where LeviLamina's client thread executor does not
 run (L-175, 2026-10-14).
 
 ### `src/app/FrameStages.cpp`
-Hooks: `ProfileGameUpdate`, `ProfileRenderFrame`, `ProfilePreRender`, `ProfileRenderLevel`, `ProfileQueueEntities`, `ProfileBlockEntities`, `ProfileEntityEffects`, `ProfileActor`, `ProfileChunkTick`, `ProfileUi`
+Hooks: `ProfileGameUpdate`, `ProfileTick`, `ProfileLevelTick`, `ProfileRenderFrame`, `ProfilePreRender`, `ProfileRenderLevel`, `ProfileQueueEntities`, `ProfileBlockEntities`, `ProfileEntityEffects`, `ProfileChunkTick`, `ProfileUi`
 Trace (`frame_profile`, L-105): timing only, each calls the original unchanged.
 
 ### `src/features/camera/CameraInteraction.cpp`

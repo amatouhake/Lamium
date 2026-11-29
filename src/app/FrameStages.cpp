@@ -7,17 +7,19 @@
 #include "mc/client/game/MinecraftGame.h"
 #include "mc/client/gui/screens/ScreenView.h"
 #include "mc/client/player/LocalPlayer.h"
-#include "mc/client/renderer/actor/ActorRenderDispatcher.h"
+#include "mc/client/options/IOptionRegistry.h"
 #include "mc/client/renderer/chunks/RenderChunkCoordinator.h"
 #include "mc/client/renderer/game/GameRenderer.h"
 #include "mc/client/renderer/game/LevelRenderer.h"
 #include "mc/client/renderer/game/LevelRendererCamera.h"
 #include "mc/client/renderer/game/LevelRendererPlayer.h"
+#include "mc/world/Minecraft.h"
 #include "mc/world/level/Level.h"
 #include <array>
 #include <atomic>
 #include <format>
 #include <string>
+#include <thread>
 
 namespace lamium::stages {
 namespace {
@@ -29,6 +31,9 @@ std::array<std::atomic<std::uint64_t>, stageCount> spent{}, runs{};
 std::array<std::atomic<std::uint64_t>, noteCount> notes{};
 research::FrameProfile<stageCount> profile;
 Clock::time_point lastFrame{}, windowStart{};
+// The thread that ends frames, for the stages a local world's server thread also runs.
+std::atomic<std::thread::id> clientThread{};
+bool onClientThread() { return std::this_thread::get_id() == clientThread.load(std::memory_order_relaxed); }
 
 // Timing only: each calls the original unchanged. Highest, so the other hooks
 // on the same function (Lamium's included) are inside the measured time.
@@ -66,12 +71,15 @@ LL_TYPE_INSTANCE_HOOK(ProfileEntityEffects, ll::memory::HookPriority::Highest, L
     LAMIUM_STAGE(EntityEffects);
     origin(context);
 }
-using ActorRender = void (ActorRenderDispatcher::*)(BaseActorRenderContext&, Actor&, Vec3 const&, Vec3 const&, Vec2 const&, bool);
-LL_TYPE_INSTANCE_HOOK(ProfileActor, ll::memory::HookPriority::Highest, ActorRenderDispatcher,
-    static_cast<ActorRender>(&ActorRenderDispatcher::render), void, BaseActorRenderContext& context, Actor& actor,
-    Vec3 const& cameraTarget, Vec3 const& position, Vec2 const& rotation, bool ignoreLighting) {
-    LAMIUM_STAGE(Actors);
-    origin(context, actor, cameraTarget, position, rotation, ignoreLighting);
+LL_TYPE_INSTANCE_HOOK(ProfileTick, ll::memory::HookPriority::Highest, Minecraft, &Minecraft::update, bool) {
+    if (!onClientThread()) return origin();
+    LAMIUM_STAGE(Tick);
+    return origin();
+}
+LL_TYPE_INSTANCE_HOOK(ProfileLevelTick, ll::memory::HookPriority::Highest, Level, &Level::$tick, void) {
+    if (!onClientThread()) return origin();
+    LAMIUM_STAGE(LevelTick);
+    origin();
 }
 LL_TYPE_INSTANCE_HOOK(ProfileChunkTick, ll::memory::HookPriority::Highest, RenderChunkCoordinator,
     &RenderChunkCoordinator::tick, void) {
@@ -94,13 +102,14 @@ template <class Hook>
 Installed entry(char const* name) { return {name, [] { return Hook::hook(true); }, [] { return Hook::unhook(true); }}; }
 Installed hooks[] = {
     entry<ProfileGameUpdate>("MinecraftGame::update"),
+    entry<ProfileTick>("Minecraft::update"),
+    entry<ProfileLevelTick>("Level::tick"),
     entry<ProfileRenderFrame>("GameRenderer::renderCurrentFrame"),
     entry<ProfilePreRender>("LevelRenderer::preRenderUpdate"),
     entry<ProfileRenderLevel>("LevelRenderer::renderLevel"),
     entry<ProfileQueueEntities>("LevelRendererPlayer::queueRenderEntities"),
     entry<ProfileBlockEntities>("LevelRendererCamera::renderBlockEntities"),
     entry<ProfileEntityEffects>("LevelRendererPlayer::renderEntityEffects"),
-    entry<ProfileActor>("ActorRenderDispatcher::render"),
     entry<ProfileChunkTick>("RenderChunkCoordinator::tick"),
     entry<ProfileUi>("ScreenView::render"),
 };
@@ -120,6 +129,7 @@ void report(double seconds) {
     auto const settings = Runtime::instance().snapshot();
     std::string on;
     auto flag = [&](bool value, char const* name) { if (value) { on += ' '; on += name; } };
+    flag(settings->information.debug, "debug");
     flag(settings->map.minimap, "minimap");
     flag(settings->map.radar, "radar");
     flag(settings->map.radarFaces, "faces");
@@ -137,16 +147,17 @@ void report(double seconds) {
     double const lamium = ms(Stage::PlayFrame) + ms(Stage::Hud) + ms(Stage::GhostPass) + ms(Stage::GhostBlend) + ms(Stage::Overlay);
     Runtime::instance().self().getLogger().info(
         "Frame profile: {} frames in {:.1f} s ({:.0f} % in play), {:.2f} ms ({:.0f} fps), 1 % low {:.1f} ms ({:.0f} fps), "
-        "worst {:.1f} ms | game ms: update {:.2f}, render {:.2f}, pre {:.2f}, level {:.2f}, queue {:.2f}, "
-        "block entities {:.2f}, effects {:.2f}, actors {:.2f} x{:.0f}, chunk tick {:.2f}, UI {:.2f} | "
+        "worst {:.1f} ms | game ms: update {:.2f}, tick {:.2f} x{:.2f}, level tick {:.2f}, render {:.2f}, pre {:.2f}, "
+        "level {:.2f}, queue {:.2f}, block entities {:.2f}, effects {:.2f}, chunk tick {:.2f}, UI {:.2f}, end frame {:.2f} | "
         "Lamium ms: {:.2f} = play {:.2f}, HUD {:.2f}, ghosts {:.2f}, blend {:.2f}, overlay {:.2f}; radar {:.2f}; "
-        "HUD parts: {} | actors {}, placements {}, ghost sections {} | on:{}",
+        "HUD parts: {} | actors {}, view {} chunks, placements {}, ghost sections {} | on:{}",
         summary->frames, seconds, per(Stage::Hud) * 100, summary->average, summary->averageFps(), summary->low,
-        summary->lowFps(), summary->worst, ms(Stage::GameUpdate), ms(Stage::RenderFrame), ms(Stage::PreRender),
-        ms(Stage::RenderLevel), ms(Stage::QueueEntities), ms(Stage::BlockEntities), ms(Stage::EntityEffects),
-        ms(Stage::Actors), per(Stage::Actors), ms(Stage::ChunkTick), ms(Stage::Ui), lamium, ms(Stage::PlayFrame),
+        summary->lowFps(), summary->worst, ms(Stage::GameUpdate), ms(Stage::Tick), per(Stage::Tick), ms(Stage::LevelTick),
+        ms(Stage::RenderFrame), ms(Stage::PreRender), ms(Stage::RenderLevel), ms(Stage::QueueEntities),
+        ms(Stage::BlockEntities), ms(Stage::EntityEffects), ms(Stage::ChunkTick), ms(Stage::Ui), ms(Stage::EndFrame), lamium,
+        ms(Stage::PlayFrame),
         ms(Stage::Hud), ms(Stage::GhostPass), ms(Stage::GhostBlend), ms(Stage::Overlay), ms(Stage::Radar), hud,
-        noted(Note::Actors), noted(Note::Placements), noted(Note::GhostSections), on);
+        noted(Note::Actors), noted(Note::ViewChunks), noted(Note::Placements), noted(Note::GhostSections), on);
 }
 }
 
@@ -165,11 +176,13 @@ void sample(IClientInstance& client) noexcept {
     if (frame++ % 32) return;
     try {
         if (auto* player = client.getLocalPlayer()) note(Note::Actors, player->getLevel().getRuntimeActorList().size());
+        note(Note::ViewChunks, static_cast<std::uint64_t>(client.getOptions().getViewDistanceChunks()));
     } catch (...) {}
 }
 void frameEnd() noexcept {
     try {
         auto const now = Clock::now();
+        clientThread.store(std::this_thread::get_id(), std::memory_order_relaxed);
         if (lastFrame == Clock::time_point{}) {
             drain();
             windowStart = now;

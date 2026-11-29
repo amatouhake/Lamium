@@ -10,14 +10,16 @@ class IClientInstance;
 namespace lamium::stages {
 // A game stage is the whole hooked call, Lamium's work inside it included
 // (the ghost passes and the world overlay in the two entity passes, the HUD
-// in the UI); Lamium's stages are its own work only.
+// in the UI); Lamium's stages are its own work only. The two ticks count the
+// client thread's calls only: a local world's server runs the same functions.
 enum class Stage : std::size_t {
-    GameUpdate, RenderFrame, PreRender, RenderLevel, QueueEntities, BlockEntities, EntityEffects, Actors, ChunkTick, Ui,
+    GameUpdate, Tick, LevelTick, RenderFrame, PreRender, RenderLevel, QueueEntities, BlockEntities, EntityEffects, ChunkTick,
+    Ui, EndFrame,
     PlayFrame, Hud, Radar, GhostPass, GhostBlend, Overlay,
     HudFirst, // The nine parts of the HUD, in InfoHud.cpp's order.
     Count = HudFirst + 9,
 };
-enum class Note : std::size_t { Actors, Placements, GhostSections, Count };
+enum class Note : std::size_t { Actors, ViewChunks, Placements, GhostSections, Count };
 void start();
 void stop();
 void add(Stage stage, std::uint64_t nanoseconds) noexcept;
