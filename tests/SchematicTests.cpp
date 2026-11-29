@@ -1031,6 +1031,11 @@ void ghostFaces() {
     Vertex up{0, 1, 0}, center{0, 0, 0};
     check(facesAway(up, center, Vertex{0, -1, 0}) && !facesAway(up, center, Vertex{0, 1, 0})
           && !facesAway(Vertex{0, 0, 0}, center, Vertex{0, -1, 0}), "a face is seen from behind only past its plane, and only with a normal");
+    using lamium::schematic::faces::markFaceHidden;
+    check(markFaceHidden(true, false, false, false) && markFaceHidden(false, true, false, false) && !markFaceHidden(false, false, false, false),
+          "a mark's face is left out against a mark of its color or an opaque ghost that fills that side");
+    check(!markFaceHidden(false, true, true, false) && !markFaceHidden(false, true, false, true) && markFaceHidden(true, true, true, true),
+          "a mark's face shows behind a ghost seen through and beside a shrunk one");
     using lamium::schematic::faces::farToNear;
     std::array<Vertex, 12> three{{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},     // near
                                   {0, 0, 9}, {1, 0, 9}, {1, 1, 9}, {0, 1, 9},     // far

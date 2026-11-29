@@ -141,9 +141,6 @@ NeighborGhost ghostAt(BlockSource& region, session::Shown const& shown, Resolved
 int ghostSidesAt(BlockSource& region, session::Shown const& shown, Resolved const& blocks, Point n) {
     return ghostAt(region, shown, blocks, n).sides;
 }
-bool ghostBoxAt(BlockSource& region, session::Shown const& shown, Resolved const& blocks, Point n) {
-    return ghostSidesAt(region, shown, blocks, n) == 63;
-}
 // What the placement has at `n` (shown layers, either layer), or the world
 // where the placement says nothing (outside it, hidden layers, structure
 // void), for a liquid shell's faces and slope. The file decides inside, so
@@ -753,9 +750,11 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
             Point at{std::get<0>(cell), std::get<1>(cell), std::get<2>(cell)};
             auto hidesBox = [&](int side) {
                 auto const& d = faces::offsets[side];
-                // A shrunk ghost no longer covers the face beside it (L-424).
-                return sameAt(cell, side, m.g)
-                    || (shrink >= 1.f && ghostBoxAt(region, shown, blocks, {at.x + d[0], at.y + d[1], at.z + d[2]}));
+                Point const n{at.x + d[0], at.y + d[1], at.z + d[2]};
+                auto const ghost = ghostAt(region, shown, blocks, n);
+                bool const seenThrough = translucent
+                    || (ghost.block && blended(ghost.block->getBlockType().getRenderLayer(*ghost.block, region, BlockPos{n.x, n.y, n.z})));
+                return faces::markFaceHidden(sameAt(cell, side, m.g), ghost.sides == 63, seenThrough, shrink < 1.f);
             };
             if (!white || camera.vibrant) {
                 quads.color(m.r, m.g, m.b, .3f);
@@ -791,10 +790,10 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                 std::array<faces::Vertex, 4> quad;
                 for (size_t k = 0; k < 4; ++k) quad[k] = {positions[q + k].x, positions[q + k].y, positions[q + k].z};
                 int side = faces::sideOf(quad, at.x, at.y, at.z);
-                // The box reaches 0.01 into the next cell: against a ghost that
-                // fills its side the face would lie on (or just past) the
-                // ghost's own and fight with it at grazing angles (Depth.h
-                // rules 1 and 4). The ghost's face shows there instead.
+                // The box reaches 0.01 into the next cell: against an opaque
+                // ghost that fills its side the face would lie on (or just
+                // past) the ghost's own and fight with it at grazing angles
+                // (Depth.h rules 1 and 4). The ghost's face shows there instead.
                 bool keep = side >= 0 && !hidesBox(side);
                 if (!keep) {
                     for (size_t k = 1; k < 4; ++k) positions[q + k] = positions[q];

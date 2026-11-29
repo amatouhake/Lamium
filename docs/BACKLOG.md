@@ -204,7 +204,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
-- [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); entity ghosts flicker against glass they touch, a fix built
+- [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); light-blue entity feet change shade with distance
 - [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Design): Direction decided (2026-11-06); waiting for the in-game range check.
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.

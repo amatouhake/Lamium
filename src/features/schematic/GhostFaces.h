@@ -217,6 +217,14 @@ bool facesAway(P const& n, P const& center, P const& eye) {
     if (n.x * n.x + n.y * n.y + n.z * n.z < 1e-12f) return false;
     return (eye.x - center.x) * n.x + (eye.y - center.y) * n.y + (eye.z - center.z) * n.z < 0;
 }
+// Whether a mistake mark's face toward a neighbor is left out: against a
+// mark of the same color, or against a ghost that fills that side and is
+// drawn opaque, whose own face it would lie on (Depth.h rules 1 and 4). A
+// ghost seen through, by its render layer or the opacity, shows the face
+// behind it (maintainer 2026-11-30); a shrunk ghost does not cover it (L-424).
+inline bool markFaceHidden(bool sameMark, bool ghostFills, bool ghostSeenThrough, bool ghostShrunk) {
+    return sameMark || (ghostFills && !ghostSeenThrough && !ghostShrunk);
+}
 // The order to draw a quad list's quads in for blending: farthest from
 // `eye` first, by their centers; equally far quads keep their order.
 template <class P>

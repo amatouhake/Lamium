@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 entity ghosts drawn nearer than block ghosts (2026-11-30)
+
+`d5ffb64f` (DLL
+`cf54a063a1e36c8730c5107eee87f5e697ad5ca99aad0254f2615f13587d658a`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements.
+
+- Glass over light-blue entity ghosts that touch it: no flicker under any
+  condition, walking and turning. Glass over a frog ghost: gone too.
+- Nothing floats above the floor or shows through blocks in front, at 80%
+  and 100%.
+- New, Simple and Fancy graphics: the feet of horse, llama and cat ghosts
+  (light-blue faces) turn darker or lighter with the distance to the
+  camera; not with turning alone, not over time. Not under Vibrant
+  Visuals at any distance.
+- A frog ghost's legs and body swap order and flicker, as a camel's
+  saddle and skin.
+- Simple graphics: glass and translucent ghosts steady, not following
+  the surrounding darkness; ghost size and outline widths right. Vibrant
+  Visuals the same; the outlines seem to glow a little; far away,
+  skinned entity ghosts are sometimes dark.
+
 ## L-186 blended ghosts on the block blend material; L-426 entity ghosts at 100% (2026-11-30)
 
 `f085fbcb` with `frame_profile` and `schematic_perf_trace` (DLL
