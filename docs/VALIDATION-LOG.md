@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-105 frame profile with VSync off (2026-11-29)
+
+`c3f1b922` with `frame_profile` (DLL
+`e0f94fd8a7c20ceda7800c6a65b6c8c74536931f66b1dad6b7883a1d2fcc9130`),
+1.26.60.05 Dev, the maintainer, on the copied save at the same two places
+and views as the entry below; `gfx_vsync:0` written into options.txt with
+the game closed (kept by the game; 240 fps in the pause menu). Every
+feature started, Info HUD on, radar, minimap, Debug View and schematics
+off, render distance 64 chunks. The maintainer read about 90 fps at the
+light place and about 75 with the mobs once settled, and saw no tearing
+standing still (not looked at while turning). Settled windows, ms a frame:
+
+| Place | Frame | 1 % low | Render | Pre | Level | UI | End frame | Lamium |
+|---|---|---|---|---|---|---|---|---|
+| Light, 4 actors | 11.19-11.25 | 13-14 | 8.8 | 5.24 | 0.14 | 3.08 | 1.53 | 2.32 |
+| 182 mobs | 13.13-13.35 | 15-16 | 10.9 | 3.75 | 4.35 | 2.39 | 0.93 | 1.85 |
+
+- Lamium's stages: recording 1.07-1.08 at both; the HUD 1.19 at the light
+  place (Info HUD 0.70, target card 0.32) and 0.76 with the mobs (Info HUD
+  0.34, target card 0.17, game parts 0.15).
+- Against VSync on (entry below, started run, Info HUD off there): the
+  light place 12.54-12.65 with `endFrame` 3.2; the mobs 12.75-12.96 with
+  `endFrame` 1.0.
+- Not seen: every feature skipped with VSync off; turning the view.
+
 ## L-105 every feature skipped against all started (2026-11-29)
 
 `42c61625` with `frame_profile` and `feature_skip` (DLL
