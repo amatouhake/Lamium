@@ -22,6 +22,11 @@
 #include "app/CapabilityHooks.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
+#ifdef LAMIUM_GHOST_BLEND_TRIAL
+#include "ll/api/event/input/KeyInputEvent.h"
+#include "ui/Toast.h"
+#include <atomic>
+#endif
 #include "ll/api/memory/Hook.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/gui/screens/ScreenContext.h"
@@ -682,6 +687,36 @@ mce::MaterialPtr blendedMaterial() {
     if (!material.mRenderMaterialInfoPtr) material = mce::MaterialPtr(mce::RenderMaterialGroup::common(), HashedString{"beacon_beam_transparent"});
     return material;
 }
+#ifdef LAMIUM_GHOST_BLEND_TRIAL
+// L-186 trial build: F8 cycles how the blended ghosts are drawn. 0 as
+// released (a two-sided material without depth writes; back faces left out
+// when the mesh is sorted). 1 the game's block blend material, which by
+// its definition culls back faces and writes depth, in the same sorted
+// mesh with no face left out here. 2 that material with every section
+// drawn on its own, in the order of its build.
+std::atomic<int> blendTrialValue{0};
+ll::event::ListenerPtr blendTrialKey;
+int blendTrial() { return blendTrialValue.load(); }
+void startBlendTrial() {
+    if (blendTrialKey) return;
+    blendTrialKey = ll::event::EventBus::getInstance().emplaceListener<ll::event::input::KeyInputEvent>([](auto& event) {
+        if (event.keyCode() != 0x77 || !event.isDown()) return;
+        int const next = (blendTrialValue.load() + 1) % 3;
+        blendTrialValue = next;
+        static constexpr char const* names[] = {"L-186: 0 as released", "L-186: 1 block blend material",
+                                                "L-186: 2 block blend, no sorted mesh"};
+        try { ui::showMessageToast(names[next], 1.5); } catch (...) {}
+        event.cancel();
+    });
+}
+void stopBlendTrial() {
+    if (!blendTrialKey) return;
+    ll::event::EventBus::getInstance().removeListener(blendTrialKey);
+    blendTrialKey.reset();
+}
+#else
+constexpr int blendTrial() { return 0; }
+#endif
 // Full brightness for the blended pass (block ghosts and skinless entity faces).
 void setupBlendedShader(ScreenContext& screen, BlockSource& region, LightTexture& lightTexture) {
     BrightnessPair full;
@@ -771,7 +806,13 @@ void updateEntityPart(ScreenContext& screen, BlockSource& region, models::Blende
     auto part = std::make_shared<BlendQuads>();
     part->origin = glm::vec3(faces.anchor);
     part->enabled = t.enabled;
-    for (auto const& quad : quads) {
+    // A culling material (the trial's) shows one winding: each face twice.
+    std::vector<std::array<glm::vec3, 4>> turned;
+    if (blendTrial()) {
+        turned = quads;
+        for (auto const& q : quads) turned.push_back({q[3], q[2], q[1], q[0]});
+    }
+    for (auto const& quad : blendTrial() ? turned : quads) {
         glm::vec3 const n = glm::cross(quad[1] - quad[0], quad[2] - quad[0]);
         float const length = glm::length(n);
         for (size_t k = 0; k < 4; ++k) {
@@ -808,6 +849,10 @@ void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
     // ghosts (c1f20926, f5b2526e), as the mistake marks did before they
     // joined that mesh.
     models::BlendedFaces faces;
+#ifdef LAMIUM_GHOST_BLEND_TRIAL
+    static int trialSeen = 0;
+    if (std::exchange(trialSeen, blendTrial()) != blendTrial()) entityPartRevision = 0;
+#endif
     faces.revision = entityPartRevision;
     Vec3 const camera = context.mImpl->mCameraPosition;
     drawEntities(context.mScreenContext, client, session::snapshot(), static_cast<int>(player->getDimensionId()), camera, resolved, &faces);
@@ -825,6 +870,16 @@ void drawBlended(BaseActorRenderContext& context) {
     mce::MaterialPtr material = blendedMaterial();
     static bool named = false;
     if (!std::exchange(named, true)) log(material.mRenderMaterialInfoPtr ? "blended ghosts use beacon_beam_transparent" : "beacon_beam_transparent not found");
+    int const trial = blendTrial();
+#ifdef LAMIUM_GHOST_BLEND_TRIAL
+    {
+        mce::MaterialPtr const& block = moving->mBlockMaterials[static_cast<int>(BlockRenderLayer::RenderlayerBlend)].get();
+        if (trial && block.mRenderMaterialInfoPtr) material = block;
+        static int told = 0;
+        if (std::exchange(told, trial) != trial)
+            log(std::format("blend trial {}{}", trial, trial && !block.mRenderMaterialInfoPtr ? ": no block blend material, drawn as released" : ""));
+    }
+#endif
     if (!material.mRenderMaterialInfoPtr) return;
     ScreenContext& screen = context.mScreenContext;
     Vec3 const camera = context.mImpl->mCameraPosition;
@@ -856,6 +911,7 @@ void drawBlended(BaseActorRenderContext& context) {
     size_t sorted = 0;
     for (auto const& b : blendedSections) {
         size_t quads = b.section->blend->positions.size() / 4;
+        if (trial == 2 && b.section->blendMesh) continue; // the trial without the sorted mesh
         if (parts.empty() || sorted + quads <= sortedBlendedQuads || !b.section->blendMesh) {
             parts.push_back(b.section->blend.get());
             partKeys.push_back(b.key);
@@ -868,8 +924,9 @@ void drawBlended(BaseActorRenderContext& context) {
         parts.push_back(entityPart.get());
         key = (key ^ reinterpret_cast<std::uintptr_t>(entityPart.get())) * 1099511628211ull;
     }
+    key = (key ^ static_cast<std::uint64_t>(trial)) * 1099511628211ull;
     if (parts.empty()) forgetCombined();
-    if (parts.empty()) return;
+    if (parts.empty() && trial != 2) return;
     auto now = Clock::now();
     float moved = std::max({std::abs(camera.x - combined.sortedFrom.x), std::abs(camera.y - combined.sortedFrom.y),
                             std::abs(camera.z - combined.sortedFrom.z)});
@@ -902,7 +959,7 @@ void drawBlended(BaseActorRenderContext& context) {
                     + b.origin;
                 // A translucent ghost's face seen from behind is left out, as
                 // the game culls glass's back faces (L-186).
-                if (oneSided && b.frontOnly[q]) {
+                if (oneSided && b.frontOnly[q] && !trial) {
                     glm::vec3 const n = b.normals.size() == b.positions.size()
                         ? glm::vec3(b.normals[q * 4])
                         : glm::cross(b.positions[q * 4 + 1] - b.positions[q * 4], b.positions[q * 4 + 2] - b.positions[q * 4]);
@@ -1250,6 +1307,9 @@ void start() {
     capabilities::hooks(capabilities::Id::SchematicActorLight,startActorLight());
     exitListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::ClientExitLevelEvent>(
         [](auto&) { releaseRequested = true; items::forget(); selection::clear(); });
+#ifdef LAMIUM_GHOST_BLEND_TRIAL
+    startBlendTrial();
+#endif
     capabilities::ready(capabilities::Id::SchematicBlocks);
     capabilities::ready(capabilities::Id::SchematicEntities);
 }
@@ -1262,6 +1322,9 @@ void stop() {
         ll::event::EventBus::getInstance().removeListener(exitListener);
         exitListener.reset();
     }
+#ifdef LAMIUM_GHOST_BLEND_TRIAL
+    stopBlendTrial();
+#endif
     capabilities::detachHook<GhostBlendPass>(blendInstalled,{capabilities::Id::SchematicBlend});
     stopActorLight();
     capabilities::detachHook<GhostPass>(installed,{capabilities::Id::SchematicBlocks,capabilities::Id::SchematicEntities});

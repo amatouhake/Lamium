@@ -183,6 +183,12 @@ option("schematic_perf_trace")
     set_description("Schematic C: log ghost frame time, section rebuilds and their reasons every 5 s")
 option_end()
 
+option("ghost_blend_trial")
+    set_default(false)
+    set_showmenu(true)
+    set_description("L-186 trial: F8 cycles how blended schematic ghosts are drawn (released, block blend material, that without the sorted mesh)")
+option_end()
+
 option("schematic_model_trace")
     set_default(false)
     set_showmenu(true)
@@ -237,6 +243,7 @@ target("Lamium")
     if has_config("ghost_probe") then add_defines("LAMIUM_GHOST_PROBE") end
     if has_config("schematic_model_trace") then add_defines("LAMIUM_SCHEMATIC_MODEL_TRACE") end
     if has_config("schematic_perf_trace") then add_defines("LAMIUM_SCHEMATIC_PERF_TRACE") end
+    if has_config("ghost_blend_trial") then add_defines("LAMIUM_GHOST_BLEND_TRIAL") end
     if has_config("transfer_trace") then add_defines("LAMIUM_TRANSFER_TRACE") end
     if has_config("item_screen_probe") then add_defines("LAMIUM_ITEM_SCREEN_PROBE") end
     if has_config("recipe_trace") then add_defines("LAMIUM_RECIPE_TRACE") end
