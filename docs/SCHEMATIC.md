@@ -381,7 +381,7 @@ Game and SDK:
   with one half outside the file, preview tints follow the player's biome):
   [VALIDATION.md](VALIDATION.md), Schematics row.
 - Previews (accepted, maintainer): empty texels write depth, so through
-  seagrass or a spawner's cage parts behind can be missing.
+  seagrass or a spawner's cage parts behind can be missing. Light-blue entity faces sort in the mesh.
 - A door or bed half drawn against a made partner shows only that half;
   nothing is drawn outside the placement.
 - A cell whose real liquid has another flow level gets a yellow mark and no

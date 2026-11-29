@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 3D preview: skinless entity ghosts sorted with the blocks (2026-11-29)
+
+`015895dc` (DLL
+`428df420e06395f5b7e709f2ef6b396583b0060362b5791e91946f035387e365`),
+1.26.60.05 Dev, the maintainer. Seen: light-blue entity ghosts show through
+glass in front of them, show in front of opaque blocks and hide behind
+them, with no faces missing from any side; slicing and the dimmed pick
+keep them whole.
+
 ## 3D preview: skinless entity ghosts after the blocks (2026-11-29)
 
 `32bda3cd` (DLL
