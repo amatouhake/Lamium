@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L-422 設計図のファイルタブ: 置く前の材料</title>
+<title>L-422 設計図のファイルタブ: 置く前の材料（作り直し）</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/lamium-data.js"></script>
@@ -12,107 +12,114 @@
 <body>
 <main class="lk-page">
   <div>
-    <h1>設計図のファイルタブ: 置く前の材料</h1>
-    <p class="lk-lede">左が今のファイルタブ（設定画面の中に開いた設計図の画面、src/ の配置どおり）、右が案です。選んだファイルの材料を、置く前にブロックだけで見せます（原料は出さない、計画には渡さない: L-422）。プレビューはテクスチャなしの単色、アイコンは場所だけを示す四角です。ファイルと材料の数は例です。</p>
-    <p class="lk-meta">L-422 · 2026-11-29 · 決めること: 材料の一覧をどこに置くか、どの列を出すか</p>
+    <h1>設計図のファイルタブ: 置く前の材料（作り直し）</h1>
+    <p class="lk-lede">左が今のファイルタブ（cc23a32d で作った形: 縮めたプレビューの下に、材料タブと同じ名前・必要・手持ちの一覧）、右が作り直しの案です。数は砂漠の村（122 × 69 × 112、ブロック 141883、材料 70 種類）のスクリーンショットから取り、上位の 6 種類は同じ数にしています。プレビューはテクスチャなしの単色、アイコンは場所だけを示す四角です。</p>
+    <p class="lk-meta">L-422 · 2026-11-29 · 決めること: スロットの数の書き方、格子の段数、プレビューを枠を越えて拡大できるようにするか</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
   <section class="lk-box">
-    <b>決定事項（2026-11-29）</b>
+    <b>確認したいこと</b>
     <ul>
-      <li><b>案 A</b>: プレビューを縮め、その下に材料の種類数・足りない種類数と一覧を出す。案 B はプレビューと材料が同時に見えず、案 C の「足りない」種類数は手間の大きさと逆の数字になりうる（1 種類 2000 個足りないファイルが、6 種類 1 個ずつより良く見える）うえ、全ファイルの集計が要るため採らない。</li>
-      <li><b>列</b>: 必要と手持ちの 2 列。手持ちは足りれば緑、足りなければ黄色（材料タブと同じ）。</li>
-      <li><b>手持ちの数え方</b>: 材料タブ・計画と同じ（シュルカーボックス、バンドル、保管場所を含む）。材料タブの説明文もこの数え方に直す。</li>
-      <li><b>並び順</b>: 必要数の多い順。</li>
-      <li>置いたあとの「残り」はこれまでどおり材料タブで見る。ファイルタブの一覧はファイル全体の数で、層の表示や置く場所には左右されない。</li>
+      <li><b>格子</b>: 材料はインベントリのスロットと同じ 18 単位の枠にアイコンと数だけを並べ、必要数の多い順。名前・手持ち・足りない数は出さず、アイコンに重ねると名前と量（チェスト・スタック換算）が出る。これでよいか。</li>
+      <li><b>数の書き方</b>: 「k 表記」は Lamium のほかのスロット（レシピ一覧や計画）と同じ書き方（999 まではそのまま、以降は 3k・73k、1.2M）。「チェスト単位」は 1 チェスト以上を「42c」、1 スタック以上を「28s」のように書く。どちらにするか。</li>
+      <li><b>段数</b>: 格子は 3 段まで（この幅で 39 種類）とし、それより多いと格子の中でスクロール。プレビューは残りの高さを使う（今の 84 に対して約 150）。段数はこれでよいか。</li>
+      <li><b>拡大</b>: プレビューの拡大を枠の大きさで止めず、枠を越えて拡大できるようにする（はみ出しは枠で切る）。「プレビュー: 拡大したとき」で見られる。</li>
+      <li>大きさ・ブロック数・エンティティ数・ファイル名の 4 行は今のまま。置いたあとの「残り」はこれまでどおり材料タブで見る。</li>
     </ul>
   </section>
 </main>
 <script>
-const state = { proposal: 'A', bView: 'materials' };
-const PROPOSALS = [['A', '案 A: プレビューの下に一覧'], ['B', '案 B: プレビューと材料を切り替え'], ['C', '案 C: 案 A ＋ 一覧に「足りない」列']];
-const VIEWS = [['materials', '材料を選んだとき'], ['preview', 'プレビューを選んだとき']];
-const previewTab = Lamium.text(['Preview', 'プレビュー', '预览', '預覽']);
-const shortHeading = Lamium.text(['Short', '足りない', '不足', '不足']);
+const state = { counts: 'k', zoom: 'fit', hover: 'on' };
+const COUNTS = [['k', 'k 表記（73k）'], ['chest', 'チェスト単位（42c）']];
+const ZOOMS = [['fit', '枠に合わせた大きさ'], ['zoomed', '拡大したとき']];
+const HOVERS = [['on', '先頭のスロットに重ねたとき'], ['off', '重ねていないとき']];
 
 const files = [
   { folder: '' },
-  { name: 'cottage', size: [13, 9, 11], blocks: 896, short: 4 },
-  { name: 'wheat_farm', size: [17, 4, 17], blocks: 612, short: 0 },
-  { folder: 'storage' },
-  { name: 'chest_room', size: [9, 6, 15], blocks: 520, short: 6 },
-  { name: 'item_sorter', size: [11, 7, 25], blocks: 1340, short: 9 },
+  { name: '000aa', size: [1, 1, 3], blocks: 3 },
+  { name: 'armorstand_direction', size: [3, 3, 3], blocks: 4 },
+  { name: 'blockentities', size: [16, 4, 12], blocks: 263 },
+  { name: 'broken_village_house', size: [10, 5, 8], blocks: 152 },
+  { name: 'buttoncarpet', size: [3, 1, 4], blocks: 6 },
+  { name: 'cactus', size: [1, 2, 1], blocks: 2 },
+  { name: 'campfire', size: [3, 1, 3], blocks: 1 },
+  { name: 'desert village', size: [122, 69, 112], blocks: 141883 },
+  { name: 'doors', size: [11, 2, 7], blocks: 19 },
+  { name: 'entities', size: [15, 5, 12], blocks: 189 },
+  { name: 'flowerpot', size: [4, 1, 2], blocks: 8 },
+  { name: 'house', size: [8, 10, 9], blocks: 340 },
 ];
-const selected = 1;
-// The cottage's materials (blocks only), most needed first.
-const lines = [
-  { name: Lamium.text(['Oak Planks', 'オークの板材', '橡木木板', '橡木材']), needed: 412, carried: 640 },
-  { name: Lamium.text(['Cobblestone', '丸石', '圆石', '鵝卵石']), needed: 236, carried: 64 },
-  { name: Lamium.text(['Oak Stairs', 'オークの階段', '橡木楼梯', '橡木樓梯']), needed: 96, carried: 0 },
-  { name: Lamium.text(['Oak Log', 'オークの原木', '橡木原木', '橡木原木']), needed: 64, carried: 12 },
-  { name: Lamium.text(['Glass Pane', 'ガラス板', '玻璃板', '玻璃片']), needed: 40, carried: 40 },
-  { name: Lamium.text(['Lantern', 'ランタン', '灯笼', '燈籠']), needed: 6, carried: 8 },
-  { name: Lamium.text(['Oak Door', 'オークのドア', '橡木门', '橡木門']), needed: 2, carried: 1 },
+const selected = 8;
+// The desert village's materials: the six from the screenshot, then made-up ones down to 70 kinds.
+const named = [
+  [['Sandstone', '砂岩', '砂岩', '砂岩'], 73033, 0],
+  [['Stone', '石', '石头', '石頭'], 33441, 0],
+  [['Sand', '砂', '沙子', '沙子'], 21953, 0],
+  [['Dirt', '土', '泥土', '泥土'], 3883, 568],
+  [['Smooth Sandstone', 'なめらかな砂岩', '平滑砂岩', '平滑砂岩'], 2955, 0],
+  [['Grass Block', '草ブロック', '草方块', '草地'], 1764, 17],
 ];
-const shortKinds = lines.filter((m) => m.carried < m.needed).length;
-// A small house for the untextured preview.
+const lines = named.map(([name, needed, carried]) => ({ name: Lamium.text(name), needed, carried }));
+for (let i = 0, n = 1200; lines.length < 70; i++, n = Math.max(1, Math.floor(n * .82)))
+  lines.push({ name: Lamium.text([`Material ${lines.length + 1}`, `材料 ${lines.length + 1}`, `材料 ${lines.length + 1}`, `材料 ${lines.length + 1}`]), needed: n, carried: 0 });
+const facts = { entities: 0, path: 'desert village.mcstructure' };
+// A low, wide village for the untextured preview.
 const cells = [];
-for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++) cells.push({ x, y: 0, z, kind: 'block', shade: 'faint' });
-for (let y = 1; y < 3; y++) for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++)
-  if (x === 0 || x === 3 || z === 0 || z === 2) cells.push({ x, y, z, kind: 'block', shade: 'dim' });
-for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++) cells.push({ x, y: 3, z, kind: 'block', shade: 'warning' });
+for (let x = 0; x < 9; x++) for (let z = 0; z < 7; z++) cells.push({ x, y: 0, z, kind: 'block', shade: 'warning' });
+for (const [x, z, h] of [[1, 1, 3], [2, 1, 3], [1, 2, 3], [5, 1, 2], [6, 1, 2], [5, 2, 2], [2, 4, 4], [3, 4, 4], [6, 4, 1], [7, 5, 1]])
+  for (let y = 1; y <= h; y++) cells.push({ x, y, z, kind: 'block', shade: y === h ? 'warning' : 'dim' });
 
-// The totals line and the list, from `y` down to just above the actions.
-function materials(g, geo, y) {
+function countText(n) {
+  if (state.counts === 'k') return Lamium.slotCountText(n);
+  if (n >= 1728) return Math.floor(n / 1728) + 'c';
+  if (n >= 64) return Math.floor(n / 64) + 's';
+  return String(n);
+}
+// The proposal's detail: a taller preview, then the kinds and the slot grid (three rows at most).
+function detailGrid(g, geo) {
   const { dx, dw, l } = geo;
-  Lamium.label(g, dx, y, dw / 2, Lamium.t('schematic.materials.kinds', lines.length), { color: 'text' });
-  Lamium.label(g, dx + dw / 2, y, dw / 2, Lamium.t('schematic.materials.short', shortKinds), { color: shortKinds ? 'warning' : 'accent', align: 'right' });
-  const top = y + 12, rows = Math.floor((l.actionsY - 4 - top - Lamium.shapesLayout.theadHeight) / Lamium.shapesLayout.rowHeight);
-  Lamium.materialRows(g, l.detailLeft, top, l.detailWidth, lines, { rows });
-  Lamium.fill(g, l.detailLeft - 1, y - 3, 2, l.actionsY - y, 'info'); // what the proposal added
+  const slot = 18, maxRows = 3;
+  const allCols = Math.floor(dw / slot);
+  const overflow = Math.ceil(lines.length / allCols) > maxRows;
+  const cols = overflow ? Math.floor((dw - 4) / slot) : allCols;
+  const rows = Math.min(maxRows, Math.ceil(lines.length / cols));
+  const gridTop = l.actionsY - 4 - rows * slot, kindsY = gridTop - 12;
+  const previewBottom = kindsY - 4;
+  Lamium.schematicPreview(g, dx, geo.previewTop, dw, previewBottom - geo.previewTop, cells, state.zoom === 'zoomed' ? 26 : undefined);
+  Lamium.label(g, dx, kindsY, dw, Lamium.t('schematic.materials.kinds', lines.length));
+  const shown = Math.min(lines.length, rows * cols);
+  for (let i = 0; i < shown; i++) {
+    const x = dx + (i % cols) * slot, y = gridTop + Math.floor(i / cols) * slot;
+    Lamium.slot(g, x, y, state.hover === 'on' && i === 0);
+    Lamium.iconSpot(g, x + 1, y + 1, 16);
+    Lamium.slotCount(g, x, y, countText(lines[i].needed));
+  }
+  if (overflow) {
+    const track = rows * slot, thumb = Math.max(8, track * shown / lines.length);
+    Lamium.scrollbar(g, dx + dw - 3, gridTop, track, gridTop, thumb);
+  }
+  Lamium.fill(g, l.detailLeft - 1, geo.previewTop, 2, l.actionsY - 4 - geo.previewTop, 'info'); // what the proposal changed
+  if (state.hover === 'on') {
+    const m = lines[0];
+    Lamium.tip(g, dx + 10, gridTop - 44, [Lamium.pick(m.name), Lamium.t('schematic.column.needed') + ': ' + Lamium.amountText(m.needed)]);
+  }
 }
-function detailA(g, geo) {
-  const previewH = 84;
-  Lamium.schematicPreview(g, geo.dx, geo.previewTop, geo.dw, previewH, cells, 7);
-  materials(g, geo, geo.previewTop + previewH + 5);
-}
-function detailB(g, geo) {
-  const half = geo.dw / 2, y = geo.previewTop;
-  Lamium.schematicTab(g, geo.dx, y, half, Lamium.pick(previewTab), state.bView === 'preview');
-  Lamium.schematicTab(g, geo.dx + half, y, half, Lamium.t('schematic.tab.materials'), state.bView === 'materials');
-  Lamium.fill(g, geo.dx, y + Lamium.sizes.widgets.tabHeight, geo.dw, 1, 'white', .22);
-  Lamium.fill(g, geo.l.detailLeft - 1, y, 2, Lamium.sizes.widgets.tabHeight, 'info');
-  const below = y + Lamium.sizes.widgets.tabHeight + 4;
-  if (state.bView === 'preview') Lamium.schematicPreview(g, geo.dx, below, geo.dw, geo.previewBottom - below, cells);
-  else materials(g, geo, below + 2);
-}
-const shortColumn = {
-  heading: shortHeading, width: 40,
-  value: (f) => ({ text: String(f.short), color: f.short ? 'warning' : 'accent' }),
-};
 function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
-  Lamium.page.choice(c, '案', PROPOSALS, state.proposal, (v) => { state.proposal = v; controls(); draw(); });
-  if (state.proposal === 'B') Lamium.page.choice(c, '案 B の表示', VIEWS, state.bView, (v) => { state.bView = v; draw(); });
+  Lamium.page.choice(c, '数の書き方', COUNTS, state.counts, (v) => { state.counts = v; draw(); });
+  Lamium.page.choice(c, 'プレビュー', ZOOMS, state.zoom, (v) => { state.zoom = v; draw(); });
+  Lamium.page.choice(c, 'ポインター', HOVERS, state.hover, (v) => { state.hover = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 function draw() {
-  const notes = {
-    A: 'プレビューを縮め、その下に材料の種類数・足りない種類数と一覧を出します。ファイルを選ぶだけで両方見えますが、一覧は 7 行ほどで、それより多いとスクロールになります。',
-    B: 'プレビューの上に「プレビュー / 材料」の切り替えを置き、選んだほうを今のプレビューの広さで出します。一覧は 13 行ほど見えますが、プレビューと材料は同時には見えません。',
-    C: '案 A に加え、ファイルの一覧に「足りない」種類数の列を足します。ファイルを選ばなくても、どれが今の手持ちで建てやすいかを比べられます。足りない数を出すには、一覧のファイルを全部読む必要があります（今もブロック数のために読んでいます）。',
-  };
   Lamium.page.compare(document.getElementById('view'), [
-    { kind: 'today', title: Lamium.t('schematic.tab.files'),
-      draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts: { entities: 0 }, preview: cells }) },
-    { kind: 'proposal', title: PROPOSALS.find(([v]) => v === state.proposal)[1], note: notes[state.proposal],
-      draw: (stage) => Lamium.schematicFiles(stage, {
-        files, selected, facts: { entities: 0 },
-        detail: state.proposal === 'B' ? detailB : detailA,
-        columns: state.proposal === 'C' ? [shortColumn] : [],
-      }) },
+    { kind: 'today', title: Lamium.t('schematic.tab.files') + '（cc23a32d）',
+      draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts, preview: cells, materials: lines }) },
+    { kind: 'proposal', title: '案: アイコンの格子と大きいプレビュー',
+      note: '材料はアイコンと数だけの格子にして 3 段までに収め、空いた高さをプレビューに戻します。名前と正確な量はアイコンに重ねたときだけ出します。手持ちと足りない数は、選ぶときにはほとんど要らないので出しません（集めるときは材料タブ）。',
+      draw: (stage) => Lamium.schematicFiles(stage, { files, selected, facts, detail: detailGrid }) },
   ]);
 }
 Lamium.ready(() => { controls(); draw(); });
