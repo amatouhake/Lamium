@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 ghost block actors counted (2026-11-30)
+
+`7136c95a` with `frame_profile` and `schematic_perf_trace` (DLL
+`72369023fab66eeb7470fa0f746a2aab39107f5076f555806f368a8e6de111af`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements, 100%
+opacity, standing still, ms a frame.
+
+- The usual place: 37 block actors drawn a frame, the stage 0.345: the
+  game's own draw 0.276, naming the material 0.008, Lamium's work around
+  the calls 0.06. Another view with 9 of them: 0.165, the game's draw
+  0.149.
+- The rest of the ghost pass at the usual place (1.86-1.89): opaque
+  faces 0.31, name tags 0.19-0.20, lines 0.19, the in-view list 0.14;
+  frame 12.4-12.6 ms.
+- The look as before.
+
 ## L-426 sections left to the listener once settled (2026-11-30)
 
 `b3c34701` with `frame_profile` and `schematic_perf_trace` (DLL
