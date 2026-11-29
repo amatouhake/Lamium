@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L-423 設計図メニュー: キーの行の置き場所とホイールクリックの案内</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>設計図メニュー: キーの行の置き場所と、ホイールクリックの案内</h1>
+    <p class="lk-lede">左が今（18c8414a）、右が案です。画面はメンテナーのスクリーンショットと同じ GUI 534 × 303（倍率 2）、メニューは中央表示です。ワールドはテクスチャなしの単色で、「背景」で明るい草地と暗い場所を切り替えます。キーは初期設定の割り当てで、初期設定のない層のキーはスクリーンショットと同じ ALT + 上 / ALT + 下 にしています。</p>
+    <p class="lk-meta">L-423 · 2026-11-29 · 決めること: ホバーした項目のキーをどこに出すか、中央にホイールクリックの案内を足すか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li><b>キーの行の置き場所</b>: 案 1（中央の枠の中、タイトルの下）、案 2（今のままリングの上、下地つき）、案 3（ホバーした項目のすぐ外、下地つき）のどれか。</li>
+      <li><b>中央にホイールクリックの案内</b>: 3 案とも、キーを持つ項目では中央に「ホイールクリック: キーの設定」を足し、「配置を移動 →」などキーのない項目では出しません。これでよいか。</li>
+      <li><b>未割り当ての表示</b>: 案内が中央に移るので、キーの行は「キー: 未割り当て」だけにします（今は「未割り当て  ホイールクリック: キーの設定」）。</li>
+      <li><b>中央の枠の高さ</b>: いちばん行の多い「移動」のステッパーに合わせて、案 2・3 は 5 行分、案 1 は 6 行分になり、リングもその分広がります（全階層で同じ大きさのまま）。「カテゴリ」を「移動」にすると、その場合が見られます。</li>
+      <li><b>案 1 の長いキー</b>: 中央の枠の幅は案内の文で決まるので、長い組み合わせのキーは末尾が「…」で切れます。</li>
+      <li>割り当て済みの項目をホイールクリックしたとき、すぐ入力待ちにせず行を選ぶだけにするか（前回の C）は、この絵とは別に決めます。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { proposal: '1', category: 'layers', bound: 'bound', world: 'bright' };
+const PROPOSALS = [['1', '案 1: 中央の枠の中'], ['2', '案 2: リングの上、下地つき'], ['3', '案 3: 項目のすぐ外']];
+const CATEGORIES = [['layers', '層（切断位置）'], ['move', '移動（前後）']];
+const BOUND = [['bound', '割り当て済み'], ['unbound', '未割り当て']];
+const WORLDS = [['bright', '明るい草地'], ['dark', '暗い場所']];
+const hintKeys = Lamium.text(['Middle click: key settings', 'ホイールクリック: キーの設定', '中键: 按键设置', '中鍵: 按鍵設定']);
+const categoryIndex = { layers: 2, move: 0 };
+const hoverIndex = { layers: 1, move: 0 };
+// The layer keys have no default; "bound" uses the maintainer's Alt + Up / Alt + Down from the screenshot.
+const chords = { layerup: [{ device: 'key', code: 18 }, { device: 'key', code: 38 }], layerdown: [{ device: 'key', code: 18 }, { device: 'key', code: 40 }] };
+
+function values() {
+  return {
+    'schematic.menu.layerAxis': 'Y',
+    'schematic.menu.layerCut': Lamium.t('schematic.layerValue', 1, 1),
+    'schematic.menu.layerMode': Lamium.t('schematic.mode.only'),
+    'schematic.menu.layerKeep': Lamium.t('schematic.keep.low'),
+    'schematic.menu.moveTarget': Lamium.t('schematic.target.placement'),
+  };
+}
+function baseOptions() {
+  return { category: categoryIndex[state.category], hover: hoverIndex[state.category], values: values(), bound: state.bound === 'bound', chords };
+}
+// What every proposal shows for the keys: the bound keys, or "Keys: Unbound".
+function keyText(hovered, keysText) {
+  if (!hovered || !hovered.keys.length) return '';
+  return keysText || Lamium.t('schematic.menu.key', Lamium.t('unbound'));
+}
+// The middle-click hint goes before "Right click: back", only on items with a key.
+function withMiddleHint(lines, hovered) {
+  if (!hovered || !hovered.keys.length) return lines;
+  const out = lines.slice();
+  out.splice(out.length - 1, 0, { text: Lamium.pick(hintKeys), color: 'faint' });
+  return out;
+}
+function drawProposal(stage) {
+  const opts = { ...baseOptions(), extraHints: [hintKeys] };
+  if (state.proposal === '1') {
+    Object.assign(opts, {
+      centerLines: 6, overRing: () => null,
+      lines: (lines, hovered) => {
+        const out = withMiddleHint(lines, hovered);
+        const text = keyText(hovered, Lamium.menuKeys(hovered, opts.bound, chords));
+        if (text) out.splice(state.category === 'move' ? 1 : 0, 0, { text, color: 'dim' });
+        return out;
+      },
+    });
+    Lamium.schematicMenu(stage, opts);
+    return;
+  }
+  Object.assign(opts, { centerLines: 5, lines: withMiddleHint });
+  if (state.proposal === '2') {
+    opts.overRing = (hovered, keysText) => ({ text: keyText(hovered, keysText), color: 'text', card: true });
+    Lamium.schematicMenu(stage, opts);
+    return;
+  }
+  opts.overRing = () => null;
+  const menu = Lamium.schematicMenu(stage, opts);
+  const text = keyText(menu.hovered, menu.keysText);
+  if (!text) return;
+  // Beside the hovered item, in the gap toward the ring's middle row: under the
+  // top and upper items, over the bottom and lower ones.
+  const b = menu.boxes[opts.hover], l = menu.layout;
+  const tw = Math.min(Lamium.textWidth(text) + 10, stage.size.width - 8), th = 13;
+  const itemCx = b.x + b.w / 2, upper = b.y + b.h / 2 < l.cy - 1;
+  const atTop = Math.abs(itemCx - l.cx) < 1 && upper;
+  const y = atTop ? b.y - th - 3 : upper ? b.y + b.h + 3 : b.y - th - 3;
+  const x = Math.round(Math.min(Math.max(itemCx - tw / 2, 4), stage.size.width - tw - 4));
+  Lamium.panel(stage, x, y, tw, th);
+  Lamium.label(stage, x + 5, y + 1 + (Lamium.lang === 1 ? 0 : 1), tw - 10, text, { color: 'text', align: 'center' });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '案', PROPOSALS, state.proposal, (v) => { state.proposal = v; draw(); });
+  Lamium.page.choice(c, 'カテゴリ', CATEGORIES, state.category, (v) => { state.category = v; draw(); });
+  Lamium.page.choice(c, 'キー', BOUND, state.bound, (v) => { state.bound = v; draw(); });
+  Lamium.page.choice(c, '背景', WORLDS, state.world, (v) => { state.world = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const world = state.world === 'bright' ? 'bright' : true;
+  const notes = {
+    '1': 'キーは中央の案内と一緒に読めます。中央の枠が 2 行伸び、リングが少し広がります。',
+    '2': '置き場所は今のまま。下地と白い文字で明るい場所でも読めます。視線は上の端まで動きます。',
+    '3': 'ホバーした項目のすぐ下（下半分の項目では上）に出ます。項目ごとに位置が変わります。',
+  };
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title: '今: リングの上、下地なし', width: 534, height: 303, world,
+      draw: (stage) => Lamium.schematicMenu(stage, baseOptions()) },
+    { kind: 'proposal', title: PROPOSALS.find(([v]) => v === state.proposal)[1], width: 534, height: 303, world,
+      note: notes[state.proposal] + ' 3 案とも中央に「ホイールクリック: キーの設定」を足します。',
+      draw: drawProposal },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

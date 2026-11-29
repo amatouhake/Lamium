@@ -42,6 +42,8 @@ body { margin: 0; background: var(--page); color: var(--page-ink); font: 15px/1.
 .lk-stage * { position: absolute; }
 .lk-world { inset: 0; background:
   linear-gradient(180deg, rgba(120,170,220,.55), rgba(120,170,220,.15) 45%, rgba(70,110,60,.6) 46%, rgba(60,90,50,.8)); }
+.lk-world.bright { background:
+  linear-gradient(180deg, rgb(150,195,240), rgb(175,210,240) 30%, rgb(110,160,70) 31%, rgb(125,175,80) 70%, rgb(105,150,65)); }
 .lk-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: .5px .5px 0 rgba(0,0,0,.75); height: 9px; }
 .lk-t.flat { text-shadow: none; }
 .lk-t.r { text-align: right; } .lk-t.c { text-align: center; }

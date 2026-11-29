@@ -325,7 +325,8 @@
     const stage = document.createElement('div');
     stage.className = 'lk-stage';
     Object.assign(stage.style, { width: width + 'px', height: height + 'px' });
-    if (world) { const w = document.createElement('div'); w.className = 'lk-world'; stage.append(w); }
+    // world: true, or 'bright' for a sunlit field (what text over the world must survive).
+    if (world) { const w = document.createElement('div'); w.className = 'lk-world' + (world === 'bright' ? ' bright' : ''); stage.append(w); }
     outer.append(stage);
     container.append(outer);
     const fit = () => {
@@ -337,6 +338,97 @@
     fit();
     stage.size = { width, height };
     return stage;
+  };
+
+  // ---- Schematic radial menu: SettingsScreen.cpp renderSchematicMenu over RadialLayout.h ----
+  // Categories, items and default keys come from MenuModel.h (lamium-data.js schematicMenu); the
+  // sizes below mirror renderSchematicMenu at full scale (the Small option off, the ring centered).
+  const RM = D.schematicMenu;
+  L.menu = RM;
+  L.radialLayout = (screenW, screenH, count, s) => {
+    const diagonal = Math.SQRT2 / 2, gap = RM.gap;
+    const a = s.centerWidth / 2 + s.itemWidth / 2 + gap, b = s.centerHeight / 2 + s.itemHeight / 2 + gap;
+    const rx = Math.max((s.itemWidth + gap) / diagonal, a * 1.25);
+    const ry = Math.max((s.itemHeight + gap) / diagonal, b / Math.sqrt(1 - (a / rx) * (a / rx)));
+    const halfW = rx + s.itemWidth / 2 + gap, halfH = ry + s.itemHeight / 2 + gap;
+    const cx = Math.max(halfW, screenW / 2), cy = Math.max(halfH, screenH / 2);
+    const angle = (i) => (i * 2 * Math.PI) / count - Math.PI / 2;
+    return { cx, cy, rx, ry, count, itemX: (i) => cx + Math.cos(angle(i)) * rx, itemY: (i) => cy + Math.sin(angle(i)) * ry };
+  };
+  // The bound keys of an item as the menu names them ("Keys: A / B"), from the default bindings or
+  // `chords` ({action id: chord}, a player's own); '' when unbound.
+  L.menuKeys = (item, bound = true, chords = {}) => {
+    if (!bound || !item.keys.length) return '';
+    const names = item.keys.map((k) => chords[k.action] || k.default).filter((c) => c.length).map((c) => L.keyNames(c).join(' + '));
+    return names.length ? L.t('schematic.menu.key', names.join(' / ')) : '';
+  };
+  // schematicMenu(stage, {category, hover, values, bound, chords, lines(defaultLines, hovered), centerLines, extraHints, overRing})
+  //   category: an index into L.menu.categories, or -1 for the category list; values: {label key: text};
+  //   extraHints: more center lines the center's width must hold (string keys or Lamium.text arrays);
+  //   lines() may replace the center's lines; centerLines is the line count the center is sized for (4 today);
+  //   overRing(hovered, keysText) may replace the line above the ring ({text, color, card} or null).
+  //   Returns the layout and the item boxes, for what a proposal draws beside them.
+  L.schematicMenu = (stage, opts = {}) => {
+    const { width, height } = stage.size;
+    const category = opts.category ?? -1, list = category < 0, bound = opts.bound !== false;
+    const inset = L.lang === 1 ? 0 : 1, w = (text) => L.textWidth(text);
+    const targets = ['schematic.target.placement', 'schematic.target.corner1', 'schematic.target.corner2', 'schematic.target.area', 'schematic.target.none'];
+    const hints = ['schematic.menu.hintList', 'schematic.menu.hintClose', 'schematic.menu.hintStep', 'schematic.menu.hintStepClick',
+      'schematic.menu.hintRun', 'schematic.menu.hintBack', ...(opts.extraHints || [])];
+    let widest = 72, centerWide = 100;
+    for (const c of RM.categories) {
+      widest = Math.max(widest, w(L.t(c.label)) + 16);
+      centerWide = Math.max(centerWide, w(L.t(c.label)) + 16);
+      for (const item of c.items) widest = Math.max(widest, w(L.t(item.label)) + 16);
+    }
+    for (const key of hints) centerWide = Math.max(centerWide, w(Array.isArray(key) ? L.pick(key) : L.t(key)) + 16);
+    for (const key of targets) centerWide = Math.max(centerWide, w(L.t('schematic.menu.target', L.t(key))) + 16);
+    const line = 11, title = 16, capacity = opts.centerLines ?? 4;
+    const sizes = { itemWidth: widest, itemHeight: RM.itemHeight, centerWidth: centerWide, centerHeight: title + 3 + capacity * line + 3 };
+    const items = list ? RM.categories : RM.categories[category].items;
+    const l = L.radialLayout(width, height, items.length, sizes);
+    L.fill(stage, 0, 0, width, height, 'shade', .12); // menuBackground 1 (light), the default
+    const boxes = [];
+    let hovered = null;
+    items.forEach((item, i) => {
+      const name = L.t(item.label), value = list ? '' : (opts.values || {})[item.label] || '';
+      if (!list && i === opts.hover) hovered = item;
+      const h = value ? sizes.itemHeight : 16;
+      const x = Math.round(l.itemX(i) - widest / 2), y = Math.round(l.itemY(i) - h / 2);
+      boxes.push({ x, y, w: widest, h });
+      L.panel(stage, x, y, widest, h, { frame: true });
+      L.rowBackground(stage, x, y, widest, h, i === opts.hover, false);
+      L.label(stage, x + 4, y + 3 + inset, widest - 8, name, { align: 'center' });
+      if (value) L.label(stage, x + 4, y + 14 + inset, widest - 8, value, { color: 'dim', align: 'center' });
+    });
+    let lines = [];
+    if (!list && category === RM.moveCategory)
+      lines.push({ text: L.t('schematic.menu.target', L.t(targets[0])), color: 'accent' });
+    const hint = (key) => lines.push({ text: L.t(key), color: 'faint' });
+    if (list) { hint('schematic.menu.hintList'); hint('schematic.menu.hintClose'); }
+    else {
+      if (hovered && hovered.stepper) { hint('schematic.menu.hintStep'); hint('schematic.menu.hintStepClick'); }
+      else if (hovered) hint('schematic.menu.hintRun');
+      hint('schematic.menu.hintBack');
+    }
+    if (opts.lines) lines = opts.lines(lines, hovered);
+    const cw = sizes.centerWidth, ch = sizes.centerHeight, cx = Math.round(l.cx - cw / 2), cy = Math.round(l.cy - ch / 2);
+    L.panel(stage, cx, cy, cw, ch, { frame: true });
+    L.label(stage, cx + 4, cy + 4 + inset, cw - 8, L.t(list ? 'schematic.menu.title' : RM.categories[category].label), { align: 'center' });
+    L.rule(stage, cx + 1, cy + title, cw - 2);
+    lines.forEach((ln, i) => L.label(stage, cx + 4, cy + title + 3 + i * line + inset, cw - 8, ln.text, { color: ln.color, align: 'center' }));
+    // Above the ring: the hovered item's keys; today without a card, dim.
+    const keysText = hovered ? L.menuKeys(hovered, bound, opts.chords) : '';
+    const today = hovered && !keysText && hovered.keys.length ? L.t('schematic.menu.unbound') : keysText;
+    const over = opts.overRing ? opts.overRing(hovered, keysText) : { text: today };
+    if (over && over.text) {
+      const tw = Math.min(w(over.text) + 10, width - 8), th = line + 2;
+      const tx = Math.round(Math.min(Math.max(l.cx - tw / 2, 4), width - tw - 4));
+      const ty = Math.round(l.cy - l.ry - sizes.itemHeight / 2 - 4) - th;
+      if (over.card) L.panel(stage, tx, ty, tw, th);
+      L.label(stage, tx + 5, ty + 1 + inset, tw - 10, over.text, { color: over.color || 'dim', align: 'center' });
+    }
+    return { layout: l, boxes, sizes, hovered, keysText, center: { x: cx, y: cy, w: cw, h: ch } };
   };
 
   // ---- World scene: blocks and schematic ghosts, untextured ----
@@ -614,7 +706,7 @@
       head.firstChild.textContent = c.kind === 'today' ? '今' : '案';
       head.lastChild.textContent = c.title || '';
       section.append(head);
-      const stage = L.stage(section, { width: c.width || 640, height: c.height || 380, world: c.world !== false });
+      const stage = L.stage(section, { width: c.width || 640, height: c.height || 380, world: c.world ?? true });
       try { c.draw(stage); } catch (e) { report(`${c.title || c.kind}: ${e.message}`); }
       if (c.note) { const n = document.createElement('p'); n.className = 'lk-note'; n.textContent = c.note; section.append(n); }
       container.append(section);
