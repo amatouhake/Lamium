@@ -240,8 +240,13 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     if (!lineMaterial.mRenderMaterialInfoPtr) return;
     float const bar = faces::aimBarHalfWidth(Runtime::instance().snapshot()->schematic.ghostLineWidth);
-    // Just outside the ghost's own bars or lines, so the two never share a plane.
-    float const half = bar + .003f, grow = bar > 0 ? .003f : .006f;
+    // Where the ghost's own outline is (bars on the edge, lines .002 out) and
+    // as wide, so it covers it exactly (maintainer 2026-11-29: offset lines
+    // read as a second frame, bars sharing the ghost's planes flickered).
+    float const half = bar, grow = bar > 0 ? 0.f : .002f;
+    // Every vertex pulled toward the eye along its own sight line: the same
+    // pixels, but always in front of the ghost's outline in depth.
+    constexpr float pull = 1.f - .003f;
     glm::vec3 a{static_cast<float>(aim.low[0] - camera.x) - grow, static_cast<float>(aim.low[1] - camera.y) - grow,
                 static_cast<float>(aim.low[2] - camera.z) - grow};
     glm::vec3 b{static_cast<float>(aim.high[0] - camera.x) + grow, static_cast<float>(aim.high[1] - camera.y) + grow,
@@ -255,13 +260,14 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
         bars.begin({}, mce::PrimitiveMode::QuadList, 12 * 32, false);
         bars.color(color.r, color.g, color.b, 1.f);
         for (auto [p, q] : edges)
-            for (auto const& v : faces::barQuads({c[p].x, c[p].y, c[p].z}, {c[q].x, c[q].y, c[q].z}, half)) bars.vertex(v[0], v[1], v[2]);
+            for (auto const& v : faces::barQuads({c[p].x, c[p].y, c[p].z}, {c[q].x, c[q].y, c[q].z}, half))
+                bars.vertex(v[0] * pull, v[1] * pull, v[2] * pull);
     } else {
         bars.begin({}, mce::PrimitiveMode::LineList, 24, false);
         bars.color(color.r, color.g, color.b, 1.f);
         for (auto [p, q] : edges) {
-            bars.vertex(c[p].x, c[p].y, c[p].z);
-            bars.vertex(c[q].x, c[q].y, c[q].z);
+            bars.vertex(c[p].x * pull, c[p].y * pull, c[p].z * pull);
+            bars.vertex(c[q].x * pull, c[q].y * pull, c[q].z * pull);
         }
     }
     translated(screen, glm::vec3{0}, [&] {
