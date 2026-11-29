@@ -90,6 +90,7 @@ struct Sent {
     int dimension = 0, wait = 0;
     BlockPos from;
     double reachToFrom = 0; // eye to the clicked neighbor's centre
+    double reachToClick = 0, reachToCell = 0, pickRange = 0; // eye to the click point and the cell's centre; the game's reach
     bool swapped = false;
 };
 std::vector<Sent> sent;
@@ -485,9 +486,14 @@ void placeNow() {
         if (pending) log(std::format("no placement left for {},{},{} (buildBlock {})", at.cell.x, at.cell.y, at.cell.z, built));
         pending.reset();
         Vec3 const eye = player->getEyePos();
-        double const fx = at.from.x + .5 - eye.x, fy = at.from.y + .5 - eye.y, fz = at.from.z + .5 - eye.z;
+        auto distance = [&](double x, double y, double z) {
+            return std::sqrt((x - eye.x) * (x - eye.x) + (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z));
+        };
         if (sent.size() < 16)
-            sent.push_back({at.cell, at.wantName, at.wantStates, at.dimension, readBackAfter, at.from, std::sqrt(fx * fx + fy * fy + fz * fz), at.swapped});
+            sent.push_back({at.cell, at.wantName, at.wantStates, at.dimension, readBackAfter, at.from,
+                            distance(at.from.x + .5, at.from.y + .5, at.from.z + .5),
+                            distance(at.from.x + at.click.x, at.from.y + at.click.y, at.from.z + at.click.z),
+                            distance(at.cell.x + .5, at.cell.y + .5, at.cell.z + .5), player->getPickRange(), at.swapped});
     } catch (...) {
         placing = false;
         pending.reset();
@@ -596,14 +602,25 @@ void readBack() {
                 Block const& now = player->getDimensionBlockSource().getBlock(it->cell);
                 std::string const name = nameOf(now);
                 States const states = ghosts::blockStates(now);
-                if (!placesAs(name, states, it->wantName, it->wantStates)) {
+                bool const placed = placesAs(name, states, it->wantName, it->wantStates);
+                // Eye to the clicked neighbor's centre, the click point and
+                // the cell's centre, against the game's reach: where the
+                // server's limit lies (L-265).
+                auto const distances = std::format("from the eye: neighbor {:.2f}, click {:.2f}, cell {:.2f}; reach {:.2f}", it->reachToFrom,
+                                                   it->reachToClick, it->reachToCell, it->pickRange);
+                if (!placed) {
                     // Not asked again while the button stays held.
                     refused = Refused{it->cell, "", std::chrono::steady_clock::now()};
-                    log(std::format("{},{},{} holds {} after the placement, not the ghost's {} ({}; clicked {},{},{} {:.2f} from the eye{})",
+                    log(std::format("{},{},{} holds {} after the placement, not the ghost's {} ({}; clicked {},{},{}; {}{})",
                                     it->cell.x, it->cell.y, it->cell.z, name, it->wantName,
                                     name == it->wantName ? firstDifference(states, it->wantStates) : "other block", it->from.x,
-                                    it->from.y, it->from.z, it->reachToFrom, it->swapped ? ", after a swap" : ""));
+                                    it->from.y, it->from.z, distances, it->swapped ? "; after a swap" : ""));
                 }
+#ifdef LAMIUM_ASSIST_TRACE
+                else
+                    trace::line(std::format("placed {} at {},{},{} ({}{})", it->wantName, it->cell.x, it->cell.y, it->cell.z, distances,
+                                            it->swapped ? "; after a swap" : "").c_str());
+#endif
             }
             it = sent.erase(it);
         }
