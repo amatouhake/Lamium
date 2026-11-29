@@ -814,7 +814,8 @@ placement, so `PlacementAssistSend` writes the look into `mRot`,
 until the Place transaction leaves, with the move vectors and direction
 flags turned to keep the movement; a Place transaction whose click differs
 from the chosen one gets the chosen click. Protected by the
-`PlacementAssist` capability; without it nothing is taken.
+`PlacementAssist` capability; without it nothing is taken. Every hook acts
+on the client thread only; the integrated server's calls pass through.
 
 ### `src/features/schematic/GhostPick.cpp`
 Hooks: `GhostPickHook`

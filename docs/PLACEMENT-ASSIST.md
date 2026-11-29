@@ -69,7 +69,11 @@ Decided by the maintainer on 2026-11-28.
   calls it every tick while nothing is held). A press the assist took stays its
   own until the button is let go: where no ghost is aimed meanwhile,
   nothing is placed (vanilla's held placement had put blocks the schematic
-  does not have). A refusal is said again only after 1 s while the button stays held. Placements that need a faked
+  does not have). A press it hands to vanilla (no ghost, a ghost with
+  nothing to place by hand such as water or fire, or a real block in the
+  ghost's cell) leaves the hold vanilla's until the assist takes one of
+  its repeated build calls on a placeable ghost (maintainer 2026-11-29: a
+  water or fire ghost counts as no ghost). A refusal is said again only after 1 s while the button stays held. Placements that need a faked
   look need no slower rate (the fifth trace showed none at 0.1 s).
 - **Before the press** (maintainer 2026-11-28, assist-preview A): while
   the mode is on, the ghost a press would place gets a white outline one
@@ -126,7 +130,12 @@ Decided by the maintainer on 2026-11-28.
   when it does not count as placed.
 - Hooks run at the highest priority, so the assist decides before
   CameraInteraction, EdgeGuard and Sneak placement; its own `buildBlock`
-  call passes through them (`placing`).
+  call passes through them (`placing`). They act on the client thread
+  only: in a local world the integrated server calls the same game mode
+  and packet functions on its thread, which pass straight to the game (as
+  Edge Guard, L-406). The aim shown each auth input remembers a ghost no
+  candidate places for 250 ms (`noWayMemo`) instead of asking every
+  candidate each tick; a press always asks.
 - Settings field `schematic.placementAssist`, option, store, row
   (`schematicAssist`), action `TogglePlacementAssist`, capability
   `PlacementAssist`, HUD line in `InfoHud.cpp`, strings in four languages.
@@ -159,7 +168,9 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
 - Stairs: facing from yaw, upside down from the click height on a side
   face; slabs: half from the click height; logs: axis from the face.
 - A use press that meets no block still reaches `GameMode::useItem` (hit
-  type NoHit): the trigger for a ghost with air behind. The game's hit may
+  type NoHit): the trigger for a ghost with air behind, in survival too
+  (seen by the maintainer; `SurvivalMode` overrides `useItem` but reaches
+  the base). The game's hit may
   also be a block or an entity past reach with no outline (2026-11-28),
   taken the same way (`meetsNoBlock`; blocks seen placing).
 - Not shown yet: a pick followed by a placement; data-driven blocks.

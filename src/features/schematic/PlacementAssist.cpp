@@ -33,8 +33,10 @@
 #include "mc/world/level/block/BlockType.h"
 #include "mc/world/actor/player/PlayerInventory.h"
 #include "mc/world/phys/HitResult.h"
+#include <atomic>
 #include <chrono>
 #include <mutex>
+#include <thread>
 #include <cmath>
 #include <format>
 #include <optional>
@@ -123,6 +125,12 @@ std::chrono::steady_clock::time_point lastTry{};
 inline constexpr auto repeatGap = std::chrono::milliseconds(100);
 bool placing = false, installed = false;
 ll::event::ListenerPtr exitListener;
+// In a local world the integrated server calls the same game mode and packet
+// functions on its own thread for its copy of the player. The hooks act on
+// the client thread only: the client and the state above are never touched
+// from there (as Edge Guard, L-406).
+std::atomic<std::thread::id> clientThread;
+bool onClientThread() noexcept { return std::this_thread::get_id() == clientThread.load(); }
 
 void log(std::string const& text) {
     static int lines = 0;
@@ -265,7 +273,22 @@ struct Plan {
     States wantStates;
     std::optional<Candidate> chosen;
 };
-Plan planFor(LocalPlayer& player, HitResult const& hit) {
+// The aim shown each auth input remembers a ghost no candidate placed for a
+// moment instead of asking every candidate again each tick (rule 9). A
+// press always asks.
+struct NoWayMemo {
+    int dimension = 0;
+    BlockPos cell;
+    std::string item;
+    short aux = 0;
+    bool sneaking = false;
+    std::chrono::steady_clock::time_point at;
+};
+std::optional<NoWayMemo> noWayMemo;
+inline constexpr auto noWayKept = std::chrono::milliseconds(250);
+// `explain`: the NoWay reason for the log (a press); the aim shown each
+// auth input leaves it out and may use the memo.
+Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     Plan plan;
     auto& region = player.getDimensionBlockSource();
     // A neighbor that opens or toggles when used is clicked only while sneaking.
@@ -305,6 +328,13 @@ Plan planFor(LocalPlayer& player, HitResult const& hit) {
     // Asked of the ghost's own item before the hand changes: nothing
     // switches where nothing places. An item that is no block (a door, a
     // sign) asks the ghost's own block type.
+    int const dimension = static_cast<int>(player.getDimensionId());
+    auto const now = std::chrono::steady_clock::now();
+    if (!explain && noWayMemo && noWayMemo->dimension == dimension && noWayMemo->cell == plan.cell && noWayMemo->item == plan.item
+        && noWayMemo->aux == plan.aux && noWayMemo->sneaking == sneaking && now - noWayMemo->at < noWayKept) {
+        plan.verdict = Plan::NoWay;
+        return plan;
+    }
     Block const* placed = plan.stack.mBlock ? plan.stack.mBlock : &want;
     std::array<bool, 6> const clickable = clickableAround(plan.cell);
     Vec2 const rot = lastSentLook.value_or(player.getRotation());
@@ -324,15 +354,17 @@ Plan planFor(LocalPlayer& player, HitResult const& hit) {
             plan.verdict = Plan::Placeable;
             return plan;
         }
-        if (plan.difference.empty())
+        if (explain && plan.difference.empty())
             plan.difference = predictedName != plan.wantName ? predictedName : firstDifference(predictedStates, plan.wantStates);
     }
+    plan.verdict = Plan::NoWay;
+    noWayMemo = NoWayMemo{dimension, plan.cell, plan.item, plan.aux, sneaking, now};
+    if (!explain) return plan;
     std::string around;
     for (unsigned char dir = 0; dir < 6; ++dir)
         around += std::format("{}{}{}", dir ? ", " : "", nameOf(region.getBlock(step(plan.cell, dir))), clickable[dir] ? "" : " (no)");
     if (plan.difference.empty()) plan.difference = "no neighbor to click among " + around;
     else plan.difference += "; neighbors " + around;
-    plan.verdict = Plan::NoWay;
     return plan;
 }
 
@@ -353,16 +385,19 @@ bool takePress(Player& actor) noexcept {
             pressTaken = now;
             return true; // one placement at a time; a held button tries again
         }
-        Plan const plan = planFor(*player, client->getLatestHitResult());
-        if (plan.verdict == Plan::NoGhost) {
-            if (!held) return decline("no ghost aimed");
-            pressTaken = now; // the press stays the assist's: no vanilla block where no ghost is aimed
+        Plan const plan = planFor(*player, client->getLatestHitResult(), true);
+        // A ghost with nothing to place by hand (water, fire) counts as no
+        // ghost (maintainer 2026-11-29), and a real block in the ghost's cell
+        // stays the player's: a press handed to vanilla leaves the hold
+        // vanilla's; within a hold the assist took, nothing vanilla places.
+        if (plan.verdict == Plan::NoGhost || plan.verdict == Plan::NoItem || plan.verdict == Plan::RealBlock) {
+            if (!held)
+                return decline(plan.verdict == Plan::NoGhost ? "no ghost aimed"
+                               : plan.verdict == Plan::NoItem ? "no item" : "real block in the ghost's cell");
+            pressTaken = now;
             return true;
         }
         pressTaken = now;
-        if (!plan.want) return true;
-        if (plan.verdict == Plan::RealBlock) return held || decline("real block in the ghost's cell"); // a real block there stays the player's
-        if (plan.verdict == Plan::NoItem) return decline("no item");
         BlockPos const cell = plan.cell;
         if (refused && refused->cell == cell && (refused->item == plan.item || refused->item.empty()) && now - refused->at < refusalKept)
             return true;
@@ -410,7 +445,7 @@ void updateAim() noexcept {
         auto client = ll::service::getClientInstance();
         auto* player = client ? client->getLocalPlayer() : nullptr;
         if (player && on() && !placing) {
-            Plan const plan = planFor(*player, client->getLatestHitResult());
+            Plan const plan = planFor(*player, client->getLatestHitResult(), false);
             if (plan.ghost && plan.want && plan.verdict != Plan::RealBlock) {
                 Aim aim;
                 aim.dimension = static_cast<int>(player->getDimensionId());
@@ -579,7 +614,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
     bool queue = false;
     try {
         auto client = ll::service::getClientInstance();
-        if (client && packet.mSenderSubId == client->getClientSubId()) {
+        if (client && onClientThread() && packet.mSenderSubId == client->getClientSubId()) {
 #ifdef LAMIUM_ASSIST_TRACE
             trace::sent(packet);
 #endif
@@ -642,6 +677,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
 #define BUILD_HOOKS(Mode) \
 LL_TYPE_INSTANCE_HOOK(PlacementAssist##Mode##Build, ll::memory::HookPriority::Highest, Mode, \
     &Mode::$buildBlock, bool, BlockPos const& pos, uchar face, HandSlot hand, bool simTick) { \
+    if (!onClientThread()) return origin(pos, face, hand, simTick); \
     bool const taken = hand == HandSlot::Mainhand && takePress(mPlayer); \
     ASSIST_TRACE(#Mode " buildBlock", taken); \
     if (taken) { holding = true; return false; } \
@@ -649,6 +685,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssist##Mode##Build, ll::memory::HookPriority::Hi
 } \
 LL_TYPE_INSTANCE_HOOK(PlacementAssist##Mode##StartBuild, ll::memory::HookPriority::Highest, Mode, \
     &Mode::$startBuildBlock, void, BlockPos const& pos, uchar face, HandSlot hand) { \
+    if (!onClientThread()) return origin(pos, face, hand); \
     bool const taken = hand == HandSlot::Mainhand && takePress(mPlayer); \
     ASSIST_TRACE(#Mode " startBuildBlock", taken); \
     if (taken) { holding = true; return; } \
@@ -662,6 +699,7 @@ BUILD_HOOKS(SurvivalMode)
 // past reach, with no outline (trace 2026-11-28): that is no block either.
 LL_TYPE_INSTANCE_HOOK(PlacementAssistUseItem, ll::memory::HookPriority::Highest, GameMode, &GameMode::$useItem, bool,
                       ItemStack& item, HandSlot hand) {
+    if (!onClientThread()) return origin(item, hand);
     try {
         auto client = ll::service::getClientInstance();
         bool const noBlock = client && hand == HandSlot::Mainhand && meetsNoBlock(client->getLatestHitResult(), mPlayer);
@@ -678,6 +716,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistUseItem, ll::memory::HookPriority::Highest,
 }
 // The button let go: the press and what it refused end with it.
 LL_TYPE_INSTANCE_HOOK(PlacementAssistStopBuild, ll::memory::HookPriority::Highest, GameMode, &GameMode::$stopBuildBlock, void) {
+    if (!onClientThread()) return origin();
     try {
         auto* player = localPlayer();
         if (player && static_cast<Player*>(player) == &mPlayer) {
@@ -712,6 +751,7 @@ void reset() {
     pending.reset();
     sent.clear();
     refused.reset();
+    noWayMemo.reset();
     lastSentLook.reset();
     placing = false;
 }
@@ -729,6 +769,7 @@ void focusLost() {
 void start() {
     if (installed) return;
     capabilities::begin(capabilities::Id::PlacementAssist);
+    ll::thread::ClientThreadExecutor::getDefault().execute([] { clientThread.store(std::this_thread::get_id()); });
     try {
         for (auto& hook : hooks)
             if (!hook.installed) {
