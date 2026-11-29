@@ -233,6 +233,7 @@ bool Runtime::enable() {
         runningGameVersion(),runningLoaderVersion(),capabilities::loaderMajor,capabilities::loaderMinor,capabilities::minimumLoaderPatch);
 #ifdef LAMIUM_FEATURE_SKIP
     auto skipped = skippedFeatures(mod.getModDir() / "skip-features.txt");
+    [[maybe_unused]] std::size_t skippedCount = 0;
     std::string all;
     for (auto const& feature : features) all += std::string("\n  ") + feature.name;
     mod.getLogger().warn("Feature skip diagnostics: {} skipped; feature names:{}", skipped.size(), all);
@@ -244,6 +245,7 @@ bool Runtime::enable() {
 #ifdef LAMIUM_FEATURE_SKIP
         if (skipped.contains(feature->name)) {
             mod.getLogger().warn("Skipped feature: {}", feature->name);
+            LAMIUM_STAGE_NOTE(Skipped, ++skippedCount);
             continue;
         }
 #endif

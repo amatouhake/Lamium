@@ -1137,7 +1137,6 @@ void render(ll::event::UIRenderEvent& event) {
         if (gameplayScreen(current.getScreenName()) && hudView(view)) {
             auto const published = Runtime::instance().snapshot();
             auto const& settings = published->information;
-            LAMIUM_STAGE_SAMPLE(context.mClient);
             { LAMIUM_STAGE(PlayFrame); playFrame(context.mClient); }
             LAMIUM_STAGE(Hud);
             auto drawn = information::drawHud(context,size.x,size.y,settings);

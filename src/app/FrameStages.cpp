@@ -3,7 +3,8 @@
 #include "app/Runtime.h"
 #include "features/research/FrameProfile.h"
 #include "ll/api/memory/Hook.h"
-#include "mc/client/game/IClientInstance.h"
+#include "ll/api/service/TargetedBedrock.h"
+#include "mc/client/game/ClientInstance.h"
 #include "mc/client/game/MinecraftGame.h"
 #include "mc/client/gui/screens/ScreenView.h"
 #include "mc/client/player/LocalPlayer.h"
@@ -17,6 +18,7 @@
 #include "mc/world/level/Level.h"
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <format>
 #include <string>
 #include <thread>
@@ -123,9 +125,11 @@ void report(double seconds) {
     if (!summary) return;
     auto ms = [&](Stage stage) { return summary->stages[static_cast<std::size_t>(stage)].milliseconds; };
     auto per = [&](Stage stage) { return summary->stages[static_cast<std::size_t>(stage)].calls; };
-    // A window without a frame of play (a menu, a screen over the world) says nothing here.
-    if (per(Stage::Hud) <= 0) return;
+    // A window outside a world says nothing here. Not the HUD stage: with
+    // the settings screen skipped (feature_skip) it never runs.
+    if (per(Stage::RenderLevel) <= 0) return;
     auto noted = [](Note note) { return notes[static_cast<std::size_t>(note)].load(std::memory_order_relaxed); };
+    auto place = [&](Note note) { return static_cast<std::int64_t>(noted(note)); };
     auto const settings = Runtime::instance().snapshot();
     std::string on;
     auto flag = [&](bool value, char const* name) { if (value) { on += ' '; on += name; } };
@@ -150,14 +154,16 @@ void report(double seconds) {
         "worst {:.1f} ms | game ms: update {:.2f}, tick {:.2f} x{:.2f}, level tick {:.2f}, render {:.2f}, pre {:.2f}, "
         "level {:.2f}, queue {:.2f}, block entities {:.2f}, effects {:.2f}, chunk tick {:.2f}, UI {:.2f}, end frame {:.2f} | "
         "Lamium ms: {:.2f} = play {:.2f}, HUD {:.2f}, ghosts {:.2f}, blend {:.2f}, overlay {:.2f}; radar {:.2f}; "
-        "HUD parts: {} | actors {}, view {} chunks, placements {}, ghost sections {} | on:{}",
+        "HUD parts: {} | actors {}, view {} chunks, placements {}, ghost sections {}, features skipped {}, "
+        "at {} {} {} pitch {} yaw {} | on:{}",
         summary->frames, seconds, per(Stage::Hud) * 100, summary->average, summary->averageFps(), summary->low,
         summary->lowFps(), summary->worst, ms(Stage::GameUpdate), ms(Stage::Tick), per(Stage::Tick), ms(Stage::LevelTick),
         ms(Stage::RenderFrame), ms(Stage::PreRender), ms(Stage::RenderLevel), ms(Stage::QueueEntities),
         ms(Stage::BlockEntities), ms(Stage::EntityEffects), ms(Stage::ChunkTick), ms(Stage::Ui), ms(Stage::EndFrame), lamium,
         ms(Stage::PlayFrame),
         ms(Stage::Hud), ms(Stage::GhostPass), ms(Stage::GhostBlend), ms(Stage::Overlay), ms(Stage::Radar), hud,
-        noted(Note::Actors), noted(Note::ViewChunks), noted(Note::Placements), noted(Note::GhostSections), on);
+        noted(Note::Actors), noted(Note::ViewChunks), noted(Note::Placements), noted(Note::GhostSections),
+        noted(Note::Skipped), place(Note::X), place(Note::Y), place(Note::Z), place(Note::Pitch), place(Note::Yaw), on);
 }
 }
 
@@ -170,16 +176,27 @@ void add(Stage stage, std::uint64_t nanoseconds) noexcept {
 void note(Note note, std::uint64_t value) noexcept {
     if (auto const index = static_cast<std::size_t>(note); index < noteCount) notes[index].store(value, std::memory_order_relaxed);
 }
-void sample(IClientInstance& client) noexcept {
-    // The actor list is copied to be counted: not every frame.
-    static unsigned frame = 0;
-    if (frame++ % 32) return;
-    try {
-        if (auto* player = client.getLocalPlayer()) note(Note::Actors, player->getLevel().getRuntimeActorList().size());
-        note(Note::ViewChunks, static_cast<std::uint64_t>(client.getOptions().getViewDistanceChunks()));
-    } catch (...) {}
-}
 void frameEnd() noexcept {
+    // The line's context, read at the end of a frame on the client thread.
+    // The actor list is copied to be counted: not every frame.
+    static unsigned sampled = 0;
+    if (sampled++ % 32 == 0) try {
+        if (auto client = ll::service::getClientInstance()) {
+            if (auto* player = client->getLocalPlayer()) {
+                note(Note::Actors, player->getLevel().getRuntimeActorList().size());
+                // Where and which way, so two runs can be told to be the same view.
+                auto whole = [](float value) { return static_cast<std::uint64_t>(static_cast<std::int64_t>(std::isfinite(value) ? value : 0)); };
+                auto const feet = player->getFeetPos();
+                auto const rotation = player->getRotation();
+                note(Note::X, whole(feet.x));
+                note(Note::Y, whole(feet.y));
+                note(Note::Z, whole(feet.z));
+                note(Note::Pitch, whole(rotation.x));
+                note(Note::Yaw, whole(rotation.z));
+            }
+            note(Note::ViewChunks, static_cast<std::uint64_t>(client->getOptions().getViewDistanceChunks()));
+        }
+    } catch (...) {}
     try {
         auto const now = Clock::now();
         clientThread.store(std::this_thread::get_id(), std::memory_order_relaxed);
