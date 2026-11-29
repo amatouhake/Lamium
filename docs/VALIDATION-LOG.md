@@ -12,6 +12,36 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-105 second frame profile: many mobs with the radar, the floor (2026-11-29)
+
+`4c525a84` with `frame_profile` (DLL
+`778f2326bb59e2b3038b2dd593d94c6cf8d7692ade65696aabc7de971fe14d8c`),
+1.26.60.05 Dev, local world, the maintainer; Debug View off, render
+distance 64 chunks. VSync could not be turned off (no switch found in the
+video settings; `gfx_vsync:1`). Eleven stage hooks installed. Standing in
+one place per scene, windows wholly in play, ms a frame:
+
+| Window | Actors | Frame | Lamium | Render | Level | End frame |
+|---|---|---|---|---|---|---|
+| Minimap and radar on | 187 | 15.8-16.2 | 2.9 | 11.7 | 4.25 | 2.6 |
+| Radar off | 186 | 13.6-13.8 | 1.9 | 10.6 | 4.2 | 1.5 |
+| Minimap off too | 185 | 13.0-13.3 | 1.3 | 10.1 | 4.25 | 1.5 |
+| 13 placements (2223 sections) | 32-47 | 14.0-14.2 | 6.5 | 11.0 | 5.1 | 1.8 |
+| Schematics off, same place | 26-30 | 11.5-11.7 | 1.4-1.55 | 6.1 | 0.36 | 4.2-4.5 |
+
+- Radar with 187 actors: the HUD's map part 1.48 against 0.57 (the dots'
+  collecting and placing 0.19 of it), the UI stage 3.5 against 2.5, and
+  `endFrame` 2.6 against 1.5. Minimap alone: 0.57.
+- The mobs themselves: `renderLevel` 4.2 against 0.4, the client tick 0.8
+  against 0.4, `queueRenderEntities` 0.13 against 0.06.
+- Ghosts: pass 2.0, blended 2.8, the whole HUD 0.96 against 0.58; render
+  11.0 against 6.1 while the frame moved 2.5 and `endFrame` fell from 4.4
+  to 1.8.
+- `update` was the client tick (once a frame) plus the render plus
+  `endFrame` plus 0.6-0.7 in every window.
+- Not seen: VSync off; the same places without Lamium's hooks; another
+  render distance.
+
 ## L-105 first frame profile: schematic ghosts, Debug View, map (2026-11-29)
 
 `31de9c35` with `frame_profile` (DLL
