@@ -46,6 +46,9 @@ namespace lamium::schematic::models {
 namespace {
 // At most this many models a frame; the rest keep their frames.
 constexpr size_t maxModels = 64;
+// Skinless faces with the blended ghosts' material: as faint as the
+// mistake marks in that mesh (the overlay's own alpha is for its material).
+constexpr float blendedFaceAlpha = .3f;
 
 void log(std::string const& text) {
     try { Runtime::instance().self().getLogger().info("Schematic models: {}", text); } catch (...) {}
@@ -251,6 +254,7 @@ struct Build {
     std::string const& id;
     bool traceParts;
     bool outline;
+    bool oneWinding; // the blended material: one winding, as the block ghosts' faces
 };
 void addPart(Build& build, ModelPart& part, glm::mat4 const& parent, int depth) {
     // The part's mRot is not used: the game writes a live entity's pose into
@@ -297,7 +301,8 @@ void addPart(Build& build, ModelPart& part, glm::mat4 const& parent, int depth) 
             glm::vec3 c[4];
             for (int k = 0; k < 4; ++k) c[k] = glm::vec3(frame * glm::vec4{mesh[q + k], 1.f});
             for (int k = 0; k < 4; ++k) build.faces.vertex(c[k].x, c[k].y, c[k].z);
-            for (int k = 3; k >= 0; --k) build.faces.vertex(c[k].x, c[k].y, c[k].z);
+            if (!build.oneWinding)
+                for (int k = 3; k >= 0; --k) build.faces.vertex(c[k].x, c[k].y, c[k].z);
         }
     } else {
         static_cast<bool&>(build.faces.mApplyTransform) = true;
@@ -349,7 +354,7 @@ Entry& entry(IClientInstance& client, std::string const& id) {
 } // namespace
 
 std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
-                       std::function<void(std::function<void()> const&)> const& inWorld, bool outlines) {
+                       std::function<void(std::function<void()> const&)> const& inWorld, bool outlines, BlendedFaces const* blended) {
     std::vector<bool> drawn(spots.size(), false);
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     // The faces of skinless models use the overlay's face material, which
@@ -362,7 +367,8 @@ std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 cons
         auto& model = entry(client, spot.identifier);
         if (!model.geometry) continue;
         auto const& material = static_cast<mce::MaterialPtr const&>(model.renderer->mEntityAlphatestMaterial);
-        if (!(model.tinted ? tintMaterial : material).mRenderMaterialInfoPtr) continue;
+        if (!(model.tinted ? (blended ? true : static_cast<bool>(tintMaterial.mRenderMaterialInfoPtr)) : static_cast<bool>(material.mRenderMaterialInfoPtr)))
+            continue;
         auto& parts = *model.geometry->mModelParts;
         int cubes = 0;
         for (auto const& part : parts) cubes += static_cast<int>(part.mCubes->size());
@@ -382,16 +388,19 @@ std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 cons
             lines.begin({}, mce::PrimitiveMode::LineList, cubes * 48, false);
             lines.color(.35f, .85f, 1.f, 1.f);
         }
-        if (model.tinted) faces.color(.35f, .85f, 1.f, tint.alpha);
+        if (model.tinted) faces.color(.35f, .85f, 1.f, blended ? blendedFaceAlpha : tint.alpha);
+        // The blended material samples its texture: every face at a white texel.
+        if (model.tinted && blended) static_cast<std::optional<glm::vec2>&>(faces.mNextUV[0]) = glm::vec2{blended->u, blended->v};
         Build build{screen, *model.geometry, model.pose, faces, lines, model.tinted, spot.identifier, !model.traced,
-                    outlineGhost};
+                    outlineGhost, blended != nullptr};
         model.traced = true;
         for (auto root : *model.geometry->mRootModelParts)
             if (root < parts.size()) addPart(build, parts[root], base, 0);
         using Texture = std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture>;
         Texture texture{static_cast<mce::TexturePtr const&>(model.renderer->mDefaultSkin)};
         inWorld([&] {
-            if (model.tinted) MeshHelpers::renderMeshImmediately(screen, faces, tintMaterial, OffscreenCaptureDescription{});
+            if (model.tinted && blended) blended->render(faces);
+            else if (model.tinted) MeshHelpers::renderMeshImmediately(screen, faces, tintMaterial, OffscreenCaptureDescription{});
             else MeshHelpers::renderMeshImmediately(screen, faces, material, texture, OffscreenCaptureDescription{});
             if (outlineGhost && lineMaterial.mRenderMaterialInfoPtr)
                 overlay::lines::colored(screen, .35f, .85f, 1.f, [&] {

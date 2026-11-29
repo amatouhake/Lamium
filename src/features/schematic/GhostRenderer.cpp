@@ -57,6 +57,9 @@
 #include "mc/world/level/block/actor/BlockActorRendererId.h"
 #include "mc/world/phys/AABB.h"
 #include "mc/world/phys/HitResult.h"
+#include "mc/client/renderer/block/BlockGraphics.h"
+#include "mc/client/renderer/texture/TextureUVCoordinateSet.h"
+#include "mc/common/client/renderer/helpers/MeshHelpers.h"
 #include <glm/glm.hpp>
 #include <algorithm>
 #include <atomic>
@@ -661,14 +664,51 @@ std::uint64_t ghostFrame = 0, blendedFrame = 0, entityFrame = 0;
 // Entity ghosts drawn before the blended block ghosts in the alpha pass,
 // once a ghost frame, while ghosts are translucent (L-186): drawn in the
 // ghost pass, they lay over the translucent block ghosts in front of them.
+mce::MaterialPtr blendedMaterial() {
+    mce::MaterialPtr material(mce::RenderMaterialGroup::switchable(), HashedString{"beacon_beam_transparent"});
+    if (!material.mRenderMaterialInfoPtr) material = mce::MaterialPtr(mce::RenderMaterialGroup::common(), HashedString{"beacon_beam_transparent"});
+    return material;
+}
+// Full brightness for the blended pass (block ghosts and skinless entity faces).
+void setupBlendedShader(ScreenContext& screen, BlockSource& region, LightTexture& lightTexture) {
+    BrightnessPair full;
+    full.sky->mValue = 15;
+    full.block->mValue = 15;
+    ActorShaderManager::setupShaderParameters(screen, region, full, glm::vec4{1, 1, 1, 1}, 1.f, true, lightTexture, Vec2{1, 1},
+        Vec4{0, 0, 1, 1});
+}
 void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
     if (!entitiesWithBlended() || !context.mImpl || entityFrame == ghostFrame) return;
     entityFrame = ghostFrame;
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
     if (!player) return;
-    drawEntities(context.mScreenContext, client, session::snapshot(), static_cast<int>(player->getDimensionId()),
-                 context.mImpl->mCameraPosition, resolved);
+    ScreenContext& screen = context.mScreenContext;
+    // Skinless models' light-blue faces go with the blended block ghosts'
+    // material, the terrain atlas and a white concrete texel, as the mistake
+    // marks in that mesh do: the overlay's material kept them in front.
+    models::BlendedFaces faces;
+    models::BlendedFaces const* blended = nullptr;
+    auto* lightTexture = client.getLightTexture();
+    auto& dispatcher = client.getBlockEntityRenderDispatcher();
+    auto* moving = static_cast<MovingBlockActorRenderer*>(dispatcher.mRenderers.get()[BlockActorRendererId::MovingBlock].get());
+    auto white = Block::tryGetFromRegistry(HashedString{"minecraft:white_concrete"});
+    auto const* graphics = white ? BlockGraphics::getForBlock(*white) : nullptr;
+    mce::MaterialPtr material = blendedMaterial();
+    if (lightTexture && moving && graphics && material.mRenderMaterialInfoPtr) {
+        TextureUVCoordinateSet const& uv = graphics->getTexture(1, 0);
+        faces.u = (uv._u0 + uv._u1) / 2;
+        faces.v = (uv._v0 + uv._v1) / 2;
+        auto& region = player->getDimensionBlockSource();
+        faces.render = [&, material](Tessellator& built) {
+            std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture> texture{moving->mAtlasTexture.get()};
+            setupBlendedShader(screen, region, *lightTexture);
+            MeshHelpers::renderMeshImmediately(screen, built, material, texture, OffscreenCaptureDescription{});
+        };
+        blended = &faces;
+    }
+    drawEntities(screen, client, session::snapshot(), static_cast<int>(player->getDimensionId()), context.mImpl->mCameraPosition,
+                 resolved, blended);
 }
 void drawBlended(BaseActorRenderContext& context) {
     if (sections.empty() || !context.mImpl || blendedFrame == ghostFrame) return;
@@ -679,8 +719,7 @@ void drawBlended(BaseActorRenderContext& context) {
     auto& dispatcher = client.getBlockEntityRenderDispatcher();
     auto* moving = static_cast<MovingBlockActorRenderer*>(dispatcher.mRenderers.get()[BlockActorRendererId::MovingBlock].get());
     if (!player || !lightTexture || !moving) return;
-    mce::MaterialPtr material(mce::RenderMaterialGroup::switchable(), HashedString{"beacon_beam_transparent"});
-    if (!material.mRenderMaterialInfoPtr) material = mce::MaterialPtr(mce::RenderMaterialGroup::common(), HashedString{"beacon_beam_transparent"});
+    mce::MaterialPtr material = blendedMaterial();
     static bool named = false;
     if (!std::exchange(named, true)) log(material.mRenderMaterialInfoPtr ? "blended ghosts use beacon_beam_transparent" : "beacon_beam_transparent not found");
     if (!material.mRenderMaterialInfoPtr) return;
@@ -816,11 +855,7 @@ void drawBlended(BaseActorRenderContext& context) {
     if (camera.x != lastCamera.x || camera.y != lastCamera.y || camera.z != lastCamera.z) ++perf.cameraMoves;
     lastCamera = camera;
 #endif
-    BrightnessPair full;
-    full.sky->mValue = 15;
-    full.block->mValue = 15;
-    ActorShaderManager::setupShaderParameters(screen, region, full, glm::vec4{1, 1, 1, 1}, 1.f, true, *lightTexture, Vec2{1, 1},
-        Vec4{0, 0, 1, 1});
+    setupBlendedShader(screen, region, *lightTexture);
     // Sections not in the sorted mesh, far to near by their centers.
     std::vector<std::pair<double, Section const*>> far;
     for (auto const& b : blendedSections) {

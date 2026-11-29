@@ -2,6 +2,7 @@
 // What the schematic draws in the world besides the ghost meshes: the area
 // chosen for saving, a waiting save's columns, the placement frames, missing
 // entities and their name tags, and the "Show in world" point.
+#include "features/schematic/EntityModels.h"
 #include "features/schematic/ResolvedPlacement.h"
 #include "features/schematic/SchematicSession.h"
 #include "overlay/FaceMaterial.h"
@@ -28,8 +29,10 @@ void drawPlacementFrames(ScreenContext& screen, session::Snapshot const& snapsho
 // a white outline as wide as the ghosts' (game lines for none and 1 px),
 // red where a press would not place it.
 void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera);
+// `blended`: skinless models' faces drawn as the blended block ghosts are
+// (translucent ghosts, L-186).
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,
-                  std::vector<Resolved> const& resolved);
+                  std::vector<Resolved> const& resolved, models::BlendedFaces const* blended = nullptr);
 void drawNameTags(ScreenContext& screen, IClientInstance& client, BlockSource& region, BaseActorRenderer& renderer, Vec3 const& camera);
 void drawPoint(ScreenContext& screen, Vec3 const& camera, mce::MaterialPtr const& faceMaterial, bool twoSided);
 // Drops the frame meshes and the name tags (world exit, dimension change).

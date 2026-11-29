@@ -278,7 +278,7 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
 // Missing entities: their game model with part outlines (L-115), or a dashed
 // frame when the entity has no model.
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,
-                  std::vector<Resolved> const& resolved) {
+                  std::vector<Resolved> const& resolved, models::BlendedFaces const* blended) {
     std::vector<models::Spot> spots;
     std::vector<std::pair<size_t, std::string>> names; // spot index, name
     for (size_t i = 0; i < snapshot.placements.size() && i < resolved.size(); ++i) {
@@ -297,7 +297,8 @@ void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snaps
     // Entity models come from the game's actor renderers; without them every
     // missing entity is a dashed frame.
     auto modelled = versionSensitiveAllowed(capabilities::Id::SchematicEntities)
-        ? models::draw(screen, client, camera, spots, [&](std::function<void()> const& draw) { translated(screen, glm::vec3{0}, draw); })
+        ? models::draw(screen, client, camera, spots, [&](std::function<void()> const& draw) { translated(screen, glm::vec3{0}, draw); }, true,
+                       blended)
         : std::vector<bool>(spots.size(), false);
     // A model says what the entity is; only the frames get name tags.
     std::vector<std::pair<Position, std::string>> named;

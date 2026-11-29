@@ -84,7 +84,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
   (2026-11-28). Below 100% opacity faces blend (experimental): inner faces culled near the camera too,
-  back faces left out of the sorted blended mesh (0.3 margin), entity ghosts before it. Defaults stay.
+  back faces left out of the sorted blended mesh (0.3 margin), entity ghosts before it, skinless ones with its material. Defaults stay.
 - Where neighbors' bars meet, only the strongest result's copy is drawn within
   a section, slightly wider to cover the other across sections: wrong block >
   unknown block > wrong state > ghost/missing.
