@@ -20,9 +20,10 @@ struct Spot {
     float yaw = 0;          // world facing, degrees (0 = south)
 };
 // The light-blue faces of models without their skin, handed back instead of
-// drawn while ghosts are translucent (L-186), for the blended block ghosts'
-// sorted mesh: drawn apart, in any material, they came out in front of the
-// block ghosts. Camera-relative quads, one winding.
+// drawn: while ghosts are translucent for the blended block ghosts' sorted
+// mesh (L-186: drawn apart, in any material, they came out in front of the
+// block ghosts), and in the 3D preview to be drawn after its mesh
+// (drawCollectedFaces). Camera-relative quads, one winding.
 struct BlendedFaces {
     std::vector<std::array<glm::vec3, 4>> quads;
 };
@@ -33,6 +34,10 @@ struct BlendedFaces {
 std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 const& camera, std::vector<Spot> const& spots,
                        std::function<void(std::function<void()> const&)> const& inWorld, bool outlines = true,
                        BlendedFaces* blended = nullptr);
+// Collected skinless faces drawn with the overlay's face material, which tests
+// depth but writes none: drawn after the blocks they may stand behind, so a
+// block in front hides them and one behind does not (the 3D preview).
+void drawCollectedFaces(ScreenContext& screen, IClientInstance& client, std::vector<std::array<glm::vec3, 4>> const& quads);
 // Forgets models, poses and measurements (world exit, resource reload).
 void reset();
 } // namespace lamium::schematic::models

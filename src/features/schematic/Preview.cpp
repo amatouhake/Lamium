@@ -507,8 +507,10 @@ void meshFrom(ScreenContext& screen, std::vector<std::uint32_t> const& quads, Ti
 // space (cell corners at their cell minus the center), inside the pushed
 // model matrix: block entities by their renderers against a view answering
 // the file's blocks where the cells were tessellated, entities as the
-// world's entity ghosts draw them.
-void drawActors(MinecraftUIRenderContext& context, BlockSource& region, Structure const& s) {
+// world's entity ghosts draw them, models without their skin into `faces`
+// for after the mesh (the overlay's material writes no depth, so the mesh
+// drawn after covered them even where they stood in front).
+void drawActors(MinecraftUIRenderContext& context, BlockSource& region, Structure const& s, models::BlendedFaces& faces) {
     if (kept.structure.get() != &s) return;
     glm::vec3 center{s.size.x / 2.f, s.size.y / 2.f, s.size.z / 2.f};
     auto& screen = static_cast<ScreenContext&>(context.mScreenContext);
@@ -549,7 +551,7 @@ void drawActors(MinecraftUIRenderContext& context, BlockSource& region, Structur
         spots.push_back({{entity.x - center.x, entity.y - center.y, entity.z - center.z}, entity.identifier, yaw});
     }
     if (!spots.empty() && versionSensitiveAllowed(capabilities::Id::SchematicEntities))
-        models::draw(screen, client, Vec3{0, 0, 0}, spots, [](std::function<void()> const& draw) { draw(); }, false);
+        models::draw(screen, client, Vec3{0, 0, 0}, spots, [](std::function<void()> const& draw) { draw(); }, false, &faces);
 }
 // Uploads the kept quads sorted far to near for `order`, as one mesh drawn
 // blended over real depth: nearer quads cover farther ones, water lets them
@@ -688,12 +690,17 @@ bool draw(MinecraftUIRenderContext& context, std::shared_ptr<Structure const> co
             // Block entities and entities first: the mesh's empty texels write
             // depth (a campfire's flames hid what stood behind them), and the
             // mesh drawn after still covers them where blocks are in front.
-            drawActors(context, *region, *structure);
+            // Models without their skin come after it: their faces write no
+            // depth, so drawn first the mesh covered them everywhere.
+            models::BlendedFaces faces;
+            drawActors(context, *region, *structure, faces);
             if (ready.valid()) {
                 ActorShaderManager::setupShaderParameters(screen, *region, full, glm::vec4{1, 1, 1, 1}, 1.f, true, *lightTexture, Vec2{1, 1},
                     Vec4{0, 0, 1, 1});
                 ready.mesh->renderMesh(screen, material, texture, 0, ready.vertices, OffscreenCaptureDescription{}, nullptr);
             }
+            if (versionSensitiveAllowed(capabilities::Id::SchematicEntities))
+                models::drawCollectedFaces(screen, client, faces.quads);
         } catch (...) {
             pop();
             throw;

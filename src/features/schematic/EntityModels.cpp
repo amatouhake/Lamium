@@ -425,6 +425,20 @@ std::vector<bool> draw(ScreenContext& screen, IClientInstance& client, Vec3 cons
     return drawn;
 }
 
+void drawCollectedFaces(ScreenContext& screen, IClientInstance& client, std::vector<std::array<glm::vec3, 4>> const& quads) {
+    if (quads.empty()) return;
+    auto tint = overlay::faceMaterial(client);
+    if (!tint.material.mRenderMaterialInfoPtr) return;
+    Tessellator faces(screen.tessellator.mBufferResourceService);
+    faces.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads.size() * 8), false);
+    faces.color(.35f, .85f, 1.f, tint.alpha);
+    // Both windings, as the tinted models are drawn: the material culls.
+    for (auto const& q : quads) {
+        for (int k = 0; k < 4; ++k) faces.vertex(q[k].x, q[k].y, q[k].z);
+        for (int k = 3; k >= 0; --k) faces.vertex(q[k].x, q[k].y, q[k].z);
+    }
+    MeshHelpers::renderMeshImmediately(screen, faces, tint.material, OffscreenCaptureDescription{});
+}
 void reset() {
     entries.clear();
     compiledMeshes.clear();
