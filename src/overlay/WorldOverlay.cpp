@@ -16,6 +16,7 @@
 #include "features/visuals/BlockHighlightHooks.h"
 #include "app/Capabilities.h"
 #include "mc/world/phys/HitResult.h"
+#include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "ll/api/memory/Hook.h"
 #include "ll/api/event/EventBus.h"
@@ -624,6 +625,7 @@ void drawLightOverlay(BaseActorRenderContext& context, IClientInstance& client, 
 LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$renderEntityEffects, void, BaseActorRenderContext& context) {
     origin(context);
+    LAMIUM_STAGE(Overlay);
     auto& runtime = Runtime::instance();
     if (!runtime.enabled()) return;
     auto const settings = runtime.snapshot();

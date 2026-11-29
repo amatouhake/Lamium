@@ -16,6 +16,7 @@
 #include "features/schematic/SchematicSession.h"
 #include "features/schematic/Selection.h"
 #include "overlay/FaceMaterial.h"
+#include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "app/CapabilityHooks.h"
@@ -991,6 +992,7 @@ LL_TYPE_INSTANCE_HOOK(GhostBlendPass, ll::memory::HookPriority::Normal, LevelRen
     &LevelRendererCamera::$renderBlockEntities, void, BaseActorRenderContext& context, bool renderAlphaLayer) {
     origin(context, renderAlphaLayer);
     if (!renderAlphaLayer) return;
+    LAMIUM_STAGE(GhostBlend);
     ++alphaCalls;
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || !runtime.snapshot()->schematic.enabled) return;
@@ -1043,6 +1045,9 @@ void perfReport() {
 LL_TYPE_INSTANCE_HOOK(GhostPass, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$renderEntityEffects, void, BaseActorRenderContext& context) {
     origin(context);
+    LAMIUM_STAGE(GhostPass);
+    LAMIUM_STAGE_NOTE(Placements, resolved.size());
+    LAMIUM_STAGE_NOTE(GhostSections, sections.size());
     if (++ghostFrame == 600) log(std::format("block entity alpha pass ran {} times in 600 frames", alphaCalls));
 #ifdef LAMIUM_SCHEMATIC_PERF_TRACE
     auto frameStart = std::chrono::steady_clock::now();

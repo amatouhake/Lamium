@@ -7,7 +7,7 @@
 #include <vector>
 
 // L-105 groundwork: the arithmetic of a profiler window (frame time, its
-// 1 % lows and time per stage). No hook feeds it yet.
+// 1 % lows and time per stage), fed by app/FrameStages.cpp.
 namespace lamium::research {
 template <std::size_t Stages>
 class FrameProfile {
@@ -24,11 +24,11 @@ public:
     explicit FrameProfile(std::size_t capacity = 4096) : capacity(std::max<std::size_t>(capacity, 1)) {
         frames.reserve(this->capacity);
     }
-    // Time spent in one stage during the frame being measured.
-    void stage(std::size_t index, double milliseconds) {
-        if (index >= Stages || !std::isfinite(milliseconds) || milliseconds < 0) return;
+    // Time spent in one stage during the frame being measured, over `calls` runs of it.
+    void stage(std::size_t index, double milliseconds, double calls = 1) {
+        if (index >= Stages || !std::isfinite(milliseconds) || milliseconds < 0 || !std::isfinite(calls) || calls < 0) return;
         pending[index].milliseconds += milliseconds;
-        pending[index].calls += 1;
+        pending[index].calls += calls;
     }
     // Ends the frame. A frame that is not a real interval (a pause, a clock
     // step) is dropped together with its stage times.

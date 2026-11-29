@@ -22,6 +22,7 @@
 #include "features/camera/CameraSessions.h"
 #include "features/camera/ViewFeet.h"
 #include "features/visuals/PackImage.h"
+#include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "ui/Widgets.h"
@@ -918,6 +919,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         }
         faces::sweep(client);
         if (settings.radar && onMinimap(settings.radarShownOn)) {
+            LAMIUM_STAGE(Radar);
             RadarSwitches switches{settings.radarPlayers, settings.radarHostile, settings.radarPassive, settings.radarItems};
             faces::frame();
             bool withFaces = settings.radarFaces != facesHeld.load();

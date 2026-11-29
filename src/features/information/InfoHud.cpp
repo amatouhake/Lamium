@@ -19,6 +19,7 @@
 #include "features/interaction/PermanentSneak.h"
 #include "features/map/Minimap.h"
 #include "features/map/WaypointMarkers.h"
+#include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "ui/HudElement.h"
 #include "ui/Toast.h"
@@ -1527,27 +1528,38 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
     context.flushText(0, std::nullopt);
     return ui::hud_editor::Box{at.x, at.y, boxWidth, boxHeight};
 }
-#ifdef LAMIUM_HUD_EDITOR_TRACE
-// Time per part of drawHud, summed until the HUD editor's trace takes it.
+#if defined(LAMIUM_HUD_EDITOR_TRACE) || defined(LAMIUM_FRAME_PROFILE)
+// Time per part of drawHud: summed until the HUD editor's trace takes it, and
+// given to the frame profile as its HUD parts.
 namespace {
+#ifdef LAMIUM_HUD_EDITOR_TRACE
 std::array<double, hudTraceSections> traceMs{};
+#endif
 std::chrono::steady_clock::time_point traceAt;
 int traceSection = 0;
 void traceStep(int next) {
     auto now = std::chrono::steady_clock::now();
+#ifdef LAMIUM_HUD_EDITOR_TRACE
     traceMs[static_cast<size_t>(traceSection)] += std::chrono::duration<double, std::milli>(now - traceAt).count();
+#endif
+#ifdef LAMIUM_FRAME_PROFILE
+    stages::add(stages::hudPart(traceSection),
+                static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now - traceAt).count()));
+#endif
     traceAt = now;
     traceSection = next;
 }
 }
+#ifdef LAMIUM_HUD_EDITOR_TRACE
 std::array<double, hudTraceSections> takeHudTrace() { return std::exchange(traceMs, {}); }
+#endif
 #define HUD_TRACE(n) traceStep(n)
 #else
 #define HUD_TRACE(n)
 #endif
 ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, float height,
                               Settings::Information const& preferences, HudPreview const* preview) {
-#ifdef LAMIUM_HUD_EDITOR_TRACE
+#if defined(LAMIUM_HUD_EDITOR_TRACE) || defined(LAMIUM_FRAME_PROFILE)
     traceAt = std::chrono::steady_clock::now();
     traceSection = 0;
     struct TraceEnd { ~TraceEnd() { traceStep(0); } } traceEnd;

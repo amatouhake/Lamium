@@ -283,6 +283,10 @@ Meaning: `MinecraftGame::update` runs on the client thread every frame, also
 before a world is joined, where LeviLamina's client thread executor does not
 run (L-175, 2026-10-14).
 
+### `src/app/FrameStages.cpp`
+Hooks: `ProfileGameUpdate`, `ProfileRenderFrame`, `ProfilePreRender`, `ProfileRenderLevel`, `ProfileQueueEntities`, `ProfileBlockEntities`, `ProfileEntityEffects`, `ProfileActor`, `ProfileChunkTick`, `ProfileUi`
+Trace (`frame_profile`, L-105): timing only, each calls the original unchanged.
+
 ### `src/features/camera/CameraInteraction.cpp`
 Hooks: `LookStartBreak`, `LookContinueBreak`, `LookFinishBreak`, `LookStartBuild`, `LookContinueBuild`, `LookBuild`, `LookUse`, `LookUseAttack`, `LookUseOn`, `LookInteract`, `LookAttack`, `SurvivalStartBreak`, `SurvivalFinishBreak`, `SurvivalStartBuild`, `SurvivalBuild`, `SurvivalUse`, `SurvivalUseAttack`, `SurvivalUseOn`, `SurvivalInteract`, `SurvivalAttack`, `BodyHit`
 Meaning: Freelook and FreeCamera redirect interactions to the body's view;

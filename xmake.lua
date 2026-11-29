@@ -63,6 +63,12 @@ option("icon_trace")
     set_description("Enable bounded diagnostics for L-91/L-119 (vanilla slot icon routes vs Lamium's icon calls)")
 option_end()
 
+option("frame_profile")
+    set_default(false)
+    set_showmenu(true)
+    set_description("L-105: log every 5 s of play the frame time, its 1 % low and the time in game stages and in Lamium's own work")
+option_end()
+
 option("feature_skip")
     set_default(false)
     set_showmenu(true)
@@ -244,6 +250,7 @@ target("Lamium")
     if has_config("hud_editor_trace") then add_defines("LAMIUM_HUD_EDITOR_TRACE") end
     if has_config("ui_draw_trace") then add_defines("LAMIUM_UI_DRAW_TRACE") end
     if has_config("label_trace") then add_defines("LAMIUM_LABEL_TRACE") end
+    if has_config("frame_profile") then add_defines("LAMIUM_FRAME_PROFILE") end
     if has_config("feature_skip") then add_defines("LAMIUM_FEATURE_SKIP") end
     if has_config("unverified_game") then add_defines("LAMIUM_UNVERIFIED_GAME") end
     -- L-305: remove once the SDK links what it still holds back.

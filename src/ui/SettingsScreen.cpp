@@ -59,6 +59,7 @@
 #include "ui/Widgets.h"
 #include "overlay/ShapeSession.h"
 #include "ui/Localization.h"
+#include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "app/PlayFrame.h"
 #include "app/Desktop.h"
@@ -1136,7 +1137,9 @@ void render(ll::event::UIRenderEvent& event) {
         if (gameplayScreen(current.getScreenName()) && hudView(view)) {
             auto const published = Runtime::instance().snapshot();
             auto const& settings = published->information;
-            playFrame(context.mClient);
+            LAMIUM_STAGE_SAMPLE(context.mClient);
+            { LAMIUM_STAGE(PlayFrame); playFrame(context.mClient); }
+            LAMIUM_STAGE(Hud);
             auto drawn = information::drawHud(context,size.x,size.y,settings);
             information::noteHotbar(view);
             information::noteCoveredVanilla(view,drawn,settings);

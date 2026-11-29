@@ -44,4 +44,12 @@ void frameProfileTests() {
     check(dropped.full() && dropped.summary()->frames == 4, "the window stops at its capacity");
     dropped.reset();
     check(!dropped.summary() && !dropped.full(), "reset empties the window");
+
+    FrameProfile<1> summed;
+    summed.stage(0, 3, 40);
+    summed.stage(0, 1, -1);
+    summed.frame(10);
+    summed.frame(10);
+    check(near(summed.summary()->stages[0].milliseconds, 1.5) && near(summed.summary()->stages[0].calls, 20),
+          "a stage summed over a frame brings its own call count");
 }

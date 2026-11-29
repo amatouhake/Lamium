@@ -4,6 +4,7 @@
 #include "features/information/ScoreboardPosition.h"
 #include "features/information/BossBarPosition.h"
 #include "app/ClientTasks.h"
+#include "app/FrameStages.h"
 #ifdef LAMIUM_FEATURE_SKIP
 #include <filesystem>
 #include <fstream>
@@ -165,6 +166,7 @@ Feature const features[] = {
     {"Fake offhand", started<inventory::fakeOffhand::start>, inventory::fakeOffhand::stop},
     {"Fake offhand diagnostics", started<inventory::fakeOffhand::startTrace>, inventory::fakeOffhand::stopTrace},
     {"Frame timing", started<information::startFrameTiming>, information::stopFrameTiming},
+    {"Frame profile diagnostics", started<stages::start>, stages::stop},
     {"Target icons", started<information::startTargetIcons>, information::stopTargetIcons},
     {"Minimap", started<map::start>, map::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},

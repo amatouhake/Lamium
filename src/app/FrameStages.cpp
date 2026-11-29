@@ -1,0 +1,208 @@
+#include "app/FrameStages.h"
+#ifdef LAMIUM_FRAME_PROFILE
+#include "app/Runtime.h"
+#include "features/research/FrameProfile.h"
+#include "ll/api/memory/Hook.h"
+#include "mc/client/game/IClientInstance.h"
+#include "mc/client/game/MinecraftGame.h"
+#include "mc/client/gui/screens/ScreenView.h"
+#include "mc/client/player/LocalPlayer.h"
+#include "mc/client/renderer/actor/ActorRenderDispatcher.h"
+#include "mc/client/renderer/chunks/RenderChunkCoordinator.h"
+#include "mc/client/renderer/game/GameRenderer.h"
+#include "mc/client/renderer/game/LevelRenderer.h"
+#include "mc/client/renderer/game/LevelRendererCamera.h"
+#include "mc/client/renderer/game/LevelRendererPlayer.h"
+#include "mc/world/level/Level.h"
+#include <array>
+#include <atomic>
+#include <format>
+#include <string>
+
+namespace lamium::stages {
+namespace {
+using Clock = std::chrono::steady_clock;
+constexpr std::size_t stageCount = static_cast<std::size_t>(Stage::Count);
+constexpr std::size_t noteCount = static_cast<std::size_t>(Note::Count);
+// Stages run on the client thread; atomics only so a stray caller cannot tear a sum.
+std::array<std::atomic<std::uint64_t>, stageCount> spent{}, runs{};
+std::array<std::atomic<std::uint64_t>, noteCount> notes{};
+research::FrameProfile<stageCount> profile;
+Clock::time_point lastFrame{}, windowStart{};
+
+// Timing only: each calls the original unchanged. Highest, so the other hooks
+// on the same function (Lamium's included) are inside the measured time.
+LL_TYPE_INSTANCE_HOOK(ProfileGameUpdate, ll::memory::HookPriority::Highest, MinecraftGame, &MinecraftGame::$update, void) {
+    LAMIUM_STAGE(GameUpdate);
+    origin();
+}
+LL_TYPE_INSTANCE_HOOK(ProfileRenderFrame, ll::memory::HookPriority::Highest, GameRenderer,
+    &GameRenderer::renderCurrentFrame, void, float a) {
+    LAMIUM_STAGE(RenderFrame);
+    origin(a);
+}
+LL_TYPE_INSTANCE_HOOK(ProfilePreRender, ll::memory::HookPriority::Highest, LevelRenderer, &LevelRenderer::preRenderUpdate,
+    void, ScreenContext& context, LevelRenderPreRenderUpdateParameters& parameters) {
+    LAMIUM_STAGE(PreRender);
+    origin(context, parameters);
+}
+LL_TYPE_INSTANCE_HOOK(ProfileRenderLevel, ll::memory::HookPriority::Highest, LevelRenderer, &LevelRenderer::renderLevel,
+    void, ScreenContext& context, FrameRenderObject const& frame) {
+    LAMIUM_STAGE(RenderLevel);
+    origin(context, frame);
+}
+LL_TYPE_INSTANCE_HOOK(ProfileQueueEntities, ll::memory::HookPriority::Highest, LevelRendererPlayer,
+    &LevelRendererPlayer::$queueRenderEntities, void, LevelRenderPreRenderUpdateParameters const& parameters) {
+    LAMIUM_STAGE(QueueEntities);
+    origin(parameters);
+}
+LL_TYPE_INSTANCE_HOOK(ProfileBlockEntities, ll::memory::HookPriority::Highest, LevelRendererCamera,
+    &LevelRendererCamera::$renderBlockEntities, void, BaseActorRenderContext& context, bool renderAlphaLayer) {
+    LAMIUM_STAGE(BlockEntities);
+    origin(context, renderAlphaLayer);
+}
+LL_TYPE_INSTANCE_HOOK(ProfileEntityEffects, ll::memory::HookPriority::Highest, LevelRendererPlayer,
+    &LevelRendererPlayer::$renderEntityEffects, void, BaseActorRenderContext& context) {
+    LAMIUM_STAGE(EntityEffects);
+    origin(context);
+}
+using ActorRender = void (ActorRenderDispatcher::*)(BaseActorRenderContext&, Actor&, Vec3 const&, Vec3 const&, Vec2 const&, bool);
+LL_TYPE_INSTANCE_HOOK(ProfileActor, ll::memory::HookPriority::Highest, ActorRenderDispatcher,
+    static_cast<ActorRender>(&ActorRenderDispatcher::render), void, BaseActorRenderContext& context, Actor& actor,
+    Vec3 const& cameraTarget, Vec3 const& position, Vec2 const& rotation, bool ignoreLighting) {
+    LAMIUM_STAGE(Actors);
+    origin(context, actor, cameraTarget, position, rotation, ignoreLighting);
+}
+LL_TYPE_INSTANCE_HOOK(ProfileChunkTick, ll::memory::HookPriority::Highest, RenderChunkCoordinator,
+    &RenderChunkCoordinator::tick, void) {
+    LAMIUM_STAGE(ChunkTick);
+    origin();
+}
+LL_TYPE_INSTANCE_HOOK(ProfileUi, ll::memory::HookPriority::Highest, ScreenView, &ScreenView::render, void,
+    UIRenderContext& context) {
+    LAMIUM_STAGE(Ui);
+    origin(context);
+}
+
+struct Installed {
+    char const* name;
+    int (*hook)();
+    bool (*unhook)();
+    bool on = false;
+};
+template <class Hook>
+Installed entry(char const* name) { return {name, [] { return Hook::hook(true); }, [] { return Hook::unhook(true); }}; }
+Installed hooks[] = {
+    entry<ProfileGameUpdate>("MinecraftGame::update"),
+    entry<ProfileRenderFrame>("GameRenderer::renderCurrentFrame"),
+    entry<ProfilePreRender>("LevelRenderer::preRenderUpdate"),
+    entry<ProfileRenderLevel>("LevelRenderer::renderLevel"),
+    entry<ProfileQueueEntities>("LevelRendererPlayer::queueRenderEntities"),
+    entry<ProfileBlockEntities>("LevelRendererCamera::renderBlockEntities"),
+    entry<ProfileEntityEffects>("LevelRendererPlayer::renderEntityEffects"),
+    entry<ProfileActor>("ActorRenderDispatcher::render"),
+    entry<ProfileChunkTick>("RenderChunkCoordinator::tick"),
+    entry<ProfileUi>("ScreenView::render"),
+};
+
+void drain() {
+    for (auto& value : spent) value.store(0, std::memory_order_relaxed);
+    for (auto& value : runs) value.store(0, std::memory_order_relaxed);
+}
+void report(double seconds) {
+    auto const summary = profile.summary();
+    if (!summary) return;
+    auto ms = [&](Stage stage) { return summary->stages[static_cast<std::size_t>(stage)].milliseconds; };
+    auto per = [&](Stage stage) { return summary->stages[static_cast<std::size_t>(stage)].calls; };
+    // A window without a frame of play (a menu, a screen over the world) says nothing here.
+    if (per(Stage::Hud) <= 0) return;
+    auto noted = [](Note note) { return notes[static_cast<std::size_t>(note)].load(std::memory_order_relaxed); };
+    auto const settings = Runtime::instance().snapshot();
+    std::string on;
+    auto flag = [&](bool value, char const* name) { if (value) { on += ' '; on += name; } };
+    flag(settings->map.minimap, "minimap");
+    flag(settings->map.radar, "radar");
+    flag(settings->map.radarFaces, "faces");
+    flag(settings->map.worldMap, "worldmap");
+    flag(settings->schematic.enabled, "schematic");
+    flag(settings->visuals.blockHighlight, "highlight");
+    flag(settings->visuals.connectedTextures, "connected");
+    flag(settings->overlays.shapes, "shapes");
+    flag(settings->overlays.light, "light");
+    flag(settings->overlays.hitboxes, "hitboxes");
+    flag(settings->overlays.chunkBorders, "borders");
+    std::string hud;
+    char const* const parts[] = {"game", "map", "status", "target", "durability", "inventory", "schematic", "toast", "info"};
+    for (int i = 0; i < 9; ++i) hud += std::format("{}{} {:.2f}", i ? ", " : "", parts[i], ms(hudPart(i)));
+    double const lamium = ms(Stage::PlayFrame) + ms(Stage::Hud) + ms(Stage::GhostPass) + ms(Stage::GhostBlend) + ms(Stage::Overlay);
+    Runtime::instance().self().getLogger().info(
+        "Frame profile: {} frames in {:.1f} s ({:.0f} % in play), {:.2f} ms ({:.0f} fps), 1 % low {:.1f} ms ({:.0f} fps), "
+        "worst {:.1f} ms | game ms: update {:.2f}, render {:.2f}, pre {:.2f}, level {:.2f}, queue {:.2f}, "
+        "block entities {:.2f}, effects {:.2f}, actors {:.2f} x{:.0f}, chunk tick {:.2f}, UI {:.2f} | "
+        "Lamium ms: {:.2f} = play {:.2f}, HUD {:.2f}, ghosts {:.2f}, blend {:.2f}, overlay {:.2f}; radar {:.2f}; "
+        "HUD parts: {} | actors {}, placements {}, ghost sections {} | on:{}",
+        summary->frames, seconds, per(Stage::Hud) * 100, summary->average, summary->averageFps(), summary->low,
+        summary->lowFps(), summary->worst, ms(Stage::GameUpdate), ms(Stage::RenderFrame), ms(Stage::PreRender),
+        ms(Stage::RenderLevel), ms(Stage::QueueEntities), ms(Stage::BlockEntities), ms(Stage::EntityEffects),
+        ms(Stage::Actors), per(Stage::Actors), ms(Stage::ChunkTick), ms(Stage::Ui), lamium, ms(Stage::PlayFrame),
+        ms(Stage::Hud), ms(Stage::GhostPass), ms(Stage::GhostBlend), ms(Stage::Overlay), ms(Stage::Radar), hud,
+        noted(Note::Actors), noted(Note::Placements), noted(Note::GhostSections), on);
+}
+}
+
+void add(Stage stage, std::uint64_t nanoseconds) noexcept {
+    auto const index = static_cast<std::size_t>(stage);
+    if (index >= stageCount) return;
+    spent[index].fetch_add(nanoseconds, std::memory_order_relaxed);
+    runs[index].fetch_add(1, std::memory_order_relaxed);
+}
+void note(Note note, std::uint64_t value) noexcept {
+    if (auto const index = static_cast<std::size_t>(note); index < noteCount) notes[index].store(value, std::memory_order_relaxed);
+}
+void sample(IClientInstance& client) noexcept {
+    // The actor list is copied to be counted: not every frame.
+    static unsigned frame = 0;
+    if (frame++ % 32) return;
+    try {
+        if (auto* player = client.getLocalPlayer()) note(Note::Actors, player->getLevel().getRuntimeActorList().size());
+    } catch (...) {}
+}
+void frameEnd() noexcept {
+    try {
+        auto const now = Clock::now();
+        if (lastFrame == Clock::time_point{}) {
+            drain();
+            windowStart = now;
+        } else {
+            for (std::size_t i = 0; i < stageCount; ++i)
+                if (auto const count = runs[i].exchange(0, std::memory_order_relaxed))
+                    profile.stage(i, static_cast<double>(spent[i].exchange(0, std::memory_order_relaxed)) / 1e6,
+                                  static_cast<double>(count));
+            profile.frame(std::chrono::duration<double, std::milli>(now - lastFrame).count());
+        }
+        lastFrame = now;
+        if (double const seconds = std::chrono::duration<double>(now - windowStart).count(); seconds >= 5 || profile.full()) {
+            report(seconds);
+            profile.reset();
+            windowStart = now;
+        }
+    } catch (...) {}
+}
+void start() {
+    drain();
+    profile.reset();
+    lastFrame = {};
+    std::string missing;
+    for (auto& hook : hooks) {
+        hook.on = hook.hook() == 0;
+        if (!hook.on) missing += std::string(" ") + hook.name;
+    }
+    Runtime::instance().self().getLogger().warn("Frame profile build: a line every 5 s of play{}{}",
+        missing.empty() ? "" : "; not hooked:", missing);
+}
+void stop() {
+    for (auto& hook : hooks)
+        if (hook.on && hook.unhook()) hook.on = false;
+}
+}
+#endif
