@@ -204,7 +204,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
-- [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Partly done: tint, outline widths and opacity shipped and checked; translucent ghosts cull and sort like glass, entity ghosts with them; the opacity is no longer experimental (2026-11-29)
+- [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; how translucent ghosts are drawn is in question (2026-11-30: unlike vanilla glass, flicker past the sorted quota)
 - [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Design): Direction decided (2026-11-06); waiting for the in-game range check.
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
@@ -223,7 +223,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-111](backlog/L-111.md) Integration between features: remaining shared controls (Design): Optional scope, nothing chosen for implementation or release
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs became L-426, L-428 and L-429 (L-427 done); the game's side (render distance, mob drawing) is not taken up
-- [L-426](backlog/L-426.md) Schematic ghosts: draw many sections at a lower cost (Research): Open; entity ghosts kept between frames below 100% opacity (1.1 to 0.26 ms); at 100% they flickered, cause open
+- [L-426](backlog/L-426.md) Schematic ghosts: draw many sections at a lower cost (Research): Open; entity ghosts kept below 100% opacity (1.1 to 0.26 ms), at 100% drawn as before (kept light-blue faces flickered); the blended pass waits on L-186
 - [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Open, not started (from L-105's profiles, 2026-11-29)
 - [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open, not started (from L-105's profiles, 2026-11-29)
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)

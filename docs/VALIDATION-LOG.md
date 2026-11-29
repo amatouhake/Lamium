@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 entity ghosts at 100% opacity drawn every frame again (2026-11-30)
+
+`e2fc72ed` with `frame_profile` and `schematic_perf_trace` (DLL
+`40d4178f80a92b5daed2b5c8392e31407e6c79d993666dfc9f54b6a49ce5df1b`),
+1.26.60.05 Dev, the maintainer, the same world and place.
+
+- Opacity 100, standing still a minute: the item is ticked OK, read as no
+  flicker. Of the flicker on `c98dc048` the maintainer says: the
+  light-blue faced kinds only. The entity step there 0.95-0.99 ms a frame
+  (models 0.93-0.97), against 0.11 with the kept meshes on `c98dc048`;
+  frame 15.5-15.9 ms against 14.0-14.2 (two launches).
+- Opacity 80, walking and flying near the entity ghosts and away and
+  back: no flicker, none gone for a moment (16 builds on the way, at most
+  3.1 ms).
+- Translucent ghosts, seen in this session (the maintainer): a little
+  away, flicker around where ghosts overlap; from inside the ghosts, the
+  faces next to air show far off and are missing nearby. They doubt the
+  way translucent ghosts are drawn, with vanilla drawing much glass
+  steadily and cheaply (L-186).
+- Not seen: which rule gives each of these.
+
 ## Glass ghosts against vanilla glass, the maintainer's notes (2026-11-30)
 
 Seen on `c98dc048` and on the previous release's build, 1.26.60.05, white
