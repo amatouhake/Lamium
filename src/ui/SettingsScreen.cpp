@@ -784,16 +784,16 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
     }
     // The keys for an item (L-238): bound ones only, forward / back. Drawn
     // under the item (L-423), not in the center, so a long chord cannot widen it.
+    // One part per bound key; Unbound alone when none is, nothing for an item without a key.
     auto keyLine = [&](menu::Item const& item) {
-        std::string text;
+        std::vector<std::string> parts;
         for (auto action : {item.key, item.keyBack}) {
             if (action == menu::noKey || !client) continue;
             auto chord = input::effectiveChord(preferences.bindings, action);
-            if (chord.empty()) continue;
-            text += (text.empty() ? "" : " / ") + bindingChordName(*client, chord);
+            if (!chord.empty()) parts.push_back(bindingChordName(*client, chord));
         }
-        if (item.key == menu::noKey) return text; // Nothing to bind: no card.
-        return text.empty() ? translated("unbound") : text; // Under the item it needs no "Keys:".
+        if (parts.empty() && item.key != menu::noKey) parts.push_back(translated("unbound")); // Under the item it needs no "Keys:".
+        return parts;
     };
     for (auto const* key : hints) centerWide = std::max(centerWide, width(translated(key)) + 16 * s);
     for (auto const* key : targets) centerWide = std::max(centerWide, width(translated("schematic.menu.target", translated(key))) + 16 * s);
@@ -880,17 +880,34 @@ void renderSchematicMenu(MinecraftUIRenderContext& context, glm::vec2 size, glm:
     };
     // Under the hovered item, on a card so it reads over a bright world: its
     // keys, or Unbound (L-423). Once the ring has settled, like the hover.
-    if (auto keys = hovered && opened >= 1 ? keyLine(*hovered) : std::string{}; !keys.empty()) {
-        float tw = std::min(width(keys) + 10, size.x - 8), th = line + 2;
-        float ty = hoveredBottom + 3 * s, tx = l.cardX(hover, tw, ty, th, menuSizes, size.x);
+    // A card too wide to keep off the center panel (a long chord on both of a
+    // stepper's keys) puts each key on its own line.
+    if (auto parts = hovered && opened >= 1 ? keyLine(*hovered) : std::vector<std::string>{}; !parts.empty()) {
+        std::vector<std::string> lines{parts.size() > 1 ? parts[0] + " / " + parts[1] : parts[0]};
+        float ty = hoveredBottom + 3 * s;
+        auto fit = [&](std::vector<std::string> const& shown, float& tw, float& th) {
+            tw = 0;
+            for (auto const& text : shown) tw = std::max(tw, width(text));
+            tw = std::min(tw + 10, size.x - 8);
+            th = line * static_cast<float>(shown.size()) + 2;
+            return l.cardX(hover, tw, ty, th, menuSizes, size.x);
+        };
+        float tw = 0, th = 0, tx = fit(lines, tw, th);
+        if (parts.size() > 1 && (l.cardReachesCenter(tx, tw, ty, th, menuSizes) || width(lines[0]) + 10 > size.x - 8)) {
+            lines = parts;
+            tx = fit(lines, tw, th);
+        }
         panel(context, tx, ty, tw, th, opacity::screen);
+        for (size_t i = 0; i < lines.size(); ++i) {
 #ifdef LAMIUM_LABEL_TRACE
-        labelTraceMarks = true;
+            labelTraceMarks = true;
 #endif
-        labelScaled(context, tx + 5, ty + 1 + textInset, tw - 10, keys, s, palette::text, Align::Center);
+            labelScaled(context, tx + 5, ty + 1 + textInset + line * static_cast<float>(i), tw - 10, lines[i], s, palette::text,
+                Align::Center);
 #ifdef LAMIUM_LABEL_TRACE
-        labelTraceMarks = false;
+            labelTraceMarks = false;
 #endif
+        }
         below = std::max(below, ty + th + 3); // The bottom item's card pushes the toast down.
     }
     // The game's toasts are not drawn over this screen: what an item just

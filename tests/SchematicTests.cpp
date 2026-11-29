@@ -1151,6 +1151,10 @@ void menuRules() {
         check(right == std::round(centerRight + RadialLayout::gap) && left + wide == std::round(centerLeft - RadialLayout::gap)
                   && five.cardX(1, 600, level, 13, sizes, 640) == 36,
               "a wide key card level with the center panel moves outward just enough, and stays on screen (L-423)");
+        float pushed = five.cardX(1, 600, level, 13, sizes, 640);
+        check(five.cardReachesCenter(pushed, 600, level, 13, sizes) && !five.cardReachesCenter(right, wide, level, 13, sizes)
+                  && !five.cardReachesCenter(pushed, 600, high, 13, sizes),
+              "a card pushed back onto the center panel is told apart, so it can split into two lines (L-423)");
     }
 
     // Long names: every plate takes the widest label and the ring grows with

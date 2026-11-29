@@ -185,8 +185,9 @@ radial menu, from keys, or both; neither path is required):
 4. **The menu teaches the keys.** The hovered item's keys show on a card
    centered right under it, alone ("Unbound" when none is bound; L-423).
    Level with the center panel the card moves outward just enough to clear
-   it; in the center a long chord would widen the whole ring. The Repeat
-   pointer stays above the ring.
+   it, and when the screen edge pushes it back onto the panel each key
+   takes its own line; in the center a long chord would widen the whole
+   ring. The Repeat pointer stays above the ring.
 5. **The menu leads to its keys** (L-423). Middle click on an item opens the
    key settings at that item's row: an unbound key starts its capture, a
    bound one is only selected, so it also looks a key up; the center says

@@ -59,6 +59,12 @@ struct RadialLayout {
         else if (level && ix < cx - 1) x = std::min(x, cx - s.centerWidth / 2 - gap - cardWidth);
         return std::round(std::clamp(x, 4.f, std::max(4.f, screenW - cardWidth - 4)));
     }
+    // Whether a card at x still reaches the center panel (with `gap`): pushed
+    // back by the screen edge, a wide one can (L-423 then splits it).
+    bool cardReachesCenter(float x, float cardWidth, float cardTop, float cardHeight, Sizes const& s) const {
+        bool level = cardTop < cy + s.centerHeight / 2 + gap && cardTop + cardHeight > cy - s.centerHeight / 2 - gap;
+        return level && x < cx + s.centerWidth / 2 + gap && x + cardWidth > cx - s.centerWidth / 2 - gap;
+    }
     // The item the pointer points at, by direction from the center; -1 near
     // the center (where nothing is chosen).
     int hit(float x, float y) const {

@@ -364,15 +364,20 @@
       else if (level && ix < cx - 1) x = Math.min(x, cx - s.centerWidth / 2 - gap - cardWidth);
       return Math.round(Math.min(Math.max(x, 4), Math.max(4, screenW - cardWidth - 4)));
     };
-    return { cx, cy, rx, ry, count, itemX, itemY, cardX };
+    // RadialLayout::cardReachesCenter: a card pushed back by the screen edge onto the center panel.
+    const cardReachesCenter = (x, cardWidth, cardTop, cardHeight) => {
+      const level = cardTop < cy + s.centerHeight / 2 + gap && cardTop + cardHeight > cy - s.centerHeight / 2 - gap;
+      return level && x < cx + s.centerWidth / 2 + gap && x + cardWidth > cx - s.centerWidth / 2 - gap;
+    };
+    return { cx, cy, rx, ry, count, itemX, itemY, cardX, cardReachesCenter };
   };
-  // The bound keys of an item as the menu names them ("A / B"), from the default bindings or
-  // `chords` ({action id: chord}, a player's own); '' when unbound.
-  L.menuKeys = (item, bound = true, chords = {}) => {
-    if (!bound || !item.keys.length) return '';
-    const names = item.keys.map((k) => chords[k.action] || k.default).filter((c) => c.length).map((c) => L.keyNames(c).join(' + '));
-    return names.join(' / ');
+  // The bound keys of an item as the menu names them, one name per key, from the default bindings or
+  // `chords` ({action id: chord}, a player's own); [] when unbound. menuKeys joins them ("A / B").
+  L.menuKeyParts = (item, bound = true, chords = {}) => {
+    if (!bound || !item.keys.length) return [];
+    return item.keys.map((k) => chords[k.action] || k.default).filter((c) => c.length).map((c) => L.keyNames(c).join(' + '));
   };
+  L.menuKeys = (item, bound = true, chords = {}) => L.menuKeyParts(item, bound, chords).join(' / ');
   // schematicMenu(stage, {category, hover, values, bound, chords, lines(defaultLines, hovered), centerLines, extraHints,
   //   keyCard, overRing})
   //   category: an index into L.menu.categories, or -1 for the category list; values: {label key: text};
@@ -435,10 +440,16 @@
     const keysText = hovered ? L.menuKeys(hovered, bound, opts.chords) : '';
     const card = hovered && hovered.keys.length ? keysText || L.t('unbound') : '';
     if (card && opts.keyCard !== false) {
-      const b = boxes[opts.hover], tw = Math.min(w(card) + 10, width - 8), th = line + 2;
-      const ty = b.y + b.h + 3, tx = l.cardX(opts.hover, tw, ty, th);
-      L.panel(stage, tx, ty, tw, th);
-      L.label(stage, tx + 5, ty + 1 + inset, tw - 10, card, { align: 'center' });
+      // Too wide to keep off the center panel: each key on its own line.
+      const parts = L.menuKeyParts(hovered, bound, opts.chords), b = boxes[opts.hover], ty = b.y + b.h + 3;
+      const fit = (shown) => {
+        const tw = Math.min(Math.max(...shown.map(w)) + 10, width - 8), th = line * shown.length + 2;
+        return { shown, tw, th, tx: l.cardX(opts.hover, tw, ty, th) };
+      };
+      let c = fit([card]);
+      if (parts.length > 1 && (l.cardReachesCenter(c.tx, c.tw, ty, c.th) || w(card) + 10 > width - 8)) c = fit(parts);
+      L.panel(stage, c.tx, ty, c.tw, c.th);
+      c.shown.forEach((text, i) => L.label(stage, c.tx + 5, ty + 1 + inset + i * line, c.tw - 10, text, { align: 'center' }));
     }
     const over = opts.overRing ? opts.overRing(hovered, keysText) : null;
     if (over && over.text) {
