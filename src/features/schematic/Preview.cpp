@@ -20,6 +20,8 @@
 #include "mc/client/renderer/SupplementaryFieldAutoGenerationMode.h"
 #include "mc/client/renderer/Tessellator.h"
 #include "mc/client/renderer/block/BlockTessellator.h"
+#include "mc/client/renderer/block/BlockGraphics.h"
+#include "mc/client/renderer/texture/TextureUVCoordinateSet.h"
 #include "mc/client/renderer/blockactor/BlockActorRenderDispatcher.h"
 #include "mc/client/renderer/blockactor/MovingBlockActorRenderer.h"
 #include "mc/client/renderer/ptexture/LightTexture.h"
@@ -107,6 +109,10 @@ struct Kept {
     std::vector<Block const*> palette; // the file's game blocks, for the actors' view
     int baseX = 0, baseY = 0, baseZ = 0; // where cell (0, 0, 0) was tessellated
     Placement turn; // the turn and mirror the blocks were drawn with (block entities follow it)
+    // The blocks' quads come first; skinless entity faces follow them, so the
+    // sort orders them with glass too (mergeEntityFaces). What they were made from.
+    size_t blockQuads = 0;
+    std::uint64_t entityHash = 0;
 };
 Kept kept;
 bool Ready::drawable() const {
@@ -454,6 +460,71 @@ bool step() {
     kept.baseZ = j.baseZ;
     kept.cut = j.cut;
     kept.turn = j.turn;
+    kept.blockQuads = kept.positions.size() / 4;
+    kept.entityHash = 0;
+    return true;
+}
+// Skinless entity faces (models::BlendedFaces, model space) as quads of the
+// kept mesh after the blocks', each in the cell its centre lies in, so the
+// near-to-far sort orders them with opaque blocks and glass alike: drawn
+// apart, after the mesh, glass in front hid them (32bda3cd); before it, the
+// mesh covered them everywhere (their material writes no depth). The other
+// streams are a block quad's, the texture a white concrete texel tinted
+// light blue. True when the kept quads changed (upload again).
+bool mergeEntityFaces(std::vector<std::array<glm::vec3, 4>> const& quads) {
+    if (!kept.structure || !kept.blockQuads) return false;
+    std::uint64_t hash = 1469598103934665603ull + quads.size();
+    for (auto const& q : quads)
+        for (auto const& c : q)
+            for (int i = 0; i < 3; ++i) hash = (hash ^ static_cast<std::uint64_t>(std::llround(c[i] * 256.f))) * 1099511628211ull;
+    if (hash == kept.entityHash) return false;
+    auto white = Block::tryGetFromRegistry(HashedString{"minecraft:white_concrete"});
+    auto const* graphics = white ? BlockGraphics::getForBlock(*white) : nullptr;
+    if (!graphics) return false;
+    kept.entityHash = hash;
+    size_t const vertices = kept.blockQuads * 4;
+    // Each stream that holds every block vertex grows with the faces; one that
+    // does not is left out of the mesh anyway (meshFrom).
+    auto grow = [&](auto& stream, auto value) {
+        if (stream.size() < vertices) return;
+        stream.resize(vertices);
+        for (size_t i = 0; i < quads.size() * 4; ++i) stream.push_back(value(i));
+    };
+    TextureUVCoordinateSet const& uv = graphics->getTexture(1, 0);
+    glm::vec2 const texel{(uv._u0 + uv._u1) / 2, (uv._v0 + uv._v1) / 2};
+    auto channel = [](float v, int shift) { return static_cast<std::uint32_t>(std::lround(std::clamp(v, 0.f, 1.f) * 255)) << shift; };
+    std::uint32_t const color = channel(.35f, 0) | channel(.85f, 8) | channel(1.f, 16) | channel(.3f, 24);
+    auto const& sz = kept.structure->size;
+    glm::vec3 const center{sz.x / 2.f, sz.y / 2.f, sz.z / 2.f};
+    auto corner = [&](size_t i) { return quads[i / 4][i % 4]; };
+    grow(kept.positions, [&](size_t i) { return corner(i); });
+    auto const firstNormal = kept.normals.empty() ? glm::vec4{0, 1, 0, 0} : kept.normals.front();
+    grow(kept.normals, [&](size_t i) {
+        auto const& q = quads[i / 4];
+        glm::vec3 n = glm::cross(q[1] - q[0], q[2] - q[0]);
+        float const length = glm::length(n);
+        return length > 0 ? glm::vec4(n / length, firstNormal.w) : firstNormal;
+    });
+    auto copyFirst = [&](auto& stream) { if (!stream.empty()) { auto v = stream.front(); grow(stream, [&](size_t) { return v; }); } };
+    copyFirst(kept.tangents);
+    grow(kept.colors, [&](size_t) { return color; });
+    copyFirst(kept.mers);
+    copyFirst(kept.bones);
+    copyFirst(kept.pbr);
+    grow(kept.uvs[0], [&](size_t) { return texel; });
+    copyFirst(kept.uvs[1]);
+    copyFirst(kept.uvs[2]);
+    copyFirst(kept.geo);
+    kept.quadCells.resize(kept.blockQuads);
+    kept.quadLiquid.resize(kept.blockQuads);
+    for (auto const& q : quads) {
+        glm::vec3 const c = (q[0] + q[1] + q[2] + q[3]) * .25f + center;
+        int const x = std::clamp(static_cast<int>(std::floor(c.x)), 0, sz.x - 1), y = std::clamp(static_cast<int>(std::floor(c.y)), 0, sz.y - 1),
+                  z = std::clamp(static_cast<int>(std::floor(c.z)), 0, sz.z - 1);
+        kept.quadCells.push_back(static_cast<std::uint32_t>(kept.structure->cell(x, y, z)));
+        kept.quadLiquid.push_back(false);
+        for (auto const& v : q) { kept.aabb.first = glm::min(kept.aabb.first, v); kept.aabb.second = glm::max(kept.aabb.second, v); }
+    }
     return true;
 }
 
@@ -690,8 +761,8 @@ bool draw(MinecraftUIRenderContext& context, std::shared_ptr<Structure const> co
             // Block entities and entities first: the mesh's empty texels write
             // depth (a campfire's flames hid what stood behind them), and the
             // mesh drawn after still covers them where blocks are in front.
-            // Models without their skin come after it: their faces write no
-            // depth, so drawn first the mesh covered them everywhere.
+            // Models without their skin join the mesh's quads (mergeEntityFaces),
+            // sorted with the blocks; a file without block quads draws them after.
             models::BlendedFaces faces;
             drawActors(context, *region, *structure, faces);
             if (ready.valid()) {
@@ -699,7 +770,9 @@ bool draw(MinecraftUIRenderContext& context, std::shared_ptr<Structure const> co
                     Vec4{0, 0, 1, 1});
                 ready.mesh->renderMesh(screen, material, texture, 0, ready.vertices, OffscreenCaptureDescription{}, nullptr);
             }
-            if (versionSensitiveAllowed(capabilities::Id::SchematicEntities))
+            if (kept.structure == structure && kept.blockQuads) {
+                if (mergeEntityFaces(faces.quads)) ready.structure = nullptr; // sorted and uploaded again next frame
+            } else if (versionSensitiveAllowed(capabilities::Id::SchematicEntities))
                 models::drawCollectedFaces(screen, client, faces.quads);
         } catch (...) {
             pop();
