@@ -28,6 +28,7 @@
 #include "mc/world/level/block/actor/BlockActorType.h"
 #include "app/Versions.h"
 #include "app/CapabilityHooks.h"
+#include <chrono>
 #include <format>
 #include <glm/gtc/matrix_transform.hpp>
 #include <set>
@@ -124,6 +125,12 @@ LL_TYPE_STATIC_HOOK(GhostActorLightPair, ll::memory::HookPriority::Normal, Actor
 }
 }
 
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+namespace {
+ActorTrace actorTrace;
+}
+ActorTrace takeActorTrace() { return std::exchange(actorTrace, {}); }
+#endif
 std::shared_ptr<BlockActor> makeBlockActor(Block const& block, BlockPos const& pos, nbt::Compound const* data, Placement const& placement,
                                            BlockSource& region) {
     auto actor = VanillaBlockActorFactory::createBlockActor(pos, block.getBlockType());
@@ -135,7 +142,19 @@ void renderBlockActor(BaseActorRenderContext& context, SchematicRegion& view, Bl
     auto* component = actor._getRenderComponent();
     if (!component) return;
     auto& dispatcher = context.mClientInstance.getBlockEntityRenderDispatcher();
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    auto const began = std::chrono::steady_clock::now();
+#endif
     mce::MaterialPtr none(mce::RenderMaterialGroup::common(), HashedString{"lamium_no_forced_material"});
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+    auto const named = std::chrono::steady_clock::now();
+    ++actorTrace.draws;
+    actorTrace.materialNs += static_cast<std::uint64_t>((named - began).count());
+    struct Timed {
+        std::chrono::steady_clock::time_point from;
+        ~Timed() { actorTrace.drawNs += static_cast<std::uint64_t>((std::chrono::steady_clock::now() - from).count()); }
+    } timed{named};
+#endif
     // Its renderer lights it from this source: full brightness (GhostActorShader).
     ghostActorSource.store(&view, std::memory_order_relaxed);
     struct Restore { ~Restore() { ghostActorSource.store(nullptr, std::memory_order_relaxed); } } restore;

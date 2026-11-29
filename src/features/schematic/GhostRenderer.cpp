@@ -1292,6 +1292,7 @@ void perfReport() {
     auto ms = [](std::uint64_t ns) { return static_cast<double>(ns) / 1e6; };
     auto per = [&](std::uint64_t ns) { return ms(ns) / static_cast<double>(perf.frames); };
     auto const entities = takeEntityTrace();
+    auto const drawnActors = takeActorTrace();
     // L-256: how much the built meshes hold now, for the mistake-box and
     // collapsed-quad candidates.
     std::uint64_t faceVertices = 0, blendVertices = 0, markVertices = 0, lineMeshes = 0;
@@ -1322,7 +1323,7 @@ void perfReport() {
                     "{:.1f} dashed frames a call; face groups: {} holding {} sections and {} vertices, {} joins ({:.3f} ms/frame, "
                     "longest {:.2f} ms), look and join {:.3f} ms/frame, face draws a frame {:.1f} groups and {:.1f} sections, face data "
                     "kept {:.1f} MB; block changes told: {} cells and {} areas, {} sections to hash, {} found untold, relied on in "
-                    "{:.0f}% of frames",
+                    "{:.0f}% of frames; block actors: {:.1f} drawn a frame, the game's draw {:.3f}, naming the material {:.3f} ms/frame",
                     perf.frames, per(perf.frameNs), ms(perf.maxFrameNs), perf.builds, per(perf.buildNs), ms(perf.maxBuildNs), perf.reasons[0],
                     perf.reasons[1], perf.reasons[2], perf.reasons[3], perf.reasons[4], perf.checks, per(perf.checkNs), per(perf.scanNs),
                     per(perf.blendNs), perf.sections, static_cast<double>(perf.waiting) / static_cast<double>(perf.frames), perf.maxWaiting,
@@ -1342,7 +1343,9 @@ void perfReport() {
                     static_cast<double>(perf.groupDraws) / static_cast<double>(perf.frames),
                     static_cast<double>(perf.sectionFaceDraws) / static_cast<double>(perf.frames), static_cast<double>(faceBytes) / 1048576.,
                     perf.toldCells, perf.toldAreas, perf.toldDue, perf.toldMisses,
-                    100. * static_cast<double>(perf.toldFrames) / static_cast<double>(perf.frames)));
+                    100. * static_cast<double>(perf.toldFrames) / static_cast<double>(perf.frames),
+                    static_cast<double>(drawnActors.draws) / static_cast<double>(perf.frames), per(drawnActors.drawNs),
+                    per(drawnActors.materialNs)));
     perf = Perf{};
 }
 #endif

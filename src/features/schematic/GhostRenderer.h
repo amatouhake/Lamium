@@ -102,6 +102,12 @@ std::shared_ptr<BlockActor> makeBlockActor(Block const& block, BlockPos const& p
 // half a block toward its other half, L-424).
 void renderBlockActor(BaseActorRenderContext& context, SchematicRegion& view, BlockActor& actor, Block const& block,
                       Vec3 const& renderPos, BlockPos const& worldPos, float scale = 1.f, std::array<float, 3> pivotShift = {});
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+// L-426: renderBlockActor in parts since last taken: how many it drew, the
+// material it names for each, and the game's own draw.
+struct ActorTrace { std::uint64_t draws = 0, materialNs = 0, drawNs = 0; };
+ActorTrace takeActorTrace();
+#endif
 // 1 for water, 2 for lava, 0 for anything else.
 int liquidKind(Block const& block);
 // A liquid block's liquid_depth (0 for a source or anything else).
