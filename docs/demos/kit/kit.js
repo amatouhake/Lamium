@@ -791,12 +791,12 @@
         // drawFileDetail (L-422): the file's materials as slots under the preview, three rows at most where the
         // preview keeps 24 units, a column given up for the bar when they scroll.
         const lines = opts.materials || [];
-        const top = geo.previewTop, slot = 18;
-        let bottom = geo.previewBottom, cols = Math.max(1, Math.floor(dw / slot)), total = Math.ceil(lines.length / cols);
-        if (total > 3) { cols = Math.max(1, Math.floor((dw - 4) / slot)); total = Math.ceil(lines.length / cols); }
-        const rows = Math.min(3, total, Math.floor((bottom - top - 24 - 16) / slot));
+        const top = geo.previewTop, slot = 18, pitch = 20; // two apart: three-character counts run past a slot
+        let bottom = geo.previewBottom, cols = Math.max(1, Math.floor((dw + pitch - slot) / pitch)), total = Math.ceil(lines.length / cols);
+        if (total > 3) { cols = Math.max(1, Math.floor((dw - 4 + pitch - slot) / pitch)); total = Math.ceil(lines.length / cols); }
+        const rows = Math.min(3, total, Math.floor((bottom - top - 24 - 16) / pitch));
         if (lines.length && rows >= 1) {
-          const gridTop = l.actionsY - 4 - rows * slot;
+          const gridTop = l.actionsY - 4 - rows * pitch;
           bottom = gridTop - 16;
           L.fileMaterialSlots(g, geo, lines, gridTop, rows, cols, opts.hoveredSlot);
         }
@@ -830,7 +830,7 @@
   // drawFileMaterials (L-422): the kinds, then each item's slot with its count (slotCountText), most needed first;
   // `hovered`: a slot index under the pointer, with its tip (name and amount).
   L.fileMaterialSlots = (p, geo, lines, gridTop, rows, cols, hovered) => {
-    const { dx, dw } = geo, slot = 18, total = Math.ceil(lines.length / cols);
+    const { dx, dw } = geo, slot = 20, total = Math.ceil(lines.length / cols); // the pitch: 18-unit slots two apart
     L.label(p, dx, gridTop - 12, dw, L.t('schematic.materials.kinds', lines.length));
     const shown = Math.min(lines.length, rows * cols);
     for (let i = 0; i < shown; i++) {

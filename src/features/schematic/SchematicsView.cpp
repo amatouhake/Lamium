@@ -586,7 +586,7 @@ schematic::Layers shownLayers(schematic::SavedPlacement const& p) {
 }
 // A large file is loaded only after the player confirms it.
 bool waitsForLoad(schematic::session::FileEntry const& f) {
-    return f.bytes > schematic::session::largeFileBytes && largeSchematicConfirmed != f.relative;
+    return f.bytes > schematic::session::confirmFileBytes && largeSchematicConfirmed != f.relative;
 }
 void placeSelectedFile() {
     if (schematicPick != SchematicPick::File || schematicIndex < 0 || schematicIndex >= static_cast<int>(schematicFiles.size())) return;
@@ -1439,7 +1439,7 @@ void drawSchematicRows(Body& b) {
             float indent = !schematicFileRows.empty() && schematicFileRows.front().file < 0 ? 6.f : 0.f;
             label(context,left+indent,y+3,(showSize ? sizeX : blocksX)-left-indent-4,fileTitle(f.relative),palette::text);
             auto structure = schematic::session::loaded(f.relative);
-            if (!structure && !loadedOne && f.bytes <= schematic::session::largeFileBytes) {
+            if (!structure && !loadedOne && f.bytes <= schematic::session::listLoadBytes) {
                 loadedOne = true;
                 structure = schematic::session::structure(f.relative);
             }
@@ -1574,20 +1574,22 @@ LineScroll scrollPaneLines(Body const& b, std::string of, size_t count, float to
 // What a file needs at a glance: no names, carried or short counts (those
 // are the Materials tab's, for gathering); a slot under the pointer names
 // the item and its amount in chests and stacks.
-constexpr float fileSlot = 18;
+// Slots 18 wide, two apart: a three-character count, 18 wide in the English
+// font, runs past its slot's inside and read as one number with the next (2026-11-29).
+constexpr float fileSlot = 18, fileSlotPitch = 20;
 void drawFileMaterials(Body& b, std::string const& relative, std::vector<schematic::MaterialLine> const& lines, float gridTop, int rows, int cols) {
     auto& context = b.context;
     auto const pointer = b.pointer;
     float const dx = b.dx, dw = b.dw;
     label(context,dx,gridTop-12,dw,translated("schematic.materials.kinds", lines.size()),palette::text);
     int const total = (static_cast<int>(lines.size()) + cols - 1) / cols;
-    auto const scroll = scrollPaneLines(b, "file:" + relative, static_cast<size_t>(total), gridTop, gridTop + rows * fileSlot, fileSlot);
+    auto const scroll = scrollPaneLines(b, "file:" + relative, static_cast<size_t>(total), gridTop, gridTop + rows * fileSlotPitch, fileSlotPitch);
     for (int r = scroll.first; r < scroll.first + scroll.visible; ++r)
         for (int c = 0; c < cols; ++c) {
             size_t const i = static_cast<size_t>(r * cols + c);
             if (i >= lines.size()) break;
             auto const& line = lines[i];
-            float const x = dx + static_cast<float>(c) * fileSlot, y = gridTop + static_cast<float>(r - scroll.first) * fileSlot;
+            float const x = dx + static_cast<float>(c) * fileSlotPitch, y = gridTop + static_cast<float>(r - scroll.first) * fileSlotPitch;
             bool const hovered = pointer.x >= x && pointer.x < x + fileSlot && pointer.y >= y && pointer.y < y + fileSlot;
             slot(context, x, y, hovered);
             drawItemIcon(context, line.icon, x + 1, y + 1, 16);
@@ -1686,15 +1688,15 @@ void drawFileDetail(Body& b) {
             // scroll (L-422).
             float top = l.previewY + 48, bottom = l.actionsY - 6;
             auto const& materials = fileMaterialsOf(f.relative);
-            int cols = std::max(1, static_cast<int>(dw / fileSlot));
+            int cols = std::max(1, static_cast<int>((dw + fileSlotPitch - fileSlot) / fileSlotPitch));
             int total = (static_cast<int>(materials.size()) + cols - 1) / cols;
             if (total > 3) {
-                cols = std::max(1, static_cast<int>((dw - 4) / fileSlot));
+                cols = std::max(1, static_cast<int>((dw - 4 + fileSlotPitch - fileSlot) / fileSlotPitch));
                 total = (static_cast<int>(materials.size()) + cols - 1) / cols;
             }
-            int const rows = std::min({3, total, static_cast<int>((bottom - top - 24 - 16) / fileSlot)});
+            int const rows = std::min({3, total, static_cast<int>((bottom - top - 24 - 16) / fileSlotPitch)});
             if (!materials.empty() && rows >= 1) {
-                float const gridTop = l.actionsY - 4 - static_cast<float>(rows) * fileSlot;
+                float const gridTop = l.actionsY - 4 - static_cast<float>(rows) * fileSlotPitch;
                 bottom = gridTop - 16;
                 drawFileMaterials(b, f.relative, materials, gridTop, rows, cols);
             }
