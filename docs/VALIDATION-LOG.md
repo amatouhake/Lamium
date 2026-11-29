@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-186 skinless entity ghosts in the sorted blended mesh (2026-11-29)
+
+`0e0f0fd9` (DLL
+`34cf9916219ce7373d434ad6c3ff9ee327af1203154f3ea68d4e40b36cd1fcad`),
+1.26.60.05 Dev, local world, the maintainer. Seen: at 90% opacity llama
+ghosts (light-blue faces) show faintly behind a dense log ghost; seen
+alone they show without flicker; a cat ghost is drawn whole in light-blue
+faces; at 100% entity ghosts are as before (the cat in light-blue faces).
+The log repeated each entity kind's skin line on every rebuild.
+
 ## L-186 skinless entity ghosts as uploaded meshes (2026-11-29)
 
 `f5b2526e` (DLL
