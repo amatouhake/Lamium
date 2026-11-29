@@ -248,8 +248,7 @@ struct Settings {
         // former Normal.
         int ghostLineWidth = 2;
         // L-424: ghosts drawn and aimed at this percent of their cell; and
-        // their faces' opacity (experimental: below 100 they blend, and the
-        // drawing order shifts with the view).
+        // their faces' opacity (below 100 they blend, sorted, L-186).
         int ghostSize = 100, ghostOpacity = 100;
         bool mistakeMarks = true; // L-252: red/yellow boxes in the world; the check runs either way.
         // L-262: how the check relaxes (features/schematic/CheckRules.h); the

@@ -12,7 +12,7 @@ Open follow-ups are listed under BACKLOG.md's execution order (Schematic follow-
 Settings (Schematics category, `schematic.*`): `enabled` (with key and
 screen opener); menu and Repeat rows (SCHEMATIC-CONTROLS); Ghost look
 heading (L-424): `ghostTint` 0-100% (70), `ghostSize` 50-100% (100),
-`ghostOpacity` 10-100% (100, experimental), `ghostLineWidth` 0-5 (2, 1/64
+`ghostOpacity` 10-100% (100), `ghostLineWidth` 0-5 (2, 1/64
 block), `outlineDistance` 0-192 in 16s (48, 0 draws all); Schematic HUD
 `hud` (off) with `hudVerify`, `hudMaterials` (on). Check heading:
 `mistakeMarks` (on), `litAsState`, then `ignoreSignal`, `ignoreGrowth`,
@@ -83,7 +83,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   about the cell's centre (a bed, one model, about its middle), every face kept, aimed at only
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
-  (2026-11-28). Below 100% opacity faces blend (experimental): inner faces culled near the camera too,
+  (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too,
   back faces left out of the sorted blended mesh (0.3 margin), entity ghosts before it, skinless ones' faces in it. Defaults stay.
 - Where neighbors' bars meet, only the strongest result's copy is drawn within
   a section, slightly wider to cover the other across sections: wrong block >
