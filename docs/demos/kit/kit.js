@@ -787,7 +787,16 @@
       L.label(g, dx, l.previewY + 22, dw, L.t('schematic.entities', facts.entities ?? 0), { color: 'dim' });
       L.label(g, dx, l.previewY + 33, dw, facts.path || f.name + '.mcstructure', { color: 'faint' });
       if (opts.detail) opts.detail(g, geo);
-      else L.schematicPreview(g, dx, geo.previewTop, dw, geo.previewBottom - geo.previewTop, opts.preview || []);
+      else {
+        // As built (L-422, cc23a32d): with room for a few lines, a smaller preview and the file's materials under it.
+        const lines = opts.materials || [];
+        const top = geo.previewTop, listRoom = 12 + SL.theadHeight + 2 * SL.rowHeight;
+        let bottom = geo.previewBottom;
+        const withMaterials = lines.length > 0 && bottom - top >= 24 + 5 + listRoom;
+        if (withMaterials) bottom = top + Math.min(84, Math.max(24, (bottom - top) * .4));
+        if (withMaterials) L.fileMaterialList(g, geo, lines, bottom + 5, l.actionsY - 4);
+        L.schematicPreview(g, dx, top, dw, bottom - top, opts.preview || [], opts.previewUnit);
+      }
       L.button(g, l.detailLeft + SL.pad, l.actionsY + 2, Math.min(96, Math.max(40, l.detailWidth - 2 * SL.pad - SL.deleteWidth - 4)), 12,
         L.t('schematic.place'), { kind: 'primary' });
     }
@@ -800,7 +809,8 @@
     L.label(g, T.pad, footerTop + 30, w - 2 * T.pad, opts.hint ?? L.t('schematic.screenHint'), { color: 'faint' });
     return geo;
   };
-  // The Files tab's preview box with the kit's untextured scene centred in it.
+  // The Files tab's preview box with the kit's untextured scene centred in it, and the hint in its corner
+  // while it turns (drawPreviewLabel).
   L.schematicPreview = (p, x, y, w, h, cells, unit) => {
     if (h < 24) return;
     L.fill(p, x, y, w, h, 'shade', .25);
@@ -810,6 +820,40 @@
     clip.size = { width: w - 2, height: h - 2 };
     const u = unit ?? Math.max(4, Math.min(12, (h - 2) / 9));
     L.scene(clip, { x: (w - 2) / 2, y: (h - 2) / 2 - u, unit: u, cells });
+    L.label(p, x + 4, y + 3, w - 8, L.t('schematic.previewHint'), { color: 'faint' });
+  };
+  // drawFileMaterials (L-422, cc23a32d): kinds and short kinds, then needed and carried.
+  L.fileMaterialList = (p, geo, lines, y, bottom) => {
+    const { dx, dw, l } = geo;
+    const short = lines.filter((m) => m.carried < m.needed).length;
+    L.label(p, dx, y, dw / 2, L.t('schematic.materials.kinds', lines.length));
+    L.label(p, dx + dw / 2, y, dw / 2, L.t('schematic.materials.short', short), { color: short ? 'warning' : 'accent', align: 'right' });
+    const top = y + 12, rows = Math.floor((bottom - top - SL.theadHeight) / SL.rowHeight);
+    L.materialRows(p, l.detailLeft, top, l.detailWidth, lines, { rows });
+  };
+  // Widgets.cpp slot: an item's 18-unit slot on a Lamium panel, its 16x16 icon area filled.
+  L.slot = (p, x, y, hovered = false) => {
+    L.fill(p, x + 1, y + 1, 16, 16, 'keyFill', .9);
+    if (hovered) L.fill(p, x + 1, y + 1, 16, 16, 'white', .14);
+  };
+  // Widgets.cpp slotCount: right-aligned a unit in and up; four characters drawn smaller (at most 3/4, within 16).
+  L.slotCount = (p, x, y, text) => {
+    const whole = L.textWidth(text), size = text.length > 3 && whole > 0 ? Math.min(.75, 16 / whole) : 1;
+    const w = Math.ceil(whole * size);
+    const e = L.label(p, x + 17 - w, y + 8 + 8 * (1 - size), w + 1, text);
+    if (size < 1) e.style.fontSize = (8 * size) + 'px';
+    return e;
+  };
+  // recipes/CountText.h slotCountText: as it is to 999, then "2k", "749k", "1.2M", "12M", "++".
+  L.slotCountText = (n) => (n < 1000 ? String(n) : n < 1e6 ? Math.floor(n / 1000) + 'k'
+    : n < 1e7 ? Math.floor(n / 1e6) + '.' + (Math.floor(n / 1e5) % 10) + 'M' : n < 1e9 ? Math.floor(n / 1e6) + 'M' : '++');
+  // ListViewWidgets.cpp amountText: chests of 27 stacks, stacks, items.
+  L.amountText = (n, stack = 64) => {
+    const chest = 27 * stack, chests = Math.floor(n / chest), stacks = Math.floor((n % chest) / stack), items = n % stack, parts = [];
+    if (chests) parts.push(L.t(chests === 1 ? 'amount.chest' : 'amount.chests', chests));
+    if (stacks) parts.push(L.t(stacks === 1 ? 'amount.stack' : 'amount.stacks', stacks));
+    if (items || !parts.length) parts.push(String(items));
+    return parts.join(' + ');
   };
   // The Materials tab's rows (drawSchematicRows, Materials) in a given box: an icon, the name, then counts
   // right-aligned; carried green when enough, yellow when short. columns: [{key, width, value(line)}],
