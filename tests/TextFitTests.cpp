@@ -51,11 +51,6 @@ void textFitTests() {
     check(runs.size() == 3 && runs[0].text == "10 " && runs[0].kind == RunKind::Ascii && runs[1].text == "件"
               && runs[1].kind == RunKind::Zero && runs[2].text == "あり" && runs[2].kind == RunKind::Wide,
           "a zero-wide character is a run of its own between the ASCII and the other text");
-    auto spaced = lamium::ui::splitSpaces("ALT + "), bare = lamium::ui::splitSpaces("ab"), blank = lamium::ui::splitSpaces("  ");
-    check(spaced.head.empty() && spaced.text == "ALT +" && spaced.tail == " " && lamium::ui::splitSpaces(" / ").head == " "
-              && lamium::ui::splitSpaces(" / ").text == "/" && bare.text == "ab" && bare.tail.empty()
-              && blank.head == "  " && blank.text.empty() && blank.tail.empty(),
-          "a run's end spaces are split from its text, so they stay as space when it is drawn aligned");
     auto pair = lamium::ui::labelRuns("件件", zero);
     check(pair.size() == 2 && pair[0].text == "件" && pair[1].text == "件", "zero-wide characters never share a run");
     check(lamium::ui::labelRuns("", zero).empty() && lamium::ui::labelRuns("条目", zero).size() == 1,

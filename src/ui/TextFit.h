@@ -158,16 +158,6 @@ std::vector<LabelRun> labelRuns(std::string_view text, IsZero isZero) {
     }
     return runs;
 }
-// A run's spaces apart from its text: an aligned draw can drop them at the
-// aligned end (a centered "ALT + 左手" lost the space after "+" and drifted
-// right), so the label draws the text alone and keeps their width as space.
-struct SpacedRun { std::string_view head, text, tail; };
-inline SpacedRun splitSpaces(std::string_view run) {
-    size_t start = run.find_first_not_of(' ');
-    if (start == std::string_view::npos) return {run, {}, {}};
-    size_t end = run.find_last_not_of(' ') + 1;
-    return {run.substr(0, start), run.substr(start, end - start), run.substr(end)};
-}
 // How many characters of `text` are zero-wide ones.
 template<class IsZero>
 size_t zeroGlyphs(std::string_view text, IsZero isZero) {
