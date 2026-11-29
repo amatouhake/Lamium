@@ -12,6 +12,36 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-105 first frame profile: schematic ghosts, Debug View, map (2026-11-29)
+
+`31de9c35` with `frame_profile` (DLL
+`c15ff72d1bdfbdd651180d976dca21f3ccbd417148149ae59aa06e214a541d4d`),
+1.26.60.05 Dev, local world, the maintainer; VSync on (164 Hz), render
+distance 64 chunks, 14-25 loaded actors throughout. All ten stage hooks
+installed; start, world entry, HUD and settings as usual. Read from the
+log's 5 s lines, windows wholly in play, ms a frame:
+
+| Window | Frame | 1 % low | Lamium | of it |
+|---|---|---|---|---|
+| Minimap and radar on | 12.1-13.2 | 14-21 | 2.5-3.2 | recording 1.0, minimap 1.0-1.6, target 0.3, radar 0.05 |
+| Both off | 12.5 | 19.5 | 1.5 | recording 1.0, target 0.3 |
+| Both off, Debug View on | 12.6-12.7 | 16-17 | 4.3 | Debug View 3.1, recording 1.0 |
+| 13 placements (2235 sections), standing, Debug View on | 15.8-16.4 | 19-21 | 8.1-8.7 | ghost pass 2.1, blended 2.75, Debug View 2.0-2.4, schematic HUD 0.54, recording 0.6-0.75 |
+| The same, flying inside the ghosts | 17.8-26.8 | 34-51 | 8.9-10.9 | ghost pass 2.2-3.5, blended 2.1-3.3, Debug View 2.5-2.9, schematic HUD 0.6, recording 0.7-1.1 |
+| Schematics off, standing, Debug View on | 13.5 | 15-18 | 4.2-4.3 | Debug View 3.5, recording 0.5-0.7 |
+
+- The game's stages: `preRenderUpdate` 3.3-4.2 standing, 4.0-7.7 flying;
+  `renderLevel` about 0.5 without the ghosts; the UI about 1 without
+  Lamium's HUD; `queueRenderEntities` 0.05-0.1; chunk tick under 0.1.
+  `renderEntityEffects` and `renderBlockEntities` were the ghost passes
+  plus 0.02-0.3.
+- With Lamium's work between 1.5 and 4.3 ms the frame stayed at 12.1-12.7
+  ms, two refreshes: `update` outside the render shrank from 4.9 to 2.5 ms
+  as the render grew. Read as a wait for the display, not shown by a stage.
+- Not seen: many mobs (the radar's and the game's cost with them); a window
+  with only the radar off; VSync off. `ActorRenderDispatcher::render` ran
+  1-3 times a frame, so it is not the level's route for actors.
+
 ## 3D preview: skinless entity ghosts sorted with the blocks (2026-11-29)
 
 `015895dc` (DLL
