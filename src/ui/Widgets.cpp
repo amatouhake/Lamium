@@ -25,6 +25,7 @@
 #include "ui/Translations.h"
 #include <algorithm>
 #include <mutex>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #ifdef LAMIUM_RESEARCH_TRACE
@@ -216,11 +217,21 @@ void labelScaled(MinecraftUIRenderContext& context, float x, float y, float widt
             runs.push_back({part.text, part.kind == RunKind::Ascii, part.kind == RunKind::Zero, runWidth});
             total += runWidth;
         }
+        // A run's end spaces are drawn as space, not left to the aligned draw,
+        // which can drop them (TextFit.h splitSpaces).
+        auto spaces = [&](Run const& run) {
+            auto split = splitSpaces(run.text);
+            float tail = split.tail.empty() ? 0.f : run.width - measure(run.text.substr(0, run.text.size() - split.tail.size()));
+            float head = split.head.empty() ? 0.f : run.width - tail - measure(split.text);
+            return std::tuple{split.text, head, tail};
+        };
         if (align == Align::Left) {
             float cursor = px;
             for (auto const& run : runs) {
-                drawRun(context, font, run.zero ? cursor + run.width : cursor, run.ascii ? py - raise : py, run.width + 2,
-                        std::string(run.text), ink, ::ui::TextAlignment::Left, size);
+                auto [text, head, tail] = spaces(run);
+                if (!text.empty())
+                    drawRun(context, font, run.zero ? cursor + run.width : cursor + head, run.ascii ? py - raise : py,
+                            run.width - head - tail + 2, std::string(text), ink, ::ui::TextAlignment::Left, size);
                 cursor += run.width;
             }
             return;
@@ -228,8 +239,11 @@ void labelScaled(MinecraftUIRenderContext& context, float x, float y, float widt
         float boundary = align == Align::Right ? px + width : px + (width + total) / 2;
         float cursor = boundary;
         for (auto it = runs.rbegin(); it != runs.rend(); ++it) {
-            drawRun(context, font, px, it->ascii ? py - raise : py, std::max(cursor - px, it->width + 2),
-                    std::string(it->text), ink, ::ui::TextAlignment::Right, size);
+            auto [text, head, tail] = spaces(*it);
+            float right = cursor - tail;
+            if (!text.empty())
+                drawRun(context, font, px, it->ascii ? py - raise : py, std::max(right - px, it->width - head - tail + 2),
+                        std::string(text), ink, ::ui::TextAlignment::Right, size);
             cursor -= it->width;
         }
     };
