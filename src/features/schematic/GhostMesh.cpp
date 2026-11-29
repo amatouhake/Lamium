@@ -104,6 +104,86 @@ void drawSameColor(Tessellator& batch, std::vector<glm::vec3> const& points, siz
     static_cast<unsigned&>(batch.mCount) = static_cast<unsigned>(positions.size());
 }
 
+// A finished batch's vertex streams, kept on the CPU.
+std::shared_ptr<BlendQuads> keepStreams(Tessellator& from, glm::vec3 const& origin) {
+    auto& data = static_cast<mce::MeshData&>(from.mMeshData);
+    auto kept = std::make_shared<BlendQuads>();
+    kept->origin = origin;
+    kept->positions = *data.mPositions;
+    kept->normals = *data.mNormals;
+    kept->tangents = *data.mTangents;
+    kept->colors = *data.mColors;
+    kept->mers = *data.mMERS;
+    kept->bones = *data.mBoneId0s;
+    kept->pbr = *data.mPBRTextureIndices;
+    for (int i = 0; i < 3; ++i) kept->uvs[i] = *data.mTextureUVs[i];
+    kept->geo = *data.mGeoType;
+    kept->enabled = *data.mFieldEnabled;
+    return kept;
+}
+} // namespace
+bool sameStreams(BlendQuads const& a, BlendQuads const& b) {
+    auto filled = [](BlendQuads const& q) {
+        size_t const n = q.positions.size();
+        return std::array<bool, 10>{q.normals.size() == n, q.tangents.size() == n, q.colors.size() == n, q.mers.size() == n,
+                                    q.bones.size() == n,   q.pbr.size() == n,      q.uvs[0].size() == n, q.uvs[1].size() == n,
+                                    q.uvs[2].size() == n,  q.geo.size() == n};
+    };
+    return a.enabled == b.enabled && filled(a) == filled(b);
+}
+bool joinFaces(ScreenContext& screen, std::vector<BlendQuads const*> const& parts, glm::dvec3 const& anchor, std::optional<mce::Mesh>& out) {
+    out.reset();
+    size_t total = 0;
+    for (auto const* part : parts) total += part->positions.size();
+    if (!total) return false;
+    Tessellator batch(screen.tessellator.mBufferResourceService);
+    batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(total), false);
+    // The streams filled directly, as the sorted blended mesh's are.
+    auto& data = static_cast<mce::MeshData&>(batch.mMeshData);
+    auto& positions = *data.mPositions;
+    positions.clear();
+    positions.reserve(total);
+    glm::vec3 low{1e9f}, high{-1e9f};
+    for (auto const* part : parts) {
+        glm::dvec3 const shift = glm::dvec3(part->origin) - anchor;
+        for (auto const& p : part->positions) {
+            glm::vec3 const v = glm::vec3(glm::dvec3(p) + shift);
+            positions.push_back(v);
+            low = glm::min(low, v);
+            high = glm::max(high, v);
+        }
+    }
+    // A stream is kept only when every part has it for every vertex.
+    auto merge = [&](auto member, auto& to) {
+        to.clear();
+        for (auto const* part : parts)
+            if ((part->*member).size() != part->positions.size()) return;
+        to.reserve(total);
+        for (auto const* part : parts) to.insert(to.end(), (part->*member).begin(), (part->*member).end());
+    };
+    merge(&BlendQuads::normals, *data.mNormals);
+    merge(&BlendQuads::tangents, *data.mTangents);
+    merge(&BlendQuads::colors, *data.mColors);
+    merge(&BlendQuads::mers, *data.mMERS);
+    merge(&BlendQuads::bones, *data.mBoneId0s);
+    merge(&BlendQuads::pbr, *data.mPBRTextureIndices);
+    merge(&BlendQuads::geo, *data.mGeoType);
+    for (int i = 0; i < 3; ++i) {
+        auto& to = *data.mTextureUVs[i];
+        to.clear();
+        if (!std::all_of(parts.begin(), parts.end(), [&](auto const* part) { return part->uvs[i].size() == part->positions.size(); })) continue;
+        to.reserve(total);
+        for (auto const* part : parts) to.insert(to.end(), part->uvs[i].begin(), part->uvs[i].end());
+    }
+    *data.mFieldEnabled = parts.front()->enabled;
+    *data.mAABB = {low, high};
+    static_cast<unsigned&>(batch.mCount) = static_cast<unsigned>(total);
+    out.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium schematic ghost groups", SupplementaryFieldAutoGenerationMode{}));
+    if (!out->isValid()) out.reset();
+    return out.has_value();
+}
+namespace {
+
 // A ghost with an opaque full block on all six sides cannot be seen: real
 // ones, or ghosts that will be drawn there (shown layers, nothing placed).
 // An opaque full ghost will be drawn at `n`: nothing real is there, the
@@ -449,6 +529,8 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     Point low{sx * sectionSize, sy * sectionSize, sz * sectionSize};
     // Reset in place: meshes cannot be copied or assigned.
     out.faces.reset(); out.blend.reset(); out.blendMesh.reset(); out.lines.clear(); out.marks.reset();
+    out.faceData.reset();
+    out.joined = false;
     out.faceVertices = out.blendVertices = out.markVertices = 0;
     out.entities.clear();
     out.due.reset();
@@ -656,6 +738,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         for (auto& p : batch.mMeshData->mPositions.get()) p -= out.origin;
         finishColors(batch, tint[0], tint[1], tint[2]);
         out.faceVertices = batch.mCount;
+        out.faceData = keepStreams(batch, out.origin);
         out.faces.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium schematic ghosts", SupplementaryFieldAutoGenerationMode{}));
     }
     finishColors(see, tint[0], tint[1], tint[2]);
@@ -824,19 +907,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         auto const order = faces::farToNear(std::span<glm::vec3 const>(positions), eye);
         reorderQuads(see, order);
         for (auto& p : see.mMeshData->mPositions.get()) p -= out.origin;
-        auto& data = static_cast<mce::MeshData&>(see.mMeshData);
-        auto kept = std::make_shared<BlendQuads>();
-        kept->origin = out.origin;
-        kept->positions = *data.mPositions;
-        kept->normals = *data.mNormals;
-        kept->tangents = *data.mTangents;
-        kept->colors = *data.mColors;
-        kept->mers = *data.mMERS;
-        kept->bones = *data.mBoneId0s;
-        kept->pbr = *data.mPBRTextureIndices;
-        for (int i = 0; i < 3; ++i) kept->uvs[i] = *data.mTextureUVs[i];
-        kept->geo = *data.mGeoType;
-        kept->enabled = *data.mFieldEnabled;
+        auto kept = keepStreams(see, out.origin);
         out.blendVertices = see.mCount;
         out.blend = std::move(kept);
         out.blendMesh.emplace(see.end(Tessellator::UploadMode::Buffered, "Lamium schematic blended ghosts", SupplementaryFieldAutoGenerationMode{}));

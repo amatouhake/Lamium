@@ -278,7 +278,7 @@ Under `src/features/schematic/` unless stated.
   `PreviewView.h`, `MaterialAmount.h`,
   `src/features/schematic/SchematicFiles.h`, `src/features/information/SchematicTarget.h`.
 - Ghost pass: `GhostRenderer.cpp` (sections to build and draw, the blended
-  mesh, lifecycle); `GhostMesh.*` (8-block sections, `cullAgainstGhosts`,
+  mesh, lifecycle); `GhostMesh.*` (8-block sections, `SectionGroups.h`: their opaque faces joined, `cullAgainstGhosts`,
   `dropBackFaces`, `dropDuplicateQuads`, liquid shells); `GhostBlocks.cpp`,
   `ResolvedPlacement.*`; `GhostActors.*` (`makeBlockActor`,
   `renderBlockActor`, light hooks); `SchematicRegion.*`; `GhostVerify.*`
@@ -288,7 +288,7 @@ Under `src/features/schematic/` unless stated.
   `Preview.cpp`. Screen: `src/features/schematic/SchematicsView.cpp`. Lines:
   `src/overlay/LineColor.h`.
 - Tests: `tests/SchematicTests.cpp` (`structureWrittenShape` and the rest),
-  `BlockEntityCheckTests.cpp`, `CheckIgnoresTests.cpp`, `EntitySpotsTests.cpp`,
+  `BlockEntityCheckTests.cpp`, `CheckIgnoresTests.cpp`, `EntitySpotsTests.cpp`, `SectionGroupsTests.cpp`,
   `SectionLayersTests.cpp`. `LAMIUM_SAMPLE_STRUCTURES` (a folder or
   `;`-separated files) reads real exports, writes them back and checks layers,
   version and layer count. Traces: `schematic_perf_trace`,

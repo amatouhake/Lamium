@@ -63,6 +63,10 @@ struct Section {
     // is far, and kept for the camera-sorted mesh of the near sections.
     std::shared_ptr<BlendQuads const> blend;
     std::uint32_t faceVertices = 0, blendVertices = 0, markVertices = 0;
+    // The opaque faces' vertices, kept so standing sections can be joined
+    // into one mesh (L-426, SectionGroups.h); `joined` while one draws them.
+    std::shared_ptr<BlendQuads const> faceData;
+    bool joined = false;
     // Outlines, one mesh per color (lines::colored draws one color at a time).
     struct ColorLines {
         glm::vec3 color{};
@@ -79,6 +83,11 @@ struct Section {
     SectionLayers layers; // the shown layers it was built for (sectionLayersOf)
 };
 using SectionKey = std::tuple<int, int, int, int>; // placement, section x, y, z
+// Whether two kept meshes fill the same vertex streams, so one mesh can hold both.
+bool sameStreams(BlendQuads const& a, BlendQuads const& b);
+// One mesh of several sections' kept opaque faces, relative to `anchor`
+// (L-426). False, with `out` empty, when the game gives no valid mesh.
+bool joinFaces(ScreenContext& screen, std::vector<BlendQuads const*> const& parts, glm::dvec3 const& anchor, std::optional<mce::Mesh>& out);
 // The layers a section's mesh depends on under `slab` (the placement's
 // placedSlab): equal values let a built section stay when the view changes.
 inline SectionLayers sectionLayersOf(PlacedSlab const& slab, session::Shown const& shown, SectionKey key) {

@@ -223,7 +223,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-111](backlog/L-111.md) Integration between features: remaining shared controls (Design): Optional scope, nothing chosen for implementation or release
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs became L-426, L-428 and L-429 (L-427 done); the game's side (render distance, mob drawing) is not taken up
-- [L-426](backlog/L-426.md) Schematic ghosts: draw many sections at a lower cost (Research): Open; entity ghosts kept between frames done (1.1 to 0.26 ms at 80%, 0.97 to 0.11 at 100%); opaque face meshes in groups proposed, not agreed
+- [L-426](backlog/L-426.md) Schematic ghosts: draw many sections at a lower cost (Research): Open; entity ghosts kept between frames done (1.1 to 0.26 ms at 80%, 0.97 to 0.11 at 100%); opaque face meshes in groups built, not seen
 - [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Open, not started (from L-105's profiles, 2026-11-29)
 - [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open, not started (from L-105's profiles, 2026-11-29)
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)

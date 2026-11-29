@@ -14,6 +14,7 @@
 #include "features/schematic/SchematicItems.h"
 #include "features/schematic/SchematicRegion.h"
 #include "features/schematic/SchematicSession.h"
+#include "features/schematic/SectionGroups.h"
 #include "features/schematic/Selection.h"
 #include "overlay/FaceMaterial.h"
 #include "app/FrameStages.h"
@@ -101,6 +102,9 @@ struct Perf {
     // upload, the sections drawn on their own, and the sorted mesh.
     std::uint64_t blendEntitiesNs = 0, blendListNs = 0, blendSortNs = 0, blendFarNs = 0, blendMeshNs = 0, blendFarDraws = 0,
                   blendParts = 0, blendQuads = 0;
+    // L-426: opaque faces in joined meshes: finding and joining cubes, and
+    // the face draws a frame of either kind.
+    std::uint64_t groupNs = 0, joins = 0, joinNs = 0, maxJoinNs = 0, groupDraws = 0, sectionFaceDraws = 0;
 } perf;
 Vec3 lastCamera{};
 struct PerfTimer {
@@ -195,7 +199,74 @@ constexpr size_t manyBlendedQuads = 20000;
 // whole large liquid ghost was too slow (terrain_water_lamium).
 constexpr size_t sortedBlendedQuads = 30000;
 
+// L-426: the opaque faces of a cube's sections as one mesh, drawn in their
+// place while every member stands as it was joined (SectionGroups.h). The
+// sections keep their own meshes, drawn again once the mesh is dropped.
+struct FaceGroup {
+    std::optional<mce::Mesh> mesh;
+    std::uint32_t vertices = 0;
+    glm::dvec3 anchor{};      // positions are relative to it
+    glm::ivec3 low{}, high{}; // the sections it holds, for the view test
+    std::vector<SectionKey> members;
+};
+std::map<SectionKey, FaceGroup> faceGroups; // placement, cube x, y, z
+std::vector<SectionKey> groupsReady;        // cubes the last look found joinable
+Clock::time_point groupsLooked{};
+constexpr std::chrono::milliseconds groupLookEvery{250};
+constexpr std::chrono::microseconds joinBudget{1000}; // a frame; one join at least
+void dropGroup(SectionKey const& cube) {
+    auto found = faceGroups.find(cube);
+    if (found == faceGroups.end()) return;
+    for (auto const& key : found->second.members)
+        if (auto section = sections.find(key); section != sections.end()) section->second.joined = false;
+    faceGroups.erase(found);
+}
+void dropGroups() {
+    for (auto& [key, section] : sections) section.joined = false;
+    faceGroups.clear();
+    groupsReady.clear();
+}
+void joinGroup(ScreenContext& screen, SectionKey const& cube, Clock::time_point now) {
+    if (faceGroups.contains(cube)) return;
+    auto [index, cx, cy, cz] = cube;
+    groups::Cube state;
+    std::vector<std::pair<SectionKey, Section*>> members;
+    for (int x = cx * groups::span; x < (cx + 1) * groups::span; ++x)
+        for (int y = cy * groups::span; y < (cy + 1) * groups::span; ++y)
+            for (int z = cz * groups::span; z < (cz + 1) * groups::span; ++z) {
+                auto found = sections.find({index, x, y, z});
+                if (found == sections.end() || found->second.joined) continue;
+                auto& section = found->second;
+                // One mesh holds only sections with the first one's vertex streams.
+                bool const fits = section.faceData && !section.faceData->positions.empty()
+                    && (members.empty() || sameStreams(*members.front().second->faceData, *section.faceData));
+                groups::add(state, fits ? section.faceVertices : 0, section.complete, section.due.has_value(), now - section.built);
+                if (fits) members.push_back({found->first, &section});
+            }
+    if (!groups::joinable(state)) return;
+    auto& group = faceGroups[cube];
+    group.anchor = glm::dvec3{cx, cy, cz} * static_cast<double>(groups::span * sectionSize);
+    group.low = glm::ivec3{std::numeric_limits<int>::max()};
+    group.high = glm::ivec3{std::numeric_limits<int>::min()};
+    std::vector<BlendQuads const*> parts;
+    for (auto const& [key, section] : members) {
+        parts.push_back(section->faceData.get());
+        group.members.push_back(key);
+        glm::ivec3 const at{std::get<1>(key), std::get<2>(key), std::get<3>(key)};
+        group.low = glm::min(group.low, at);
+        group.high = glm::max(group.high, at);
+    }
+    if (!joinFaces(screen, parts, group.anchor, group.mesh)) {
+        faceGroups.erase(cube);
+        return;
+    }
+    group.vertices = static_cast<std::uint32_t>(state.vertices);
+    for (auto const& [key, section] : members) section->joined = true;
+}
+
 void release() {
+    faceGroups.clear();
+    groupsReady.clear();
     forgetCombined();
     entityPart.reset();
     entityPartRevision = 0;
@@ -272,6 +343,7 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
         resolved = std::move(nextResolved);
         builtKeys = std::move(nextKeys);
         sections = std::move(nextSections);
+        dropGroups(); // their members are named by the old placement order
         wantedCache.valid = false; // its section pointers name the old map
         actors.clear();
         builtRevision = snapshot.revision;
@@ -327,18 +399,21 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
         && !screen.camera.worldMatrixStack->stack->empty())
         clip = *screen.camera.projectionMatrixStack->top()._m * *screen.camera.viewMatrixStack->top()._m
             * *screen.camera.worldMatrixStack->top()._m;
-    auto inView = [&](int sx, int sy, int sz) {
+    // `from`, `size`: a box of whole sections, in sections.
+    auto boxInView = [&](glm::ivec3 const& from, glm::ivec3 const& size) {
         if (!clip) return true;
-        glm::vec3 low{static_cast<float>(sx * sectionSize - camera.x), static_cast<float>(sy * sectionSize - camera.y),
-                      static_cast<float>(sz * sectionSize - camera.z)};
+        glm::vec3 low{static_cast<float>(from.x * sectionSize - camera.x), static_cast<float>(from.y * sectionSize - camera.y),
+                      static_cast<float>(from.z * sectionSize - camera.z)};
+        glm::vec3 const span{glm::vec3(size) * static_cast<float>(sectionSize)};
         int outside[6]{};
         for (int k = 0; k < 8; ++k) {
-            glm::vec4 c = *clip * glm::vec4(low + glm::vec3(k & 1 ? sectionSize : 0, k & 2 ? sectionSize : 0, k & 4 ? sectionSize : 0), 1.f);
+            glm::vec4 c = *clip * glm::vec4(low + glm::vec3(k & 1 ? span.x : 0, k & 2 ? span.y : 0, k & 4 ? span.z : 0), 1.f);
             outside[0] += c.x < -c.w; outside[1] += c.x > c.w; outside[2] += c.y < -c.w;
             outside[3] += c.y > c.w; outside[4] += c.w <= 0; outside[5] += c.z > c.w;
         }
         return std::none_of(std::begin(outside), std::end(outside), [](int n) { return n == 8; });
     };
+    auto inView = [&](int sx, int sy, int sz) { return boxInView({sx, sy, sz}, glm::ivec3{1}); };
     // Sections near the camera, for visible placements in this dimension,
     // nearest first. Listed again when the camera enters another cell, the
     // placements change or half a second passed; each frame they are only
@@ -376,6 +451,12 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             w.section = &found->second;
         }
     std::erase_if(sections, [&](auto const& entry) { return entry.second.wantedStamp != stamp; });
+    // A joined mesh goes with any of its sections.
+    for (auto it = faceGroups.begin(); it != faceGroups.end();) {
+        auto const cube = (it++)->first;
+        auto const& members = faceGroups[cube].members;
+        if (std::any_of(members.begin(), members.end(), [](auto const& key) { return !sections.contains(key); })) dropGroup(cube);
+    }
     for (size_t slot = 0; slot < wanted.size(); ++slot) wanted[slot].slot = static_cast<std::uint32_t>(slot);
     wantedCache.list = std::move(wanted);
     wantedCache.cell = cameraCell;
@@ -511,6 +592,7 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
                 return NeighborGhost{};
             };
         }
+        dropGroup(groups::cubeOf(w.key)); // its sections draw on their own until the cube has stood again
         auto& built = sections[w.key];
         wantedCache.list[w.slot].section = &built;
         buildSection(screen, region, *view, *own, snapshot.placements[index], resolved[index], w.key, buildCamera, owned,
@@ -584,14 +666,74 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
                          static_cast<float>(section.origin.z - camera.z)};
     };
     LAMIUM_PERF_LAP(shownNs);
+    // L-426: which cubes' sections have stood, looked at a few times a
+    // second; their opaque faces are joined within a budget a frame.
+    if (now - groupsLooked >= groupLookEvery) {
+        groupsLooked = now;
+        std::map<SectionKey, groups::Cube> cubes;
+        for (auto const& w : wantedCache.list)
+            if (!w.section && !sections.contains(w.key)) cubes[groups::cubeOf(w.key)].unsettled = true;
+        for (auto const& [key, section] : sections)
+            if (!section.joined)
+                groups::add(cubes[groups::cubeOf(key)], section.faceData ? section.faceVertices : 0, section.complete,
+                            section.due.has_value(), now - section.built);
+        groupsReady.clear();
+        for (auto const& [cube, state] : cubes)
+            if (groups::joinable(state) && !faceGroups.contains(cube)) groupsReady.push_back(cube);
+    }
+    for (auto const joinStart = std::chrono::steady_clock::now(); !groupsReady.empty();) {
+        auto const cube = groupsReady.back();
+        groupsReady.pop_back();
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+        auto const before = std::chrono::steady_clock::now();
+        auto const had = faceGroups.size();
+#endif
+        joinGroup(screen, cube, now);
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+        if (faceGroups.size() > had) {
+            auto const took = static_cast<std::uint64_t>((std::chrono::steady_clock::now() - before).count());
+            ++perf.joins;
+            perf.joinNs += took;
+            perf.maxJoinNs = std::max(perf.maxJoinNs, took);
+        }
+#endif
+        if (std::chrono::steady_clock::now() - joinStart >= joinBudget) break;
+    }
+    LAMIUM_PERF_LAP(groupNs);
     if (faces.mRenderMaterialInfoPtr && lightTexture) {
         fullBright();
-        for (auto [key, section] : shown)
-            if (section->faces && !section->faces->isValid()) section->due = now;
-            else if (section->faces)
-                translated(screen, offsetOf(*section), [&] {
-                    section->faces->renderMesh(screen, faces, texture, 0, section->faceVertices, OffscreenCaptureDescription{}, nullptr);
-                });
+        // Joined cubes, then the sections no joined mesh holds. A mesh the
+        // renderer dropped gives its sections back to their own.
+        for (auto it = faceGroups.begin(); it != faceGroups.end();) {
+            auto const cube = it->first;
+            auto& group = (it++)->second;
+            if (!group.mesh || !group.mesh->isValid()) {
+                dropGroup(cube);
+                continue;
+            }
+            if (!boxInView(group.low, group.high - group.low + glm::ivec3{1})) continue;
+            glm::vec3 const offset{static_cast<float>(group.anchor.x - camera.x), static_cast<float>(group.anchor.y - camera.y),
+                                   static_cast<float>(group.anchor.z - camera.z)};
+            translated(screen, offset, [&] {
+                group.mesh->renderMesh(screen, faces, texture, 0, group.vertices, OffscreenCaptureDescription{}, nullptr);
+            });
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+            ++perf.groupDraws;
+#endif
+        }
+        for (auto [key, section] : shown) {
+            if (section->joined || !section->faces) continue;
+            if (!section->faces->isValid()) {
+                section->due = now;
+                continue;
+            }
+            translated(screen, offsetOf(*section), [&] {
+                section->faces->renderMesh(screen, faces, texture, 0, section->faceVertices, OffscreenCaptureDescription{}, nullptr);
+            });
+#ifdef LAMIUM_SCHEMATIC_PERF_TRACE
+            ++perf.sectionFaceDraws;
+#endif
+        }
     }
     LAMIUM_PERF_LAP(facesNs);
     for (auto [key, section] : shown) {
@@ -1052,11 +1194,20 @@ void perfReport() {
     // L-256: how much the built meshes hold now, for the mistake-box and
     // collapsed-quad candidates.
     std::uint64_t faceVertices = 0, blendVertices = 0, markVertices = 0, lineMeshes = 0;
+    std::uint64_t faceBytes = 0, joinedSections = 0, joinedVertices = 0;
     for (auto const& [key, section] : sections) {
         faceVertices += section.faceVertices;
         blendVertices += section.blendVertices;
         markVertices += section.markVertices;
         lineMeshes += section.lines.size();
+        if (auto const* d = section.faceData.get())
+            faceBytes += d->positions.size() * sizeof(glm::vec3) + (d->normals.size() + d->tangents.size()) * sizeof(glm::vec4)
+                + (d->colors.size() + d->mers.size()) * sizeof(unsigned) + (d->bones.size() + d->pbr.size()) * sizeof(unsigned short)
+                + (d->uvs[0].size() + d->uvs[1].size() + d->uvs[2].size()) * sizeof(glm::vec2) + d->geo.size();
+    }
+    for (auto const& [cube, group] : faceGroups) {
+        joinedSections += group.members.size();
+        joinedVertices += group.vertices;
     }
     log(std::format("perf {} frames: ghost pass {:.3f} ms/frame (max {:.2f}), builds {} ({:.3f} ms/frame, max {:.2f} ms each; "
                     "new {} looked-at {} changed {} mesh-gone {} incomplete {}), checks {} ({:.3f} ms/frame), check/scan {:.3f} ms/frame, "
@@ -1067,7 +1218,9 @@ void perfReport() {
                     "blended pass parts: entities {:.3f}, list {:.3f}, sort {:.3f}, own draws {:.3f} ({:.1f} a frame), sorted mesh {:.3f} "
                     "ms/frame, {:.1f} parts and {:.0f} quads a frame; entity ghosts kept: {} models in {} meshes, built {} times "
                     "(last {:.2f} ms, longest {:.2f}); entity step: find {:.3f}, models {:.3f}, frames {:.3f} ms/frame, {:.1f} spots and "
-                    "{:.1f} dashed frames a call",
+                    "{:.1f} dashed frames a call; face groups: {} holding {} sections and {} vertices, {} joins ({:.3f} ms/frame, "
+                    "longest {:.2f} ms), look and join {:.3f} ms/frame, face draws a frame {:.1f} groups and {:.1f} sections, face data "
+                    "kept {:.1f} MB",
                     perf.frames, per(perf.frameNs), ms(perf.maxFrameNs), perf.builds, per(perf.buildNs), ms(perf.maxBuildNs), perf.reasons[0],
                     perf.reasons[1], perf.reasons[2], perf.reasons[3], perf.reasons[4], perf.checks, per(perf.checkNs), per(perf.scanNs),
                     per(perf.blendNs), perf.sections, static_cast<double>(perf.waiting) / static_cast<double>(perf.frames), perf.maxWaiting,
@@ -1082,7 +1235,10 @@ void perfReport() {
                     models::keptStats().meshes, models::keptStats().builds, models::keptStats().lastBuildMs,
                     models::keptStats().longestBuildMs, per(entities.gatherNs), per(entities.modelsNs), per(entities.framesNs),
                     entities.calls ? static_cast<double>(entities.spots) / static_cast<double>(entities.calls) : 0.,
-                    entities.calls ? static_cast<double>(entities.frames) / static_cast<double>(entities.calls) : 0.));
+                    entities.calls ? static_cast<double>(entities.frames) / static_cast<double>(entities.calls) : 0., faceGroups.size(),
+                    joinedSections, joinedVertices, perf.joins, per(perf.joinNs), ms(perf.maxJoinNs), per(perf.groupNs),
+                    static_cast<double>(perf.groupDraws) / static_cast<double>(perf.frames),
+                    static_cast<double>(perf.sectionFaceDraws) / static_cast<double>(perf.frames), static_cast<double>(faceBytes) / 1048576.));
     perf = Perf{};
 }
 #endif

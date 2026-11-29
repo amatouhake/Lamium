@@ -143,6 +143,8 @@ int main() try {
     schematicTests();
     extern void entitySpotsTests();
     entitySpotsTests();
+    extern void sectionGroupsTests();
+    sectionGroupsTests();
     extern void lightOverlayTests();
     lightOverlayTests();
     extern void shapeEditorTests();

@@ -839,7 +839,7 @@ tessellator (render layer, shape set, region; and, from `GhostBlocks.cpp`
 `PotPlant`, its `mBlockExtraDataMap` pot table, which a flower pot's
 tessellation reads for its plant, L-302), the mesh data streams
 (positions, colors, light UVs) it edits, the vertex streams, bounds and
-count it fills directly (the sorted blended mesh; outlines after their
+count it fills directly (the sorted blended mesh, joined face meshes; outlines after their
 first primitive), the alpha pass order,
 the moving block renderer's blend material (taken to cull back faces and
 write depth; `beacon_beam_transparent` without it) and the material name
