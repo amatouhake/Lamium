@@ -399,7 +399,6 @@ void refreshSchematics(bool files) {
     placementRows.retain([](std::uint64_t id) { return indexOfId(schematicSet.placements, id) >= 0; });
     placementRows.follow(schematicPick == SchematicPick::Placement && schematicIndex >= 0
         ? std::optional{schematicSet.placements[static_cast<size_t>(schematicIndex)].id} : std::nullopt);
-    schematic::ghosts::wantCheck();
     verification = schematic::ghosts::verification();
     refreshIgnoreList();
     verifyRows.clear();
@@ -2386,6 +2385,8 @@ void drawSchematicsBody(MinecraftUIRenderContext& context, ShapesLayout const& l
     // shows the position).
     b.placed = listColumns(l.listLeft, l.contentWidth(), progressColumn, switchWidth);
     if (schematicTab == SchematicTab::Placements) schematic::ghosts::wantProgress();
+    // Every frame the screen is drawn: its check keeps running (L-426).
+    schematic::ghosts::wantCheck();
     drawSchematicHeadings(b);
     auto* player = screen::client() ? screen::client()->getLocalPlayer() : nullptr;
     if (player) b.feet = player->getFeetPos();

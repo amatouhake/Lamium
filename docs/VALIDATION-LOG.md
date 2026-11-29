@@ -12,6 +12,43 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 the check's scan resting, sections waiting for chunks, the block-change probe (2026-11-30)
+
+`8161622c` with `frame_profile`, `schematic_perf_trace` and
+`block_change_probe` (DLL
+`f74c2a98dd0134a197c509aa8475b5b37d11812acd8964b7523055cc0b6fab5d`),
+1.26.60.05 Dev, the maintainer, the world with 13 placements, one
+selected, 100% opacity.
+
+- Seen: placing and breaking a block changes the HUD count as fast as
+  before; a chest's contents and a sign's text show within seconds; the
+  list follows with the Schematics screen open; the target card's
+  schematic line stays when another placement is shown or hidden; with a
+  5-chunk render distance ghosts come as chunks load.
+- The scan, standing at the usual place, ms a frame: 0.010-0.012 at
+  rest, against 0.56-0.58 on `c2d549a6` (another launch). The pair meant
+  for one launch was not got: this build asked for the check only when
+  the screen refreshed, not every frame it was drawn, so the scan rested
+  with the screen open too (0.010-0.012; fixed after this run). Ghost
+  pass 2.13-2.17 against 2.80-2.89, frame 12.7-12.9 against 13.3-13.6
+  (78 against 75 fps).
+- Sections missing chunks, 5-chunk render distance: 10-11.7 thousand
+  builds in 5 s against 28-44 thousand (about 1160 sections, twice a
+  second each); ghost pass 0.7-1.2 against 1.2-2.2.
+- The probe: the dimension's block source is the player's. Every call
+  came on the frame's thread. Told of: blocks placed and broken (flags 3,
+  an actor named on breaking), doors, buttons, flowing water and lava,
+  fire, a piston and its arm, crops and grass ticking (flags 2), beds and
+  item frames (flags 4 and 18), a sign's text (flags 18), `air -> stone`;
+  a small area around a placed block; a whole chunk as an area (x to
+  x+15, -64 to 319, z to z+15) while flying into new chunks; block
+  entities, in batches as chunks came and at a chest when it was placed
+  and used, with its block events; brightness by the hundred thousand.
+  After leaving and entering the world it listened again without a
+  crash; no source was reported destroyed.
+- Not seen: which call a chest's contents alone give; a server; whether
+  a source can still be asked to drop a listener when the world closes.
+
 ## L-426 opaque face meshes joined a cube (2026-11-30)
 
 `c2d549a6` with `frame_profile` and `schematic_perf_trace` (DLL
