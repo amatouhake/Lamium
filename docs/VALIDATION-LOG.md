@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-426 the block-change listener through exits and switches (2026-11-30)
+
+`99b602f5` (DLL
+`cac044d76b7bd3b786bbadf3dc46eb0cd4503e4a95c323f82805250b8548dae9`),
+1.26.60.05 Dev, the maintainer. Seen without a crash, the ghost following
+a block placed after each: another dimension and back; the world left
+and entered again; Schematics switched off and on in Lamium's settings.
+The game's window closed with the world open: no new crash log. The log
+has the listener added at the entry, at each dimension and at the second
+entry. It also has one change found by hashing that was not told, 11 s
+after the first entry; where is not known (a plain build names no
+place). Not seen: Lamium disabled from the launcher, a server.
+
 ## L-426 block changes told by the game (2026-11-30)
 
 `8819a73b` with `frame_profile` and `schematic_perf_trace` (DLL
