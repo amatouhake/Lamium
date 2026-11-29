@@ -621,10 +621,10 @@ void drawShapesBody(MinecraftUIRenderContext& context, ShapesLayout const& l, gl
                 continue;
             }
             rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,shapeFieldSelected == i,over(ShapeZone::Field,i));
-            label(context,dx,y+3,l.stepperX()-dx-4,translated(row.label),palette::dim);
+            label(context,dx,y+3,l.fieldLabelWidth(row.kind == shape::Row::Kind::Switch, switchWidth),translated(row.label),palette::dim);
             switch (row.kind) {
             case shape::Row::Kind::Switch:
-                toggleSwitch(context,l.stepperX()+l.stepperWidth()-switchWidth,y+(ShapesLayout::rowHeight-switchHeight)/2,
+                toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,
                     row.field == shape::Field::Follow ? definition->follow : definition->visible);
                 break;
             case shape::Row::Kind::Button:

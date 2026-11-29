@@ -1572,10 +1572,11 @@ void drawPlacementDetail(Body& b) {
                 "schematic.moveHere", "schematic.shown", "schematic.layerAxis", "schematic.layerMode", "schematic.layer",
                 "schematic.keep", "schematic.matchLayer", "schematic.extras", "schematic.showEntities"};
             std::string text = i < 3 ? std::string(labels[static_cast<size_t>(i)]) : translated(labels[static_cast<size_t>(i)]);
-            label(context,dx,y+3,l.stepperX()-dx-4,text,palette::dim);
+            bool const isSwitch = field == SchematicField::Visible || field == SchematicField::Entities;
+            label(context,dx,y+3,l.fieldLabelWidth(isSwitch, switchWidth),text,palette::dim);
             switch (field) {
             case SchematicField::Visible: case SchematicField::Entities:
-                toggleSwitch(context,l.stepperX()+l.stepperWidth()-switchWidth,y+(ShapesLayout::rowHeight-switchHeight)/2,
+                toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,
                     field == SchematicField::Visible ? p->visible : p->entities);
                 break;
             case SchematicField::MoveHere: case SchematicField::MatchLayer:
@@ -2211,11 +2212,11 @@ void drawMaterialsDetail(Body& b) {
         bool const hovered = over(ShapeZone::Field,i);
         rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,schematicFieldSelected == i,hovered);
         std::string name = translated(key);
-        float const nameW = l.stepperX()-dx-4;
+        float const nameW = l.fieldLabelWidth(isSwitch, switchWidth);
         if (hovered && pointer.x < dx + nameW && textWidth(context, name) > nameW) listTip = {name, pointer.x, pointer.y};
         if (hovered && help) fieldHelp = translated(help);
         label(context,dx,y+3,nameW,std::move(name),palette::dim);
-        if (isSwitch) toggleSwitch(context,l.stepperX()+l.stepperWidth()-switchWidth,y+(ShapesLayout::rowHeight-switchHeight)/2,on);
+        if (isSwitch) toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,on);
         else drawShapeStepper(context,l,y,false,std::move(value),nullptr,pointer.x,pointer.y);
     };
     if (!checked) { paragraph(context,dx,l.detailTop+6,dw,translated("schematic.noSelection"),4,palette::faint); return; }

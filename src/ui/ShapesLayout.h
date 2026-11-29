@@ -134,6 +134,15 @@ struct ShapesLayout {
     // Values are right-aligned steppers in the editor.
     float stepperWidth() const { return std::min(118.0f, detailWidth - 2 * pad - 70); }
     float stepperX() const { return detailLeft + detailWidth - pad - stepperWidth(); }
+    // A switch row's switch sits at the stepper's right end; `switchWidth` is
+    // the shared switch's (Widgets.h).
+    float switchX(float switchWidth) const { return stepperX() + stepperWidth() - switchWidth; }
+    // A field row's label, from the pane's padding: up to the stepper, or on a
+    // switch row up to the switch (it was cut at the stepper's start with
+    // half the row empty, 2026-11-29).
+    float fieldLabelWidth(bool isSwitch, float switchWidth) const {
+        return std::max(0.f, (isSwitch ? switchX(switchWidth) : stepperX()) - (detailLeft + pad) - 4);
+    }
     static constexpr float arrowWidth = 11;
     // Color rows show every color as a swatch in the value column (L-83: one
     // chooser everywhere); a click picks one, arrows still step.

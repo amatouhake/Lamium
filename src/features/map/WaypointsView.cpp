@@ -476,13 +476,14 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
             static constexpr std::array<std::string_view, 7> labels{"X", "Y", "Z", "waypoint.moveHere", "waypoint.shown",
                                                                    "waypoint.temporary", "waypoint.color"};
             std::string text = i < 3 ? std::string(labels[static_cast<size_t>(i)]) : translated(labels[static_cast<size_t>(i)]);
-            label(context,dx,y+3,l.stepperX()-dx-4,text,palette::dim);
+            bool const isSwitch = field == map::WaypointField::Visible || field == map::WaypointField::Temporary;
+            label(context,dx,y+3,l.fieldLabelWidth(isSwitch, switchWidth),text,palette::dim);
             switch (field) {
             case map::WaypointField::Visible:
-                toggleSwitch(context,l.stepperX()+l.stepperWidth()-switchWidth,y+(ShapesLayout::rowHeight-switchHeight)/2,w->visible);
+                toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,w->visible);
                 break;
             case map::WaypointField::Temporary:
-                toggleSwitch(context,l.stepperX()+l.stepperWidth()-switchWidth,y+(ShapesLayout::rowHeight-switchHeight)/2,w->temporary);
+                toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,w->temporary);
                 break;
             case map::WaypointField::MoveHere:
                 drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,translated("waypoint.moveHere"),

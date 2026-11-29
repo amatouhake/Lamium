@@ -96,6 +96,10 @@ void shapeEditorTests() {
     auto inside = ui::ShapesLayout::fit(table, 640, 360, false, 3, 0, 16, 0, false, false);
     check(inside.usable() && inside.listLeft + inside.listWidth == inside.detailLeft
         && inside.detailLeft + inside.detailWidth == table.rowsRight(), "list and editor share the table area");
+    check(inside.fieldLabelWidth(true, 18) > inside.fieldLabelWidth(false, 18)
+              && inside.detailLeft + ui::ShapesLayout::pad + inside.fieldLabelWidth(true, 18) + 4 == inside.switchX(18)
+              && inside.switchX(18) + 18 == inside.stepperX() + inside.stepperWidth(),
+          "a switch row's label reaches the switch at the stepper's right end; a stepper row's stops at the stepper");
     {
         auto plain = ui::ShapesLayout::fit(table, 640, 360, false, 80, 0, 16, 0, false, false);
         auto noted = ui::ShapesLayout::fit(table, 640, 360, false, 80, 0, 16, 0, false, false, false, 46);
