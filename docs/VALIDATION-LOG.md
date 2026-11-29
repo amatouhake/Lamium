@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-422 a file's materials in the Files tab; switch labels (2026-11-29)
+
+`cc23a32d` (DLL
+`9061a27704a0852b3fdd287dc6a0a4a8f3add70e667ba6d3e01817395cc1be84`),
+1.26.60.05 Dev, local world, the maintainer. Seen: under a smaller preview
+the file's kinds, short kinds and needed / carried list (a 122x69x112 file:
+70 materials); the list scrolls and shows chest and stack amounts; docked it
+keeps the preview alone; the Materials tab's carried hint; switch rows'
+labels reach their switches in the four panes (`c28922a2`). Remarks: the
+preview got too small to look at closely (its zoom stays inside the box,
+the model sits centred with the sides empty); the list is the Materials
+tab's, made for gathering, while choosing a file wants what it needs at a
+glance: carried hardly matters there, and names may not either (players
+this far know items by their icons).
+
 ## L-422 Materials tab without ResourceCalculator's link (2026-11-29)
 
 `be87aba5` (DLL
