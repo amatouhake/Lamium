@@ -224,7 +224,7 @@ Left from the 0.5.0 tag (L-305, VALIDATION-LOG 2026-11-04):
 - The published ZIP loads through LeviLauncher on a fresh instance with LeviLamina
   installed first, and LIP offers it there (the manifest's range changed).
 
-Left from the move to `lip.toml` (first released in the version after 0.10.0):
+Left from the move to `lip.toml` (first released in 0.10.1):
 
 - In LeviLauncher on LeviLamina 26.60.8 or later: a fresh install of that
   version, and an update to it from a Lamium installed as `Lamium#client`

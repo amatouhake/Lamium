@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/amatouhake/Lamium"
-version = "0.10.0"
+version = "0.10.1"
 
 [info]
 name = "Lamium"
