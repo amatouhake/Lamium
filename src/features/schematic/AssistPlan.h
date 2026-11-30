@@ -139,7 +139,10 @@ inline bool placesAs(std::string_view predictedName, States const& predicted, st
 // more of the item into the cell (a count, the other slab). A block already
 // there is never adjusted.
 inline bool usedLater(std::string_view block, std::string_view state) {
-    if (state == "open_bit") return block.find("iron_") == std::string_view::npos; // iron opens by redstone only
+    // Doors, trapdoors and fence gates open by hand, iron ones by redstone
+    // only; a barrel is open only while someone looks inside.
+    if (state == "open_bit")
+        return (block.ends_with("door") || block.ends_with("fence_gate")) && block.find("iron_") == std::string_view::npos;
     return state == "repeater_delay" || state == "output_subtract_bit";
 }
 struct CountState {

@@ -109,6 +109,11 @@ void assistPlanTests() {
     check(nextFinish("minecraft:iron_trapdoor", closed, "minecraft:iron_trapdoor", open).kind == FinishStep::Done
               && !usesAfter("minecraft:iron_trapdoor", closed, "minecraft:iron_trapdoor", open),
           "L-437: an iron trapdoor is not opened by hand");
+    States barrelShut{{"facing_direction", "1"}, {"open_bit", "false"}}, barrelOpen{{"facing_direction", "1"}, {"open_bit", "true"}};
+    check(nextFinish("minecraft:barrel", barrelShut, "minecraft:barrel", barrelOpen).kind == FinishStep::Done
+              && !usesAfter("minecraft:barrel", barrelShut, "minecraft:barrel", barrelOpen)
+              && nextFinish("minecraft:spruce_fence_gate", closed, "minecraft:spruce_fence_gate", open).kind == FinishStep::Use,
+          "L-437: a barrel saved open is not used; a fence gate is opened");
 
     States oneCandle{{"candles", "0"}, {"lit", "false"}};
     States threeCandles{{"candles", "2"}, {"lit", "false"}};
