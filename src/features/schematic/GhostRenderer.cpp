@@ -389,18 +389,40 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
             selectedReached = selectedReached || std::get<0>(key) == snapshot.selected;
             ++reached;
         };
+        // Each placement's sections, so a cell is looked up only in the
+        // placements whose box it reaches (rule 9: up to 4096 cells a frame).
+        struct Span { int low[3], high[3]; bool any = false; };
+        std::vector<Span> spans(snapshot.placements.size());
+        if (!heard.cells.empty())
+            for (size_t i = 0; i < snapshot.placements.size(); ++i) {
+                auto const& shown = snapshot.placements[i];
+                if (!shown.structure || shown.placement.dimension != dimension) continue;
+                Size const placed = placedSize(shown.structure->size, shown.placement.placement.rotation);
+                Point const& o = shown.placement.placement.origin;
+                int const from[3] = {o.x, o.y, o.z}, size[3] = {placed.x, placed.y, placed.z};
+                for (int k = 0; k < 3; ++k) {
+                    spans[i].low[k] = changes::sectionOf(from[k]);
+                    spans[i].high[k] = changes::sectionOf(from[k] + size[k] - 1);
+                }
+                spans[i].any = true;
+            }
         for (auto const& c : heard.cells) {
             // A placed block's ghost goes a little later, as below.
             auto const wait = c.air ? Clock::duration{} : std::chrono::duration_cast<Clock::duration>(lookedDelay);
             auto const [fx, tx] = changes::sectionsAt(c.x);
             auto const [fy, ty] = changes::sectionsAt(c.y);
             auto const [fz, tz] = changes::sectionsAt(c.z);
-            for (int i = 0; i < static_cast<int>(snapshot.placements.size()); ++i)
+            for (int i = 0; i < static_cast<int>(snapshot.placements.size()); ++i) {
+                auto const& span = spans[static_cast<size_t>(i)];
+                if (!span.any || tx < span.low[0] || fx > span.high[0] || ty < span.low[1] || fy > span.high[1] || tz < span.low[2]
+                    || fz > span.high[2])
+                    continue;
                 for (int sx = fx; sx <= tx; ++sx)
                     for (int sy = fy; sy <= ty; ++sy)
                         for (int sz = fz; sz <= tz; ++sz)
                             if (auto found = sections.find({i, sx, sy, sz}); found != sections.end())
                                 reach(found->first, found->second, wait);
+            }
         }
         // Areas a chunk wide come at the edge of the loaded chunks; whether
         // on arriving or leaving is not known.
