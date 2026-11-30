@@ -76,10 +76,16 @@ ItemStack const& heldIn(Player& actor, HandSlot hand) {
 bool bypassing = false;
 // A block item that may not go where this click would put it (a repeater
 // on a repeater) has nothing to place: sneaking would only stop the block's
-// own use (maintainer 2026-11-30). Other placing items are not asked: the
-// block they make is not known from the item.
+// own use (maintainer 2026-11-30). The block is the stack's, else the item's
+// own block type (a repeater item is a planter with no block on the stack,
+// 2026-11-30 run); an item with neither is not asked.
 bool blockFits(BlockSource& region, ItemStack const& item, BlockPos const& pos, uchar face) {
-    if (!item.mBlock || face > 5) return true;
+    BlockType const* type = item.mBlock ? &item.mBlock->getBlockType() : item.mItem ? static_cast<BlockType const*>(item.mItem->mBlockType) : nullptr;
+    static int logged = 0;
+    if (++logged <= 8)
+        Runtime::instance().self().getLogger().info("Sneak placement: {} on an interactive block: stack block {}, item block type {}",
+                                                    item.getTypeName(), item.mBlock != nullptr, item.mItem && static_cast<BlockType const*>(item.mItem->mBlockType));
+    if (!type || face > 5) return true;
     static constexpr int offsets[6][3] = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
     Block const& clicked = region.getBlock(pos);
     BlockPos target = pos;
@@ -87,7 +93,7 @@ bool blockFits(BlockSource& region, ItemStack const& item, BlockPos const& pos, 
         target = BlockPos{pos.x + offsets[face][0], pos.y + offsets[face][1], pos.z + offsets[face][2]};
     Block const& there = region.getBlock(target);
     if (target != pos && !there.getBlockType().canBeBuiltOver(there, region, target)) return false;
-    return item.mBlock->getBlockType().mayPlace(region, target, face);
+    return type->mayPlace(region, target, face);
 }
 // Whether a build call on this block must wait for the sneak state first.
 bool holds(Player& actor, ItemStack const& item, BlockPos const& pos, uchar face) noexcept {
