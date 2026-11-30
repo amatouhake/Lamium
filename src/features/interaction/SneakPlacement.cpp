@@ -77,14 +77,16 @@ bool bypassing = false;
 // A block item that may not go where this click would put it (a repeater
 // on a repeater) has nothing to place: sneaking would only stop the block's
 // own use (maintainer 2026-11-30). The block is the stack's, else the item's
-// own block type (a repeater item is a planter with no block on the stack,
-// 2026-11-30 run); an item with neither is not asked.
+// own block type, else the block it is drawn as (a repeater item has
+// neither of the first two, 2026-11-30 run); an item with none is not asked.
 bool blockFits(BlockSource& region, ItemStack const& item, BlockPos const& pos, uchar face) {
     BlockType const* type = item.mBlock ? &item.mBlock->getBlockType() : item.mItem ? static_cast<BlockType const*>(item.mItem->mBlockType) : nullptr;
+    BlockType const* drawn = !type && item.mItem ? item.mItem->getBlockTypeForRendering() : nullptr;
+    if (!type) type = drawn;
     static int logged = 0;
     if (++logged <= 8)
-        Runtime::instance().self().getLogger().info("Sneak placement: {} on an interactive block: stack block {}, item block type {}",
-                                                    item.getTypeName(), item.mBlock != nullptr, item.mItem && static_cast<BlockType const*>(item.mItem->mBlockType));
+        Runtime::instance().self().getLogger().info("Sneak placement: {} on an interactive block: block type {}", item.getTypeName(),
+                                                    type ? type->mNameInfo->mFullName->getString() : std::string{"none"});
     if (!type || face > 5) return true;
     static constexpr int offsets[6][3] = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
     Block const& clicked = region.getBlock(pos);
