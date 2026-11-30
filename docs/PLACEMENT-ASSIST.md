@@ -95,15 +95,18 @@ Decided by the maintainer on 2026-11-28.
   `placesFirst` lets the placement start such a ghost, `nextFinish` names
   each next step from the block now in the cell; each waits until the block
   is seen to change (8 auth inputs at most, 10 steps). A block already in
-  the cell is never adjusted, so presses on it stay vanilla. Every item the
-  press needs must be carried (outside creative), else nothing is placed;
-  a use is not planned while sneaking (it would place instead).
+  the cell is never used, so a door or repeater is not switched by
+  accident; one short of items (a candle, one slab) takes more on a later
+  press. A press places what is carried and says "Not enough" for the
+  rest. A use is not planned while sneaking (it would place instead) and
+  passes Sneak placement untouched (`sneakPlacement::bypass`).
 - **Feedback.** When the assist places nothing, a short Lamium toast says
-  why: "Not carried: <block>", "Cannot be placed in this state from
-  here: <block>", "Could not bring it into your hand: <block>" or "Not
-  enough: <block> 1/3"; a step the game did not take ends with "Could not
-  finish its state: <block>". Placing leaves the HUD's counts to the Check
-  as usual.
+  why, one text per reason: not carried, nothing to place it against, too
+  far, nothing holds it up, not in this state from here, the player in the
+  way, placed with its other half, could not bring it into the hand. "Not
+  enough: <block> 1/3" counts the cell against the ghost; a step the game
+  did not take ends with "Could not finish its state: <block>". Placing
+  leaves the HUD's counts to the Check as usual.
 - **Lifecycle.** A held placement waits only for its pick and its one
   faked auth input, a few ticks at most; focus loss, world exit, dimension
   change and switching the mode off drop it, and the next auth input
@@ -208,9 +211,14 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
 - The second half of a two-cell block (a door's top, a bed's head) is not
   placed ("Cannot be placed in this state from here"); aim at a door's
   lower half.
-- Finishing (L-437) is not checked in game: the click a use or an added
-  item sends (the face toward the eye, the cell's middle height) is chosen
-  without a trace.
+- Sneak placement does not make an interactive neighbor clickable: the
+  assist's placement would need the sneak state sent for it, a new faked
+  input waiting for the maintainer's decision.
+- A trapdoor's facing: the faked look did not change what the game
+  predicted (2026-11-30); the head rotation is now turned too, not checked.
+- Seen 2026-11-30, not explained: an upside-down slab with a pickaxe held
+  sometimes placed nothing and said nothing (the log: air two seconds
+  after; a swap may be involved, as the known inventory-only misses).
 - A block that needs support (a door, a torch) is placed only where the
   game says it may stand (`BlockType::mayPlace` with the clicked face, after
   the state matches); elsewhere it is red and refused (L-438; a door seen,

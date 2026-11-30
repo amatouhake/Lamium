@@ -72,9 +72,11 @@ LocalPlayer* localPlayer() {
 ItemStack const& heldIn(Player& actor, HandSlot hand) {
     return hand == HandSlot::Offhand ? actor.getOffhandSlot() : actor.getSelectedItem();
 }
+bool bypassing = false;
 // Whether a build call on this block must wait for the sneak state first.
 bool holds(Player& actor, ItemStack const& item, BlockPos const& pos, uchar face) noexcept {
     try {
+        if (bypassing) return false;
         auto* player = localPlayer();
         if (!player || static_cast<Player*>(player) != &actor) return false;
         auto& runtime = Runtime::instance();
@@ -183,6 +185,7 @@ void trace(std::string const& text) {
 #endif
 // One use call of the client: held back, or run with the sneak state sent.
 template <class Call> InteractionResult useOn(char const* mode, Player& actor, ItemStack& item, BlockPos const& pos, uchar face, Call&& call) {
+    if (bypassing) return call();
     if (holds(actor, item, pos, face)) {
 #ifdef LAMIUM_SNEAK_TRACE
         trace(std::format("{} useItemOn ({},{},{}) held; {}", mode, pos.x, pos.y, pos.z, sneakSeen(actor)));
@@ -349,6 +352,7 @@ Hook hooks[] = {
     {SneakPlacementSurvivalModeUseOn::hook, SneakPlacementSurvivalModeUseOn::unhook},
 };
 }
+void bypass(bool on) { bypassing = on; }
 std::optional<bool> sneakForUse(bool userSneaking) {
     if (!installed || !on()) return {};
     return wantedSneak(true, Runtime::instance().snapshot()->interaction.sneakPlacementInvert, userSneaking, true, false);

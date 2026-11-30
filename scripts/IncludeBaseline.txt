@@ -72,6 +72,7 @@ features/schematic app
 features/schematic features/camera
 features/schematic features/information
 features/schematic features/inspection
+features/schematic features/interaction
 features/schematic features/inventory
 features/schematic features/map
 features/schematic features/recipes

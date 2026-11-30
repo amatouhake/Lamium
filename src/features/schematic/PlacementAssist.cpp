@@ -4,6 +4,7 @@
 #include "features/schematic/GhostPick.h"
 #include "features/schematic/PlacementAssistTrace.h"
 #include "features/inventory/BringToHand.h"
+#include "features/interaction/SneakPlacement.h"
 #include "app/Capabilities.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
@@ -17,6 +18,7 @@
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
+#include "mc/entity/components/ActorHeadRotationComponent.h"
 #include "mc/network/LoopbackPacketSender.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
@@ -37,6 +39,7 @@
 #include <chrono>
 #include <mutex>
 #include <thread>
+#include <tuple>
 #include <cmath>
 #include <format>
 #include <optional>
@@ -85,8 +88,9 @@ struct Finishing {
     std::string wantName, item, name;
     States wantStates;
     short aux = 0;
-    int waitAuths = 2, steps = 0, patience = 0;
-    bool awaiting = false, brought = false;
+    int waitAuths = 2, steps = 0, patience = 0, brings = 0;
+    bool awaiting = false;
+    bool addsOnly = false; // a block already there: more items, never a use
     std::string before; // the block as it was when the last step went out
 };
 std::optional<Finishing> finishing;
@@ -226,18 +230,32 @@ bool holds(Player& player, std::string const& item, short aux) {
 }
 // The local player's rotation set to a look for one call (the block's own
 // rule and the client's own placement read it), and put back after.
+// The head turns with it: a trapdoor's facing followed neither the faked
+// rotation nor the press (2026-11-30 run), so its rule reads another one.
 class AsLook {
-    Vec2* rot = nullptr;
-    Vec2 was;
+    Vec2 *rot = nullptr, *prev = nullptr;
+    Vec2 was, prevWas;
+    float* head = nullptr;
+    float headWas = 0;
 
 public:
     AsLook(Player& player, Look const& look) {
-        rot = &*player.mBuiltInComponents->mActorRotationComponent->mRot;
+        auto& rotation = *player.mBuiltInComponents->mActorRotationComponent;
+        rot = &*rotation.mRot;
+        prev = &*rotation.mRotPrev;
         was = *rot;
-        *rot = Vec2{look.pitch, look.yaw};
+        prevWas = *prev;
+        *rot = *prev = Vec2{look.pitch, look.yaw};
+        if (auto turned = player.getEntityContext().tryGetComponent<ActorHeadRotationComponent>()) {
+            head = &turned->mYHeadRot;
+            headWas = *head;
+            *head = look.yaw;
+        }
     }
     ~AsLook() {
         if (rot) *rot = was;
+        if (prev) *prev = prevWas;
+        if (head) *head = headWas;
     }
     AsLook(AsLook const&) = delete;
     AsLook& operator=(AsLook const&) = delete;
@@ -276,6 +294,13 @@ public:
 void toast(char const* key, std::string const& block) {
     try { ui::showMessageToast(ui::translated(key, block), 2.0); } catch (...) {}
 }
+// What was counted goes to the log: a candle placed, broken and placed
+// again said "not enough" with enough carried (2026-11-30 run).
+void notEnough(LocalPlayer& player, std::string const& name, std::string const& item, short aux, int inCell, int wanted) {
+    log(std::format("not enough {} (aux {}): {} carried with that data value, {} with any; {} of {} in the cell", item, aux,
+                    inventory::carriedCount(player, item, aux), inventory::carriedCount(player, item, -1), inCell, wanted));
+    try { ui::showMessageToast(ui::translated("schematic.assist.notEnough", name, inCell, wanted), 2.0); } catch (...) {}
+}
 std::string stateText(std::string const& name, States const& states) {
     std::string out = name;
     for (auto const& [k, v] : states) out += ";" + k + "=" + v;
@@ -286,7 +311,10 @@ std::string stateText(std::string const& name, States const& states) {
 // ghost can be placed. No side effects, so the aim shown before a press
 // (L-265) and the press itself decide alike.
 struct Plan {
-    enum Verdict { NoGhost, RealBlock, NoItem, SecondHalf, InTheWay, NoWay, NotEnough, Placeable } verdict = NoGhost;
+    enum Verdict { NoGhost, RealBlock, NoItem, SecondHalf, InTheWay, NoWay, AddMore, Placeable } verdict = NoGhost;
+    // Why NoWay, for its toast: nothing to click, out of reach, no support
+    // where the state would match, or no click gives the state.
+    enum Why { State, NoNeighbor, TooFar, NoSupport } why = State;
     std::optional<ghosts::GhostAt> ghost;
     BlockPos cell;
     Block const* want = nullptr;
@@ -295,7 +323,7 @@ struct Plan {
     short aux = 0;
     States wantStates;
     std::optional<Candidate> chosen;
-    int items = 1, carried = 0; // items the press uses (L-437) and how many are carried
+    int carried = 0, inCell = 0, wanted = 1; // AddMore: carried, and items in the cell against the ghost's
     bool finish = false;
 };
 // The aim shown each auth input remembers a ghost no candidate placed for a
@@ -335,7 +363,25 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     plan.want = &want;
     plan.cell = BlockPos{plan.ghost->cell.x, plan.ghost->cell.y, plan.ghost->cell.z};
     plan.verdict = Plan::RealBlock;
-    if (!buildable(region, plan.cell)) return plan;
+    if (!buildable(region, plan.cell)) {
+        // A block already there is never used, but one that lacks items (a
+        // candle short, one slab) takes more (maintainer 2026-11-30).
+        Block const& there = region.getBlock(plan.cell);
+        std::string const thereName = nameOf(there);
+        States const thereStates = ghosts::blockStates(there);
+        plan.wantName = nameOf(want);
+        plan.wantStates = ghosts::blockStates(want);
+        if (nextFinish(thereName, thereStates, plan.wantName, plan.wantStates).kind != FinishStep::Add) return plan;
+        plan.stack = ghosts::ghostItem(want);
+        if (plan.stack.isNull()) return plan;
+        plan.item = plan.stack.getTypeName();
+        plan.aux = plan.stack.getAuxValue();
+        plan.name = ghosts::describe(want, plan.item).name;
+        std::tie(plan.inCell, plan.wanted) = itemsInCell(thereName, thereStates, plan.wantName, plan.wantStates);
+        plan.carried = player.isCreative() ? plan.wanted : inventory::carriedCount(player, plan.item, plan.aux);
+        plan.verdict = Plan::AddMore;
+        return plan;
+    }
     plan.verdict = Plan::NoItem;
     plan.stack = ghosts::ghostItem(want);
     if (plan.stack.isNull()) return plan; // fire, water: nothing to place by hand
@@ -368,13 +414,14 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     Vec3 const eyePos = player.getEyePos();
     std::array<double, 3> const eye{eyePos.x, eyePos.y, eyePos.z};
     double const reach = player.getPickRange();
-    bool outOfReach = false;
+    bool outOfReach = false, inReach = false, noSupport = false;
     for (Candidate const& c : candidates(clickable, rot.x, rot.y)) {
         BlockPos const neighbor = step(plan.cell, c.dir);
         if (!clickInReach(eye, {neighbor.x, neighbor.y, neighbor.z}, c.click, reach)) {
             outOfReach = true;
             continue;
         }
+        inReach = true;
         Vec3 const click{c.click[0], c.click[1], c.click[2]};
         Block const* predicted = nullptr;
         {
@@ -387,6 +434,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
             // A door or a torch needs its support: the state can match while
             // the game would not place it here at all (L-438).
             if (!predicted->getBlockType().mayPlace(region, plan.cell, c.face)) {
+                noSupport = true;
                 if (explain && plan.difference.empty()) plan.difference = predictedName + " may not stand here";
                 continue;
             }
@@ -397,20 +445,15 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
                 continue;
             }
             plan.chosen = c;
-            plan.items = 1 + moreItems(predictedName, predictedStates, plan.wantName, plan.wantStates);
-            plan.finish = uses || plan.items > 1;
+            plan.finish = uses || moreItems(predictedName, predictedStates, plan.wantName, plan.wantStates) > 0;
             plan.verdict = Plan::Placeable;
-            // Every item the press needs is carried, or nothing is placed (L-437).
-            if (plan.items > 1 && !player.isCreative()) {
-                plan.carried = inventory::carriedCount(player, plan.item, plan.aux);
-                if (plan.carried < plan.items) plan.verdict = Plan::NotEnough;
-            }
             return plan;
         }
         if (explain && plan.difference.empty())
             plan.difference = predictedName != plan.wantName ? predictedName : firstDifference(predictedStates, plan.wantStates);
     }
     plan.verdict = Plan::NoWay;
+    plan.why = !inReach ? (outOfReach ? Plan::TooFar : Plan::NoNeighbor) : noSupport ? Plan::NoSupport : Plan::State;
     noWayMemo = NoWayMemo{dimension, plan.cell, plan.item, plan.aux, sneaking, now};
     if (!explain) return plan;
     std::string around;
@@ -441,6 +484,21 @@ bool takePress(Player& actor) noexcept {
             return true; // one placement at a time; a held button tries again
         }
         Plan const plan = planFor(*player, client->getLatestHitResult(), true);
+        if (plan.verdict == Plan::AddMore) {
+            pressTaken = now;
+            if (refused && refused->cell == plan.cell && now - refused->at < refusalKept) return true;
+            if (plan.carried <= 0) {
+                notEnough(*player, plan.name, plan.item, plan.aux, plan.inCell, plan.wanted);
+                refused = Refused{plan.cell, plan.item, now};
+                return true;
+            }
+            refused.reset();
+            finishing = Finishing{plan.cell, static_cast<int>(player->getDimensionId()), plan.wantName, plan.item, plan.name,
+                                  plan.wantStates, plan.aux};
+            finishing->addsOnly = true;
+            finishing->waitAuths = 0;
+            return true;
+        }
         // A ghost with nothing to place by hand (water, fire) counts as no
         // ghost (maintainer 2026-11-29), and a real block in the ghost's cell
         // stays the player's: a press handed to vanilla leaves the hold
@@ -461,15 +519,14 @@ bool takePress(Player& actor) noexcept {
             refused = Refused{cell, plan.item, now};
             return true;
         };
-        if (plan.verdict == Plan::SecondHalf || plan.verdict == Plan::InTheWay) return refuse("schematic.assist.noWay");
-        if (plan.verdict == Plan::NotEnough) {
-            try { ui::showMessageToast(ui::translated("schematic.assist.notEnough", plan.name, plan.carried, plan.items), 2.0); } catch (...) {}
-            refused = Refused{cell, plan.item, now};
-            return true;
-        }
+        if (plan.verdict == Plan::SecondHalf) return refuse("schematic.assist.secondHalf");
+        if (plan.verdict == Plan::InTheWay) return refuse("schematic.assist.inTheWay");
         if (plan.verdict == Plan::NoWay) {
             log(std::format("cannot place {} at {},{},{}: {}", plan.wantName, cell.x, cell.y, cell.z, plan.difference));
-            return refuse("schematic.assist.noWay");
+            return refuse(plan.why == Plan::NoNeighbor ? "schematic.assist.noNeighbor"
+                          : plan.why == Plan::TooFar   ? "schematic.assist.tooFar"
+                          : plan.why == Plan::NoSupport ? "schematic.assist.noSupport"
+                                                        : "schematic.assist.noWay");
         }
         std::string const& item = plan.item;
         short const aux = plan.aux;
@@ -509,13 +566,14 @@ void updateAim() noexcept {
         if (player && on() && !placing) {
             Plan const plan = planFor(*player, client->getLatestHitResult(), false);
             if (plan.ghost && plan.want && plan.verdict != Plan::RealBlock) {
+                // AddMore: white while one more is carried.
                 Aim aim;
                 aim.dimension = static_cast<int>(player->getDimensionId());
                 for (int k = 0; k < 3; ++k) { aim.low[k] = plan.ghost->low[k]; aim.high[k] = plan.ghost->high[k]; }
                 bool const inHand = plan.verdict == Plan::Placeable
                     && (holds(*player, plan.item, plan.aux) || inventory::carried(*player, plan.item, plan.aux)
                         || (player->isCreative() && versionSensitiveAllowed(capabilities::Id::SchematicCreativePick)));
-                aim.placeable = inHand;
+                aim.placeable = inHand || (plan.verdict == Plan::AddMore && plan.carried > 0);
                 next = aim;
             }
         }
@@ -641,17 +699,23 @@ void finishStep() {
             f.awaiting = false;
         }
         FinishStep const next = nextFinish(name, states, f.wantName, f.wantStates);
-        if (next.kind == FinishStep::Done) {
+        if (next.kind == FinishStep::Done || (f.addsOnly && next.kind == FinishStep::Use)) {
             finishing.reset();
             return;
         }
         if (next.kind == FinishStep::Stuck) return stuck(std::format("holds {}", now));
         if (++f.steps > finishSteps) return stuck("too many steps");
         if (next.kind == FinishStep::Add && !holds(*player, f.item, f.aux)) {
-            // The placement used the last of the held stack.
-            if (f.brought || inventory::bringToHand(*player, f.item, f.aux) < 0 || !holds(*player, f.item, f.aux))
+            // The held stack ran out: the rest comes from the inventory, and
+            // what is not carried is left for a later press (L-437).
+            if (!inventory::carried(*player, f.item, f.aux)) {
+                auto const [inCell, wanted] = itemsInCell(name, states, f.wantName, f.wantStates);
+                notEnough(*player, f.name, f.item, f.aux, inCell, wanted);
+                finishing.reset();
+                return;
+            }
+            if (++f.brings > 3 || inventory::bringToHand(*player, f.item, f.aux) < 0 || !holds(*player, f.item, f.aux))
                 return stuck("the item could not be brought into the hand");
-            f.brought = true;
             f.waitAuths = swapWait;
             --f.steps;
             return;
@@ -675,12 +739,17 @@ void finishStep() {
         f.before = now;
         f.patience = finishPatience;
         placing = true;
+        // A use must reach the block as a use: Sneak placement would hold it
+        // and send it sneaking, which places on the block instead.
+        interaction::sneakPlacement::bypass(next.kind == FinishStep::Use);
         try {
             AsClicked const clicked(*player, *mode, click);
             mode->buildBlock(f.cell, face, HandSlot::Mainhand, false);
         } catch (...) {}
+        interaction::sneakPlacement::bypass(false);
         placing = false;
     } catch (...) {
+        interaction::sneakPlacement::bypass(false);
         placing = false;
         finishing.reset();
     }

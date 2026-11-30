@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace lamium::schematic::assist {
@@ -188,6 +189,13 @@ inline int moreItems(std::string_view predictedName, States const& predicted, st
     if (doubleSlab(ghostName)) return predictedName == ghostName ? 0 : 1;
     auto const count = countState(predictedName, predicted), wanted = countState(ghostName, ghost);
     return count && wanted && wanted->value > count->value ? wanted->value - count->value : 0;
+}
+// Items in the cell against the ghost's (a slab 1 of 2, candles 1 of 3),
+// for the "not enough" toast.
+inline std::pair<int, int> itemsInCell(std::string_view blockName, States const& block, std::string_view ghostName, States const& ghost) {
+    if (doubleSlab(ghostName)) return {blockName == ghostName ? 2 : blockName == singleSlabOf(ghostName) ? 1 : 0, 2};
+    auto const count = countState(blockName, block), wanted = countState(ghostName, ghost);
+    return {count ? count->value + 1 : 0, wanted ? wanted->value + 1 : 1};
 }
 // Whether the press uses the block after placing it.
 inline bool usesAfter(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {

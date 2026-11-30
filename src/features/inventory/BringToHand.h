@@ -13,7 +13,7 @@ int bringToHand(LocalPlayer& player, std::string_view item, short aux);
 // Whether bringToHand would find it (held, in the hotbar or the inventory),
 // changing nothing.
 bool carried(LocalPlayer& player, std::string_view item, short aux);
-// How many of it the 36 inventory slots hold.
+// How many of it the 36 inventory slots hold; any data value when aux < 0.
 int carriedCount(LocalPlayer& player, std::string_view item, short aux);
 // Creative mode, `item` not carried (L-263): gives it from the
 // creative inventory into the hotbar slot creativeSlotFor chooses and

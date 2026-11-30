@@ -52,7 +52,7 @@ int carriedCount(LocalPlayer& player, std::string_view item, short aux) {
     int count = 0;
     for (int slot = 0; slot < 36; ++slot) {
         auto const& stack = player.getInventory().getItem(slot);
-        if (!stack.isNull() && stack.mItem && stack.getTypeName() == item && stack.getAuxValue() == aux) count += stack.mCount;
+        if (!stack.isNull() && stack.mItem && stack.getTypeName() == item && (aux < 0 || stack.getAuxValue() == aux)) count += stack.mCount;
     }
     return count;
 }

@@ -139,4 +139,7 @@ void assistPlanTests() {
               && placesAs("minecraft:oak_double_slab", topSlab, "minecraft:oak_double_slab", bottom),
           "L-437: a double slab's half does not matter");
     check(!placesFirst("minecraft:spruce_slab", bottom, "minecraft:oak_double_slab", bottom), "L-437: another slab is no start");
+    check(itemsInCell("minecraft:oak_slab", bottom, "minecraft:oak_double_slab", bottom) == std::pair{1, 2}
+              && itemsInCell("minecraft:red_candle", oneCandle, "minecraft:red_candle", threeCandles) == std::pair{1, 3},
+          "L-437: the not-enough toast counts the cell against the ghost");
 }
