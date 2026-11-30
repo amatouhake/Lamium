@@ -133,6 +133,10 @@ bool levelStepper(game::View const& v, int row) {
     if (r.levelText.empty()) return false;
     return r.state == game::RowState::On || (r.state == game::RowState::Fixed && r.maxLevel > r.carried);
 }
+EnchantLayout::Hit settle(game::View const& v, EnchantLayout::Hit hit) {
+    if ((hit.zone == Zone::RowMinus || hit.zone == Zone::RowPlus) && !levelStepper(v, hit.index)) hit.zone = Zone::Row;
+    return hit;
+}
 Pressed press(EnchantLayout::Hit hit, std::string& message) {
     switch (hit.zone) {
     case Zone::Kind: game::pickKind(hit.index); return Pressed::NewItem;

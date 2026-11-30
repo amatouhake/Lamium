@@ -16,7 +16,7 @@ std::string atOnce(game::StepsInfo const& info) { return translated("enchantOrde
 std::string result(game::StepsInfo const& info) {
     return translated("enchantOrder.resultPenalty", inventory::enchantPlan::priorWorkPenalty(info.work));
 }
-constexpr float detailGap = 12;
+constexpr float detailGap = EnchantStepsLayout::detailGap;
 // A side's names one after another, each in its own colour, cut at `right`. True when they were cut.
 bool names(MinecraftUIRenderContext& context, std::vector<game::NamePart> const& parts, std::string const& whole, float x, float y, float right,
            Rgb base, bool faint, inventory::enchantOrder::Following const& following) {
@@ -41,6 +41,10 @@ bool names(MinecraftUIRenderContext& context, std::vector<game::NamePart> const&
 int detailLines(MinecraftUIRenderContext& context, game::StepsInfo const& info, float width) {
     if (!info.planned) return 1;
     return textWidth(context, atOnce(info)) + detailGap + textWidth(context, result(info)) <= width - 2 * SettingsTable::pad ? 1 : 2;
+}
+float resultX(MinecraftUIRenderContext& context, game::StepsInfo const& info, EnchantStepsLayout const& l) {
+    if (!info.planned || l.detailLines != 1) return 0;
+    return l.left + SettingsTable::pad + textWidth(context, atOnce(info)) + detailGap;
 }
 int footLines(MinecraftUIRenderContext& context, game::StepsInfo const& info, float width) {
     if (!info.planned || info.note.empty()) return 1;

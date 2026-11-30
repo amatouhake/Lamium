@@ -84,7 +84,8 @@ inline std::optional<Plan> plan(std::span<Input const> inputs, Rules rules = {})
     int deepest = 0;
     for (int i = 0; i < count; ++i) {
         auto const& input = inputs[i];
-        if (input.value < 0 || input.work < 0 || input.work > maxWork - maxInputs || input.onItem > input.value) return std::nullopt;
+        // Work counts reach the deepest input's plus one per input; past maxWork the surcharge is not modelled.
+        if (input.value < 0 || input.work < 0 || input.work + count > maxWork || input.onItem > input.value) return std::nullopt;
         if (input.item) { if (item) return std::nullopt; item = 1u << i; }
         deepest = std::max(deepest, input.work);
     }
@@ -184,6 +185,16 @@ inline std::optional<unsigned> carried(bool item, std::span<Enchantment const> o
         if (!present) return std::nullopt;
     }
     return mask;
+}
+// The anvil uses a stack standing for `mask` has when it follows the plan: a
+// single input's own (input 0's is `itemWork`, a book's none), a joined one's
+// from the step that made it. Nothing for a mask the plan never makes.
+inline std::optional<int> usesOf(Plan const& plan, unsigned mask, int itemWork) noexcept {
+    if (mask == 0) return std::nullopt;
+    if (!(mask & (mask - 1))) return mask == 1u ? itemWork : 0;
+    for (auto const& step : plan.steps)
+        if ((step.target | step.sacrifice) == mask) return step.work;
+    return std::nullopt;
 }
 // The step that joins these two sides, or -1.
 inline int stepFor(Plan const& plan, unsigned target, unsigned sacrifice) noexcept {

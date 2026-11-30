@@ -135,6 +135,7 @@ struct Active {
     Goal goal = Goal::FewestLevels;
     std::string itemId, itemName;
     bool heldBook = false; // input 0 is an enchanted book the player held
+    int itemWork = 0;      // input 0's anvil uses when the plan was made
     bool otherKnown = false, sameForBoth = false; // the other goal's outcome, for the goal's help
     int otherTotal = 0, otherWork = 0;
     std::vector<Enchantment> base, wanted;
@@ -438,6 +439,7 @@ void rebuild() {
     active.itemName = shown.itemName;
     active.base = base;
     active.heldBook = heldBook;
+    active.itemWork = fromHeld ? planItem.work : 0;
     active.otherKnown = shown.otherKnown; active.sameForBoth = shown.sameForBoth;
     active.otherTotal = shown.otherTotal; active.otherWork = shown.otherWork;
     active.wanted = wanted;
@@ -455,11 +457,24 @@ std::optional<unsigned> sideOf(ItemStack const& stack) {
     bool const isItem = !isBook && active.slot != bookSlot && stack.mItem->getEnchantSlot() == active.slot;
     if (!isBook && !isItem) return std::nullopt;
     auto const on = enchantsOn(stack);
-    // The held book is told from the fresh ones by carrying everything it had; one that had nothing, by
-    // having nothing (joined with a wanted book it reads as that book).
-    if (isBook && active.heldBook && (active.base.empty() ? on.empty()
-            : std::ranges::all_of(active.base, [&](Enchantment const& e) { return std::ranges::find(on, e) != on.end(); })))
-        return enchantPlan::carried(true, on, active.base, active.wanted);
+    if (isBook && active.heldBook) {
+        auto const asHeld = enchantPlan::carried(true, on, active.base, active.wanted);
+        auto const asFresh = enchantPlan::carried(false, on, active.base, active.wanted);
+        // Where both readings fit its enchantments, the anvil uses tell them apart (L-419): a plain held
+        // book joined with a wanted one carries what that fresh book does.
+        if (asHeld && asFresh) {
+            if (auto const uses = enchantPlan::priorUses(stack.getBaseRepairCost())) {
+                bool const held = enchantPlan::usesOf(active.plan, *asHeld, active.itemWork) == uses;
+                bool const fresh = enchantPlan::usesOf(active.plan, *asFresh, active.itemWork) == uses;
+                if (held != fresh) return held ? asHeld : asFresh;
+            }
+        }
+        // Otherwise the held book is told from the fresh ones by carrying everything it had; one that had
+        // nothing, by having nothing.
+        bool const looksHeld = active.base.empty() ? on.empty()
+            : std::ranges::all_of(active.base, [&](Enchantment const& e) { return std::ranges::find(on, e) != on.end(); });
+        return looksHeld ? asHeld : asFresh;
+    }
     return enchantPlan::carried(isItem, on, active.base, active.wanted);
 }
 std::string sideText(unsigned mask) {
@@ -603,7 +618,7 @@ void paintChooser(MinecraftUIRenderContext& context, Icons& icons) {
     float const pad = SettingsTable::pad;
     panel(context, l.left, l.headTop, l.width, l.footerTop + EnchantLayout::statusHeight - l.headTop, opacity::screen);
     frame(context, l.left, l.headTop, l.width, l.footerTop + EnchantLayout::statusHeight - l.headTop, palette::white, .14f);
-    auto const hover = list.free ? l.hit(list.pointerX, list.pointerY) : EnchantLayout::Hit{};
+    auto const hover = list.free ? enchant_chooser::settle(shown, l.hit(list.pointerX, list.pointerY)) : EnchantLayout::Hit{};
     size_t const before = icons.size();
     int itemsDrawn = 0;
     enchant_chooser::draw(context, l, shown, hover, icons, itemsDrawn,
@@ -756,7 +771,7 @@ void applyPresses() {
             continue;
         }
         std::string message;
-        auto const pressed = ui::enchant_chooser::press(press.hit, message);
+        auto const pressed = ui::enchant_chooser::press(ui::enchant_chooser::settle(shown, press.hit), message);
         if (pressed == ui::enchant_chooser::Pressed::NewItem) chooserFirst = 0;
         if (!message.empty()) { chooserMessage = std::move(message); chooserMessageAt = std::chrono::steady_clock::now(); }
         else if (pressed != ui::enchant_chooser::Pressed::No) chooserMessage.clear();
@@ -772,6 +787,13 @@ void drawBeside(ll::event::UIRenderEvent& event) {
     auto& view = event.screenView();
     auto const clock = std::chrono::steady_clock::now();
     if (!isAnvil(view)) {
+        // Other screens draw beside the anvil's each frame. Another screen with the focus, or no anvil drawn
+        // for a moment, means it closed: a press must not hit the panels its last frame left (L-419). The
+        // rest waits for 500 ms.
+        if (view.mHasFocus || clock - anvilSeen > std::chrono::milliseconds(200)) {
+            std::scoped_lock lock(pressLock);
+            pressState.live = false;
+        }
         if (clock - anvilSeen > std::chrono::milliseconds(500)) {
             // Not under the planner view: opened on the plan, it is being changed there and stays as shown.
             if (finishedAtAnvil && (!opened || anvilOpened)) {
@@ -956,9 +978,10 @@ void drawBeside(ll::event::UIRenderEvent& event) {
     // Level with the choosing panel's top where there is one, so the two start on one line; else with the window's.
     float const rest = chooser ? choose.headTop : windowRest;
     float const top = std::clamp(rest, gap, std::max(gap, screen.y - gap - height));
-    auto const stepsLayout =
+    auto stepsLayout =
         ui::EnchantStepsLayout::fit(left, top + 1, width, top + height - changeSpace - 1, planned ? stepCount : 0, stepsFirst, lines, foot);
     if (!stepsLayout.usable()) return;
+    stepsLayout.resultX = ui::enchant_steps::resultX(context, info, stepsLayout);
     stepsFirst = stepsLayout.rows.listFirst;
     // The game's window fades as it slides away on closing; the panels fade with the distance, or with the
     // window's own opacity when that is lower.

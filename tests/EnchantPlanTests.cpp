@@ -247,6 +247,15 @@ void enchantLayoutTests() {
               && layout.hit(side.left + side.width - 8, side.detailY + 2).zone == Zone::Result,
           "the goal and Back take clicks; the two details are told apart for their help");
     {
+        // L-419: on one line the split follows the drawn text, not the middle.
+        auto split = side;
+        split.resultX = side.left + 40;
+        check(split.hit(side.left + 30, side.detailY + 2) == lamium::ui::EnchantStepsLayout::Zone::AtOnce
+                  && split.hit(side.left + 36, side.detailY + 2) == lamium::ui::EnchantStepsLayout::Zone::Result
+                  && split.hit(side.left + side.width / 2 - 4, side.detailY + 2) == lamium::ui::EnchantStepsLayout::Zone::Result,
+              "a one-line detail splits half a gap before the result's text");
+    }
+    {
         using lamium::ui::EnchantStepsLayout;
         // The anvil's panel: as tall as its plan needs, the detail on two lines where one does not hold it.
         float const tall = EnchantStepsLayout::neededHeight(4, 2);
@@ -348,6 +357,24 @@ void enchantPlanTests() {
         std::vector<Input> used{{0, 2, true}, {3, 0, false}};
         auto result = plan(used);
         check(result && result->total == 6 && result->work == 3, "an item's earlier anvil uses are charged and counted");
+    }
+    {
+        // L-419: past 10 anvil uses an item is still planned where nothing is refused (Creative).
+        std::vector<Input> worn{{0, 12, true}, {3, 0, false}, {2, 0, false}};
+        auto creative = plan(worn, {0});
+        check(creative && creative->work >= 13 && !plan(worn), "a worn item is planned without a limit and refused under one");
+        std::vector<Input> tooWorn{{0, 18, true}, {3, 0, false}, {2, 0, false}};
+        check(!plan(tooWorn, {0}), "work past the modelled surcharge is still refused");
+    }
+    {
+        // L-419: the anvil uses a stack has while following a plan.
+        std::vector<Input> held{{0, 2, true}, {3, 0, false}, {2, 0, false}};
+        auto result = plan(held, {0});
+        check(result && usesOf(*result, 1u, 2) == 2 && usesOf(*result, 2u, 2) == 0 && usesOf(*result, 0u, 2) == std::nullopt,
+              "a single input has its own uses, a book none");
+        bool joined = !result->steps.empty();
+        for (auto const& step : result->steps) joined = joined && usesOf(*result, step.target | step.sacrifice, 2) == step.work;
+        check(joined && usesOf(*result, 9u, 2) == std::nullopt, "a joined stack has the uses of the step that made it");
     }
     {
         std::vector<Input> two{{0, 0, true}, {0, 0, true}}, none, many(maxInputs + 1), negative{{-1, 0, false}};

@@ -18,6 +18,8 @@ void draw(MinecraftUIRenderContext&, EnchantLayout const&, inventory::enchantOrd
           int typingRow = -1, TextEdit const* typed = nullptr);
 // The row's level is a stepper (on, or on the item and raisable), so its value can be typed.
 bool levelStepper(inventory::enchantOrder::game::View const& v, int row);
+// The hit as this view has it: a row without a stepper (off, blocked, full) has no - and + areas, only the row.
+EnchantLayout::Hit settle(inventory::enchantOrder::game::View const& v, EnchantLayout::Hit hit);
 // What the status line says about the zone under the pointer; empty when it is not one of the chooser's.
 std::string status(inventory::enchantOrder::game::View const&, EnchantLayout::Hit hover);
 enum class Pressed { No, Yes, NewItem };

@@ -29,12 +29,15 @@ inline ShapesLayout enchantColumn(float left, float width, float rowsTop, float 
 // the materials count, one or two lines of detail, the steps (two list rows
 // each) and a last line saying what to do next.
 struct EnchantStepsLayout {
-    static constexpr float barHeight = 14, line = 11, titleHeight = 12, footHeight = 13, goalWidth = 120;
+    static constexpr float barHeight = 14, line = 11, titleHeight = 12, footHeight = 13, goalWidth = 120, detailGap = 12;
     static constexpr int stepRows = 2;
     enum class Zone { None, Goal, AtOnce, Result };
     float left{}, top{}, width{}, bottom{};
     float goalY{}, totalY{}, detailY{}, titleY{}, footY{};
     int detailLines{}, footLines{};
+    // A one-line detail: where the result's text starts, set from the drawn width of the first; 0 splits the
+    // line in the middle.
+    float resultX{};
     ShapesLayout rows;
 
     bool usable() const { return width > 0; }
@@ -70,7 +73,8 @@ struct EnchantStepsLayout {
         if (!usable() || x < left || x >= left + width || y < top || y >= bottom) return Zone::None;
         if (y >= goalY && y < goalY + barHeight && x >= goalX() && x < goalX() + goalW()) return Zone::Goal;
         if (detailLines == 2 && y >= detailY && y < detailY + 2 * line) return y < detailY + line ? Zone::AtOnce : Zone::Result;
-        if (detailLines == 1 && y >= detailY && y < detailY + line) return x < left + width / 2 ? Zone::AtOnce : Zone::Result;
+        if (detailLines == 1 && y >= detailY && y < detailY + line)
+            return x < (resultX > 0 ? resultX - detailGap / 2 : left + width / 2) ? Zone::AtOnce : Zone::Result;
         return Zone::None;
     }
 };

@@ -18,6 +18,8 @@ namespace lamium::ui::enchant_steps {
 using Zone = EnchantStepsLayout::Zone;
 // 1 when the two details fit side by side in `width`, else 2.
 int detailLines(MinecraftUIRenderContext&, inventory::enchantOrder::game::StepsInfo const&, float width);
+// Where the result's text starts on a one-line detail, for the layout's hover split; 0 for none.
+float resultX(MinecraftUIRenderContext&, inventory::enchantOrder::game::StepsInfo const&, EnchantStepsLayout const&);
 // How many lines the last line takes in `width`, up to three.
 int footLines(MinecraftUIRenderContext&, inventory::enchantOrder::game::StepsInfo const&, float width);
 // A side's names that were cut, shown whole in a box by the row while the pointer is on it, as the settings

@@ -68,7 +68,7 @@ bool click(float x, float y, bool right) {
     if (!last.usable() || x < last.left || x >= last.left + last.width || y < last.headTop || y >= last.footerTop) return false;
     if (right) return true;
     if (screen::pressScrollbar(last.rows, rowFirst, x, y) || screen::pressScrollbar(last.side.rows, stepFirst, x, y)) return true;
-    auto hit = last.hit(x, y);
+    auto hit = enchant_chooser::settle(game::view(), last.hit(x, y));
     screen::clearMessage();
     if (hit.zone == Zone::Row && last.onLevel(x) && enchant_chooser::levelStepper(game::view(), hit.index)) {
         if (typingRow != hit.index) {
@@ -100,7 +100,11 @@ void key(int key) {
         else if (key == 0x1b) endTyping(false);
         return;
     }
-    if (key == 0x1b && !screen::leaveDirectTool()) back();
+    if (key == 0x1b) {
+        // A warning such as the book limit leaves with the page, as it does by Back (L-419).
+        screen::clearMessage();
+        if (!screen::leaveDirectTool()) back();
+    }
 }
 void wheel(int amount) {
     if (lastPointer.x < last.dividerX) rowFirst = SettingsTable::clampFirst(rowFirst + amount, last.rows.listCount, last.rows.listVisible);
@@ -128,9 +132,10 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
         if (lines != 1 || foot != 1) last = fit(lines, foot);
     }
     if (!last.usable()) return;
+    last.side.resultX = enchant_steps::resultX(context, info, last.side);
     rowFirst = last.rows.listFirst = SettingsTable::clampFirst(last.rows.listFirst, last.rows.listCount, last.rows.listVisible);
     stepFirst = last.side.rows.listFirst = SettingsTable::clampFirst(last.side.rows.listFirst, last.side.rows.listCount, last.side.rows.listVisible);
-    auto hover = last.hit(pointer.x, pointer.y);
+    auto hover = enchant_chooser::settle(v, last.hit(pointer.x, pointer.y));
     float const pad = SettingsTable::pad;
 
     // Heading row: where this screen belongs, and the way back to it.

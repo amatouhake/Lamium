@@ -62,8 +62,8 @@ the game's own and the planner still works. Action `openenchantorder`
 - Books are always fresh and never merged into a higher level. Damage,
   repair and renaming are not part of the cost.
 - Outside Creative an order with a step of 40 levels or more is left out;
-  if every order has one, the screen says so. Creative has no limit. The
-  game mode is read when the planner opens.
+  if every order has one, the screen says so. Creative has no limit (an
+  item's uses plus one per input up to 20). The mode is read on opening.
 - Goals. Fewest levels (default): lowest total, then lowest dearest step,
   then fewest anvil uses on the result. Least prior work: fewest anvil uses
   on the result, then lowest total, then lowest dearest step. Both are
@@ -74,7 +74,8 @@ the game's own and the planner still works. Action `openenchantorder`
   levels when it reaches the item; it counts as one of the nine books.
 - An enchanted book as that item is input 0 too, but may end up the
   sacrificed side, at the book rate of what it carries. Its own
-  enchantments cannot be raised.
+  enchantments cannot be raised. At the anvil, where a stack could be it or
+  a fresh book by its enchantments, its anvil uses decide.
 - A plain book is not offered as an item, although the anvil enchants one
   from an enchanted book: once through the anvil the plan could not tell it
   from the fresh books.
