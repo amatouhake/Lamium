@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Sneak placement: a block that cannot go where clicked (2026-11-30)
+
+`4850e0d1` (DLL
+`198492b38e4d28743b595050d36c5535aace22a6febff4af759c66665764d57c`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- A repeater in hand on a repeater still sneaked instead of switching it.
+  Read: the repeater item is a planter with no block on the stack, so it
+  was not asked; the next build asks the item's own block type and logs
+  what it found.
+- With a block, a chest or a repeater was not opened where the block
+  could go, and the block placed, as before.
+- Nothing else changed (doors, signs, the placement assist).
+
 ## Sneak placement sneaks only with something to place (2026-11-30)
 
 `5fd4b7f9` (DLL
