@@ -29,13 +29,18 @@ enum class Gate { Pass, Hold };
 // The state a use on a block needs, or nothing when vanilla's own is right.
 // An empty hand interacts even while sneaking, so it never needs one.
 // Whether the held item places something where it is used: a block item,
-// a planter (seeds, string), an actor placer (spawn eggs, boats), or one of
-// the placing items the game marks as neither (doors, signs, beds, redstone,
-// filled buckets). A tool or food in hand opens the block as a hand would
-// (maintainer 2026-11-30: a pickaxe could not switch a repeater).
+// a planter (seeds, string), an actor placer (spawn eggs), or one of the
+// placing items the game marks as neither (doors, signs, beds, redstone,
+// filled buckets; paintings, armor stands, boats, minecarts and end
+// crystals have item classes of their own). A tool or food in hand opens
+// the block as a hand would (maintainer 2026-11-30: a pickaxe could not
+// switch a repeater).
 inline bool placesSomething(std::string_view item, bool blockItem, bool planter, bool actorPlacer) {
     if (blockItem || planter || actorPlacer) return true;
     if (item.ends_with("_door") || item.ends_with("_sign") || item.ends_with("_bed") || item == "minecraft:redstone") return true;
+    if (item == "minecraft:painting" || item == "minecraft:armor_stand" || item == "minecraft:end_crystal" || item.ends_with("_boat")
+        || item.ends_with("minecart"))
+        return true;
     return item.ends_with("_bucket") && item != "minecraft:milk_bucket";
 }
 inline std::optional<bool> wantedSneak(bool enabled, bool invert, bool userSneak, bool interactive, bool nothingToPlace) {

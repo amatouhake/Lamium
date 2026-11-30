@@ -4,7 +4,10 @@ void sneakPlacementTests() {
     using namespace lamium::interaction::sneakPlacement;
     check(placesSomething("minecraft:stone", true, false, false) && placesSomething("minecraft:wheat_seeds", false, true, false)
               && placesSomething("minecraft:oak_door", false, false, false) && placesSomething("minecraft:spruce_hanging_sign", false, false, false)
-              && placesSomething("minecraft:water_bucket", false, false, false) && placesSomething("minecraft:redstone", false, false, false),
+              && placesSomething("minecraft:water_bucket", false, false, false) && placesSomething("minecraft:redstone", false, false, false)
+              && placesSomething("minecraft:painting", false, false, false) && placesSomething("minecraft:armor_stand", false, false, false)
+              && placesSomething("minecraft:oak_chest_boat", false, false, false) && placesSomething("minecraft:hopper_minecart", false, false, false)
+              && placesSomething("minecraft:end_crystal", false, false, false),
           "Sneak placement: blocks, planters and the placing items sneak");
     check(!placesSomething("minecraft:diamond_pickaxe", false, false, false) && !placesSomething("minecraft:bread", false, false, false)
               && !placesSomething("minecraft:milk_bucket", false, false, false),
