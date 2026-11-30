@@ -84,7 +84,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
   (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. Blended ghosts
-  cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults stay.
+  cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity.
 - Where neighbors' bars meet, only the strongest result's copy is drawn within
   a section, slightly wider to cover the other across sections: wrong block >
   unknown block > wrong state > ghost/missing.
@@ -359,8 +359,7 @@ Game and SDK:
   sorted mesh fixed it.
 - An unlit blended face material without depth writes: very faint, varying
   with what lay behind.
-- A translucent ghost look as default: right block by block, unpredictable in
-  dense builds; the tinted look is default, translucency is [L-186 Improve schematic ghost legibility and reconsider translucency](backlog/L-186.md).
+- Translucency instead of the tint: unpredictable in dense builds; the tint stays, at 80% opacity by default ([L-186 Improve schematic ghost legibility and reconsider translucency](backlog/L-186.md)).
 - `BlockActor::create` from NBT: null for every id.
 - Hooking `BlockSource::getLightColor`: crashed at start (its `Brightness`
   is by value in the game, by reference in the SDK); `getBrightnessPair`: no effect.

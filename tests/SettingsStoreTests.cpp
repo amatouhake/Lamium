@@ -396,9 +396,9 @@ void settingsStoreTests() {
     check(old.camera.freeCameraHide == 1 && decodeSettings(R"({"camera":{"freeCameraHide":3}})").camera.freeCameraHide == 3
               && decodeSettings(R"({"camera":{"freeCameraHide":8}})").camera.freeCameraHide == 3,
           "FreeCamera hides the hand by default; the setting loads and is clamped (L-191)");
-    check(old.schematic.ghostTint == 70 && old.schematic.ghostLineWidth == 2 && old.schematic.ghostSize == 100
-              && old.schematic.ghostOpacity == 100,
-          "ghosts default to a 70% tint, 1/64-block outlines, full size and opaque (L-186, L-424)");
+    check(old.schematic.ghostTint == 70 && old.schematic.ghostLineWidth == 2 && old.schematic.ghostSize == 80
+              && old.schematic.ghostOpacity == 80,
+          "ghosts default to a 70% tint, 1/64-block outlines, 80% size and 80% opacity (L-186, L-424)");
     {
         auto look = decodeSettings(R"({"schematic":{"ghostTintPercent":65,"ghostLineWidth":4,"ghostSizePercent":60,"ghostOpacityPercent":50}})").schematic;
         auto wild = decodeSettings(R"({"schematic":{"ghostTintPercent":190,"ghostLineWidth":-3,"ghostSizePercent":7,"ghostOpacityPercent":0}})").schematic;

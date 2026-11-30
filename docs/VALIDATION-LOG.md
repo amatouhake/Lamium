@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## HUD text default and ghost look comparison (2026-11-30)
+
+`b5f7042d` (DLL
+`8fe9b2543fe8434261246a1d8f8adc1117f07b514d59712a68738d6c43c3b895`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- The minimap reset in the HUD layout editor leaves "Standard text size"
+  off, and its text shrinks with the element.
+- Ghost look compared: size 80% (of 100/80/60), opacity 80% (of 100/70/50,
+  80 tried too), outlines 1/64 (of 1 px, 1/64, 2/64) preferred; size and
+  opacity became the defaults. The look rows' sliders differ in range and
+  step from each other (remark).
+- Nothing else changed.
+
 ## Mouse bindings while a Lamium field is typed (2026-11-30)
 
 `e983f4ca` (DLL

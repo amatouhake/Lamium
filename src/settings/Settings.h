@@ -248,8 +248,9 @@ struct Settings {
         // former Normal.
         int ghostLineWidth = 2;
         // L-424: ghosts drawn and aimed at this percent of their cell; and
-        // their faces' opacity (below 100 they blend, sorted, L-186).
-        int ghostSize = 100, ghostOpacity = 100;
+        // their faces' opacity (below 100 they blend, sorted, L-186). Both 80
+        // by default, chosen in game by the maintainer (2026-11-30).
+        int ghostSize = 80, ghostOpacity = 80;
         bool mistakeMarks = true; // L-252: red/yellow boxes in the world; the check runs either way.
         // L-262: how the check relaxes (features/schematic/CheckRules.h); the
         // off and on forms of a redstone block are a state mistake, not a wrong block.
