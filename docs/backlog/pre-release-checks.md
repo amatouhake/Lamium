@@ -24,8 +24,17 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
-### Since 0.9.0
+### Left from 0.10.0
 
+- Placement assist (L-265, L-437, L-438): furnaces, grass-block ghosts
+  over water, a barrel ghost saved open; one candle of three carried, a
+  later press adding the rest; snow layers and sea pickles.
+- Sneak placement (`cd1d5aa4`): armor stands, boats, minecarts and end
+  crystals as placing items (a painting seen).
+- A placed schematic saved over with a smaller area (L-439; a larger one
+  seen).
+- Mouse bindings while typing (L-415): a count field and the level beside
+  the anvil (the item list's search seen).
 - Schematic ghosts (L-426, L-186; 2026-11-30), not seen: the block-change
   listener on a server (hashing covers what is not told); Lamium disabled
   from LeviLauncher and the game started again; a 32-block cube whose
