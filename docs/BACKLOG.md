@@ -232,6 +232,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
+- [L-440](backlog/L-440.md) Placement assist: switching items and placing feel slow (Research): Open, not started (reported by a player 2026-12-01)
+- [L-441](backlog/L-441.md) Permanent Sprint: remember it is on (Design): Open, not started (reported by a player 2026-12-01)
 
 ## Later / parked
 
