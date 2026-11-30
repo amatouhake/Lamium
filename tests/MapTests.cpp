@@ -639,10 +639,10 @@ void minimapText() {
     using lamium::ui::HudElementId;
     auto element = lamium::ui::defaultHudElement(HudElementId::Minimap);
     element.scale = 150;
-    check(element.standardText && near(lamium::ui::hudTextZoom(HudElementId::Minimap, element), 1),
-          "a new minimap's text keeps the standard size when scaled");
-    element.standardText = false;
-    check(near(lamium::ui::hudTextZoom(HudElementId::Minimap, element), 1.5), "switched off, the text follows the scale");
+    check(!element.standardText && near(lamium::ui::hudTextZoom(HudElementId::Minimap, element), 1.5),
+          "a new minimap's text follows its scale");
+    element.standardText = true;
+    check(near(lamium::ui::hudTextZoom(HudElementId::Minimap, element), 1), "switched on, the text keeps the standard size");
     auto info = lamium::ui::defaultHudElement(HudElementId::Info);
     info.scale = 150; info.standardText = true;
     check(!lamium::ui::defaultHudElement(HudElementId::Info).standardText

@@ -80,9 +80,9 @@ is fixed to the screen edges and is not an element.
   effects, target, schematic HUD, player list) "Standard text size": on,
   its text stays as at 100 % whatever the element's scale; off, it follows
   the scale. Text drawn on graphics (a slot's count) always follows the
-  scale; text-only elements keep their scale as their text. Saved layouts
-  keep following the scale; new installs and an element's Reset start
-  standard. The toolbar stays put while
+  scale; text-only elements keep their scale as their text. It is off
+  unless chosen: new installs, an element's Reset and layouts saved
+  without it follow the scale (maintainer 2026-11-30). The toolbar stays put while
   only the look changes and re-anchors after a move or when the element grows
   over it. Why: a side panel that follows the selection jumps across the
   screen.

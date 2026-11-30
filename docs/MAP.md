@@ -82,8 +82,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   side is 20 % of the screen height (10-40 % across 50-200 %). Its text
   (compass letters and their margin outside the frame, the lines below,
   player names) keeps the standard size or follows the scale by the HUD
-  layout editor's Look choice (L-357; standard for new installs, following
-  for a layout saved before); the box grows with it, the world map's not. A settings file from before, with "Map size" (`map.size`),
+  layout editor's Look choice (L-357; following unless chosen, and a
+  minimap saved with the old Text size takes the nearer choice); the box grows with it, the world map's not. A settings file from before, with "Map size" (`map.size`),
   converts once on load: scale x (size / 20), rounded to the 5 % step and
   clamped to 50-200 %; the next save removes `map.size`, so a converted file
   cannot convert again. Hold-to-enlarge: twice the

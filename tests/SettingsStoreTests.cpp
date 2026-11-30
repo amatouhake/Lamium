@@ -733,12 +733,14 @@ void settingsStoreTests() {
         check(readSettings(path).hud.minimap.scale == 180, "a converted file does not convert again");
     }
     {
-        // L-357: standard-size text. A saved element without the key follows its scale; a new file starts standard.
-        check(decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.target.standardText == false
-                  && decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.minimap.standardText,
-              "a saved element keeps following its scale; one not saved starts at the standard size");
-        check(decodeSettings("{}").hud.durability.standardText && !decodeSettings("{}").hud.info.standardText,
-              "a new install starts the elements with graphics at the standard size, text-only ones not");
+        // L-357: standard-size text, off unless chosen (maintainer 2026-11-30).
+        check(!decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.target.standardText
+                  && !decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.minimap.standardText,
+              "a saved element and one not saved follow their scale");
+        check(!decodeSettings("{}").hud.durability.standardText && !decodeSettings("{}").hud.info.standardText,
+              "a new install starts every element's text following its scale");
+        check(decodeSettings(R"({"hud":{"durability":{"scale":150,"standardText":true}}})").hud.durability.standardText,
+              "a saved choice of the standard size is kept");
         Settings sized;
         sized.hud.minimap.standardText = false;
         sized.hud.playerList.standardText = true;
