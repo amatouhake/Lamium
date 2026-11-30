@@ -104,9 +104,10 @@ Decided by the maintainer on 2026-11-28.
   Every step passes Sneak placement untouched (`sneakPlacement::bypass`):
   it held uses and a candle added onto a candle (2026-11-30 runs).
 - **Feedback.** When the assist places nothing, a short Lamium toast says
-  why, one text per reason: not carried, nothing to place it against, too
-  far, nothing holds it up, not in this state from here, the player in the
-  way, placed with its other half, could not bring it into the hand. "Not
+  why, one text per reason: not carried, no block beside it to click, too
+  far, it cannot stand here (something to click, but the block would not
+  stay), not in this state from here, the player in the way, placed with
+  its other half, could not bring it into the hand. "Not
   enough: <block> 1/3" counts the cell against the ghost; a step the game
   did not take ends with "Could not finish its state: <block>". Placing
   leaves the HUD's counts to the Check as usual.
