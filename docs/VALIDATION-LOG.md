@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Permanent Sprint saved (2026-12-01)
+
+`c5c8a750` (DLL
+`621246fa52f42713ccb9310dfc27cdf13911de4dc6678723e512c8af1510b7e8`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- L-441: Permanent Sprint switched on kept sprinting when moving forward
+  after death, going to the Nether, and leaving and rejoining a world.
+- On through a game restart: sprinting in the world, the HUD line
+  "Permanent Sprint active" shown.
+- Switched off by key, it stayed off after a restart; the settings switch
+  and the key agreed.
+- Permanent Sneak still ended on death and world exit; nothing else
+  changed. Not seen: a server.
+
 ## 0.10.1 tagged and published (2026-11-30)
 
 Tagged `v0.10.1` on `b8dd3bb2`; no source change since `v0.10.0`, whose
