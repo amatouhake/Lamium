@@ -299,6 +299,29 @@ public:
     AsClicked(AsClicked const&) = delete;
     AsClicked& operator=(AsClicked const&) = delete;
 };
+// The local player's sneak flag set for one call and Sneak placement
+// bypassed, both put back after, whatever happens in between.
+class AsSneaking {
+    ActorDataFlagComponent* flags = nullptr;
+    bool was = false;
+    static constexpr size_t bit = static_cast<size_t>(ActorFlags::Sneaking);
+
+public:
+    explicit AsSneaking(Player& player) {
+        interaction::sneakPlacement::bypass(true);
+        if (auto found = player.getEntityContext().tryGetComponent<ActorDataFlagComponent>()) {
+            flags = &*found;
+            was = flags->mValue.test(bit);
+            flags->mValue.set(bit, true);
+        }
+    }
+    ~AsSneaking() {
+        if (flags) flags->mValue.set(bit, was);
+        interaction::sneakPlacement::bypass(false);
+    }
+    AsSneaking(AsSneaking const&) = delete;
+    AsSneaking& operator=(AsSneaking const&) = delete;
+};
 
 void toast(char const* key, std::string const& block) {
     try { ui::showMessageToast(ui::translated(key, block), 2.0); } catch (...) {}
@@ -612,26 +635,14 @@ void placeNow() {
         }
         bool built = false;
         placing = true;
-        // Sent sneaking: the client's own use runs sneaking too, so the
-        // neighbor is not opened here, and Sneak placement leaves it alone.
-        ActorDataFlagComponent* flags = nullptr;
-        bool flagWas = false;
-        constexpr size_t sneakBit = static_cast<size_t>(ActorFlags::Sneaking);
-        if (at.sneak) {
-            if (auto found = player->getEntityContext().tryGetComponent<ActorDataFlagComponent>()) {
-                flags = &*found;
-                flagWas = flags->mValue.test(sneakBit);
-                flags->mValue.set(sneakBit, true);
-            }
-            interaction::sneakPlacement::bypass(true);
-        }
         try {
+            // Sent sneaking: the client's own use runs sneaking too, so the
+            // neighbor is not opened here, and Sneak placement leaves it alone.
+            std::optional<AsSneaking> const sneaking = at.sneak ? std::optional<AsSneaking>(std::in_place, *player) : std::nullopt;
             AsLook const look(*player, at.look);
             AsClicked const clicked(*player, *mode, at);
             built = mode->buildBlock(at.from, at.face, HandSlot::Mainhand, false);
         } catch (...) {}
-        if (flags) flags->mValue.set(sneakBit, flagWas);
-        if (at.sneak) interaction::sneakPlacement::bypass(false);
         placing = false;
         bool const left = !pending; // the Place transaction went out
         if (pending) log(std::format("no placement left for {},{},{} (buildBlock {})", at.cell.x, at.cell.y, at.cell.z, built));
@@ -1031,6 +1042,7 @@ void reset() {
     refused.reset();
     noWayMemo.reset();
     lastSentLook.reset();
+    sneakSent = false; // no StopSneaking goes out in a later world for a sneak sent in this one
     placing = false;
 }
 }
