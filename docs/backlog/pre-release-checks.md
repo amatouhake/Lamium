@@ -15,8 +15,8 @@ Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
-Left from 0.10.0 (published 2026-11-30): the published ZIP itself, and the
-LIP registry, Bedrinth and LeviLauncher offering 0.10.0 (DISTRIBUTION.md).
+Left from 0.10.1 and 0.10.0 (published 2026-11-30): the published ZIP itself,
+and levimc.org and LeviLauncher offering them (DISTRIBUTION.md).
 Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 
 ## Follow-up coverage (not release gates)

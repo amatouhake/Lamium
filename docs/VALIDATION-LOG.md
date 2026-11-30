@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.1 tagged and published (2026-11-30)
+
+Tagged `v0.10.1` on `b8dd3bb2`; no source change since `v0.10.0`, whose
+smoke covers the DLL (only the version and the manifest, now `lip.toml`,
+differ). The tag's run 46433058558 attached
+`Lamium-0.10.1-client-windows-x64.zip` (SHA-256
+`cd586c5eb5028e84ab442014bbfbacacf4713195aac2bbc45cf0b37ae428f40d`) and
+the symbols ZIP (SHA-256
+`ee737cde37437bdaf355b82a37faf45b97efd418bce2c2d1e65a10cc34c5e323`), the
+same digests GitHub shows; published the same day. Not checked: the
+published ZIP in game, the levimc.org listing, and a LeviLauncher install or
+update with the new manifest.
+
 ## LeviLamina 26.60.10 update through LeviLauncher (2026-11-30)
 
 Everyday 1.26.60.05 instance, LeviLamina Client 26.60.5. Updating to
