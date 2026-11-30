@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.0 tagged and published (2026-11-30)
+
+Tagged `v0.10.0` on `6f81252a`, the commit whose CI package passed the
+smoke below. The tag's run 46418496270 attached
+`Lamium-0.10.0-client-windows-x64.zip` (SHA-256
+`c8b9a53cc560a1f5394f81ef0ad85c4ff094232b547c2ec1e02cb1201569e34d`) and
+the symbols ZIP (SHA-256
+`d8a6a0d81ef6d1241ef349868a746e9ec7c8fd0ee0ba51312d97311d7d20e479`), the
+same digests GitHub shows for the assets; the release was published the
+same day. The published ZIP itself and the listings are not checked yet.
+
 ## 0.10.0 release smoke (2026-11-30)
 
 The commit's CI package of `6f81252a` (run 46412442108, DLL

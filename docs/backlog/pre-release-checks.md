@@ -9,19 +9,15 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-0.10.0: main as of the version bump (maintainer 2026-11-30). The bugs fixed,
-the defaults reviewed (HUD text, ghost look) and the changes since 0.9.0
-reviewed and fixed were checked in game on `0d218ac4` (VALIDATION-LOG
-2026-11-30). The version bump commit's CI package passed its smoke
-(`6f81252a`, VALIDATION-LOG 2026-11-30). Left: the tag.
+Not decided yet (BACKLOG "Current execution order" 7).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
-Left from 0.9.0 (published 2026-11-27): the published ZIP itself, and the
-LIP registry, Bedrinth and LeviLauncher offering 0.9.0 (DISTRIBUTION.md).
-Left from 0.8.0 (published 2026-11-23): the same for 0.8.0.
+Left from 0.10.0 (published 2026-11-30): the published ZIP itself, and the
+LIP registry, Bedrinth and LeviLauncher offering 0.10.0 (DISTRIBUTION.md).
+Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 
 ## Follow-up coverage (not release gates)
 
