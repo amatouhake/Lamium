@@ -35,8 +35,9 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
   zoom (hold), `F` offhand swap, `F3` Debug View,
   `F3+B` Hitboxes, `F3+G` Chunk Borders and right click for Fake Offhand's
   use, and `Alt+Wheel` to move the schematic target away/closer.
-- `C` replaces Minecraft's "copy coordinates" while Lamium is installed
-  unless you rebind it.
+- Hotkeys warns where a binding takes one of the game's own keys there; the
+  game's Ctrl + Alt and Alt keys (copy coordinates, command macros) still
+  reach the game.
 
 ## View
 
@@ -279,7 +280,8 @@ Place `.mcstructure` files from `mods/Lamium/schematics/` as ghost blocks and
 build them.
 
 - **Place:** move, turn and mirror placements; moves follow the way you
-  look. A ghost tint strength and outline width of your choice.
+  look. Ghosts at the tint, size, opacity and outline width of your choice
+  (80% size and opacity by default).
 - **Layers:** show one layer of a placement, or everything up to it from
   either side, cut along the schematic's own X, Y or Z, so turning or
   mirroring the placement keeps the cut on the same blocks. Moving the cut
@@ -303,7 +305,8 @@ build them.
   follows your facing, Lamium tells the server you look the needed way for
   that one placement. Off by
   default, with an optional key.
-- **Materials:** count the materials left against what you carry, Shulker
+- **Materials:** a file's blocks show as slots in the Files tab before you
+  place it. Count the materials left against what you carry, Shulker
   Boxes included, in chests and stacks. A switch shows them as raw materials
   instead: what to gather, from the game's recipes. Another puts what is
   left among the wanted items of Recipes, which also shows what to make.

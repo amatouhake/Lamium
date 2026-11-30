@@ -19,7 +19,7 @@
 
 ## Status
 
-Lamium 0.9.0 is an early (0.x) release. The main settings, hotkey, HUD,
+Lamium 0.10.0 is an early (0.x) release. The main settings, hotkey, HUD,
 target card, camera and overlay flows have been exercised in Minecraft on a
 local single-player setup. Map features also have external BDS checks;
 server coverage for other features, controllers and broad resource-pack/graphics
@@ -150,7 +150,8 @@ Waypoints also show in the world, with both maps off.
 
 | Feature | What it does | Key | Default |
 | --- | --- | --- | --- |
-| Schematics | Place `.mcstructure` files as ghost blocks, check the build (ignore chosen differences), count materials, save an area | — | Off |
+| Schematics | Place `.mcstructure` files as ghost blocks (tint, size, opacity and outlines of your choice), check the build (ignore chosen differences), count materials, also of a file before placing it, save an area | — | Off |
+| Placement assist | Using a block on a ghost places the ghost's block in its state, brought into your hand first | unbound | Off |
 | Schematic menu | A radial menu with every schematic operation; each can also get its own key | — | — |
 | Move schematic target | Move the placement, corner or area away/closer | Alt+Wheel | — |
 | Schematic HUD | Check counts and materials left for the selected placement | — | Off |
@@ -203,8 +204,9 @@ Waypoints also show in the world, with both maps off.
 
 Lamium's keys are its own and do not appear in Minecraft's keyboard
 settings. Change them under each feature or in the Hotkeys view; new
-actions start unbound. `C` replaces Minecraft's "copy coordinates" while
-Lamium is installed unless you rebind it.
+actions start unbound. Hotkeys warns where a binding takes one of the
+game's own keys; the game's Ctrl + Alt and Alt keys (copy coordinates,
+command macros) still reach the game.
 
 ## Known issues
 
@@ -309,6 +311,12 @@ requests are handled. What has been checked in game, per feature, is in
   only by type, position and facing.
 - In the 3D previews parts behind some cut-out blocks (seagrass, a spawner)
   can be missing, and grass and leaves take the biome you stand in.
+- Entity ghosts change brightness with daylight, Night Vision and the camera
+  (L-430).
+- **Placement assist:** checked in a local world only; servers are untested.
+  A door's top or a bed's head is refused: aim at the half placed first. A
+  block only in your inventory sometimes goes back after placing,
+  or the first press places nothing.
 
 **Items**
 
@@ -342,7 +350,9 @@ requests are handled. What has been checked in game, per feature, is in
 - **Block Restrictions:** the breaking modes will be redesigned.
 - **Sneak placement:** checked in a local world and on a test BDS with both
   methods. Other servers are untested; if one pulls you back, choose
-  "Crouch briefly".
+  "Crouch briefly". A tool or food in hand opens the block. Whether a
+  repeater, door or sign fits where you click is not known, so they always
+  sneak (a repeater clicked on a repeater does not switch it).
 - **Auto Attack/Use:** whether several clicks per tick land on servers is not
   verified.
 - **Hand Restock:** checked in local worlds and in everyday server use; server timing and very fast use
