@@ -72,6 +72,9 @@ struct FrameMesh {
     glm::dvec3 anchor{};
     std::uint64_t revision = 0;
     int selected = -2, dimension = -1;
+    // A file saved over loads as a new structure without a new revision
+    // (L-439): its size may differ.
+    std::vector<Structure const*> structures;
 } frameMesh;
 // The save area's outline and corners, rebuilt when the selection changes.
 selection::State drawnSelection;
@@ -173,10 +176,15 @@ void drawPlacementFrames(ScreenContext& screen, session::Snapshot const& snapsho
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     if (!lineMaterial.mRenderMaterialInfoPtr) return;
     bool stale = !frameMesh.mesh || !frameMesh.mesh->isValid() || frameMesh.revision != snapshot.revision
-        || frameMesh.selected != snapshot.selected || frameMesh.dimension != dimension;
+        || frameMesh.selected != snapshot.selected || frameMesh.dimension != dimension
+        || frameMesh.structures.size() != snapshot.placements.size();
+    for (size_t i = 0; !stale && i < snapshot.placements.size(); ++i)
+        stale = frameMesh.structures[i] != snapshot.placements[i].structure.get();
     if (stale) {
         frameMesh.mesh.reset();
         frameMesh.vertices = 0;
+        frameMesh.structures.clear();
+        for (auto const& shown : snapshot.placements) frameMesh.structures.push_back(shown.structure.get());
         frameMesh.revision = snapshot.revision;
         frameMesh.selected = snapshot.selected;
         frameMesh.dimension = dimension;
