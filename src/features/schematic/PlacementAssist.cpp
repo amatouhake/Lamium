@@ -19,6 +19,8 @@
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/entity/components/ActorHeadRotationComponent.h"
+#include "mc/deps/vanilla_components/ActorDataFlagComponent.h"
+#include "mc/world/actor/ActorFlags.h"
 #include "mc/network/LoopbackPacketSender.h"
 #include "mc/network/MinecraftPacketIds.h"
 #include "mc/network/packet/InventoryTransactionPacket.h"
@@ -77,8 +79,15 @@ struct Pending {
     ItemStack stack;
     std::string name;
     bool finish = false; // uses or more items follow the placement (L-437)
+    // Sent sneaking: Sneak placement is on and the clicked neighbor opens
+    // when used (maintainer 2026-11-30).
+    bool sneak = false;
+    bool faked() const { return look.faked || sneak; }
 };
 std::optional<Pending> pending;
+// An auth input went out sneaking for a placement: the next one without it
+// says the sneak ended, as a released key would.
+bool sneakSent = false;
 // L-437: after the placement, the same press uses the block or places more
 // into its cell until it is the ghost's. Each step waits until the block is
 // seen to change; a block already there is never adjusted.
@@ -324,6 +333,7 @@ struct Plan {
     States wantStates;
     std::optional<Candidate> chosen;
     int carried = 0, inCell = 0, wanted = 1; // AddMore: carried, and items in the cell against the ghost's
+    bool sneak = false; // the chosen neighbor opens when used: sent sneaking (Sneak placement)
     bool finish = false;
 };
 // The aim shown each auth input remembers a ghost no candidate placed for a
@@ -344,13 +354,15 @@ inline constexpr auto noWayKept = std::chrono::milliseconds(250);
 Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     Plan plan;
     auto& region = player.getDimensionBlockSource();
-    // A neighbor that opens or toggles when used is clicked only while sneaking.
+    // A neighbor that opens or toggles when used is clicked only while
+    // sneaking, or with Sneak placement on, sent sneaking for that placement.
     bool const sneaking = player.isSneaking();
+    bool const sneakPlace = !sneaking && interaction::sneakPlacement::sneakForUse(false).value_or(false);
     auto clickableAround = [&](BlockPos const& cell) {
         std::array<bool, 6> out{};
         for (unsigned char dir = 0; dir < 6; ++dir) {
             BlockPos const at = step(cell, dir);
-            out[dir] = !buildable(region, at) && (sneaking || !region.getBlock(at).getBlockType().isInteractiveBlock());
+            out[dir] = !buildable(region, at) && (sneaking || sneakPlace || !region.getBlock(at).getBlockType().isInteractiveBlock());
         }
         return out;
     };
@@ -445,6 +457,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
                 continue;
             }
             plan.chosen = c;
+            plan.sneak = sneakPlace && region.getBlock(neighbor).getBlockType().isInteractiveBlock();
             plan.finish = uses || moreItems(predictedName, predictedStates, plan.wantName, plan.wantStates) > 0;
             plan.verdict = Plan::Placeable;
             return plan;
@@ -537,6 +550,7 @@ bool takePress(Player& actor) noexcept {
                           plan.wantName, plan.wantStates};
         pending->finish = plan.finish;
         pending->name = plan.name;
+        pending->sneak = plan.sneak;
         // The block comes into the hand on the next tick, not inside the
         // game's input call: a swap made there sent no transaction, every
         // time in the 2026-11-28 trace, and lived only on the client.
@@ -547,7 +561,7 @@ bool takePress(Player& actor) noexcept {
             ll::thread::ClientThreadExecutor::getDefault().execute([] { bringNow(); });
             return true;
         }
-        if (!c.look.faked) {
+        if (!pending->faked()) {
             pending->queued = true;
             ll::thread::ClientThreadExecutor::getDefault().execute([] { placeNow(); });
         }
@@ -596,11 +610,26 @@ void placeNow() {
         }
         bool built = false;
         placing = true;
+        // Sent sneaking: the client's own use runs sneaking too, so the
+        // neighbor is not opened here, and Sneak placement leaves it alone.
+        ActorDataFlagComponent* flags = nullptr;
+        bool flagWas = false;
+        constexpr size_t sneakBit = static_cast<size_t>(ActorFlags::Sneaking);
+        if (at.sneak) {
+            if (auto found = player->getEntityContext().tryGetComponent<ActorDataFlagComponent>()) {
+                flags = &*found;
+                flagWas = flags->mValue.test(sneakBit);
+                flags->mValue.set(sneakBit, true);
+            }
+            interaction::sneakPlacement::bypass(true);
+        }
         try {
             AsLook const look(*player, at.look);
             AsClicked const clicked(*player, *mode, at);
             built = mode->buildBlock(at.from, at.face, HandSlot::Mainhand, false);
         } catch (...) {}
+        if (flags) flags->mValue.set(sneakBit, flagWas);
+        if (at.sneak) interaction::sneakPlacement::bypass(false);
         placing = false;
         bool const left = !pending; // the Place transaction went out
         if (pending) log(std::format("no placement left for {},{},{} (buildBlock {})", at.cell.x, at.cell.y, at.cell.z, built));
@@ -617,6 +646,7 @@ void placeNow() {
                             distance(at.from.x + at.click.x, at.from.y + at.click.y, at.from.z + at.click.z),
                             distance(at.cell.x + .5, at.cell.y + .5, at.cell.z + .5), player->getPickRange(), at.swapped});
     } catch (...) {
+        interaction::sneakPlacement::bypass(false);
         placing = false;
         pending.reset();
     }
@@ -662,7 +692,7 @@ void bringNow() {
         pending->swapped = swapped;
         pending->authsFaked = 0;
         if (swapped) pending->waitAuths = swapWait;
-        else if (!pending->look.faked) {
+        else if (!pending->faked()) {
             pending->queued = true;
             placeNow();
         }
@@ -800,6 +830,14 @@ void fakeLook(PlayerAuthInputPacket& auth, Look const& look) {
     auto const view = viewOf(look.pitch, look.yaw);
     *auth.mCameraOrientation = Vec3{view[0], view[1], view[2]};
 }
+// The auth input says the player sneaks, starting it if the last did not.
+void sneakIn(PlayerAuthInputPacket& auth) {
+    if (hasFlag(auth, AuthInput::Sneaking)) return;
+    setFlag(auth, AuthInput::Sneaking, true);
+    setFlag(auth, AuthInput::SneakDown, true);
+    if (!sneakSent) setFlag(auth, AuthInput::StartSneaking, true);
+    sneakSent = true;
+}
 void readBack() {
     if (sent.empty()) return;
     try {
@@ -871,15 +909,22 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                 if (pending && pending->bring) {
                     if (++pending->authsFaked > 10) pending.reset(); // the bring never ran
                 } else if (pending && pending->waitAuths > 0) {
-                    if (--pending->waitAuths == 0 && !pending->look.faked) queue = pending->queued = true;
-                } else if (pending && pending->look.faked) {
+                    if (--pending->waitAuths == 0 && !pending->faked()) queue = pending->queued = true;
+                } else if (pending && pending->faked()) {
                     if (!on() || pending->authsFaked >= 3) pending.reset();
                     else {
-                        fakeLook(static_cast<PlayerAuthInputPacket&>(packet), pending->look);
+                        auto& auth = static_cast<PlayerAuthInputPacket&>(packet);
+                        if (pending->look.faked) fakeLook(auth, pending->look);
+                        if (pending->sneak) sneakIn(auth);
                         ++pending->authsFaked;
                         if (!pending->queued) queue = pending->queued = true;
                     }
                 } else if (pending && ++pending->authsFaked > 3) pending.reset();
+                auto& auth = static_cast<PlayerAuthInputPacket&>(packet);
+                if (sneakSent && !(pending && pending->sneak && pending->authsFaked > 0) && !hasFlag(auth, AuthInput::Sneaking)) {
+                    setFlag(auth, AuthInput::StopSneaking, true);
+                    sneakSent = false;
+                }
                 lastSentLook = realLook;
             } else if (packet.getId() == MinecraftPacketIds::InventoryTransaction && pending && placing) {
                 auto& transaction = static_cast<InventoryTransactionPacket&>(packet);

@@ -16,10 +16,12 @@ the schematic HUD shows "Placement assist on" while it is on.
 Decided by the maintainer on 2026-11-28.
 
 - **Packets.** A placement carries only what the player could send by hand,
-  with two exceptions decided for this mode: the look sent for that one
-  placement (where a state follows the player's facing), and a click on a
-  real neighbor's face the crosshair is not on. Any other change needs its
-  own decision.
+  with three exceptions decided for this mode: the look sent for that one
+  placement (where a state follows the player's facing), a click on a
+  real neighbor's face the crosshair is not on, and, with Sneak placement
+  on, the sneak state for a placement against a neighbor that opens when
+  used (maintainer 2026-11-30; StartSneaking, then StopSneaking on the next
+  auth input). Any other change needs its own decision.
 - **When it acts.** With the mode on, a use press whose view ray meets a
   ghost first (the ghost pick's ray, L-263: any shown placement's ghost)
   is the assist's; a real block in front of the ghost wins and stays vanilla.
@@ -211,9 +213,6 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
 - The second half of a two-cell block (a door's top, a bed's head) is not
   placed ("Cannot be placed in this state from here"); aim at a door's
   lower half.
-- Sneak placement does not make an interactive neighbor clickable: the
-  assist's placement would need the sneak state sent for it, a new faked
-  input waiting for the maintainer's decision.
 - A trapdoor's facing: the faked look did not change what the game
   predicted (2026-11-30); the head rotation is now turned too, not checked.
 - Seen 2026-11-30, not explained: an upside-down slab with a pickaxe held
