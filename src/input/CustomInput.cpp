@@ -158,6 +158,10 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
                 && dispatch.isActive(static_cast<Action>(i)) && contains(allowed[i], token)) nativeUse = false;
     return result.consumed && !nativeUse && !gameKeeps;
 }
+// Lamium's own fields: the item list's search and counts, the level beside the anvil. Mouse events
+// carry no controller, so a game field is known to keys only; under a game screen its typing already
+// closes the container layer (TextInputTracker in process()).
+bool lamiumTyping() { return recipes::itemList::typing() || inventory::enchantOrder::game::anvilTyping(); }
 bool transferDropPress(int key, bool repeat, bool cancelled) {
     auto const& keys = held.value();
     auto any = [&](std::initializer_list<int> codes) {
@@ -189,7 +193,7 @@ void startCustomInput() {
             if (!(code == 0x10 || code == 0x11 || code == 0x12 || (code >= 0xA0 && code <= 0xA5))) recipes::itemList::playerPressed(code);
         }
         bool const textEditing = event.controller().mTextboxIsFocused || event.controller().mTextboxIsSelected
-            || recipes::itemList::typing() || inventory::enchantOrder::game::anvilTyping();
+            || lamiumTyping();
         bool consumed = process({Device::Key, event.keyCode()}, event.isDown(), event.isCancelled(), textEditing,
             recipes::itemList::viewOpen());
         if (!event.isDown() && (event.keyCode() == 0x10 || event.keyCode() == 0x11
@@ -237,7 +241,8 @@ void startCustomInput() {
             event.cancel();
             return;
         }
-        bool consumed = process(token, down, event.isCancelled(), false, recipes::itemList::viewOpen());
+        // No binding acts while a field is typed (SETTINGS-KEYMAP.md, L-415); plain clicks go on below.
+        bool consumed = process(token, down, event.isCancelled(), lamiumTyping(), recipes::itemList::viewOpen());
         if (!wheel && !event.isCancelled() && !(consumed && down)
             && recipes::itemList::press(button, button == MouseAction::ActionLeft, button == MouseAction::ActionRight, down)) {
             event.cancel();

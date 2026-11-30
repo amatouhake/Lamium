@@ -57,10 +57,13 @@ A setting of its own, off by default, and it works with Recipes off
 - Only what makes the run's product is taken: a round the server let
   through in part lays out another recipe (three planks of a chest's
   eight make slabs), and goes back to be laid in anew.
-- It ends when the key is released. What a step leaves on the pointer
-  (a cell the server did not let it place) goes back to a slot that
-  takes it, out of the inventory if none does, and the product is
-  thrown out. A step that shows nothing (the server refuses a
+- It ends when the key is released, without another request: what is
+  on the pointer or in the grid then stays there, and the next run
+  starts only once the pointer is empty. While the run goes on, each
+  step starts by clearing the pointer: what a step left there (a cell
+  the server did not let it place) goes back to a slot that takes it,
+  out of the inventory if none does, and the product is thrown out. A
+  step that shows nothing (the server refuses a
   request when items were picked up meanwhile and its inventory is not
   the client's) is tried again after 0.15 s, the grid's contents going
   back first where the run started from an item; twenty such steps in a
