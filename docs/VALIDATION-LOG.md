@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Sneak placement sneaks only with something to place (2026-11-30)
+
+`5fd4b7f9` (DLL
+`b06284ba4f93b8bdfb12fe24348ccb71d0c6bb64e14d296142fdf40f6a0052c4`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- With a pickaxe or food in hand, a repeater was switched and a chest
+  opened without sneaking.
+- With a block, a door, a sign, redstone or a water bucket, a chest was
+  not opened and the item placed, as before.
+- Nothing else changed (an empty hand opens; the placement assist).
+- Noticed: an item that cannot be placed on the block aimed at (a
+  repeater or a door on a repeater) still sneaks and does nothing.
+
 ## Placement assist with Sneak placement, third round (2026-11-30)
 
 `4ad9cef2` (DLL
