@@ -89,16 +89,16 @@ published for whoever wants it. There is no "first release" gate.
 - From 0.1.4 on, releases are ordinary GitHub releases, not marked
   pre-release: the 0.x version, the README status and the Experimental badges
   say what is unfinished.
-- Pushing a `v<version>` tag is public distribution. The LIP registry picks up
+- Pushing a `v<version>` tag is public distribution. The mod index picks up
   every semver `v*` tag, including `-rc.N` style prerelease tags, whatever the
   GitHub pre-release flag says, and LeviLauncher offers it. A build meant only
   for testing is shared as a CI artifact or branch build without a tag, not as
   a GitHub pre-release.
-- The version is set in `xmake.lua` and `tooth.json`. The asset is
+- The version is set in `xmake.lua` and `lip.toml`. The asset is
   `Lamium-<version>-client-windows-x64.zip`, built by
   `scripts/New-ReleaseArchive.ps1` (never by hand); the folder inside stays
-  `Lamium/`, and release notes name the asset the same way. The LIP registry
-  adds each `v*` tag through a registry PR, so Bedrinth and LeviLauncher pick
+  `Lamium/`, and release notes name the asset the same way. The mod index
+  (levimc.org/mods) reads `lip.toml` at each `v*` tag, so LeviLauncher picks
   up a release without a registration step. Package rules and the release
   checklist: [DISTRIBUTION.md](DISTRIBUTION.md).
 - The Experimental badge comes off a feature when all three hold (decided

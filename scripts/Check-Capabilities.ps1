@@ -43,10 +43,19 @@ if ($minimumPatch -lt $sdkPatch) {
         throw "The minimum loader patch is older than the SDK; run Check-LoaderImports.ps1 and record '$record' in GAME-UPDATES.md."
     }
 }
-$tooth = Get-Content -LiteralPath (Join-Path $projectDirectory 'tooth.json') -Raw | ConvertFrom-Json
-$expectedSeries = "$($policy.Groups[1].Value).$($policy.Groups[2].Value).*"
-if ($tooth.variants[0].dependencies.'github.com/LiteLDev/LeviLamina#client' -ne $expectedSeries) {
-    throw "The package must target the shared loader series $expectedSeries."
+# lip.toml's range stays inside the series; its floor may sit above the
+# minimum patch (26.60.8 is the first LeviLamina that is a lip.toml package).
+$lip = Get-Content -LiteralPath (Join-Path $projectDirectory 'lip.toml') -Raw
+$major = $policy.Groups[1].Value; $minor = $policy.Groups[2].Value
+$expectedSeries = "$major.$minor.*"
+$ranges = [regex]::Matches($lip, '(?m)^"github\.com/LiteLDev/LeviLamina" = ">=(\d+)\.(\d+)\.(\d+) <(\d+)\.(\d+)\.0"\r?$')
+if ($ranges.Count -eq 0) { throw 'lip.toml must depend on github.com/LiteLDev/LeviLamina as ">=X.Y.Z <X.(Y+1).0".' }
+foreach ($range in $ranges) {
+    if ($range.Groups[1].Value -ne $major -or $range.Groups[2].Value -ne $minor -or
+        $range.Groups[4].Value -ne $major -or [int]$range.Groups[5].Value -ne [int]$minor + 1 -or
+        [int]$range.Groups[3].Value -lt $minimumPatch) {
+        throw "The package must target the shared loader series $expectedSeries from patch $minimumPatch on."
+    }
 }
 $sourceRoot = Join-Path $projectDirectory 'src'
 foreach ($file in Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Include '*.cpp','*.h') {

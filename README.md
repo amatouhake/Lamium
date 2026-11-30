@@ -29,7 +29,7 @@ experimental in the settings are still settling (see
 remaining gaps are tracked in [validation status](docs/VALIDATION.md).
 
 Supported: Minecraft Bedrock 1.26.60.05, LeviLamina Client 26.60.4 or later
-(26.60 series), Windows x64. Android support is not currently planned: it
+(26.60 series; LeviLauncher installs need 26.60.8 or later), Windows x64. Android support is not currently planned: it
 would be a separate ARM64 port, not a repackaged build. On a game version
 Lamium has not been checked on, the parts that depend on it (for example
 Night Vision's light, Edge Guard, Connected Textures, ghost blocks) stay
@@ -38,16 +38,21 @@ say which features are paused.
 
 ## Install
 
-**LeviLauncher (recommended).** In an instance with LeviLamina Client 26.60.4
+**LeviLauncher (recommended).** In an instance with LeviLamina Client 26.60.8
 or later for Minecraft 1.26.60.05, find Lamium in LeviLauncher's mod browser
-(Bedrinth) and install it. Update and uninstall it the same way. Updates keep
+and install it. Update and uninstall it the same way. Updates keep
 your settings. Start Minecraft, enter a world and press `L` to open Lamium
 Settings.
 
-**LIP CLI (advanced).** Lamium is the LIP package
-`github.com/amatouhake/Lamium#client`, the same one LeviLauncher installs
-(`lip install github.com/amatouhake/Lamium#client` in the instance folder).
-Only the LeviLauncher path has been tested by the maintainer.
+Lamium is the LIP package `github.com/amatouhake/Lamium`. The LIP CLI
+manages server folders only (lip 0.40 refuses a client instance), so a client
+installs it through LeviLauncher.
+
+**Older Lamium in the way of a LeviLamina update.** Lamium up to 0.10.0, like
+other mods packaged before LeviLamina 26.60.8, depends on
+`LeviLamina#client`, and LeviLauncher refuses to update LeviLamina past
+26.60.7 while it is installed. Uninstall such mods (your Lamium settings stay
+in `mods/Lamium/config/`), update LeviLamina, then install them again.
 
 **Manual ZIP (fallback).**
 

@@ -8,15 +8,16 @@ Add-Type -AssemblyName System.IO.Compression
 $projectDirectory = Split-Path $PSScriptRoot -Parent
 $package = (Resolve-Path -LiteralPath $PackageDirectory).Path
 
-# The version lives in xmake.lua, tooth.json and the built manifest; the LIP
-# registry reads tooth.json at the tag, so any drift ships a broken listing.
+# The version lives in xmake.lua, lip.toml and the built manifest; the mod
+# index reads lip.toml at the tag, so any drift ships a broken listing.
 $xmake = Get-Content -LiteralPath (Join-Path $projectDirectory 'xmake.lua') -Raw
 $match = [regex]::Match($xmake, 'local\s+lamiumVersion\s*=\s*"([^"]+)"')
 if (-not $match.Success) { throw 'lamiumVersion not found in xmake.lua.' }
 $version = $match.Groups[1].Value
-$tooth = Get-Content -LiteralPath (Join-Path $projectDirectory 'tooth.json') -Raw | ConvertFrom-Json
+$lip = (Get-Content -LiteralPath (Join-Path $projectDirectory 'lip.toml') -Raw) -replace "`r`n", "`n"
 $manifest = Get-Content -LiteralPath (Join-Path $package 'manifest.json') -Raw | ConvertFrom-Json
-if ($tooth.version -ne $version) { throw "tooth.json version $($tooth.version) differs from xmake.lua $version." }
+$lipVersion = [regex]::Match($lip, '(?m)^version = "([^"]+)"$').Groups[1].Value
+if ($lipVersion -ne $version) { throw "lip.toml version $lipVersion differs from xmake.lua $version." }
 if ($manifest.version -ne $version) { throw "Built manifest version $($manifest.version) differs from xmake.lua $version." }
 if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
     throw "Tag $env:GITHUB_REF_NAME does not match version v$version."
@@ -52,21 +53,34 @@ $assetName = "Lamium-$version-client-windows-x64.zip"
 # The symbols are a separate release asset (L-135): LIP and LeviLauncher
 # install the ZIP only, and the PDB stays available for crash addresses.
 $symbolsName = "Lamium-$version-client-windows-x64.pdb.zip"
-if ($tooth.tooth -ne 'github.com/amatouhake/Lamium' -or $tooth.variants.Count -ne 1) {
-    throw 'tooth.json must describe the single Lamium package variant.'
+# lip.toml (format 4) has the default variant and a "client" copy of it, so
+# installs made as Lamium#client keep updating; both must stay identical.
+if ($lip -notmatch '(?m)^format = 4$' -or $lip -notmatch '(?m)^id = "github\.com/amatouhake/Lamium"$') {
+    throw 'lip.toml must be the format 4 manifest of github.com/amatouhake/Lamium.'
 }
-$variant = $tooth.variants[0]
-if ($variant.label -ne 'client' -or $variant.platform -ne 'win-x64' -or
-    -not $variant.dependencies.'github.com/LiteLDev/LeviLamina#client') {
-    throw 'tooth.json variant must be the win-x64 client depending on LeviLamina#client.'
+$sections = [regex]::Matches($lip, '(?m)^\[\[?variants\.([^.\]]+)')
+$names = @($sections | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+if (($names -join ',') -ne '"",client') { throw 'lip.toml must have exactly the variants "" and client.' }
+function Get-VariantText([string]$name) {
+    $quoted = [regex]::Escape($name)
+    $blocks = [regex]::Matches($lip, "(?ms)^\[\[?variants\.$quoted(?:\.\w+)?\]\]?\n.*?(?=^\[|\z)")
+    ($blocks | ForEach-Object { $_.Value.Trim() -replace "variants\.$quoted", 'variants.X' }) -join "`n"
 }
-$asset = $variant.assets[0]
-$expectedUrl = 'https://{{tooth}}/releases/download/v{{version}}/Lamium-{{version}}-client-windows-x64.zip'
-if ($variant.assets.Count -ne 1 -or $asset.type -ne 'zip' -or $asset.urls.Count -ne 1 -or
-    $asset.urls[0] -ne $expectedUrl -or $asset.placements.Count -ne 1 -or
-    $asset.placements[0].type -ne 'dir' -or $asset.placements[0].src -ne 'Lamium/' -or
-    $asset.placements[0].dest -ne 'mods/Lamium/') {
-    throw "tooth.json asset must be $expectedUrl placing Lamium/ into mods/Lamium/."
+$default = Get-VariantText '""'
+if ($default -ne (Get-VariantText 'client')) { throw 'lip.toml variants "" and client must be identical.' }
+$expectedUrl = 'https://{{id}}/releases/download/v{{version}}/Lamium-{{version}}-client-windows-x64.zip'
+$expectedLines = @(
+    '[[variants.X]]', 'side = "client"', 'platform = "win-x64"',
+    '[variants.X.deps]', '"github.com/LiteLDev/LeviLamina" = *',
+    '[[variants.X.assets]]', 'type = "zip"', "urls = [""$expectedUrl""]",
+    'place = [{ src = "Lamium/", dest = "mods/Lamium/" }]')
+$lines = @($default -split "`n" | Where-Object { $_ -and $_ -notmatch '^#' })
+$shapeMatches = $lines.Count -eq $expectedLines.Count
+for ($i = 0; $shapeMatches -and $i -lt $lines.Count; $i++) {
+    $shapeMatches = $lines[$i] -like ($expectedLines[$i] -replace '\[', '`[' -replace '\]', '`]')
+}
+if (-not $shapeMatches) {
+    throw "lip.toml variant must be the win-x64 client depending on LeviLamina, with one zip asset $expectedUrl placing Lamium/ into mods/Lamium/."
 }
 
 # Built by hand before, archives stored '\' separators; the ZIP format requires '/'.

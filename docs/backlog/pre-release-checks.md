@@ -222,7 +222,13 @@ From 2026-11-06 (VALIDATION-LOG):
 Left from the 0.5.0 tag (L-305, VALIDATION-LOG 2026-11-04):
 
 - The published ZIP loads through LeviLauncher on a fresh instance with LeviLamina
-  installed first, and LIP offers it there (`tooth.json`'s range changed).
+  installed first, and LIP offers it there (the manifest's range changed).
+
+Left from the move to `lip.toml` (first released in the version after 0.10.0):
+
+- In LeviLauncher on LeviLamina 26.60.8 or later: a fresh install of that
+  version, and an update to it from a Lamium installed as `Lamium#client`
+  (settings kept); and the levimc.org page shows it with its description.
 
 Carried from 0.4.0:
 
@@ -234,7 +240,7 @@ Carried from 0.4.0:
 
 Left from the 0.4.0 tag (VALIDATION-LOG 2026-11-01):
 
-- Listings (L-196): the Bedrinth and LeviLauncher pages show `tooth.json`'s
+- Listings (L-196): the levimc.org and LeviLauncher pages show `lip.toml`'s
   description with both the LeviMC and the Minecraft notices.
 
 ### Gaps carried from released builds

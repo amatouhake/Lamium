@@ -12,7 +12,7 @@ entry here.
   member layouts come from the SDK headers, regenerated for each game
   version. Rebuilding against the new SDK follows moved members; removed or
   retyped functions and members fail to compile. An old Lamium on a new game
-  does not load: `tooth.json` pins LeviLamina `26.60.*`, and LeviLamina is
+  does not load: `lip.toml` pins LeviLamina to the 26.60 series, and LeviLamina is
   tied to one game version.
 - **Not caught by a rebuild.** A member or field whose *meaning* changed
   (vertex streams, light texture fields, fog values, packet contents), a
@@ -34,10 +34,14 @@ loader policy: series 26.60, minimum patch 4; later patches do not need an
 allowlist edit. This is not a promise that a patch cannot break an ABI: each
 adapter retains its target, ownership and contract checks.
 
-`tooth.json` names the series (`26.60.*`, which `Check-Capabilities.ps1` requires),
-not the minimum patch: the README states the minimum. An older patch of the series
-can still be installed; gated capabilities stay vanilla there, and whether the DLL
-loads on it at all is unchecked. Kept this way for 0.5.1 (maintainer 2026-11-07).
+`lip.toml` depends on `>=26.60.8 <26.61.0`: the series, from 26.60.8, the first
+LeviLamina that is a lip.toml package (its client build is in the default
+variant; the default variant of 26.60.7 and older is the server build). So
+LeviLauncher installs need 26.60.8, above the minimum patch; a manual install
+still runs from the minimum, which the README states. `Check-Capabilities.ps1`
+requires the range to stay in the series and start no lower than the minimum.
+On a patch below the minimum gated capabilities stay vanilla, and whether the
+DLL loads there at all is unchecked.
 
 The minimum may stay below the SDK the DLL is built against only while every
 LeviLamina symbol Lamium imports exists in that older loader:
@@ -149,7 +153,7 @@ the package/SDK loader-policy alignment in CI.
 ## Playbook for a new Minecraft or LeviLamina version
 
 1. **SDK bump.** Update `packages/levilamina-client-sdk.lua` and the
-   `add_requires` version in `xmake.lua`, `tooth.json`'s LeviLamina range
+   `add_requires` version in `xmake.lua`, `lip.toml`'s LeviLamina range
    and the game versions in README.md ("Supported: Minecraft Bedrock" with
    the full build number, install steps, Target); refresh
    `xmake-requires.lock`.

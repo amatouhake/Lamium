@@ -4,35 +4,40 @@ This document defines Lamium's packaging and update contract.
 
 ## Current status
 
-Lamium is a client-only Windows x64 package. The repository carries a LIP v3
-`tooth.json`, and Bedrinth lists Lamium (seen 2026-09-28 with versions
-0.1.1-0.1.3). In LeviLauncher an
+Lamium is a client-only Windows x64 package. The repository carries a LIP
+format 4 `lip.toml` (it replaced the LIP v3 `tooth.json` after 0.10.0), and
+levimc.org/mods lists Lamium. In LeviLauncher an
 update (0.1.2 -> 0.1.3) kept user settings, and uninstall removed the package
 files but left `config/`, `logs/` and empty directories such as `licenses/`
 (VALIDATION-LOG.md, 2026-09-28). LIP CLI is not checked.
 
-How packages get listed (sources read 2026-09-28; the older
-`LiteLDev/bedrinth-api` is archived and no longer describes this):
+How packages get listed (sources read 2026-11-30):
 
-- The LIP registry `LiteLDev/lipr` runs a daily job that finds repositories by
-  GitHub code search for a root `tooth.json` and, for each semver `v*` git tag
-  without a manifest yet, opens a registry PR with `tooth.json` from that tag.
-  After a registry maintainer merges it, the version appears in the indexes
-  (Lamium 0.1.1-0.1.3 came in through lipr PRs #867, #868 and #872). Authors
-  have no registration step. Prerelease semver tags count; the GitHub
-  pre-release flag is not consulted.
-- The Bedrinth site and LeviLauncher both read that registry
-  (`lipr.levimc.org`). LeviLauncher recognizes the
-  `github.com/LiteLDev/LeviLamina#client` dependency key and uses its range to
-  judge compatibility with the instance and may refuse to install a version
-  whose range does not match. The range in `tooth.json` therefore gates
-  installs, not only display.
-- The listing icon is `tooth.json` `info.avatar_url`: the raw GitHub URL of
-  `assets/icon/lamium-icon-512.png` on main (L-72). The registry copies
-  `tooth.json` from a tag, so a new icon URL shows after the next tag. The
+- levimc.org/mods reads every registered repository's semver `v*` tags and the
+  manifest at each tag, `lip.toml` or `tooth.json`
+  (`levimc.org/api/v4/mods/<id>/index.json` names the file per version).
+  Authors have no registration step; Lamium is registered. Prerelease semver
+  tags count; the GitHub pre-release flag is not consulted.
+- The old registry `lipr.levimc.org` (`LiteLDev/lipr`) is now built from
+  levimc.org and keeps only `tooth.json` versions: its indexes stop at
+  LeviLamina 26.60.7 and Lamium 0.9.0.
+- LeviLauncher reads the LeviLamina dependency range to judge compatibility
+  with the instance and resolves it with lip, so the range in `lip.toml`
+  gates installs, not only display. LeviLamina 26.60.8 and later are
+  `lip.toml` packages without a `client` variant (the client build is in the
+  default variant), and lip treats `LeviLamina#client` and `LeviLamina` as
+  two builds of one package: a mod installed with a `LeviLamina#client`
+  dependency blocks updating LeviLamina past 26.60.7 (seen 2026-11-30 with
+  Lamium 0.9.0, Arke 0.1.5 and a BarelyEnoughItems beta). So `lip.toml`
+  depends on the bare LeviLamina from 26.60.8 on, and has a `client` variant
+  identical to the default one so that installs made as `Lamium#client` keep
+  updating.
+- The listing icon is `lip.toml` `info.logo`: the raw GitHub URL of
+  `assets/icon/lamium-icon-512.png` on main (L-72). The index reads the
+  manifest from a tag, so a new icon URL shows after the next tag. The
   PNG comes from the SVG master through `scripts/Export-Icon.ps1`; re-run it
   and commit both when the SVG changes. The release ZIP carries no icon.
-- LeviLauncher installs, updates and uninstalls Bedrinth packages through the
+- LeviLauncher installs, updates and uninstalls packages through the
   LIP daemon (`internal/mcservice/lip_package.go`), not by overwriting the
   mod folder.
 
@@ -40,8 +45,9 @@ How packages get listed (sources read 2026-09-28; the older
 
 Recommended order (L-65, 2026-09-28):
 
-1. **LeviLauncher / Bedrinth** — recommended discovery and install/update path.
-2. **LIP CLI** — advanced and development-oriented managed install/update path.
+1. **LeviLauncher / levimc.org** — recommended discovery and install/update path.
+2. **LIP CLI** — not a client path: lip 0.40 refuses a workspace whose state
+   records the client side (seen 2026-11-30); it manages servers only.
 3. **GitHub Releases ZIP** — manual install and recovery fallback.
 
 These channels must publish the same Lamium build for a given version.
@@ -106,7 +112,7 @@ Lamium is not a base for other mods (maintainer 2026-11-30):
 A release is valid only when these agree:
 
 - Lamium version in `xmake.lua`
-- `tooth.json` version
+- `lip.toml` version
 - Git tag `v<version>`
 - release asset `Lamium-<version>-client-windows-x64.zip`
 - symbols asset `Lamium-<version>-client-windows-x64.pdb.zip`
@@ -119,12 +125,13 @@ crash addresses, so LIP, LeviLauncher and a manual install get the DLL alone,
 and `Lamium.pdb` is released beside it, compressed, in the symbols asset. To
 read a crash address, unzip it next to the DLL of the same version.
 
-`tooth.json` declares Lamium as a Windows x64, client-only package and pins
+`lip.toml` declares Lamium as a Windows x64, client-only package and pins
 the supported LeviLamina Client range. Compatibility changes must update the
 manifest and user-facing support text together.
 
 `scripts/New-ReleaseArchive.ps1` checks these (the tag only when CI runs on a
-tag push), checks the `tooth.json` asset URL and placement, and builds the
+tag push), checks the `lip.toml` variants (the default and its identical
+`client` copy), asset URL and placement, and builds the
 release asset into `bin/release/` with `/` entry separators, the top-level
 `Lamium/` directory, no runtime state and no PDB. It then checks that the
 package's `Lamium.pdb` belongs to the DLL inside the archive (the same debug
@@ -168,8 +175,7 @@ Minimum validation:
    preservation or deletion of user data that the package manager does not
    actually provide.
 
-Run the install/update check through LeviLauncher/Bedrinth and through LIP CLI
-when both are intended as supported paths.
+Run the install/update check through LeviLauncher.
 
 Also keep the manual ZIP path usable as a fallback.
 
@@ -193,7 +199,7 @@ Release assets are built by CI from the tag, not on a local machine:
 The tag's build is a fresh build of the tested commit, so its DLL bytes may
 differ from the development package that was smoke-tested. If that matters
 for a release, install the draft's ZIP before publishing. The tag is public
-once pushed (the LIP registry picks it up), so publish the draft promptly.
+once pushed (the mod index picks it up), so publish the draft promptly.
 
 ## Release checklist integration
 
@@ -214,8 +220,8 @@ Before publishing a managed release:
   ("Not an official LeviMC product. Not approved by LeviMC and not associated
   with LeviMC. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR
   ASSOCIATED WITH MOJANG OR MICROSOFT."), as LeviLamina's and Minecraft's
-  usage guidelines ask for every listing and description; `tooth.json`'s
-  description carries both for LIP, Bedrinth and LeviLauncher;
+  usage guidelines ask for every listing and description; `lip.toml`'s
+  description carries both for levimc.org and LeviLauncher;
 - the release's VALIDATION-LOG entry names the tag's CI run and the assets'
   SHA-256, since THIRD_PARTY_NOTICES tells users a release is built from its
   tag. Releases up to 0.3.1 were attached by hand and did not record where
