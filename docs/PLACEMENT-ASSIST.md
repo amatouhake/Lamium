@@ -196,7 +196,7 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
   aim at a door's lower half.
 - A repeater's delay other than the first and a count (candles, sea
   pickles, turtle eggs, snow layers) are refused, a comparator's mode is
-  left to the Check (read in code; finishing them with more presses:
+  left to the Check (read in code; finishing them in the placing press:
   [L-437](backlog/L-437.md)).
 - A block that needs support (a door, a torch) is placed only where the
   game says it may stand (`BlockType::mayPlace` with the clicked face, after
