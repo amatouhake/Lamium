@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Schematic frames after a save over, Sneak placement smoke (2026-11-30)
+
+`800882f0` (DLL
+`1a9385a0682b5fc9483413c14d39f87dad197551341ba6f373b0cd61469b71ee`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- L-439: a placed schematic saved over with a larger area under the same
+  name: the selected placement's solid frame grows with the ghosts, and so
+  does another placement's dashed frame of the same file.
+- Sneak placement with a block on a chest's side places without opening it
+  (first look at `d20939c6`'s narrower check).
+- Nothing else changed. Not seen: a smaller area saved over.
+
 ## Sneak placement: the repeater item's block, given up (2026-11-30)
 
 `0ff31ddc` (DLL
