@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Mouse bindings while a Lamium field is typed (2026-11-30)
+
+`e983f4ca` (DLL
+`f514d11838e315cb84a21bfb0074b77a8e570ecdf25019687404d1ac98603c7a`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- L-415: an inventory action bound to a mouse side button does nothing
+  while the item list's search field is typed, and acts again once typing
+  ends; plain clicks on slots and the list work while typing.
+- Nothing else changed. Not seen: a count field, the level beside the
+  anvil.
+
 ## Schematic frames after a save over, Sneak placement smoke (2026-11-30)
 
 `800882f0` (DLL

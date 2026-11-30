@@ -176,7 +176,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Bugs
 
 - [L-430](backlog/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera (Bug / Research): Open, not started (maintainer 2026-11-30, on `3e50b6f8`)
-- [L-415](backlog/L-415.md) Mouse bindings act while a field is typed (Ready): Built, not checked in game; MASS-CRAFT.md fixed
 - [L-419](backlog/L-419.md) Enchantment Order: planner and anvil panel slips (Ready): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
 - [L-245](backlog/L-245.md) Ghost face disappears next to real glass or a beacon from some angles (Bug / Research): Open, not reproduced on purpose yet.
