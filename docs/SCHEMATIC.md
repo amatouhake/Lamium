@@ -84,7 +84,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
   (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. Blended ghosts
-  cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity.
+  cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity; the three percent sliders step 5% (2026-11-30).
 - Where neighbors' bars meet, only the strongest result's copy is drawn within
   a section, slightly wider to cover the other across sections: wrong block >
   unknown block > wrong state > ghost/missing.
