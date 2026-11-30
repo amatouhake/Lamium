@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist with Sneak placement, third round (2026-11-30)
+
+`4ad9cef2` (DLL
+`ebd14af98002ee7c7909c1ac7e4dcf67d48dbf2bea77266f54913276d059eb13`, no
+trace options), 1.26.60.05 Dev, the maintainer. Includes `c8fd93f9`
+(the sneak state sent) and `76f3895d` (every step past Sneak placement).
+
+- With Sneak placement on, ghosts of two and three candles got their count.
+- With Sneak placement on and not sneaking, ghosts against a trapdoor or a
+  chest were outlined white and placed; the neighbor did not open.
+- A quick second press said the refusal again; the reworded texts showed.
+- Nothing else changed (repeater, comparator, ordinary placements).
+- Noticed, not the assist: Sneak placement sneaks on a repeater with any
+  held item, a pickaxe too, so the repeater cannot be switched with a
+  tool in hand.
+
 ## Placement assist, second round: Sneak placement, adds later, toasts (2026-11-30)
 
 `56824591` (DLL
