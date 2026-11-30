@@ -89,7 +89,7 @@ bool toggleState(IClientInstance& client, Settings const& value, input::Action a
     if (action == input::Action::ToggleIgnoreSignText) return value.schematic.ignoreSignText;
     if (action == input::Action::ToggleIgnoreBlockEntities) return value.schematic.ignoreBlockEntities;
     if (action == input::Action::PermanentSneak) return interaction::sneak::armed();
-    if (action == input::Action::PermanentSprint) return interaction::sprint::armed();
+    if (action == input::Action::PermanentSprint) return value.interaction.permanentSprint;
     if (action == input::Action::Zoom) return CameraSessions::instance().wanted(CameraSessions::Session::Zoom);
     if (action == input::Action::Freelook) return CameraSessions::instance().wanted(CameraSessions::Session::Freelook);
     if (action == input::Action::FreeCamera) return CameraSessions::instance().wanted(CameraSessions::Session::FreeCamera);
@@ -160,7 +160,6 @@ bool sessionState(std::string_view feature) {
     if (feature == "freelook") return CameraSessions::instance().wanted(CameraSessions::Session::Freelook);
     if (feature == "freecamera") return CameraSessions::instance().wanted(CameraSessions::Session::FreeCamera);
     if (feature == "permanentSneak") return interaction::sneak::armed();
-    if (feature == "permanentSprint") return interaction::sprint::armed();
     return false;
 }
 void toggleSession(IClientInstance& client, std::string_view feature) {
@@ -168,7 +167,6 @@ void toggleSession(IClientInstance& client, std::string_view feature) {
     else if (feature == "freelook") CameraSessions::instance().toggleWanted(CameraSessions::Session::Freelook);
     else if (feature == "freecamera") CameraSessions::instance().toggleWanted(CameraSessions::Session::FreeCamera);
     else if (feature == "permanentSneak") interaction::sneak::toggle(client);
-    else if (feature == "permanentSprint") interaction::sprint::toggle(client);
 }
 std::string keyName(IClientInstance& client, int code) {
     auto layout = client.getOptions().getCurrentKeyboardRemapping();
@@ -220,11 +218,6 @@ void executeAction(IClientInstance& client, input::Action action) {
         && !(action == input::Action::Transfer && inventory::game::ScreenTracker::getInstance().current())) return;
     if (action == input::Action::PermanentSneak) {
         interaction::sneak::toggle(client);
-        emitToggleToast(client, action, runtime.preferences());
-        return;
-    }
-    if (action == input::Action::PermanentSprint) {
-        interaction::sprint::toggle(client);
         emitToggleToast(client, action, runtime.preferences());
         return;
     }

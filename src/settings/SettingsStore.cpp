@@ -120,7 +120,9 @@ Json encode(Settings const& settings) {
                          {"attackMode", interaction::autoModeNames[static_cast<size_t>(settings.interaction.attackMode)]},
                          {"useMode", interaction::autoModeNames[static_cast<size_t>(settings.interaction.useMode)]},
                          {"attackHeldOnly", settings.interaction.attackHeldOnly}, {"useHeldOnly", settings.interaction.useHeldOnly},
-                         {"breaking", settings.interaction.breaking}, {"edgeGuard", settings.interaction.edgeGuard},
+                         {"breaking", settings.interaction.breaking},
+                         {"permanentSprint", settings.interaction.permanentSprint},
+                         {"edgeGuard", settings.interaction.edgeGuard},
                          {"edgeMargin", settings.interaction.edgeMargin},
                          {"sneakPlacement", settings.interaction.sneakPlacement},
                          {"sneakPlacementInvert", settings.interaction.sneakPlacementInvert},
@@ -401,6 +403,7 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.attackHeldOnly = heldOnly("attackHeldOnly", "attackTrigger");
         value.interaction.useHeldOnly = heldOnly("useHeldOnly", "useTrigger");
         value.interaction.breaking = settingsValue(options, "breaking", value.interaction.breaking);
+        value.interaction.permanentSprint = settingsValue(options, "permanentSprint", value.interaction.permanentSprint);
         value.interaction.edgeGuard = settingsValue(options, "edgeGuard", value.interaction.edgeGuard);
         value.interaction.edgeMargin = settingsValue(options, "edgeMargin", value.interaction.edgeMargin);
         value.interaction.sneakPlacement = settingsValue(options, "sneakPlacement", value.interaction.sneakPlacement);

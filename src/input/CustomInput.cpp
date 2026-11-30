@@ -269,7 +269,6 @@ void startCustomInput() {
         invalidate();
         inventory::fakeOffhand::release();
         interaction::sneak::cancel();
-        interaction::sprint::cancel();
         interaction::periodic::endSession();
         screen.clear();
     });

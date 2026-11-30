@@ -33,6 +33,9 @@ struct Settings {
         // new game never starts clicking by itself.
         bool autoAttack = false, autoUse = false;
         bool breaking = false;
+        // Saved, unlike Permanent Sneak: kept through death, dimension
+        // changes, world exits and restarts (L-441).
+        bool permanentSprint = false;
         bool edgeGuard = false; // Stop at block edges without sneaking.
         float edgeMargin = 0.1f; // Blocks the box stays over the block (L-161): safety vs reach.
         bool sneakPlacement = false; // Uses on interactive blocks act as if sneaking (L-293).

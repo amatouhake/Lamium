@@ -8,10 +8,8 @@ bool active(IClientInstance& client);
 bool armed();
 void toggle(IClientInstance& client);
 }
-// Permanent Sprint shares the sneak raw-input hook; sneak::start/stop install it.
+// Permanent Sprint shares the sneak raw-input hook; sneak::start/stop install
+// it. Its switch is the saved `interaction.permanentSprint` (L-441).
 namespace lamium::interaction::sprint {
-void cancel();
 bool active(IClientInstance& client);
-bool armed();
-void toggle(IClientInstance& client);
 }

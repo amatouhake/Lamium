@@ -19,10 +19,11 @@
 namespace lamium::interaction::sneak {
 namespace {
 AutomationInput intent;
-AutomationInput sprintIntent;
 bool installed = false;
 bool dimensionInstalled = false;
 unsigned observed = 0, matched = 0, rawSneak = 0;
+// Permanent Sprint is a saved switch, not an armed intent (L-441).
+bool sprintOn() { return Runtime::instance().snapshot()->interaction.permanentSprint; }
 bool eligible(IClientInstance& client) {
     auto* player = client.getLocalPlayer();
     return Runtime::instance().enabled() && !ui::ownsInput()
@@ -38,13 +39,13 @@ LL_STATIC_HOOK(ExtractSneakInput, ll::memory::HookPriority::Normal,
     auto client = ll::service::getClientInstance();
     if (intent.active() && observed < 1000) ++observed;
     // Sneak and Sprint survive menus and focus changes; they only pause while
-    // ineligible and end on death (dimension change and world exit cancel
-    // them elsewhere).
+    // ineligible. Sneak ends on death (dimension change and world exit cancel
+    // it elsewhere); Sprint stays on until switched off.
     auto* player = client ? client->getLocalPlayer() : nullptr;
-    if (player && !player->isAlive()) { intent.cancel(); sprintIntent.cancel(); }
+    if (player && !player->isAlive()) intent.cancel();
     bool ready = client && eligible(*client);
     bool sneak = intent.active() && ready;
-    bool sprint = sprintIntent.active() && ready;
+    bool sprint = ready && sprintOn();
     if ((!sneak && !sprint) || !client
         || ClientMoveInputHandler::getMoveInput(*client) != &input) {
         origin(abilities, input, flags, raw, sneaking, water);
@@ -66,7 +67,6 @@ LL_STATIC_HOOK(ExtractSneakInput, ll::memory::HookPriority::Normal,
 LL_TYPE_INSTANCE_HOOK(SneakDimensionChange, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$onWillChangeDimension, void, Player& player) {
     intent.cancel();
-    sprintIntent.cancel();
     origin(player);
 }
 }
@@ -96,21 +96,10 @@ void start() {
 }
 void stop() {
     cancel();
-    sprint::cancel();
     if (dimensionInstalled && SneakDimensionChange::unhook(true)) dimensionInstalled = false;
     if (installed && ExtractSneakInput::unhook(true)) installed = false;
 }
 }
 namespace lamium::interaction::sprint {
-void cancel() {
-    if (sneak::sprintIntent.active()) Runtime::instance().self().getLogger().info("Permanent Sprint stopped");
-    sneak::sprintIntent.cancel();
-}
-void toggle(IClientInstance&) {
-    if (sneak::sprintIntent.active()) cancel();
-    else sneak::sprintIntent.arm();
-    Runtime::instance().self().getLogger().info("Permanent Sprint: {}", sneak::sprintIntent.active() ? "on" : "off");
-}
-bool active(IClientInstance& client) { return sneak::sprintIntent.active() && sneak::eligible(client); }
-bool armed() { return sneak::sprintIntent.active(); }
+bool active(IClientInstance& client) { return sneak::sprintOn() && sneak::eligible(client); }
 }

@@ -62,7 +62,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Item list | own | n/a: closes with its screen | CustomInput |
 | Mass Craft | own; the key's release | n/a: ends with the key | CustomInput (held key) |
 | Carried bundles | n/a: read per frame | polled | n/a: read only |
-| Sneak | CustomInput | own | n/a: a lock the player set (rule 3) |
+| Sneak | CustomInput (Sneak); Sprint: n/a, a saved switch kept on (L-441) | own (Sneak); Sprint: n/a, kept on | n/a: a lock the player set (rule 3) |
 | Effect visibility | n/a: draw-only | n/a: draw-only | n/a: draw-only |
 | Debug View vanilla HUD | n/a: draw-only | n/a: draw-only | n/a: draw-only |
 | Chat position | n/a: draw-only | n/a: draw-only | n/a: draw-only |

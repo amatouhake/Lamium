@@ -530,7 +530,9 @@ Breaking modes anchored where you start breaking, including a height band.
 
 ### Permanent Sneak and Permanent Sprint
 
-Toggle sneaking or sprinting with a key.
+Toggle sneaking or sprinting with a key. Permanent Sneak ends on death,
+a dimension change or leaving the world; Permanent Sprint stays on, also
+after a restart, until you switch it off.
 
 ### Edge Guard
 

@@ -109,7 +109,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"massCraft", "feature.massCraft", "help.massCraft", "inventory.massCraft", true, input::Action::ToggleMassCraft},
     {"restrictions", "feature.restrictions", "help.restrictions", ""},
     {"permanentSneak", "feature.permanentSneak", "help.permanentSneak", "", false, input::Action::PermanentSneak},
-    {"permanentSprint", "feature.permanentSprint", "help.permanentSprint", "", false, input::Action::PermanentSprint},
+    {"permanentSprint", "feature.permanentSprint", "help.permanentSprint", "interaction.permanentSprint", false, input::Action::PermanentSprint},
     {"edgeGuard", "feature.edgeGuard", "help.edgeGuard", "interaction.edgeGuard", false, input::Action::EdgeGuard},
     {"sneakPlacement", "feature.sneakPlacement", "help.sneakPlacement", "interaction.sneakPlacement", false, input::Action::SneakPlacement},
     {"toolGuard", "feature.toolGuard", "help.toolGuard", "interaction.toolGuard", false, input::Action::ToolGuard},
