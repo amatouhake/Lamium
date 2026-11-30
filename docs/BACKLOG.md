@@ -176,6 +176,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Bugs
 
 - [L-430](backlog/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera (Bug / Research): Open, not started (maintainer 2026-11-30, on `3e50b6f8`)
+- [L-439](backlog/L-439.md) Overwritten schematic keeps its old placement outline (Ready): Open, not started (seen by the maintainer 2026-11-30)
 - [L-415](backlog/L-415.md) Mouse bindings act while a field is typed (Ready): Open, not started (from L-390's questions 5 and 2, 2026-11-28)
 - [L-419](backlog/L-419.md) Enchantment Order: planner and anvil panel slips (Ready): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
@@ -197,7 +198,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): Research partly done: the client reads the range (4 in a local world); two checks left before the presentation is agreed
 - [L-265](backlog/L-265.md) Schematic placement assist: place the ghost's block in its state (Ready): Rebuilt on L-424's aiming and checked in game through `a9eddd79` (2026-11-28); off by default
-- [L-437](backlog/L-437.md) Placement assist: finish a block's state in the placing press (Ready): Built, not checked in game
+- [L-437](backlog/L-437.md) Placement assist: finish a block's state in the placing press (Ready): Seen in game on `fca30827`; second round built (adds later, Sneak placement, toasts), not checked
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)

@@ -12,6 +12,34 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist finishes states in the placing press, first round (2026-11-30)
+
+`fca30827` (DLL
+`1de69ba7a9756bed4a853dde0c8a2661b61ac1496380c9c1e643618c355fb01a`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- A repeater with a longer delay, a subtracting comparator and an open
+  trapdoor were placed and set in one press; a double slab and three
+  candles in one press; one candle carried refused with "Not enough 1/3".
+- Pressing a placed repeater or door stayed vanilla. Ordinary placements
+  as before.
+- A candle placed, broken and placed again said "Not enough" with enough
+  carried (not explained; the next build logs what was counted).
+- With Sneak placement on, uses after placing were held and sent
+  sneaking: "Could not finish its state" (log: the last step not taken,
+  trapdoor and repeater); interactive neighbors showed red unless
+  sneaking.
+- One refusal text covered every reason, which did not say whether the
+  state or the place was the problem.
+- A trapdoor on the ground was refused where it could be placed: the
+  faked looks did not change the predicted facing (log: direction 2 not 3).
+- An upside-down slab with a pickaxe held sometimes placed nothing and
+  said nothing (log: air two seconds after, several times).
+- Noticed: a placed schematic saved over with a larger area keeps its old
+  light-blue outline (L-439).
+- The maintainer asked to rethink refusing when too few are carried:
+  decided to place what is carried and add the rest on a later press.
+
 ## World map Automatic agrees with the minimap (2026-11-30)
 
 `869cf0ef` (DLL
