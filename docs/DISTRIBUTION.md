@@ -26,12 +26,16 @@ How packages get listed (sources read 2026-11-30):
   gates installs, not only display. LeviLamina 26.60.8 and later are
   `lip.toml` packages without a `client` variant (the client build is in the
   default variant), and lip treats `LeviLamina#client` and `LeviLamina` as
-  two builds of one package: a mod installed with a `LeviLamina#client`
-  dependency blocks updating LeviLamina past 26.60.7 (seen 2026-11-30 with
-  Lamium 0.9.0, Arke 0.1.5 and a BarelyEnoughItems beta). So `lip.toml`
-  depends on the bare LeviLamina from 26.60.8 on, and has a `client` variant
-  identical to the default one so that installs made as `Lamium#client` keep
-  updating.
+  two builds of one package. Seen 2026-11-30: an installed BarelyEnoughItems
+  beta requiring `LeviLamina#client 26.60.*` (its files already gone) made
+  the update from 26.60.5 to 26.60.10 fail; with that record removed by hand
+  from `.lip/state.json` it went through, and Lamium 0.9.0 (also
+  `LeviLamina#client 26.60.*`) then installed on 26.60.10, so lip falls back
+  from `#client` to the bare package for a new install. Whether an installed
+  Lamium 0.9.0 blocks the update is not known. `lip.toml` depends on the bare
+  LeviLamina from 26.60.8 on, as LeviLamina's own manifest asks, and has a
+  `client` variant identical to the default one so that installs made as
+  `Lamium#client` keep updating.
 - The listing icon is `lip.toml` `info.logo`: the raw GitHub URL of
   `assets/icon/lamium-icon-512.png` on main (L-72). The index reads the
   manifest from a tag, so a new icon URL shows after the next tag. The

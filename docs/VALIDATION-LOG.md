@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## LeviLamina 26.60.10 update through LeviLauncher (2026-11-30)
+
+Everyday 1.26.60.05 instance, LeviLamina Client 26.60.5. Updating to
+26.60.10 failed (`ERR_LIP_INSTALL_FAILED`): lip named an installed
+BarelyEnoughItems 0.2.0-beta.1 requiring `LeviLamina#client 26.60.*`,
+whose files were already gone and which LeviLauncher did not show. The
+maintainer had uninstalled Lamium 0.9.0 and Arke 0.1.5; after the BEI entry
+was removed from `.lip/state.json` (backup in `lamium-validation-disabled/`)
+the update succeeded, and Arke 0.1.7 and Lamium 0.9.0 installed from
+LeviLauncher on 26.60.10. Not seen: whether an installed Lamium 0.9.0 alone
+blocks the update; Lamium in game on 26.60.10.
+
 ## 0.10.0 tagged and published (2026-11-30)
 
 Tagged `v0.10.0` on `6f81252a`, the commit whose CI package passed the

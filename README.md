@@ -48,11 +48,10 @@ Lamium is the LIP package `github.com/amatouhake/Lamium`. The LIP CLI
 manages server folders only (lip 0.40 refuses a client instance), so a client
 installs it through LeviLauncher.
 
-**Older Lamium in the way of a LeviLamina update.** Lamium up to 0.10.0, like
-other mods packaged before LeviLamina 26.60.8, depends on
-`LeviLamina#client`, and LeviLauncher refuses to update LeviLamina past
-26.60.7 while it is installed. Uninstall such mods (your Lamium settings stay
-in `mods/Lamium/config/`), update LeviLamina, then install them again.
+**A mod in the way of a LeviLamina update.** If LeviLauncher refuses to
+update LeviLamina past 26.60.7 because an installed mod requires
+`LeviLamina#client`, uninstall that mod (your Lamium settings stay in
+`mods/Lamium/config/`), update LeviLamina, then install it again.
 
 **Manual ZIP (fallback).**
 
