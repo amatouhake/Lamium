@@ -499,7 +499,7 @@ bool takePress(Player& actor) noexcept {
         Plan const plan = planFor(*player, client->getLatestHitResult(), true);
         if (plan.verdict == Plan::AddMore) {
             pressTaken = now;
-            if (refused && refused->cell == plan.cell && now - refused->at < refusalKept) return true;
+            if (held && refused && refused->cell == plan.cell && now - refused->at < refusalKept) return true;
             if (plan.carried <= 0) {
                 notEnough(*player, plan.name, plan.item, plan.aux, plan.inCell, plan.wanted);
                 refused = Refused{plan.cell, plan.item, now};
@@ -525,7 +525,9 @@ bool takePress(Player& actor) noexcept {
         }
         pressTaken = now;
         BlockPos const cell = plan.cell;
-        if (refused && refused->cell == cell && (refused->item == plan.item || refused->item.empty()) && now - refused->at < refusalKept)
+        // Held, a refusal is said once a second; a fresh press says it again
+        // (a quick second press said nothing, 2026-11-30 run).
+        if (held && refused && refused->cell == cell && (refused->item == plan.item || refused->item.empty()) && now - refused->at < refusalKept)
             return true;
         auto refuse = [&](char const* key) {
             toast(key, plan.name);
@@ -769,9 +771,10 @@ void finishStep() {
         f.before = now;
         f.patience = finishPatience;
         placing = true;
-        // A use must reach the block as a use: Sneak placement would hold it
-        // and send it sneaking, which places on the block instead.
-        interaction::sneakPlacement::bypass(next.kind == FinishStep::Use);
+        // Each step reaches the block as the player's own click: Sneak
+        // placement held a use and sent it sneaking (placing on the block),
+        // and held a candle added onto a candle, which it counts as opening.
+        interaction::sneakPlacement::bypass(true);
         try {
             AsClicked const clicked(*player, *mode, click);
             mode->buildBlock(f.cell, face, HandSlot::Mainhand, false);

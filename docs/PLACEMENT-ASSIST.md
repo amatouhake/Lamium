@@ -100,8 +100,9 @@ Decided by the maintainer on 2026-11-28.
   the cell is never used, so a door or repeater is not switched by
   accident; one short of items (a candle, one slab) takes more on a later
   press. A press places what is carried and says "Not enough" for the
-  rest. A use is not planned while sneaking (it would place instead) and
-  passes Sneak placement untouched (`sneakPlacement::bypass`).
+  rest. A use is not planned while sneaking (it would place instead).
+  Every step passes Sneak placement untouched (`sneakPlacement::bypass`):
+  it held uses and a candle added onto a candle (2026-11-30 runs).
 - **Feedback.** When the assist places nothing, a short Lamium toast says
   why, one text per reason: not carried, nothing to place it against, too
   far, nothing holds it up, not in this state from here, the player in the
