@@ -74,6 +74,21 @@ ItemStack const& heldIn(Player& actor, HandSlot hand) {
     return hand == HandSlot::Offhand ? actor.getOffhandSlot() : actor.getSelectedItem();
 }
 bool bypassing = false;
+// A block item that may not go where this click would put it (a repeater
+// on a repeater) has nothing to place: sneaking would only stop the block's
+// own use (maintainer 2026-11-30). Other placing items are not asked: the
+// block they make is not known from the item.
+bool blockFits(BlockSource& region, ItemStack const& item, BlockPos const& pos, uchar face) {
+    if (!item.mBlock || face > 5) return true;
+    static constexpr int offsets[6][3] = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+    Block const& clicked = region.getBlock(pos);
+    BlockPos target = pos;
+    if (!clicked.getBlockType().canBeBuiltOver(clicked, region, pos))
+        target = BlockPos{pos.x + offsets[face][0], pos.y + offsets[face][1], pos.z + offsets[face][2]};
+    Block const& there = region.getBlock(target);
+    if (target != pos && !there.getBlockType().canBeBuiltOver(there, region, target)) return false;
+    return item.mBlock->getBlockType().mayPlace(region, target, face);
+}
 // Whether a build call on this block must wait for the sneak state first.
 bool holds(Player& actor, ItemStack const& item, BlockPos const& pos, uchar face) noexcept {
     try {
@@ -83,9 +98,11 @@ bool holds(Player& actor, ItemStack const& item, BlockPos const& pos, uchar face
         auto& runtime = Runtime::instance();
         bool enabled = on();
         if (!enabled && !pulse.wanted) return false;
-        bool interactive = player->getDimensionBlockSource().getBlock(pos).getBlockType().isInteractiveBlock();
+        auto& region = player->getDimensionBlockSource();
+        bool interactive = region.getBlock(pos).getBlockType().isInteractiveBlock();
         bool const nothingToPlace = item.isNull() || !item.mItem
-            || !placesSomething(item.getTypeName(), item.mBlock != nullptr, item.mItem->isBlockPlanterItem(), item.mItem->isActorPlacerItem());
+            || !placesSomething(item.getTypeName(), item.mBlock != nullptr, item.mItem->isBlockPlanterItem(), item.mItem->isActorPlacerItem())
+            || (interactive && !blockFits(region, item, pos, face));
         bool held = gate(pulse, enabled, runtime.snapshot()->interaction.sneakPlacementInvert, player->isSneaking(),
             interactive, nothingToPlace, serverSneak) == Gate::Hold;
         if (held) {
