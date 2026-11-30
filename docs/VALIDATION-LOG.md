@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Review fixes since 0.9.0 and 5% look sliders (2026-11-30)
+
+`0d218ac4` (DLL
+`14d4d31350ea0342b429ef088fe480c6ab52237717e115f120a6eebec98bf6ab`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- Sneak placement on, a painting held on a furnace's side: hung, the
+  furnace not opened (`cd1d5aa4`).
+- Placement assist: an open trapdoor ghost is placed open, as before
+  (`27e84c5d`; a barrel saved open not tried).
+- The ghost size and opacity sliders step 5%, like the tint.
+- Nothing else changed. Not seen: armor stands, boats, minecarts, end
+  crystals; the told-change lookup and the sneak-state fixes have nothing
+  to see unless they go wrong.
+
 ## HUD text default and ghost look comparison (2026-11-30)
 
 `b5f7042d` (DLL
