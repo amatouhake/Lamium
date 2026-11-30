@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist, second round: Sneak placement, adds later, toasts (2026-11-30)
+
+`56824591` (DLL
+`1c8d45ef9bf798bca1b098117ec973b3fc71a93ba6f221b1ed4c677d7ebeb93e`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- With Sneak placement on, a repeater, a comparator and turtle eggs were
+  finished; a light blue candle ghost of two got one candle (log: candles
+  0 not 1, no step refused). With Sneak placement off the count was right.
+  Read: Sneak placement held the added candle as a use of an interactive
+  block; every step now passes it.
+- Candles: sometimes one placed with enough carried (the same cause), and
+  "not enough" where the log counted 0 candles in the 36 slots with any
+  data value (dropped candles not yet picked up, or another slot, not
+  known).
+- The refusal texts changed by reason; a quick second press on a ghost
+  with nothing to place against said nothing (the 1 s refusal memory);
+  a fresh press now says it again. The maintainer asked how "nothing to
+  place it against" and "nothing holds it up" differ.
+- A trapdoor on the ground was placed facing as its ghost (the head
+  rotation turned with the faked look).
+
 ## Placement assist finishes states in the placing press, first round (2026-11-30)
 
 `fca30827` (DLL
