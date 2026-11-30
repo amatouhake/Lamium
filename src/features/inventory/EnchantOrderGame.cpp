@@ -787,10 +787,10 @@ void drawBeside(ll::event::UIRenderEvent& event) {
     auto& view = event.screenView();
     auto const clock = std::chrono::steady_clock::now();
     if (!isAnvil(view)) {
-        // Other screens draw beside the anvil's each frame. Another screen with the focus, or no anvil drawn
-        // for a moment, means it closed: a press must not hit the panels its last frame left (L-419). The
-        // rest waits for 500 ms.
-        if (view.mHasFocus || clock - anvilSeen > std::chrono::milliseconds(200)) {
+        // Other screens draw beside the anvil's each frame (one of them also reports the focus while the anvil
+        // is open, which turned every press away). No anvil drawn for a moment means it closed: a press must
+        // not hit the panels its last frame left (L-419). The rest waits for 500 ms.
+        if (clock - anvilSeen > std::chrono::milliseconds(200)) {
             std::scoped_lock lock(pressLock);
             pressState.live = false;
         }
