@@ -15,7 +15,9 @@ $problems = @()
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Filter '*.md' -File) {
     if ($exempt.ContainsKey($file.Name)) { continue }
     $n = (Get-Content -LiteralPath $file.FullName).Count
-    if ($n -gt $Limit) { $problems += "docs/$($file.Name) has $n lines (limit $Limit): rewrite it as the current contract" }
+    # DESIGN.md's rules are agreed wording: squeezing them to fit changes a rule.
+    $fix = if ($file.Name -eq 'DESIGN.md') { "move one feature's rules to its document; agreed wording changes only with the maintainer" } else { 'rewrite it as the current contract' }
+    if ($n -gt $Limit) { $problems += "docs/$($file.Name) has $n lines (limit $Limit): $fix" }
 }
 function Slugs([string]$path) {
     $seen = @{}
