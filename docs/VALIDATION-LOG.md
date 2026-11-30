@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Sneak placement: the repeater item's block, second try (2026-11-30)
+
+`1b81e670` (DLL
+`4f4cfe395815ce9e9a127967a2f995d50805f3d747b9e3eb5b18859d4592f009`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- A repeater on a repeater still sneaked. The log: `minecraft:repeater`
+  has no block on the stack and no block type on the item. The next build
+  tries the block the item is drawn as.
+- Placing on a chest's side or top with a block or a repeater, and the
+  rest, as before.
+
 ## Sneak placement: a block that cannot go where clicked (2026-11-30)
 
 `4850e0d1` (DLL
