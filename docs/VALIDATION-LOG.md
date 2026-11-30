@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map Automatic agrees with the minimap (2026-11-30)
+
+`869cf0ef` (DLL
+`c037ff41982de68f65bec54afd3f9205731c6606cfe16bfb664323ce6ba146b0`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- On Automatic, going in and out of a cave mouth, the world map opened in
+  the view the minimap showed at that moment.
+- With Record off and the minimap hidden it still opened in the cave
+  inside a cave.
+- Nothing else changed; the minimap's display and recording as usual.
+- Not seen: FreeCamera with the map following the body; servers.
+
 ## World map Cave view choice on the next opening; L-434 closed (2026-11-30)
 
 `cbf28828` (DLL
