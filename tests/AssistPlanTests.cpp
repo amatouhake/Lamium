@@ -77,4 +77,66 @@ void assistPlanTests() {
     auto view = viewOf(0, 90);
     check(near(view[0], -1) && near(view[1], 0) && near(view[2], 0), "L-265: yaw 90 looks toward -x");
     check(near(viewOf(90, 0)[1], -1), "L-265: pitch 90 looks straight down");
+    // L-437: finishing the state in the placing press.
+    States repeater{{"direction", "2"}, {"repeater_delay", "0"}, {"output_lit_bit", "false"}};
+    States slowRepeater{{"direction", "2"}, {"repeater_delay", "3"}, {"output_lit_bit", "false"}};
+    check(placesFirst("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater),
+          "L-437: a repeater with a longer delay is placed first");
+    check(!placesAs("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater),
+          "L-437: the placement alone is not the ghost's repeater");
+    check(usesAfter("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater)
+              && moreItems("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater) == 0,
+          "L-437: the delay is set by using it, with no more items");
+    check(nextFinish("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater).kind == FinishStep::Use,
+          "L-437: a delay short of the ghost's is used");
+    check(nextFinish("minecraft:unpowered_repeater", slowRepeater, "minecraft:unpowered_repeater", slowRepeater).kind == FinishStep::Done,
+          "L-437: the ghost's delay is done");
+    States turned{{"direction", "1"}, {"repeater_delay", "0"}, {"output_lit_bit", "false"}};
+    check(!placesFirst("minecraft:unpowered_repeater", turned, "minecraft:unpowered_repeater", slowRepeater)
+              && nextFinish("minecraft:unpowered_repeater", turned, "minecraft:unpowered_repeater", slowRepeater).kind == FinishStep::Stuck,
+          "L-437: another facing is no start and cannot be finished");
+
+    States comparator{{"direction", "0"}, {"output_subtract_bit", "false"}, {"output_lit_bit", "false"}};
+    States subtract{{"direction", "0"}, {"output_subtract_bit", "true"}, {"output_lit_bit", "true"}};
+    check(placesFirst("minecraft:unpowered_comparator", comparator, "minecraft:unpowered_comparator", subtract)
+              && nextFinish("minecraft:unpowered_comparator", comparator, "minecraft:unpowered_comparator", subtract).kind == FinishStep::Use,
+          "L-437: a subtracting comparator is placed, then used; its lit state is not asked");
+
+    States closed{{"direction", "1"}, {"open_bit", "false"}, {"upside_down_bit", "false"}};
+    States open{{"direction", "1"}, {"open_bit", "true"}, {"upside_down_bit", "false"}};
+    check(nextFinish("minecraft:trapdoor", closed, "minecraft:trapdoor", open).kind == FinishStep::Use,
+          "L-437: an open trapdoor ghost is opened after placing");
+    check(nextFinish("minecraft:iron_trapdoor", closed, "minecraft:iron_trapdoor", open).kind == FinishStep::Done
+              && !usesAfter("minecraft:iron_trapdoor", closed, "minecraft:iron_trapdoor", open),
+          "L-437: an iron trapdoor is not opened by hand");
+
+    States oneCandle{{"candles", "0"}, {"lit", "false"}};
+    States threeCandles{{"candles", "2"}, {"lit", "false"}};
+    check(placesFirst("minecraft:red_candle", oneCandle, "minecraft:red_candle", threeCandles)
+              && moreItems("minecraft:red_candle", oneCandle, "minecraft:red_candle", threeCandles) == 2,
+          "L-437: three candles start with one and need two more");
+    check(nextFinish("minecraft:red_candle", oneCandle, "minecraft:red_candle", threeCandles).kind == FinishStep::Add,
+          "L-437: a candle short is placed into the cell");
+    check(nextFinish("minecraft:red_candle", threeCandles, "minecraft:red_candle", oneCandle).kind == FinishStep::Stuck,
+          "L-437: more candles than the ghost's cannot be taken back");
+    States twoEggs{{"turtle_egg_count", "two_egg"}, {"cracked_state", "no_cracks"}};
+    States oneEgg{{"turtle_egg_count", "one_egg"}, {"cracked_state", "no_cracks"}};
+    check(moreItems("minecraft:turtle_egg", oneEgg, "minecraft:turtle_egg", twoEggs) == 1, "L-437: egg counts read by name");
+    States snow{{"height", "0"}, {"covered_bit", "false"}};
+    States deepSnow{{"height", "5"}, {"covered_bit", "false"}};
+    check(moreItems("minecraft:snow_layer", snow, "minecraft:snow_layer", deepSnow) == 5, "L-437: snow layers counted by height");
+
+    States bottom{{"minecraft:vertical_half", "bottom"}};
+    States topSlab{{"minecraft:vertical_half", "top"}};
+    check(placesFirst("minecraft:oak_slab", topSlab, "minecraft:oak_double_slab", bottom)
+              && moreItems("minecraft:oak_slab", topSlab, "minecraft:oak_double_slab", bottom) == 1,
+          "L-437: a double slab starts with either slab and needs one more");
+    auto onTop = nextFinish("minecraft:oak_slab", bottom, "minecraft:oak_double_slab", bottom);
+    auto under = nextFinish("minecraft:oak_slab", topSlab, "minecraft:oak_double_slab", bottom);
+    check(onTop.kind == FinishStep::Add && onTop.face == 1 && under.kind == FinishStep::Add && under.face == 0,
+          "L-437: the second slab is clicked on the first's open side");
+    check(nextFinish("minecraft:oak_double_slab", topSlab, "minecraft:oak_double_slab", bottom).kind == FinishStep::Done
+              && placesAs("minecraft:oak_double_slab", topSlab, "minecraft:oak_double_slab", bottom),
+          "L-437: a double slab's half does not matter");
+    check(!placesFirst("minecraft:spruce_slab", bottom, "minecraft:oak_double_slab", bottom), "L-437: another slab is no start");
 }

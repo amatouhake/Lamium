@@ -87,9 +87,23 @@ Decided by the maintainer on 2026-11-28.
   why is left to the toast. Worked out each auth input by the same plan as
   the press (`planFor`), drawn by `drawAssistAim`; nothing with the mode
   off, the target card unchanged.
+- **Finishing the state** (L-437, maintainer 2026-11-30). The press that
+  places the block also brings it to the ghost's state by hand's means:
+  using it (a repeater's delay, a comparator's mode, open on doors,
+  trapdoors and gates; not iron) or placing more of the item into the cell
+  (the other slab, candles, sea pickles, turtle eggs, snow layers).
+  `placesFirst` lets the placement start such a ghost, `nextFinish` names
+  each next step from the block now in the cell; each waits until the block
+  is seen to change (8 auth inputs at most, 10 steps). A block already in
+  the cell is never adjusted, so presses on it stay vanilla. Every item the
+  press needs must be carried (outside creative), else nothing is placed;
+  a use is not planned while sneaking (it would place instead).
 - **Feedback.** When the assist places nothing, a short Lamium toast says
   why: "Not carried: <block>", "Cannot be placed in this state from
-  here: <block>" or "Could not bring it into your hand: <block>". Placing leaves the HUD's counts to the Check as usual.
+  here: <block>", "Could not bring it into your hand: <block>" or "Not
+  enough: <block> 1/3"; a step the game did not take ends with "Could not
+  finish its state: <block>". Placing leaves the HUD's counts to the Check
+  as usual.
 - **Lifecycle.** A held placement waits only for its pick and its one
   faked auth input, a few ticks at most; focus loss, world exit, dimension
   change and switching the mode off drop it, and the next auth input
@@ -191,13 +205,12 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
   server; data-driven blocks whose placement may not go through
   `getPlacementBlock`; the turned move input at quarter turns (the traces
   turned only by 180 degrees).
-- A double slab and the second half of a two-cell block (a door's top, a
-  bed's head) are not placed ("Cannot be placed in this state from here");
-  aim at a door's lower half.
-- A repeater's delay other than the first and a count (candles, sea
-  pickles, turtle eggs, snow layers) are refused, a comparator's mode is
-  left to the Check (read in code; finishing them in the placing press:
-  [L-437](backlog/L-437.md)).
+- The second half of a two-cell block (a door's top, a bed's head) is not
+  placed ("Cannot be placed in this state from here"); aim at a door's
+  lower half.
+- Finishing (L-437) is not checked in game: the click a use or an added
+  item sends (the face toward the eye, the cell's middle height) is chosen
+  without a trace.
 - A block that needs support (a door, a torch) is placed only where the
   game says it may stand (`BlockType::mayPlace` with the clicked face, after
   the state matches); elsewhere it is red and refused (L-438; a door seen,

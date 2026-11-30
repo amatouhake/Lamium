@@ -48,6 +48,14 @@ bool carried(LocalPlayer& player, std::string_view item, short aux) {
     if (!supplies || supplies->mSelectedContainerId != ContainerID::Inventory) return false;
     return pickFor(handSlots(player), supplies->mSelected, item, aux).kind != HandPick::None;
 }
+int carriedCount(LocalPlayer& player, std::string_view item, short aux) {
+    int count = 0;
+    for (int slot = 0; slot < 36; ++slot) {
+        auto const& stack = player.getInventory().getItem(slot);
+        if (!stack.isNull() && stack.mItem && stack.getTypeName() == item && stack.getAuxValue() == aux) count += stack.mCount;
+    }
+    return count;
+}
 namespace {
 bool listedInCreative(CreativeItemRegistry const& registry, ItemStack const& item) {
     auto const& name = item.getTypeName();

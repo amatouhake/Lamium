@@ -48,6 +48,7 @@ namespace lamium::schematic::assist {
 void placeNow();
 void repeatPress();
 void bringNow();
+void finishStep();
 namespace {
 // Client thread only: the build calls, the use call, the auth input send and
 // the queued placement all run there.
@@ -72,8 +73,24 @@ struct Pending {
     bool bring = false;
     ItemStack stack;
     std::string name;
+    bool finish = false; // uses or more items follow the placement (L-437)
 };
 std::optional<Pending> pending;
+// L-437: after the placement, the same press uses the block or places more
+// into its cell until it is the ghost's. Each step waits until the block is
+// seen to change; a block already there is never adjusted.
+struct Finishing {
+    BlockPos cell;
+    int dimension = 0;
+    std::string wantName, item, name;
+    States wantStates;
+    short aux = 0;
+    int waitAuths = 2, steps = 0, patience = 0;
+    bool awaiting = false, brought = false;
+    std::string before; // the block as it was when the last step went out
+};
+std::optional<Finishing> finishing;
+inline constexpr int finishSteps = 10, finishPatience = 8;
 inline constexpr int swapWait = 4; // auth inputs after a swap or give
 // After a press the assist took through `useItem`, the game still sends an
 // item use in the air; the server answered it by resending the inventory,
@@ -259,12 +276,17 @@ public:
 void toast(char const* key, std::string const& block) {
     try { ui::showMessageToast(ui::translated(key, block), 2.0); } catch (...) {}
 }
+std::string stateText(std::string const& name, States const& states) {
+    std::string out = name;
+    for (auto const& [k, v] : states) out += ";" + k + "=" + v;
+    return out;
+}
 
 // What a press now would do: the ghost it aims at and whether and how that
 // ghost can be placed. No side effects, so the aim shown before a press
 // (L-265) and the press itself decide alike.
 struct Plan {
-    enum Verdict { NoGhost, RealBlock, NoItem, SecondHalf, InTheWay, NoWay, Placeable } verdict = NoGhost;
+    enum Verdict { NoGhost, RealBlock, NoItem, SecondHalf, InTheWay, NoWay, NotEnough, Placeable } verdict = NoGhost;
     std::optional<ghosts::GhostAt> ghost;
     BlockPos cell;
     Block const* want = nullptr;
@@ -273,6 +295,8 @@ struct Plan {
     short aux = 0;
     States wantStates;
     std::optional<Candidate> chosen;
+    int items = 1, carried = 0; // items the press uses (L-437) and how many are carried
+    bool finish = false;
 };
 // The aim shown each auth input remembers a ghost no candidate placed for a
 // moment instead of asking every candidate again each tick (rule 9). A
@@ -359,15 +383,28 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
         }
         std::string const predictedName = nameOf(*predicted);
         States const predictedStates = ghosts::blockStates(*predicted);
-        if (placesAs(predictedName, predictedStates, plan.wantName, plan.wantStates)) {
+        if (placesFirst(predictedName, predictedStates, plan.wantName, plan.wantStates)) {
             // A door or a torch needs its support: the state can match while
             // the game would not place it here at all (L-438).
             if (!predicted->getBlockType().mayPlace(region, plan.cell, c.face)) {
                 if (explain && plan.difference.empty()) plan.difference = predictedName + " may not stand here";
                 continue;
             }
+            // Using the block while sneaking would place on it instead.
+            bool const uses = usesAfter(predictedName, predictedStates, plan.wantName, plan.wantStates);
+            if (uses && sneaking) {
+                if (explain && plan.difference.empty()) plan.difference = "a use after placing, while sneaking";
+                continue;
+            }
             plan.chosen = c;
+            plan.items = 1 + moreItems(predictedName, predictedStates, plan.wantName, plan.wantStates);
+            plan.finish = uses || plan.items > 1;
             plan.verdict = Plan::Placeable;
+            // Every item the press needs is carried, or nothing is placed (L-437).
+            if (plan.items > 1 && !player.isCreative()) {
+                plan.carried = inventory::carriedCount(player, plan.item, plan.aux);
+                if (plan.carried < plan.items) plan.verdict = Plan::NotEnough;
+            }
             return plan;
         }
         if (explain && plan.difference.empty())
@@ -399,7 +436,7 @@ bool takePress(Player& actor) noexcept {
         if (placing || !player || static_cast<Player*>(player) != &actor || !on()) return decline(placing ? "placing" : "off");
         auto const now = std::chrono::steady_clock::now();
         bool const held = pressTaken && now - *pressTaken < pressGap;
-        if (pending) {
+        if (pending || finishing) {
             pressTaken = now;
             return true; // one placement at a time; a held button tries again
         }
@@ -425,6 +462,11 @@ bool takePress(Player& actor) noexcept {
             return true;
         };
         if (plan.verdict == Plan::SecondHalf || plan.verdict == Plan::InTheWay) return refuse("schematic.assist.noWay");
+        if (plan.verdict == Plan::NotEnough) {
+            try { ui::showMessageToast(ui::translated("schematic.assist.notEnough", plan.name, plan.carried, plan.items), 2.0); } catch (...) {}
+            refused = Refused{cell, plan.item, now};
+            return true;
+        }
         if (plan.verdict == Plan::NoWay) {
             log(std::format("cannot place {} at {},{},{}: {}", plan.wantName, cell.x, cell.y, cell.z, plan.difference));
             return refuse("schematic.assist.noWay");
@@ -436,6 +478,8 @@ bool takePress(Player& actor) noexcept {
         refused.reset();
         pending = Pending{cell, step(cell, c.dir), c.face, click, c.look, item, aux, static_cast<int>(player->getDimensionId()),
                           plan.wantName, plan.wantStates};
+        pending->finish = plan.finish;
+        pending->name = plan.name;
         // The block comes into the hand on the next tick, not inside the
         // game's input call: a swap made there sent no transaction, every
         // time in the 2026-11-28 trace, and lived only on the client.
@@ -500,8 +544,11 @@ void placeNow() {
             built = mode->buildBlock(at.from, at.face, HandSlot::Mainhand, false);
         } catch (...) {}
         placing = false;
+        bool const left = !pending; // the Place transaction went out
         if (pending) log(std::format("no placement left for {},{},{} (buildBlock {})", at.cell.x, at.cell.y, at.cell.z, built));
         pending.reset();
+        if (left && at.finish)
+            finishing = Finishing{at.cell, at.dimension, at.wantName, at.item, at.name, at.wantStates, at.aux};
         Vec3 const eye = player->getEyePos();
         auto distance = [&](double x, double y, double z) {
             return std::sqrt((x - eye.x) * (x - eye.x) + (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z));
@@ -563,12 +610,87 @@ void bringNow() {
         }
     } catch (...) { pending.reset(); }
 }
+// One step of finishing the placed block (L-437), queued from the auth
+// input: reads the cell, waits while the last step is not seen, then uses
+// the block or places one more into it with the held item.
+void finishStep() {
+    try {
+        if (!finishing || pending || placing) return;
+        Finishing& f = *finishing;
+        auto* player = localPlayer();
+        GameMode* mode = player ? player->mGameMode.get() : nullptr;
+        if (!player || !mode || static_cast<int>(player->getDimensionId()) != f.dimension || !on()) {
+            finishing.reset();
+            return;
+        }
+        auto stuck = [&](std::string const& why) {
+            log(std::format("could not finish {} at {},{},{}: {}", f.wantName, f.cell.x, f.cell.y, f.cell.z, why));
+            toast("schematic.assist.notFinished", f.name);
+            refused = Refused{f.cell, "", std::chrono::steady_clock::now()};
+            finishing.reset();
+        };
+        Block const& block = player->getDimensionBlockSource().getBlock(f.cell);
+        std::string const name = nameOf(block);
+        States const states = ghosts::blockStates(block);
+        std::string const now = stateText(name, states);
+        if (f.awaiting) {
+            if (now == f.before) {
+                if (--f.patience > 0) return;
+                return stuck("the last step was not taken");
+            }
+            f.awaiting = false;
+        }
+        FinishStep const next = nextFinish(name, states, f.wantName, f.wantStates);
+        if (next.kind == FinishStep::Done) {
+            finishing.reset();
+            return;
+        }
+        if (next.kind == FinishStep::Stuck) return stuck(std::format("holds {}", now));
+        if (++f.steps > finishSteps) return stuck("too many steps");
+        if (next.kind == FinishStep::Add && !holds(*player, f.item, f.aux)) {
+            // The placement used the last of the held stack.
+            if (f.brought || inventory::bringToHand(*player, f.item, f.aux) < 0 || !holds(*player, f.item, f.aux))
+                return stuck("the item could not be brought into the hand");
+            f.brought = true;
+            f.waitAuths = swapWait;
+            --f.steps;
+            return;
+        }
+        if (next.kind == FinishStep::Use && player->isSneaking()) return stuck("sneaking");
+        // A use clicks the face toward the eye; one more goes on the face the
+        // plan names, at the cell's middle height.
+        unsigned char face = next.face;
+        if (next.kind == FinishStep::Use) {
+            Vec3 const eye = player->getEyePos();
+            double const d[3] = {eye.x - (f.cell.x + .5), eye.y - (f.cell.y + .5), eye.z - (f.cell.z + .5)};
+            int axis = std::abs(d[0]) >= std::abs(d[1]) ? (std::abs(d[0]) >= std::abs(d[2]) ? 0 : 2) : (std::abs(d[1]) >= std::abs(d[2]) ? 1 : 2);
+            face = static_cast<unsigned char>(axis == 1 ? (d[1] < 0 ? 0 : 1) : axis == 2 ? (d[2] < 0 ? 2 : 3) : (d[0] < 0 ? 4 : 5));
+        }
+        auto const at = face <= 1 ? std::array<float, 3>{0.5f, 0.5f, 0.5f} : clickOn(face, 0.5f);
+        Pending click;
+        click.from = f.cell;
+        click.face = face;
+        click.click = Vec3{at[0], at[1], at[2]};
+        f.awaiting = true;
+        f.before = now;
+        f.patience = finishPatience;
+        placing = true;
+        try {
+            AsClicked const clicked(*player, *mode, click);
+            mode->buildBlock(f.cell, face, HandSlot::Mainhand, false);
+        } catch (...) {}
+        placing = false;
+    } catch (...) {
+        placing = false;
+        finishing.reset();
+    }
+}
 // The button still held after a press the assist took: aims again from the
 // crosshair now and places as a new press would (queued from the auth input).
 void repeatPress() {
     try {
         auto* player = localPlayer();
-        if (!holding || pending || placing || !player) return;
+        if (!holding || pending || finishing || placing || !player) return;
         [[maybe_unused]] bool const taken = takePress(*player);
         ASSIST_TRACE("repeat (held)", taken);
     } catch (...) {}
@@ -669,7 +791,11 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                 readBack();
                 Vec2 const realLook = *static_cast<PlayerAuthInputPacket&>(packet).mRot;
                 ll::thread::ClientThreadExecutor::getDefault().execute([] { updateAim(); });
-                if (holding && !pending && std::chrono::steady_clock::now() - lastTry >= repeatGap)
+                if (finishing && !pending) {
+                    if (finishing->waitAuths > 0) --finishing->waitAuths;
+                    else ll::thread::ClientThreadExecutor::getDefault().execute([] { finishStep(); });
+                }
+                if (holding && !pending && !finishing && std::chrono::steady_clock::now() - lastTry >= repeatGap)
                     ll::thread::ClientThreadExecutor::getDefault().execute([] { repeatPress(); });
                 // Every auth input until the placement leaves carries its look:
                 // the queued placement may run after the next one.
@@ -783,6 +909,7 @@ void reset() {
     holding = false;
     pressTaken.reset();
     pending.reset();
+    finishing.reset();
     sent.clear();
     refused.reset();
     noWayMemo.reset();
@@ -798,6 +925,7 @@ bool aimed(Aim& out) {
 }
 void focusLost() {
     pending.reset();
+    finishing.reset();
     holding = false;
 }
 void start() {

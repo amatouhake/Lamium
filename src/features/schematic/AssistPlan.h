@@ -5,8 +5,10 @@
 // values. The game glue (PlacementAssist.cpp) asks the block's own
 // placement rule for each candidate and sends the first that matches.
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -108,18 +110,122 @@ inline bool derivedState(std::string_view name) {
         if (n == name) return true;
     return false;
 }
+// A double slab: the second slab placed into the first (L-437). Its half
+// says nothing once both are there.
+inline bool doubleSlab(std::string_view name) { return name.ends_with("double_slab"); }
+inline std::string singleSlabOf(std::string_view name) {
+    return std::string{name.substr(0, name.size() - std::string_view{"double_slab"}.size())} + "slab";
+}
+inline bool ignoredState(std::string_view ghostName, std::string_view state) {
+    return derivedState(state) || (doubleSlab(ghostName) && state == "minecraft:vertical_half");
+}
 // Whether `predicted` (what the placement would make) counts as the ghost's
 // block: the same block, and every state the placement decides equal.
 inline bool placesAs(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
     if (predictedName != ghostName) return false;
     for (auto const& [name, value] : ghost) {
-        if (derivedState(name)) continue;
+        if (ignoredState(ghostName, name)) continue;
         auto found = predicted.find(name);
         if (found == predicted.end() || found->second != value) return false;
     }
     for (auto const& [name, value] : predicted)
-        if (!derivedState(name) && !ghost.contains(name)) return false;
+        if (!ignoredState(ghostName, name) && !ghost.contains(name)) return false;
     return true;
+}
+
+// L-437: the press that places a block also finishes its state by hand's
+// means: using it (a repeater's delay, a comparator's mode, open) or placing
+// more of the item into the cell (a count, the other slab). A block already
+// there is never adjusted.
+inline bool usedLater(std::string_view block, std::string_view state) {
+    if (state == "open_bit") return block.find("iron_") == std::string_view::npos; // iron opens by redstone only
+    return state == "repeater_delay" || state == "output_subtract_bit";
+}
+struct CountState {
+    std::string state;
+    int value = 0; // items in the cell minus one
+};
+// The state that counts items placed into one cell, and its value.
+inline std::optional<CountState> countState(std::string_view block, States const& states) {
+    char const* name = nullptr;
+    if (block == "minecraft:sea_pickle") name = "cluster_count";
+    else if (block == "minecraft:snow_layer") name = "height";
+    else if (block == "minecraft:turtle_egg") name = "turtle_egg_count";
+    else if (block.ends_with("candle")) name = "candles";
+    if (!name) return std::nullopt;
+    auto found = states.find(name);
+    if (found == states.end()) return std::nullopt;
+    std::string const& v = found->second;
+    if (block == "minecraft:turtle_egg") {
+        static constexpr std::string_view eggs[] = {"one_egg", "two_egg", "three_egg", "four_egg"};
+        for (int i = 0; i < 4; ++i)
+            if (v == eggs[i]) return CountState{name, i};
+        return std::nullopt;
+    }
+    int value = 0;
+    if (std::from_chars(v.data(), v.data() + v.size(), value).ec != std::errc{}) return std::nullopt;
+    return CountState{name, value};
+}
+// Whether one placement making `predicted` can be finished into the ghost's
+// block in the same press: the same block (or one slab of a double slab),
+// every state the placement decides equal, a count not above the ghost's.
+inline bool placesFirst(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
+    if (doubleSlab(ghostName)) return predictedName == singleSlabOf(ghostName);
+    if (predictedName != ghostName) return false;
+    auto const count = countState(predictedName, predicted), wanted = countState(ghostName, ghost);
+    if (count.has_value() != wanted.has_value() || (count && count->value > wanted->value)) return false;
+    for (auto const& [name, value] : ghost) {
+        if (ignoredState(ghostName, name) || usedLater(ghostName, name) || (wanted && name == wanted->state)) continue;
+        auto found = predicted.find(name);
+        if (found == predicted.end() || found->second != value) return false;
+    }
+    for (auto const& [name, value] : predicted)
+        if (!ignoredState(ghostName, name) && !usedLater(ghostName, name) && !ghost.contains(name)) return false;
+    return true;
+}
+// Items the press needs beyond the first: the other slab, the rest of a count.
+inline int moreItems(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
+    if (doubleSlab(ghostName)) return predictedName == ghostName ? 0 : 1;
+    auto const count = countState(predictedName, predicted), wanted = countState(ghostName, ghost);
+    return count && wanted && wanted->value > count->value ? wanted->value - count->value : 0;
+}
+// Whether the press uses the block after placing it.
+inline bool usesAfter(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
+    if (predictedName != ghostName) return false;
+    for (auto const& [name, value] : ghost)
+        if (usedLater(ghostName, name)) {
+            auto found = predicted.find(name);
+            if (found == predicted.end() || found->second != value) return true;
+        }
+    return false;
+}
+// The next action that brings the block in the cell to the ghost's: none
+// left, use it, place one more (clicking `face`), or nothing by hand can.
+struct FinishStep {
+    enum Kind { Done, Use, Add, Stuck } kind = Done;
+    unsigned char face = 1;
+};
+inline FinishStep nextFinish(std::string_view blockName, States const& block, std::string_view ghostName, States const& ghost) {
+    if (doubleSlab(ghostName)) {
+        if (blockName == ghostName) return {FinishStep::Done};
+        if (blockName != singleSlabOf(ghostName)) return {FinishStep::Stuck};
+        auto half = block.find("minecraft:vertical_half");
+        // The second slab goes on the first's open side.
+        return {FinishStep::Add, static_cast<unsigned char>(half != block.end() && half->second == "top" ? 0 : 1)};
+    }
+    if (blockName != ghostName) return {FinishStep::Stuck};
+    auto const count = countState(blockName, block), wanted = countState(ghostName, ghost);
+    if (count.has_value() != wanted.has_value()) return {FinishStep::Stuck};
+    bool use = false;
+    for (auto const& [name, value] : ghost) {
+        auto found = block.find(name);
+        bool const same = found != block.end() && found->second == value;
+        if (usedLater(ghostName, name)) use = use || !same;
+        else if (!ignoredState(ghostName, name) && !(wanted && name == wanted->state) && !same) return {FinishStep::Stuck};
+    }
+    if (count && count->value < wanted->value) return {FinishStep::Add, 1};
+    if (count && count->value > wanted->value) return {FinishStep::Stuck};
+    return {use ? FinishStep::Use : FinishStep::Done};
 }
 
 // The first state that keeps `predicted` from counting as the ghost's, for

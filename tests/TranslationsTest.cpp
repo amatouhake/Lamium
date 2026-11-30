@@ -44,6 +44,7 @@ void translationTests() {
             }
             else if (entry.key == "hudXYZ" || entry.key == "hudExactPosition") rendered = std::vformat(pattern, std::make_format_args(number,number,number));
             else if (entry.key == "recipes.place.at") rendered = std::vformat(pattern, std::make_format_args(key,remaining,remaining,remaining));
+            else if (entry.key == "schematic.assist.notEnough") rendered = std::vformat(pattern, std::make_format_args(key,remaining,remaining));
             else if (entry.key == "hudScaledCoordinates") rendered = std::vformat(pattern, std::make_format_args(key,number,number,number));
             else if (entry.key == "targetBlockPosition" || entry.key == "worldMap.teleported") rendered = std::vformat(pattern, std::make_format_args(remaining,remaining,remaining));
             else if (entry.key == "bindingRow" || entry.key == "numberInput" || entry.key == "worldMap.layerShown") rendered = std::vformat(pattern, std::make_format_args(key, zoom));
