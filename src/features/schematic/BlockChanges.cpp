@@ -11,6 +11,8 @@ namespace lamium::schematic::changes {
 namespace {
 Inbox inbox;
 std::atomic<bool> collecting{false};
+// Which source the listener was added to: compared with the source read
+// this frame, never dereferenced (AGENTS.md rule 2).
 std::atomic<BlockSource*> attached{nullptr};
 Trust trust;
 

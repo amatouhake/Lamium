@@ -85,7 +85,9 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
    `tests/`. First ask "which part can be a pure function with a test?".
 2. **No game pointers kept across frames**, except the client instance,
    which outlives a world: a feature may keep it while it runs and clears it
-   when it stops. Key and mouse events, focus loss and disable run on the
+   when it stops. A pointer kept only to compare with one read this frame,
+   never dereferenced, is an identity, not a kept pointer (the block source
+   the schematic listener is on). Key and mouse events, focus loss and disable run on the
    client thread but between ticks (seen 2026-11-26, L-353): reading there
    is safe; never change game state there, queue the action
    (`input/CustomInput.cpp`).
