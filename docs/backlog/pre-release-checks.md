@@ -12,9 +12,8 @@ Do not infer game success from a build or unit-test result.
 0.10.0: main as of the version bump (maintainer 2026-11-30). The bugs fixed,
 the defaults reviewed (HUD text, ghost look) and the changes since 0.9.0
 reviewed and fixed were checked in game on `0d218ac4` (VALIDATION-LOG
-2026-11-30). Left: the smoke of the version bump commit's CI package: it
-loads as 0.10.0, the settings open, and a look at the changed features
-(placement assist, the ghost look, a file's materials in the Files tab).
+2026-11-30). The version bump commit's CI package passed its smoke
+(`6f81252a`, VALIDATION-LOG 2026-11-30). Left: the tag.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second

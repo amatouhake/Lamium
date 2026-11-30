@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.0 release smoke (2026-11-30)
+
+The commit's CI package of `6f81252a` (run 46412442108, DLL
+`160a20928e943fa32ab970885cc95538bc33acc9acc1918d260151ea6571a34a`,
+manifest 0.10.0), DLL, PDB and manifest copied into the 1.26.60.05 Dev
+instance (LeviLamina 26.60.5), the maintainer:
+- Seen: the game starts, LeviLamina enables "Lamium v0.10.0", a world
+  opens and `L` opens the settings.
+- Seen: placement assist places a ghost's block facing as the ghost.
+- Seen: the ghost size and opacity settings change the ghosts.
+- Seen: the Files tab shows a file's materials as slots before placing.
+- The log (read by the agent): no error; one warning, a 13 ms Recipes frame
+  when the item names were first built, as in 0.9.0. Placement assist
+  refused upright oak logs with only a side neighbor (right), and one
+  placement read back as air two seconds later without a swap (clicked
+  1.9 blocks from the eye; not explained, as the known misses).
+Not seen: the tag's own build (a fresh build of the same commit), servers.
+
 ## Review fixes since 0.9.0 and 5% look sliders (2026-11-30)
 
 `0d218ac4` (DLL
