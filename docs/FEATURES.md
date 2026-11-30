@@ -540,8 +540,9 @@ still drop.
 Off by default. Using a held item on a chest, furnace, door, lever or another
 interactive block acts as if you were sneaking: the item is placed or used
 instead of opening or toggling the block. A hand with nothing to place (empty,
-a tool, food) still opens, as does a block that cannot go where you click (a
-repeater on a repeater; doors and signs are not checked), and an
+a tool, food) still opens, as does a block that cannot go where you click
+(repeaters, doors and signs are not checked: their block is not known from
+the item), and an
 option turns it around so that sneaking opens. The default method only tells
 the server you sneak just before the use; "Crouch briefly" is for servers
 that object.
