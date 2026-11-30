@@ -1,5 +1,6 @@
 #pragma once
 #include <optional>
+#include <string_view>
 
 // L-293: a use on an interactive block behaves as if sneaking. The server
 // decides with the sneak state of the auth inputs it received before the use
@@ -27,17 +28,27 @@ enum class Gate { Pass, Hold };
 
 // The state a use on a block needs, or nothing when vanilla's own is right.
 // An empty hand interacts even while sneaking, so it never needs one.
-inline std::optional<bool> wantedSneak(bool enabled, bool invert, bool userSneak, bool interactive, bool emptyHand) {
-    if (!enabled || !interactive || emptyHand) return {};
+// Whether the held item places something where it is used: a block item,
+// a planter (seeds, string), an actor placer (spawn eggs, boats), or one of
+// the placing items the game marks as neither (doors, signs, beds, redstone,
+// filled buckets). A tool or food in hand opens the block as a hand would
+// (maintainer 2026-11-30: a pickaxe could not switch a repeater).
+inline bool placesSomething(std::string_view item, bool blockItem, bool planter, bool actorPlacer) {
+    if (blockItem || planter || actorPlacer) return true;
+    if (item.ends_with("_door") || item.ends_with("_sign") || item.ends_with("_bed") || item == "minecraft:redstone") return true;
+    return item.ends_with("_bucket") && item != "minecraft:milk_bucket";
+}
+inline std::optional<bool> wantedSneak(bool enabled, bool invert, bool userSneak, bool interactive, bool nothingToPlace) {
+    if (!enabled || !interactive || nothingToPlace) return {};
     return !(invert && userSneak);
 }
 // Called for each use on a block. `localSneak` is the client's sneak flag,
 // `serverSneak` the state of the last auth input sent.
-inline Gate gate(Pulse& p, bool enabled, bool invert, bool localSneak, bool interactive, bool emptyHand,
+inline Gate gate(Pulse& p, bool enabled, bool invert, bool localSneak, bool interactive, bool nothingToPlace,
     bool serverSneak) {
     if (p.bypass > 0) return Gate::Pass;
     bool user = p.wanted ? p.user : localSneak;
-    auto wanted = wantedSneak(enabled, invert, user, interactive, emptyHand);
+    auto wanted = wantedSneak(enabled, invert, user, interactive, nothingToPlace);
     if (!wanted) return Gate::Pass;
     if (p.wanted) p.idle = 0;
     if (*wanted == serverSneak && (!p.wanted || *p.wanted == *wanted)) {

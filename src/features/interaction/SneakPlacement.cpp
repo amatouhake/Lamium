@@ -26,6 +26,7 @@
 #include "mc/world/gamemode/InteractionResult.h"
 #include "mc/world/gamemode/SurvivalMode.h"
 #include "mc/world/item/HandSlot.h"
+#include "mc/world/item/Item.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/PlayerInventory.h"
@@ -83,8 +84,10 @@ bool holds(Player& actor, ItemStack const& item, BlockPos const& pos, uchar face
         bool enabled = on();
         if (!enabled && !pulse.wanted) return false;
         bool interactive = player->getDimensionBlockSource().getBlock(pos).getBlockType().isInteractiveBlock();
+        bool const nothingToPlace = item.isNull() || !item.mItem
+            || !placesSomething(item.getTypeName(), item.mBlock != nullptr, item.mItem->isBlockPlanterItem(), item.mItem->isActorPlacerItem());
         bool held = gate(pulse, enabled, runtime.snapshot()->interaction.sneakPlacementInvert, player->isSneaking(),
-            interactive, item.isNull(), serverSneak) == Gate::Hold;
+            interactive, nothingToPlace, serverSneak) == Gate::Hold;
         if (held) {
             auto* inventory = player->mInventory.get();
             bool hotbar = inventory && inventory->mSelectedContainerId == ContainerID::Inventory;

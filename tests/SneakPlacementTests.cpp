@@ -2,6 +2,13 @@
 void check(bool, char const*);
 void sneakPlacementTests() {
     using namespace lamium::interaction::sneakPlacement;
+    check(placesSomething("minecraft:stone", true, false, false) && placesSomething("minecraft:wheat_seeds", false, true, false)
+              && placesSomething("minecraft:oak_door", false, false, false) && placesSomething("minecraft:spruce_hanging_sign", false, false, false)
+              && placesSomething("minecraft:water_bucket", false, false, false) && placesSomething("minecraft:redstone", false, false, false),
+          "Sneak placement: blocks, planters and the placing items sneak");
+    check(!placesSomething("minecraft:diamond_pickaxe", false, false, false) && !placesSomething("minecraft:bread", false, false, false)
+              && !placesSomething("minecraft:milk_bucket", false, false, false),
+          "Sneak placement: a tool, food or milk opens the block");
     check(!wantedSneak(false, false, false, true, false) && !wantedSneak(true, false, false, false, false)
         && !wantedSneak(true, false, false, true, true),
         "L-293: off, a plain block or an empty hand need no sneak state");
