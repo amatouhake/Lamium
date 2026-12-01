@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Enchantment Order slips, second build (2026-12-01)
+
+`52e01b33` (DLL
+`e8c74ecf7254346e546a1dbaa284248f813e4bcc5c457d385eeaa8790237a0eb`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- The anvil panels take presses again: kind cells and enchantment switches.
+- L-419: on an off row a press where - and + would be turns the row on and
+  leaves the level, on the planner and beside the anvil.
+- In Creative an item used more than 10 times at an anvil gets steps.
+- Not seen: the one-line detail's hover split (the planner showed the two
+  details on two lines at every UI scale and window shape tried), Esc
+  clearing the book-limit warning (not reported), a press just after the
+  anvil closes, a held book told from a fresh one by its anvil uses.
+
+## Enchantment Order slips, first build (2026-12-01)
+
+`42a57b11` (DLL
+`84c2a9491911a275c9703e45315b1349ae313293d0425387d9e53e833134876d`), 1.26.60.05
+Dev, the maintainer: nothing in the panels beside the anvil reacted to a
+press (kind cells, enchantment switches). Read in code: the new test
+"another screen has the focus" held while the anvil was open, so every
+frame turned presses away; `52e01b33` keeps only the 200 ms test. The
+checklist was not gone through.
+
 ## Permanent Sprint saved (2026-12-01)
 
 `c5c8a750` (DLL

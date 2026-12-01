@@ -26,6 +26,9 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from 0.10.0
 
+- Enchantment Order (L-419): the one-line detail's hover split (perhaps
+  only beside the anvil), Esc clearing the book-limit warning, a press just
+  after the anvil closes, a plain held book joined with a wanted one.
 - Placement assist (L-265, L-437, L-438): furnaces, grass-block ghosts
   over water, a barrel ghost saved open; one candle of three carried, a
   later press adding the rest; snow layers and sea pickles.

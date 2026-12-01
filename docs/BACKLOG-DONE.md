@@ -7,6 +7,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Bugs
 
+- [L-419](backlog/done/L-419.md) Enchantment Order: planner and anvil panel slips
 - [L-415](backlog/done/L-415.md) Mouse bindings act while a field is typed
 - [L-439](backlog/done/L-439.md) Overwritten schematic keeps its old placement outline
 - [L-438](backlog/done/L-438.md) Placement assist outlines a door ghost white where it cannot stand
