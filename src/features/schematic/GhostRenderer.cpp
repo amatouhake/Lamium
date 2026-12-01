@@ -921,7 +921,12 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     LAMIUM_PERF_LAP(framesNs);
     // Entity ghosts go in the alpha pass, before the blended block ghosts
     // that may stand in front of them (L-186); here only without that pass.
-    if (!entitiesWithBlended()) drawEntities(screen, client, snapshot, dimension, camera, resolved);
+    // Their meshes set no light of their own: full brightness first, or they
+    // take what the last draw left (L-430).
+    if (!entitiesWithBlended()) {
+        if (lightTexture) fullBright();
+        drawEntities(screen, client, snapshot, dimension, camera, resolved);
+    }
     LAMIUM_PERF_LAP(entitiesNs);
     drawNameTags(screen, client, region, *moving, camera);
     LAMIUM_PERF_LAP(extrasNs);
@@ -1085,6 +1090,11 @@ void drawEntitiesBeforeBlended(BaseActorRenderContext& context) {
     models::BlendedFaces faces;
     faces.revision = entityPartRevision;
     Vec3 const camera = context.mImpl->mCameraPosition;
+    // The models set no light of their own: without this they took what the
+    // game's last draw left, and changed with daylight, Night Vision and the
+    // camera (L-430).
+    if (auto* lightTexture = client.getLightTexture())
+        setupBlendedShader(context.mScreenContext, player->getDimensionBlockSource(), *lightTexture);
     drawEntities(context.mScreenContext, client, session::snapshot(), static_cast<int>(player->getDimensionId()), camera, resolved, &faces);
     updateEntityPart(context.mScreenContext, player->getDimensionBlockSource(), faces);
 }
