@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Schematic entity ghosts at full brightness (2026-12-01)
+
+`458c6e90` (DLL
+`bde5056f2ebb4a61a700f5690fabd85115ef9d501f3dc9577b8ee1b1d4847e7c`, no
+trace options), 1.26.60.05 Dev, the maintainer.
+
+- L-430: entity ghosts keep the block ghosts' brightness by day and by
+  night, with Night Vision on and off.
+- Their brightness no longer jumps as the camera moves or turns, at 100%
+  opacity and below.
+- The same under Vibrant Visuals; far entity ghosts did not go dark.
+- Block ghosts and light-blue entity faces as before; nothing else
+  changed. Not seen: Simple graphics named apart, a server.
+
 ## Enchantment Order slips, second build (2026-12-01)
 
 `52e01b33` (DLL

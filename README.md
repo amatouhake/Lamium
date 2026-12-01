@@ -315,8 +315,6 @@ requests are handled. What has been checked in game, per feature, is in
   only by type, position and facing.
 - In the 3D previews parts behind some cut-out blocks (seagrass, a spawner)
   can be missing, and grass and leaves take the biome you stand in.
-- Entity ghosts change brightness with daylight, Night Vision and the camera
-  (L-430).
 - **Placement assist:** checked in a local world only; servers are untested.
   A door's top or a bed's head is refused: aim at the half placed first. A
   block only in your inventory sometimes goes back after placing,

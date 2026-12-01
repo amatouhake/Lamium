@@ -175,7 +175,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Bugs
 
-- [L-430](backlog/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera (Bug / Research): Built, not checked in game
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
 - [L-245](backlog/L-245.md) Ghost face disappears next to real glass or a beacon from some angles (Bug / Research): Open, not reproduced on purpose yet.
 - [L-257](backlog/L-257.md) FreeCamera culler reads blocks on the render thread (Research): Open, not started
