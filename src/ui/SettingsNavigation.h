@@ -30,5 +30,13 @@ inline constexpr int hud = count - 1;
 inline constexpr bool needsWorld(int index) {
     return index == shapes || index == waypoints || index == schematics || index == worldMap || index == hud;
 }
+// Tab's next item: cycles before the world map, skipping world views
+// outside a world.
+inline constexpr int next(int current, bool back, bool inWorld) {
+    int index = current;
+    do index = (index + (back ? worldMap - 1 : 1)) % worldMap;
+    while (!inWorld && needsWorld(index));
+    return index;
+}
 }
 }

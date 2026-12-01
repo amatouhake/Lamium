@@ -536,7 +536,7 @@ void handleKey(int key) {
     case 0x22: moveSelection(page); keyboardTip = true; break;
     case 0x24: selected = -1; moveSelection(1); keyboardTip = true; break; // Home
     case 0x23: selected = static_cast<int>(rows.size()); moveSelection(-1); keyboardTip = true; break; // End
-    case 0x09: screen::selectNav((screen::currentNav() + (screen::heldShift() ? nav::worldMap - 1 : 1)) % nav::worldMap); break;
+    case 0x09: screen::nextNav(screen::heldShift()); break;
     case 0x25: case 0x27: {
         int direction = key == 0x27 ? 1 : -1;
         if (!entry) break;

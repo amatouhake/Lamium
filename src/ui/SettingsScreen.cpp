@@ -1453,9 +1453,7 @@ bool leaveDirectTool() {
 void endDirectTool() { directTool = false; }
 void nextNav(bool back) {
     bool world = ui::client && ui::client->getLocalPlayer();
-    int index = navigation.current;
-    do index = (index + (back ? worldMapNav - 1 : 1)) % worldMapNav; while (!world && nav::needsWorld(index));
-    selectNav(index);
+    selectNav(nav::next(navigation.current, back, world));
 }
 bool navClick(float x, float y) {
     auto hit = table_view::layout().hit(x, y, navCount);

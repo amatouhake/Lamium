@@ -122,6 +122,12 @@ void bindingTests() {
         && !lamium::outsideWorldMenu("hud_screen", false), "the title screen's menus count, loading screens and play do not");
     check(lamium::ui::nav::needsWorld(lamium::ui::nav::waypoints) && lamium::ui::nav::needsWorld(lamium::ui::nav::hud)
         && !lamium::ui::nav::needsWorld(0) && !lamium::ui::nav::needsWorld(lamium::ui::nav::hotkeys), "settings lists and keys work outside a world; world views do not");
+    {
+        namespace nav = lamium::ui::nav;
+        check(nav::next(nav::hotkeys, false, false) == 0 && nav::next(0, true, false) == nav::hotkeys
+            && nav::next(nav::hotkeys, false, true) == nav::shapes && nav::next(nav::schematics, false, true) == 0
+            && nav::next(0, true, true) == nav::schematics, "Tab skips world views outside a world and never stops at the map or HUD (L-417)");
+    }
     Bindings fresh;
     check(effectiveChord(fresh, Action::Settings) == Chord{Token{Device::Key, 0x4C}}
         && effectiveChord(fresh, Action::ChunkBorders) == defaultChord(Action::ChunkBorders)
