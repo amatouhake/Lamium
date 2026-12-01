@@ -127,8 +127,8 @@ void bindingTests() {
         check(nav::next(nav::hotkeys, false, false) == 0 && nav::next(0, true, false) == nav::hotkeys
             && nav::next(nav::hotkeys, false, true) == nav::shapes && nav::next(nav::schematics, false, true) == 0
             && nav::next(0, true, true) == nav::schematics, "Tab skips world views outside a world and never stops at the map or HUD (L-417)");
-        check(nav::headerButtonKey(true, false, false) == "backButton" && nav::headerButtonKey(true, true, false) == "closeButton"
-            && nav::headerButtonKey(false, false, false) == "closeButton" && nav::headerButtonKey(false, false, true) == "worldMap.back",
+        check(nav::headerButtonKey(true, false) == "backButton" && nav::headerButtonKey(false, false) == "closeButton"
+            && nav::headerButtonKey(false, true) == "worldMap.back",
             "the header button says Back where Esc goes back, Close where it closes (L-417)");
     }
     Bindings fresh;

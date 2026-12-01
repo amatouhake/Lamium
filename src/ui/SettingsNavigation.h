@@ -31,11 +31,12 @@ inline constexpr int hud = count - 1;
 inline constexpr bool needsWorld(int index) {
     return index == shapes || index == waypoints || index == schematics || index == worldMap || index == hud;
 }
-// The header button's label key: it says what Esc does (L-417). Back on a
-// row page reached from the settings and on Waypoints opened from the map;
-// Close where Esc closes the screen (a page opened by its key).
-inline constexpr std::string_view headerButtonKey(bool rowPage, bool direct, bool fromMap) {
-    return fromMap ? "worldMap.back" : rowPage && !direct ? "backButton" : "closeButton";
+// The header button's label key: it says what Esc does (L-417). Back where
+// Esc returns to the settings (a row page or the calculator reached from
+// them) and on Waypoints opened from the map; Close where Esc closes the
+// screen (the settings, a page opened by its key).
+inline constexpr std::string_view headerButtonKey(bool escReturns, bool fromMap) {
+    return fromMap ? "worldMap.back" : escReturns ? "backButton" : "closeButton";
 }
 // Tab's next item: cycles before the world map, skipping world views
 // outside a world.

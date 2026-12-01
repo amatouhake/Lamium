@@ -8,7 +8,8 @@
 class MinecraftUIRenderContext;
 namespace lamium::ui::calculator_view {
 // A fresh line each time it opens; the history stays for the session.
-void begin();
+// From the settings, Esc and the header's button return there (L-417).
+void begin(bool fromSettings);
 TextEdit& field();
 // Native text, and what changed the field otherwise (L-172 keys).
 void type(std::string const& text);

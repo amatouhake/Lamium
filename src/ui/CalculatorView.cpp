@@ -4,6 +4,7 @@
 #include "ui/ListViewWidgets.h"
 #include "ui/Localization.h"
 #include "ui/ScreenParts.h"
+#include "ui/SettingsNavigation.h"
 #include "ui/SearchQuery.h"
 #include "ui/Widgets.h"
 #include "mc/client/game/IClientInstance.h"
@@ -94,6 +95,7 @@ std::string draft;                     // the line typed before recalling
 calculator::Variables variables;
 calculator::Result result;
 bool helpOpen = false;
+bool openedFromSettings = false; // Esc returns to the settings: the header says Back
 // Which copy menu is open: -2 none, -1 the result's, else a history line.
 int menuFor = -2;
 std::string note;                      // "Copied: ..."
@@ -225,7 +227,8 @@ void arrowButton(MinecraftUIRenderContext& context, float x, float y, float w, f
 }
 }
 
-void begin() {
+void begin(bool fromSettings) {
+    openedFromSettings = fromSettings;
     line.clear();
     recalled = -1;
     scrolled = 0;
@@ -342,7 +345,7 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     frame(context, l.left, l.top, l.width, l.height, palette::white, .14f);
     label(context, x, l.top + 6, 120, translated("calc.title"));
     drawButton(context, l.helpX(), l.top + 4, 12, 12, "?", inside(pointer.x, pointer.y, l.helpX(), l.top + 4, 12, 12), helpOpen ? ButtonKind::Primary : ButtonKind::Plain);
-    drawButton(context, l.closeX(), l.top + 4, Layout::closeWidth, 12, translated("closeButton"),
+    drawButton(context, l.closeX(), l.top + 4, Layout::closeWidth, 12, translated(nav::headerButtonKey(openedFromSettings, false)),
         inside(pointer.x, pointer.y, l.closeX(), l.top + 4, Layout::closeWidth, 12));
     fill(context, l.left, l.top + 18, l.width, 1, palette::white, .14f);
 

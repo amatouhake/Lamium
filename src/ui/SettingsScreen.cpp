@@ -1046,7 +1046,7 @@ void enterCalculator(bool fromSettings) {
     table_view::unfocusSearch();
     calculatorOpen = true;
     calculatorFromSettings = fromSettings;
-    calculator_view::begin();
+    calculator_view::begin(fromSettings);
 }
 void enterWorldMap(bool fromSettings, bool resume) {
     if (!client) return;
