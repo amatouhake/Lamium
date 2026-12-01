@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist: held repeat counted in auth inputs (2026-12-01)
+
+`3bf2f795` (DLL
+`ed45debd3d1d4349e9caef2aa13830f1a63de22a5f21bd167b5ed5fe18fe1366`,
+`assist_timing_trace`), 1.26.60.05 Dev, local world, the maintainer.
+
+- L-440: held presses placed faster, walking and flying; no more skips or
+  refusals than before; inventory blocks and finished states as before.
+- The log (agent): 171 placements, all seen. Held gaps under 0.5 s: 141,
+  45 at 100 ms, 41 at 200 ms, the rest 150-500 ms. Swaps left about 50 ms
+  after the press. Finishing took 200 ms for one step, 250 for two, 300 for
+  three.
+- Read in code: the game's own build call while held reaches the assist
+  and restarted the count when it found the block just placed; the next
+  build keeps the count through such idle tries.
+
 ## Placement assist: one auth input after a swap (2026-12-01)
 
 `154f7444` (DLL

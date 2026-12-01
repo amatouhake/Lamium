@@ -42,6 +42,7 @@
 #include <mutex>
 #include <thread>
 #include <tuple>
+#include <utility>
 #include <cmath>
 #include <format>
 #include <optional>
@@ -540,7 +541,11 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
 // could be shrunk; switching back after breaking a wrong block was a chore).
 bool takePress(Player& actor) noexcept {
     declined = "";
-    authsSinceTry = 0;
+    // The count restarts with a try that does something. The game's own
+    // repeated build call while held mostly finds the block just placed:
+    // restarting there put 200 ms between placements (L-440, 2026-12-01).
+    int const counted = std::exchange(authsSinceTry, 0);
+    auto idle = [&] { authsSinceTry = counted; return true; };
     try {
         auto client = ll::service::getClientInstance();
         auto* player = client ? client->getLocalPlayer() : nullptr;
@@ -549,7 +554,7 @@ bool takePress(Player& actor) noexcept {
         bool const held = pressTaken && now - *pressTaken < pressGap;
         if (pending || finishing) {
             pressTaken = now;
-            return true; // one placement at a time; a held button tries again
+            return idle(); // one placement at a time; a held button tries again
         }
         Plan const plan = planFor(*player, client->getLatestHitResult(), true);
         if (plan.verdict == Plan::AddMore) {
@@ -576,7 +581,7 @@ bool takePress(Player& actor) noexcept {
                 return decline(plan.verdict == Plan::NoGhost ? "no ghost aimed"
                                : plan.verdict == Plan::NoItem ? "no item" : "real block in the ghost's cell");
             pressTaken = now;
-            return true;
+            return idle();
         }
         pressTaken = now;
         BlockPos const cell = plan.cell;
