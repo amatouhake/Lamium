@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-417 Tab outside a world (2026-12-01)
+
+`174b36b1`, DLL SHA-256
+`cf71aacaf942582e8e9fa1cc912846efa59b3e665603c13554a249c8c8d54b6e`,
+1.26.60.05 Dev, local. Seen: on the title screen the settings' Tab no
+longer stops at Hotkeys and returns to All, Shift+Tab the other way; in a
+world Tab reaches Shapes, Waypoints and Schematics; nothing else changed.
+Not seen: a server.
+
 ## 0.10.2 tagged and published (2026-12-01)
 
 Tagged `v0.10.2` on `e38d076b`, the commit whose CI package passed the

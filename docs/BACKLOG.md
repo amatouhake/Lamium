@@ -201,7 +201,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-417](backlog/L-417.md) Keyboard and Esc behave alike on every page (Design): Tab bug fixed, not checked in game; the Esc and keyboard rules are open
+- [L-417](backlog/L-417.md) Keyboard and Esc behave alike on every page (Design): Tab bug fixed and seen in game (2026-12-01); the Esc and keyboard rules are open
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
