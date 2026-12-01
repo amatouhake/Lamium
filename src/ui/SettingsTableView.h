@@ -30,6 +30,8 @@ bool searchFocused();
 bool onHeaderButton(float x, float y);
 // Ctrl+F: the search field takes the typing, its text selected.
 void focusSearch();
+// Ctrl+K on Hotkeys: Find by key, as its button (L-417).
+void findByKey();
 // Text from the native keyboard for the search field.
 void typeSearch(std::string const& text);
 // The search text while it is being typed (null otherwise, also while a key

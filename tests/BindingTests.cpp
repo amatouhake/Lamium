@@ -636,6 +636,12 @@ void bindingTests() {
     capture.observe({Device::Mouse, 5}, true, Behavior::Press);
     check(capture.observe({Device::Mouse, 5}, false, Behavior::Press) == Chord{{Device::Mouse, 5}},
           "capture supports extra mouse buttons");
+    capture.begin({Token{Device::Key, 0xa2}, Token{Device::Key, 0x4b}});
+    check(!capture.observe({Device::Key, 0x4b}, true, Behavior::Press) && !capture.observe({Device::Key, 0x4b}, false, Behavior::Press)
+              && !capture.observe({Device::Key, 0xa2}, false, Behavior::Press) && capture.value().empty(),
+          "the Ctrl+K that starts Find by key, repeated and released, is not found (L-417)");
+    capture.observe(z, true, Behavior::Press);
+    check(capture.observe(z, false, Behavior::Press) == Chord{z}, "the key pressed after it is");
     check(lamium::ui::keyLabel(0x12, "ALTERNATIVE") == "ALT" && lamium::ui::keyLabel(0xA4, "ALTERNATIVE") == "ALT"
               && lamium::ui::keyLabel(0xA5, "ALTERNATIVE") == "ALT",
           "the long Alt name is shortened for the generic and both side codes");

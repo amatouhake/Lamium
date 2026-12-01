@@ -1458,7 +1458,7 @@ void drawTableFooter(MinecraftUIRenderContext& context, SettingsTable const& t, 
         && optionWarning(rows[selected].option->id,preferences).has_value();
     std::string hint = !screen::message().empty() ? screen::message()
         : translated(keyQuery && hotkeysView() ? "keyFind.hint" : searchFocused_() ? "searchHint" : editingNumber_ ? "numberHint"
-            : valid(selected) && rows[selected].option && rows[selected].option->numeric ? "numberControl" : "tableHint");
+            : valid(selected) && rows[selected].option && rows[selected].option->numeric ? "numberControl" : hotkeysView() ? "hotkeysHint" : "tableHint");
     if (findingKey) {
         float x = t.footerButtonX(0), y = t.footerButtonY();
         bool over = hover.zone == Zone::Footer && t.footerButton(hover.x, hover.y) == 0;
@@ -1586,6 +1586,10 @@ void enterCategory() {
 void rebuild(bool keepSelection) { rebuild_(keepSelection); }
 bool searchFocused() { return searchFocused_(); }
 void focusSearch() { searchFocused_() = true; query.selectAll(); }
+void findByKey() {
+    if (capturing_ || findingKey || !hotkeysView()) return;
+    resetArmed = false; screen::finishEditing(); startKeyFind();
+}
 void unfocusSearch() { searchFocused_() = false; }
 void typeSearch(std::string const& text) {
     if (!capturing_ && searchFocused_() && query.type(text)) { keyQuery.reset(); queryChanged(); }

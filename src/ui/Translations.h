@@ -1375,6 +1375,8 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"noResultsFor", "No matches for \"{}\"", "「{}」に一致する項目はありません"},
     {"tableHint", "Click: toggle / expand | Key column: edit | Wheel: scroll | Tab: category | Ctrl+F: search",
         "クリック: 切替・展開 | キー欄: 変更 | ホイール: スクロール | Tab: カテゴリ | Ctrl+F: 検索"},
+    {"hotkeysHint", "Click: toggle / expand | Key column: edit | Tab: category | Ctrl+F: search | Ctrl+K: find by key",
+        "クリック: 切替・展開 | キー欄: 変更 | Tab: カテゴリ | Ctrl+F: 検索 | Ctrl+K: キーで探す"},
     {"captureBox", "Press keys...", "キーを押す…"},
     {"captureInline", "Press keys, mouse buttons or a wheel direction | Esc: cancel",
         "キー・マウスボタン・ホイール方向 | Esc: 取り消し"},

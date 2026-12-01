@@ -1361,6 +1361,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"behavior.press", "每按一次執行一次。"},
     {"noResultsFor", "沒有符合「{}」的結果"},
     {"tableHint", "點擊: 切換/展開 | 按鍵欄: 編輯 | 滾輪: 捲動 | Tab: 分類 | Ctrl+F: 搜尋"},
+    {"hotkeysHint", "點擊: 切換/展開 | 按鍵欄: 編輯 | Tab: 分類 | Ctrl+F: 搜尋 | Ctrl+K: 依按鍵尋找"},
     {"captureBox", "請按鍵..."},
     {"captureInline", "按下按鍵、滑鼠按鈕或滾輪方向 | Esc: 取消"},
     {"captureInlineHold", "按下按鍵或滑鼠按鈕；滾輪無法按住 | Esc: 取消"},

@@ -144,6 +144,7 @@ struct Click { float x, y; bool right; bool middle = false; }; // middle: only q
 std::optional<Click> pendingClick;
 std::vector<int> pendingKeys;
 bool pendingSearch = false; // Ctrl+F, applied with the next frame.
+bool pendingKeyFind = false; // Ctrl+K on Hotkeys (L-417), likewise.
 bool pendingClose = false;  // The Settings key on a settings page (L-188).
 NumberInput numberInput;
 bool numberDirty = false;
@@ -451,6 +452,7 @@ void clear() {
     numberDirty = false; uiHeld.clear(); client = nullptr;
     table_view::reset();
     scene.reset(); seen = false; closing = false; pageClosing = false; pendingClick.reset(); pendingKeys.clear(); pendingSearch = false;
+    pendingKeyFind = false;
     holdToasts(false);
     pendingClose = false; pendingRelease = false; pressOrder.clear();
     // The button may go up where the screen no longer sees it.
@@ -1207,7 +1209,7 @@ void render(ll::event::UIRenderEvent& event) {
             if (std::exchange(pendingRelease, false)) { page->release(); scroll_drag::release(); }
             for (int key : std::exchange(pendingKeys, {})) if (page->opened()) page->key(key);
         }
-        pendingSearch = false;
+        pendingSearch = pendingKeyFind = false;
         pageClosing = closing;
         if (!scene || closing) return;
         if (page->typing && page->opened()) syncTextKeyboard(lastPointer.x, lastPointer.y);
@@ -1374,6 +1376,7 @@ void render(ll::event::UIRenderEvent& event) {
             for (int key : std::exchange(pendingKeys, {})) view->key(key);
         } else {
             if (std::exchange(pendingSearch, false)) { finishNumber(); table_view::focusSearch(); }
+            if (std::exchange(pendingKeyFind, false)) { finishNumber(); table_view::findByKey(); }
             if (auto click = std::exchange(pendingClick, std::nullopt)) table_view::click(click->x, click->y, click->right);
             for (int key : std::exchange(pendingKeys, {})) {
                 if (row_pages::any()) break;
@@ -1523,6 +1526,7 @@ void open(IClientInstance& current) {
         )) return;
     CameraSessions::instance().suspendInput();
     error.clear(); rangeWarning.reset(); seen = false; closing = false; pageClosing = false; pendingClick.reset(); pendingKeys.clear(); pendingSearch = false;
+    pendingKeyFind = false;
     pendingClose = false; pendingRelease = false; pressOrder.clear();
     numberDirty = false; uiHeld.clear();
     // The key that opened the screen may still be down: its repeats must not
@@ -1996,6 +2000,13 @@ void start() {
         if (!worldMapOpen && !schematicMenu && !toolView() && event.keyCode() == 0x46 && heldCtrl()) {
             event.cancel();
             pendingSearch = true;
+            return;
+        }
+        // Hotkeys' Find by key from the keyboard (L-417); the keys still held
+        // are ignored by the capture until released.
+        if (!worldMapOpen && !schematicMenu && !toolView() && navigation.current == hotkeysNav && event.keyCode() == 0x4b && heldCtrl()) {
+            event.cancel();
+            pendingKeyFind = true;
             return;
         }
         // Native text generation happens after HID onKeyDown. Keep editing

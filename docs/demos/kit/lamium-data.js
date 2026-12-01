@@ -2173,6 +2173,7 @@ window.LAMIUM_DATA = {
  "behavior.press": ["Runs once per press.","押すたびに1回実行します。","每按一次执行一次。","每按一次執行一次。"],
  "noResultsFor": ["No matches for \"{}\"","「{}」に一致する項目はありません","没有与“{}”匹配的结果","沒有符合「{}」的結果"],
  "tableHint": ["Click: toggle / expand | Key column: edit | Wheel: scroll | Tab: category | Ctrl+F: search","クリック: 切替・展開 | キー欄: 変更 | ホイール: スクロール | Tab: カテゴリ | Ctrl+F: 検索","点击: 切换/展开 | 按键列: 编辑 | 滚轮: 滚动 | Tab: 分类 | Ctrl+F: 搜索","點擊: 切換/展開 | 按鍵欄: 編輯 | 滾輪: 捲動 | Tab: 分類 | Ctrl+F: 搜尋"],
+ "hotkeysHint": ["Click: toggle / expand | Key column: edit | Tab: category | Ctrl+F: search | Ctrl+K: find by key","クリック: 切替・展開 | キー欄: 変更 | Tab: カテゴリ | Ctrl+F: 検索 | Ctrl+K: キーで探す","点击: 切换/展开 | 按键列: 编辑 | Tab: 分类 | Ctrl+F: 搜索 | Ctrl+K: 按键查找","點擊: 切換/展開 | 按鍵欄: 編輯 | Tab: 分類 | Ctrl+F: 搜尋 | Ctrl+K: 依按鍵尋找"],
  "captureBox": ["Press keys...","キーを押す…","请按键...","請按鍵..."],
  "captureInline": ["Press keys, mouse buttons or a wheel direction | Esc: cancel","キー・マウスボタン・ホイール方向 | Esc: 取り消し","按键、鼠标按钮或滚轮方向 | Esc: 取消","按下按鍵、滑鼠按鈕或滾輪方向 | Esc: 取消"],
  "captureInlineHold": ["Press keys or mouse buttons; the wheel cannot be held | Esc: cancel","キーまたはマウスボタン（ホイールは押し続けられません） | Esc: 取り消し","按键或鼠标按钮；滚轮无法按住 | Esc: 取消","按下按鍵或滑鼠按鈕；滾輪無法按住 | Esc: 取消"],

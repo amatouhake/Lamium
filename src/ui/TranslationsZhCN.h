@@ -1361,6 +1361,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"behavior.press", "每按一次执行一次。"},
     {"noResultsFor", "没有与“{}”匹配的结果"},
     {"tableHint", "点击: 切换/展开 | 按键列: 编辑 | 滚轮: 滚动 | Tab: 分类 | Ctrl+F: 搜索"},
+    {"hotkeysHint", "点击: 切换/展开 | 按键列: 编辑 | Tab: 分类 | Ctrl+F: 搜索 | Ctrl+K: 按键查找"},
     {"captureBox", "请按键..."},
     {"captureInline", "按键、鼠标按钮或滚轮方向 | Esc: 取消"},
     {"captureInlineHold", "按键或鼠标按钮；滚轮无法按住 | Esc: 取消"},
