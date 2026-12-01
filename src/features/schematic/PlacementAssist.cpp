@@ -181,9 +181,11 @@ inline constexpr auto pressGap = std::chrono::milliseconds(400);
 // stopBuildBlock): the game repeats its build call only while its hit is in
 // reach, so the assist repeats by itself (2026-11-28 trace).
 bool holding = false;
-std::chrono::steady_clock::time_point lastTry{};
-// Two ticks: 250 ms felt slow next to vanilla's held placement (2026-11-28).
-inline constexpr auto repeatGap = std::chrono::milliseconds(100);
+// Auth inputs since the last try. Two ticks: 250 ms felt slow next to
+// vanilla's held placement (2026-11-28). Counted, not timed: 100 ms checked
+// once an auth input came out at 150-200 ms between placements (L-440).
+int authsSinceTry = 0;
+inline constexpr int repeatAuths = 2;
 bool placing = false, installed = false;
 ll::event::ListenerPtr exitListener;
 // In a local world the integrated server calls the same game mode and packet
@@ -538,7 +540,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
 // could be shrunk; switching back after breaking a wrong block was a chore).
 bool takePress(Player& actor) noexcept {
     declined = "";
-    lastTry = std::chrono::steady_clock::now();
+    authsSinceTry = 0;
     try {
         auto client = ll::service::getClientInstance();
         auto* player = client ? client->getLocalPlayer() : nullptr;
@@ -993,7 +995,8 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                     if (finishing->waitAuths > 0) --finishing->waitAuths;
                     else ll::thread::ClientThreadExecutor::getDefault().execute([] { finishStep(); });
                 }
-                if (holding && !pending && !finishing && std::chrono::steady_clock::now() - lastTry >= repeatGap)
+                ++authsSinceTry;
+                if (holding && !pending && !finishing && authsSinceTry >= repeatAuths)
                     ll::thread::ClientThreadExecutor::getDefault().execute([] { repeatPress(); });
                 // Every auth input until the placement leaves carries its look:
                 // the queued placement may run after the next one.

@@ -230,7 +230,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
-- [L-440](backlog/L-440.md) Placement assist: switching items and placing feel slow (Research): Swap wait cut from 4 auth inputs to 1, seen in game (`154f7444`); the held speed is open
+- [L-440](backlog/L-440.md) Placement assist: switching items and placing feel slow (Research): Swap wait seen in game (`154f7444`); held repeat every second auth input built, not checked in game
 
 ## Later / parked
 
