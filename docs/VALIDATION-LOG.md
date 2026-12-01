@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist: one auth input after a swap (2026-12-01)
+
+`154f7444` (DLL
+`1da47bf25807611cf72f597a360d01e2b802856d9c12001d64ffd87261e03597`, no
+trace options), 1.26.60.05 Dev, local world, the maintainer.
+
+- L-440: ghosts of blocks only in the inventory were placed sooner than
+  before; several in a row stayed, and the hand did not go back.
+- Repeaters and candles brought from the inventory were finished to their
+  state. Nothing else changed.
+- The log has 14 "holds minecraft:air after the placement" lines (9 after
+  a swap, 5 without): the maintainer broke the blocks within the two
+  seconds before the readback to place them again. Not seen: a server.
+
 ## Placement assist timing trace (2026-12-01)
 
 `c28b1988` (DLL
