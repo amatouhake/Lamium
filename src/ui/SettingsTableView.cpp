@@ -511,8 +511,8 @@ void handleClick(SettingsTable::Hit const& hit, bool right) {
 }
 void handleKey(int key) {
     if (searchFocused_()) {
-        // A found key is one unit in the field (L-159).
-        if (keyQuery && (key == 0x08 || key == 0x1b)) { clearKeyQuery(); return; }
+        // A found key is one unit in the field (L-159); Esc leaves the field keeping it (L-417).
+        if (keyQuery && key == 0x08) { clearKeyQuery(); return; }
         switch (key) {
         case 0x41: if (screen::heldCtrl() && !keyQuery) query.selectAll(); break;
         case 0x08: if (query.backspace()) queryChanged(); break;
@@ -529,7 +529,8 @@ void handleKey(int key) {
     auto* entry = valid(selected) ? &rows[selected] : nullptr;
     int page = std::max(1, displayed.visible - 1);
     switch (key) {
-    case 0x1b: if (keyQuery) clearKeyQuery(); else screen::close(); break;
+    case 0x1b: screen::close(); break;
+    case 0x08: clearKeyQuery(); break;
     case 0x26: moveSelection(-1); keyboardTip = true; break;
     case 0x28: moveSelection(1); keyboardTip = true; break;
     case 0x21: moveSelection(-page); keyboardTip = true; break;

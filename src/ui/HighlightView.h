@@ -13,8 +13,10 @@ bool opened();
 void reset();
 // Focus left the window: end a drag, disarm, keep the page open.
 void calm();
-// The search field, always focused while open.
+// The search field. The text keyboard stays claimed while open; Esc only
+// ends typing, and typing, an editing key or a click resumes it (L-417).
 TextEdit& field();
+void focusField();
 void edited();
 void type(std::string const& text);
 // False when the click is outside the view (sidebar, header, footer).

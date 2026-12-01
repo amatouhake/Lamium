@@ -1183,8 +1183,10 @@ void render(ll::event::UIRenderEvent& event) {
     table_view::applyBinding();
     // A click inside the field being edited moves its caret (L-172).
     if (auto target = focusedText(); target.field) {
-        if (pendingClick && !pendingClick->right && placeCaret(context, *target.field, pendingClick->x, pendingClick->y))
+        if (pendingClick && !pendingClick->right && placeCaret(context, *target.field, pendingClick->x, pendingClick->y)) {
             pendingClick.reset();
+            if (highlight_view::opened()) highlight_view::focusField();
+        }
     } else forgetEditField();
     if (pageClosing) return;
     if (auto const* page = row_pages::open()) {
@@ -1898,12 +1900,14 @@ void start() {
         if (row_pages::any() && !row_pages::highlight().opened()) {
             event.cancel(); pendingKeys.push_back(event.keyCode()); return;
         }
-        // The highlight list's search is always focused: editing keys act at
-        // once, text comes through the native keyboard, the rest run next frame.
+        // The highlight list keeps the text keyboard: editing keys act at once
+        // (and resume typing after Esc), text comes through the native
+        // keyboard, the rest run next frame.
         if (highlight_view::opened()) {
             auto key = event.keyCode();
             if (textEditKey(key, heldCtrl())) {
                 event.cancel();
+                highlight_view::focusField();
                 if (editText(highlight_view::field(), key, heldCtrl())) highlight_view::edited();
                 return;
             }
@@ -1912,8 +1916,8 @@ void start() {
                 || key == 0x09 || selectAll;
             if (textKeyboardOwned && !command) return;
             event.cancel();
-            if (key == 0x08) { if (highlight_view::field().backspace()) highlight_view::edited(); }
-            else if (selectAll) highlight_view::field().selectAll();
+            if (key == 0x08) { highlight_view::focusField(); if (highlight_view::field().backspace()) highlight_view::edited(); }
+            else if (selectAll) { highlight_view::focusField(); highlight_view::field().selectAll(); }
             else if (key != 0x09) pendingKeys.push_back(key);
             return;
         }

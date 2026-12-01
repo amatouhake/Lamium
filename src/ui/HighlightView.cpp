@@ -41,6 +41,8 @@ std::unordered_map<std::string, size_t> catalogIndex;
 std::vector<size_t> results; // indices into `catalog`
 bool open = false;
 SearchQuery query;
+// Esc ends typing and keeps the text; typing or a click on the field resumes it (L-417).
+bool typing = true;
 int listedFirst = 0, resultFirst = 0, selected = -1;
 std::string armed;   // a listed name whose Remove was pressed once
 HighlightLayout last;
@@ -204,14 +206,16 @@ void reset() {
     open = false;
     catalog.clear(); catalogIndex.clear(); results.clear(); stacks.clear(); nearby.clear(); marks.clear();
     query.clear();
+    typing = true;
     listedFirst = resultFirst = 0; selected = -1;
     armed.clear();
     last = {};
     forceRecount();
 }
 TextEdit& field() { return query; }
-void edited() { armed.clear(); search(); }
-void type(std::string const& text) { if (query.type(text)) edited(); }
+void focusField() { typing = true; }
+void edited() { typing = true; armed.clear(); search(); }
+void type(std::string const& text) { typing = true; if (query.type(text)) edited(); }
 bool click(float x, float y, bool right) {
     if (!last.usable() || x < last.left || x >= last.left + last.width || y < last.headTop || y >= last.footerTop) return false;
     if (right) return true;
@@ -220,6 +224,7 @@ bool click(float x, float y, bool right) {
     auto list = listed();
     switch (hit.zone) {
     case Zone::Back: back(); return true;
+    case Zone::Search: typing = true; armed.clear(); return true;
     case Zone::Remove:
         if (hit.index >= 0 && hit.index < static_cast<int>(list.size())) {
             auto const& name = list[static_cast<size_t>(hit.index)].name;
@@ -239,7 +244,7 @@ bool click(float x, float y, bool right) {
 void key(int key) {
     switch (key) {
     case 0x1b:
-        if (!query.value().empty()) { query.clear(); edited(); }
+        if (typing) typing = false;
         else if (!screen::leaveDirectTool()) back();
         return;
     case 0x26: moveSelection(-1); return;
@@ -304,7 +309,7 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
 
     // Right: the search field, then the results.
     float fx = last.searchX(), fw = last.searchWidth();
-    drawTextField(context, fx, last.searchY, fw, HighlightLayout::fieldHeight, true, &query, {}, translated("highlight.searchPlaceholder"));
+    drawTextField(context, fx, last.searchY, fw, HighlightLayout::fieldHeight, typing, &query, {}, translated("highlight.searchPlaceholder"));
     auto const& rc = last.results;
     bool searching = query.value().find_first_not_of(' ') != std::string::npos;
     label(context, rc.listLeft + pad, rc.rowsTop - HighlightLayout::titleHeight + 2, rc.listWidth - 2 * pad,
