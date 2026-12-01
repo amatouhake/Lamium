@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.2 tagged and published (2026-12-01)
+
+Tagged `v0.10.2` on `e38d076b`, the commit whose CI package passed the
+smoke below. The tag's run 46562836855 attached
+`Lamium-0.10.2-client-windows-x64.zip` (SHA-256
+`96c174f8bcbafe626a5951be61d746b875ba9b63ebaaf2cc841f0ef913db5647`) and
+the symbols ZIP (SHA-256
+`810b60cf307b8a4c53abcd7e93a47f95d6bc0a39d4f09f980b4764809038b3c6`), the
+same digests GitHub shows; published the same day. Not checked: the
+published ZIP in game, the levimc.org listing, LeviLauncher offering it.
+
 ## 0.10.2 release smoke (2026-12-01)
 
 The commit's CI package of `e38d076b` (run 46556299535, DLL

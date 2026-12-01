@@ -9,19 +9,14 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-0.10.2: main as of the version bump (maintainer 2026-12-01), a patch
-release: Permanent Sprint saved (L-441), Enchantment Order slips (L-419),
-entity ghost brightness (L-430) and faster placement assist swaps and held
-presses (L-440), each checked in game on its own build (VALIDATION-LOG
-2026-12-01). Left: the smoke of the version bump commit's CI package: it
-loads as 0.10.2, the settings open, and a look at the changed features
-(Permanent Sprint kept through a restart, an inventory block placed by the
-assist, the Enchantment Order panel beside the anvil taking presses).
+Not decided yet (BACKLOG "Current execution order" 7).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
+Left from 0.10.2 (published 2026-12-01): the published ZIP itself, and
+levimc.org and LeviLauncher offering it.
 Left from 0.10.1 and 0.10.0 (published 2026-11-30): the levimc.org page
 (DISTRIBUTION.md); 0.10.1's ZIP was offered, installed and loaded by
 LeviLauncher on 2026-12-01, 0.10.0's ZIP was not looked at.

@@ -162,10 +162,10 @@ from the file); never restate them here.
    sections, L-432 smaller stages.
    L-151 body in first person, L-152 held map preview, L-153 last pressed
    movement key and the previously parked work remain later.
-7. **Before the next release:** 0.10.2 takes main as of its version bump
-   (maintainer 2026-12-01). Then changed-feature smoke and the relevant
+7. **Before the next release:** what the next release takes is not decided
+   yet. Then changed-feature smoke and the relevant
    [pre-release checks](backlog/pre-release-checks.md). Latest release:
-   0.10.1, 2026-11-30 (`v0.10.1`, the 0.10.0 mod with a `lip.toml`). A full regression is not a release gate.
+   0.10.2, 2026-12-01 (`v0.10.2`). A full regression is not a release gate.
 
 Task-picking rule: bugs first, then this order; follow each item's model,
 dependencies and validation requirements. Cheap models skip Design,

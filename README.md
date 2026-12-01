@@ -318,7 +318,8 @@ requests are handled. What has been checked in game, per feature, is in
 - **Placement assist:** checked in a local world only; servers are untested.
   A door's top or a bed's head is refused: aim at the half placed first. A
   block only in your inventory sometimes goes back after placing,
-  or the first press places nothing.
+  or the first press places nothing. Flying in Creative with the button
+  held can skip a ghost whose neighbor is not placed yet.
 
 **Items**
 
