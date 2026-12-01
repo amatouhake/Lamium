@@ -27,7 +27,8 @@ void addIcon(std::vector<inspection::render::IconAt>& icons, ItemStack const* st
     icons.push_back({stack, std::round(x * s), std::round(y * s), size * s / 16, 0, 1.f, true});
 }
 void draw(MinecraftUIRenderContext& context, EnchantLayout const& l, game::View const& v, EnchantLayout::Hit hover,
-          std::vector<inspection::render::IconAt>& icons, int& itemsDrawn, bool scrollHot, int typingRow, TextEdit const* typed) {
+          std::vector<inspection::render::IconAt>& icons, int& itemsDrawn, bool scrollHot, int typingRow, TextEdit const* typed,
+          int selectedRow) {
     using L = EnchantLayout;
     float const pad = SettingsTable::pad;
     // The item, the kinds with the item cells last, the sets, the rows.
@@ -66,7 +67,7 @@ void draw(MinecraftUIRenderContext& context, EnchantLayout const& l, game::View 
         bool const rowHover = rowZone(hover.zone) && hover.index == i;
         bool const on = row.state == game::RowState::On, fixed = row.state == game::RowState::Fixed;
         bool const off = row.state == game::RowState::Blocked || row.state == game::RowState::Full;
-        rowBackground(context, rc.listLeft + 1, y, rc.rowWidth(), ShapesLayout::rowHeight, false, rowHover && !off && !fixed);
+        rowBackground(context, rc.listLeft + 1, y, rc.rowWidth(), ShapesLayout::rowHeight, i == selectedRow, rowHover && !off && !fixed);
         // Name, the level as a stepper, then the switch at the right edge. What
         // replaces them (on the item, a conflict) is written in their place.
         float const nameLeft = rc.listLeft + pad;

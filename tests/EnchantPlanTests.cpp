@@ -1,6 +1,7 @@
 #include "features/inventory/EnchantPlan.h"
 #include "features/inventory/EnchantOrder.h"
 #include "features/inventory/EnchantLayout.h"
+#include "features/inventory/EnchantRowKeys.h"
 #include <cstdint>
 #include <vector>
 void check(bool, char const*);
@@ -215,6 +216,18 @@ void enchantOrderTests() {
     }
 }
 void enchantLayoutTests() {
+    {
+        using namespace lamium::ui::enchant_keys;
+        check(rowKey(0x25, true) == RowKey::Minus && rowKey(0x27, true) == RowKey::Plus && rowKey(0x0d, true) == RowKey::Type
+                  && rowKey(0x20, true) == RowKey::Toggle,
+              "on a row with a level: Left/Right step it, Enter types it, Space turns it off (L-417)");
+        check(rowKey(0x25, false) == RowKey::None && rowKey(0x27, false) == RowKey::None && rowKey(0x0d, false) == RowKey::Toggle
+                  && rowKey(0x20, false) == RowKey::Toggle,
+              "on a row without one: Enter and Space turn it on or off, Left/Right do nothing");
+        check(moveRow(-1, 1, 5) == 0 && moveRow(-1, -1, 5) == 0 && moveRow(4, 1, 5) == 4 && moveRow(0, -1, 5) == 0
+                  && moveRow(2, 1, 5) == 3 && moveRow(3, 0, 0) == -1,
+              "Up/Down start at the first row and stop at the ends");
+    }
     using lamium::ui::EnchantLayout;
     using lamium::ui::SettingsTable;
     using Zone = EnchantLayout::Zone;

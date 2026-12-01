@@ -1,6 +1,7 @@
 #include "ui/EnchantView.h"
 #include "features/inventory/EnchantChooser.h"
 #include "features/inventory/EnchantLayout.h"
+#include "features/inventory/EnchantRowKeys.h"
 #include "features/inventory/EnchantSteps.h"
 #include "ui/ListViewWidgets.h"
 #include "ui/Localization.h"
@@ -27,6 +28,7 @@ namespace game = inventory::enchantOrder::game;
 bool open = false;
 int rowFirst = 0, stepFirst = 0;
 int typingRow = -1;  // a level being typed (digits), -1 when none
+int selectedRow = -1; // the row the keys act on (L-417), -1 when none
 NumberInput typed;
 // Enter, Tab or a click elsewhere keeps it; Esc drops it.
 void endTyping(bool keep) {
@@ -39,6 +41,17 @@ EnchantLayout last;
 glm::vec2 lastPointer{};
 
 void back() { screen::endDirectTool(); reset(); table_view::rebuild(true); }
+void beginTyping(int row) {
+    if (typingRow == row) return;
+    endTyping(true);
+    typingRow = row;
+    typed.beginPrecise(game::view().rows[static_cast<size_t>(row)].level);
+}
+void revealSelected() {
+    if (selectedRow < 0 || !last.usable()) return;
+    rowFirst = SettingsTable::clampFirst(SettingsTable::reveal(rowFirst, selectedRow, last.rows.listVisible), last.rows.listCount,
+        last.rows.listVisible);
+}
 // Icons are collected while the view draws and drawn in one call at the end,
 // each from a stack of its own: that is how glints survive (the container
 // previews do the same).
@@ -58,7 +71,7 @@ bool begin() {
 bool opened() { return open; }
 void calm() { endTyping(true); }
 void reset() {
-    typingRow = -1;
+    typingRow = selectedRow = -1;
     if (open) game::close();
     open = false;
     rowFirst = stepFirst = 0;
@@ -70,12 +83,9 @@ bool click(float x, float y, bool right) {
     if (screen::pressScrollbar(last.rows, rowFirst, x, y) || screen::pressScrollbar(last.side.rows, stepFirst, x, y)) return true;
     auto hit = enchant_chooser::settle(game::view(), last.hit(x, y));
     screen::clearMessage();
+    if (hit.zone == Zone::Row || hit.zone == Zone::RowMinus || hit.zone == Zone::RowPlus) selectedRow = hit.index;
     if (hit.zone == Zone::Row && last.onLevel(x) && enchant_chooser::levelStepper(game::view(), hit.index)) {
-        if (typingRow != hit.index) {
-            endTyping(true);
-            typingRow = hit.index;
-            typed.beginPrecise(game::view().rows[static_cast<size_t>(hit.index)].level);
-        }
+        beginTyping(hit.index);
         return true;
     }
     endTyping(true);
@@ -87,7 +97,7 @@ bool click(float x, float y, bool right) {
         std::string message;
         auto const pressed = enchant_chooser::press(hit, message);
         if (!message.empty()) screen::setMessage(message);
-        if (pressed == enchant_chooser::Pressed::NewItem) rowFirst = 0;
+        if (pressed == enchant_chooser::Pressed::NewItem) { rowFirst = 0; selectedRow = -1; }
         if (pressed != enchant_chooser::Pressed::No && hit.zone != Zone::RowMinus && hit.zone != Zone::RowPlus) stepFirst = 0;
         return true;
     }
@@ -104,7 +114,26 @@ void key(int key) {
         // A warning such as the book limit leaves with the page, as it does by Back (L-419).
         screen::clearMessage();
         if (!screen::leaveDirectTool()) back();
+        return;
     }
+    using enchant_keys::RowKey;
+    auto const& v = game::view();
+    int const count = static_cast<int>(v.rows.size());
+    if (selectedRow >= count) selectedRow = count - 1;
+    auto const pressed = enchant_keys::rowKey(key, enchant_chooser::levelStepper(v, selectedRow));
+    if (pressed == RowKey::Up || pressed == RowKey::Down) {
+        selectedRow = enchant_keys::moveRow(selectedRow, pressed == RowKey::Up ? -1 : 1, count);
+        revealSelected();
+        return;
+    }
+    if (selectedRow < 0 || pressed == RowKey::None) return;
+    if (pressed == RowKey::Type) { beginTyping(selectedRow); return; }
+    screen::clearMessage();
+    std::string message;
+    enchant_chooser::press({pressed == RowKey::Minus ? Zone::RowMinus : pressed == RowKey::Plus ? Zone::RowPlus : Zone::Row, selectedRow},
+        message);
+    if (!message.empty()) screen::setMessage(message);
+    stepFirst = 0;
 }
 void wheel(int amount) {
     if (lastPointer.x < last.dividerX) rowFirst = SettingsTable::clampFirst(rowFirst + amount, last.rows.listCount, last.rows.listVisible);
@@ -135,6 +164,8 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
     last.side.resultX = enchant_steps::resultX(context, info, last.side);
     rowFirst = last.rows.listFirst = SettingsTable::clampFirst(last.rows.listFirst, last.rows.listCount, last.rows.listVisible);
     stepFirst = last.side.rows.listFirst = SettingsTable::clampFirst(last.side.rows.listFirst, last.side.rows.listCount, last.side.rows.listVisible);
+    // The rows follow the inventory, so the chosen one may be gone.
+    if (selectedRow >= static_cast<int>(v.rows.size())) selectedRow = static_cast<int>(v.rows.size()) - 1;
     auto hover = enchant_chooser::settle(v, last.hit(pointer.x, pointer.y));
     float const pad = SettingsTable::pad;
 
@@ -144,7 +175,7 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
 
     // Left: the item, the kinds and the main hand's cell, the sets, the rows.
     enchant_chooser::draw(context, last, v, hover, icons, itemsDrawn,
-        screen::scrollHeld(&rowFirst) || last.rows.onScrollbar(pointer.x, pointer.y), typingRow, &typed);
+        screen::scrollHeld(&rowFirst) || last.rows.onScrollbar(pointer.x, pointer.y), typingRow, &typed, selectedRow);
 
     // Right: the goal, the totals, the steps. The same drawing as right of the anvil screen.
     auto const tip = enchant_steps::draw(context, last.side, info, pointer.x, pointer.y, true, icons);
@@ -158,6 +189,8 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
         statusColor = palette::text;
         status = enchant_chooser::status(v, hover);
         if (status.empty()) status = enchant_steps::status(info, last.side, pointer.x, pointer.y);
+        // The row the keys act on says what it is, a conflict's reason too.
+        if (status.empty() && selectedRow >= 0) status = enchant_chooser::status(v, {Zone::Row, selectedRow});
         if (status.empty()) status = translated("enchantOrder.fresh");
     }
     label(context, textLeft, t.footerTop + 3, footWidth, status, statusColor);

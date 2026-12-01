@@ -15,7 +15,7 @@ namespace lamium::ui::enchant_chooser {
 void addIcon(std::vector<inspection::render::IconAt>& icons, ItemStack const* stack, float x, float y, float size = 10);
 void draw(MinecraftUIRenderContext&, EnchantLayout const&, inventory::enchantOrder::game::View const&, EnchantLayout::Hit hover,
           std::vector<inspection::render::IconAt>& icons, int& itemsDrawn, bool scrollHot = false,
-          int typingRow = -1, TextEdit const* typed = nullptr);
+          int typingRow = -1, TextEdit const* typed = nullptr, int selectedRow = -1);
 // The row's level is a stepper (on, or on the item and raisable), so its value can be typed.
 bool levelStepper(inventory::enchantOrder::game::View const& v, int row);
 // The hit as this view has it: a row without a stepper (off, blocked, full) has no - and + areas, only the row.
