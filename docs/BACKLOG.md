@@ -101,6 +101,9 @@ published for whoever wants it. There is no "first release" gate.
   (levimc.org/mods) reads `lip.toml` at each `v*` tag, so LeviLauncher picks
   up a release without a registration step. Package rules and the release
   checklist: [DISTRIBUTION.md](DISTRIBUTION.md).
+- Fixes and small changes go out as a patch (0.x.y+1), also when they add
+  a setting old files load without; a minor (0.x+1.0) carries new features
+  (maintainer 2026-12-01, for 0.10.2).
 - The Experimental badge comes off a feature when all three hold (decided
   2026-11-13): it has been in two or more releases, no bug item is open
   against it, and no change to how it behaves is planned. The maintainer
@@ -159,8 +162,8 @@ from the file); never restate them here.
    sections, L-432 smaller stages.
    L-151 body in first person, L-152 held map preview, L-153 last pressed
    movement key and the previously parked work remain later.
-7. **Before the next release:** what the next release takes is not decided
-   yet. Then changed-feature smoke and the relevant
+7. **Before the next release:** 0.10.2 takes main as of its version bump
+   (maintainer 2026-12-01). Then changed-feature smoke and the relevant
    [pre-release checks](backlog/pre-release-checks.md). Latest release:
    0.10.1, 2026-11-30 (`v0.10.1`, the 0.10.0 mod with a `lip.toml`). A full regression is not a release gate.
 

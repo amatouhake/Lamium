@@ -19,7 +19,7 @@
 
 ## Status
 
-Lamium 0.10.1 is an early (0.x) release. The main settings, hotkey, HUD,
+Lamium 0.10.2 is an early (0.x) release. The main settings, hotkey, HUD,
 target card, camera and overlay flows have been exercised in Minecraft on a
 local single-player setup. Map features also have external BDS checks;
 server coverage for other features, controllers and broad resource-pack/graphics
@@ -184,7 +184,7 @@ Waypoints also show in the world, with both maps off.
 | --- | --- | --- | --- |
 | Block Restrictions | Limit breaking to a region you start in | — | Off |
 | Permanent Sneak | Toggle sneaking with a key | — | Off |
-| Permanent Sprint | Toggle sprinting with a key | — | Off |
+| Permanent Sprint | Toggle sprinting with a key; stays on, also after a restart, until switched off | — | Off |
 | Edge Guard | Stop at block edges without sneaking | — | Off |
 | Sneak placement | Place or use a held item on chests, doors and levers as if sneaking | — | Off |
 | Auto Attack / Auto Use | Click for you: periodic, while held, or fast | — | Off |
