@@ -12,6 +12,26 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist timing trace (2026-12-01)
+
+`c28b1988` (DLL
+`eab81eb70af8fc838434a934ff7ef9608eaf36c6964e928ab58a7f9e3ed6903e`,
+`assist_timing_trace`), 1.26.60.05 Dev, local world, the maintainer.
+
+- L-440: blocks from the hotbar, from the inventory, held runs and
+  finished states were all placed; the agent read the log.
+- Press to placement sent: hotbar select median 20 ms; inventory swap with
+  the 4-auth wait median 223 ms, with a 1-auth wait median 72 ms; all 6
+  one-auth swaps placed, none refused or reverted. Every block was seen
+  one auth input after it left.
+- Held: 150-200 ms between placements (repeatGap is 100 ms); the
+  maintainer felt it slightly faster than before.
+- Finishing a repeater, a candle, turtle eggs or a comparator: about
+  200 ms a step.
+- Noticed (maintainer): flying in Creative with the button held still
+  skips ghosts; the log shows "no neighbor to click" for the ghost ahead.
+  Not seen: a server.
+
 ## 0.10.1 update through LeviLauncher (2026-12-01)
 
 Everyday 1.26.60.05 instance, just updated from LeviLamina 26.60.10 to
