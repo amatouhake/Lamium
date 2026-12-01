@@ -29,8 +29,9 @@ Everyday 1.26.60.05 instance, just updated from LeviLamina 26.60.10 to
 - The log: Compatibility read LeviLamina 26.60.12; no error; one warning,
   a 15 ms Recipes frame when the item names were first built, as before.
 - Installed DLL SHA-256
-  `cb34cc9ef173fcec50b13f40d965553f305209b07cdbdd008d5666c1fb7a378e`; no
-  0.10.1 ZIP was left in the lip cache to compare with the release asset.
+  `cb34cc9ef173fcec50b13f40d965553f305209b07cdbdd008d5666c1fb7a378e`, the
+  same as `Lamium/Lamium.dll` in the release asset downloaded afterwards
+  (ZIP SHA-256 `cd586c5e...`, GitHub's digest); `manifest.json` matches too.
   Not seen: a fresh install of 0.10.1, the levimc.org page.
 
 ## Schematic entity ghosts at full brightness (2026-12-01)
