@@ -109,6 +109,9 @@ inline constexpr int finishSteps = 10, finishPatience = 8;
 // 2026-12-01); the 4 before came from a swap made inside the game's item use,
 // which sent no transaction (bringNow has fixed that).
 inline constexpr int swapWait = 1;
+// A bring while finishing a state (the held stack ran out) keeps the old
+// wait: that path was not measured with the shorter one.
+inline constexpr int finishBringWait = 4;
 // After a press the assist took through `useItem`, the game still sends an
 // item use in the air; the server answered it by resending the inventory,
 // which undid a swap made a moment before (2026-11-28 trace). It is not sent.
@@ -813,7 +816,7 @@ void finishStep() {
             }
             if (++f.brings > 3 || inventory::bringToHand(*player, f.item, f.aux) < 0 || !holds(*player, f.item, f.aux))
                 return stuck("the item could not be brought into the hand");
-            f.waitAuths = swapWait;
+            f.waitAuths = finishBringWait;
             --f.steps;
             return;
         }
