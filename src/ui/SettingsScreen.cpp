@@ -1202,7 +1202,8 @@ void render(ll::event::UIRenderEvent& event) {
                 if (back) page->calm();
                 page->reset();
                 directTool = false;
-                if (back) { error.clear(); table_view::rebuild(true); }
+                // The planner's warning leaves with it, as by its Esc (L-419).
+                if (back) { if (page == &row_pages::enchant()) error.clear(); table_view::rebuild(true); }
                 else table_view::click(click->x, click->y, click->right);
             }
             for (auto wheel : std::exchange(pendingWheels, {})) if (page->opened()) page->wheel(wheel.direction);

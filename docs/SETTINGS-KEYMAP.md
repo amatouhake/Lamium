@@ -185,7 +185,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
   click, so the game's are not warned there.
 - (Decided 2026-12-01, L-417) On a row page (Highlight, Game language,
   Saved data, Enchantment order) the header's button reads "Back (Esc)"
-  and goes back like Esc, as on Waypoints opened from the map.
+  and goes back like Esc, as on Waypoints opened from the map. A page
+  opened by its key keeps "Close (Esc)": Esc closes the screen there.
 - (Decided 2026-11-27) Esc and the game's inventory key close one thing
   per press, the top first: typing in the search field or a count (the
   inventory key types there), the bands' editor, the recipe view, the

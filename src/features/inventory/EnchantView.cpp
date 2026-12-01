@@ -28,7 +28,7 @@ namespace game = inventory::enchantOrder::game;
 bool open = false;
 int rowFirst = 0, stepFirst = 0;
 int typingRow = -1;  // a level being typed (digits), -1 when none
-int selectedRow = -1; // the row the keys act on (L-417), -1 when none
+int selectedRow = -1; // the row the keys act on (L-417), -1 when none; a click does not move it
 NumberInput typed;
 // Enter, Tab or a click elsewhere keeps it; Esc drops it.
 void endTyping(bool keep) {
@@ -83,7 +83,6 @@ bool click(float x, float y, bool right) {
     if (screen::pressScrollbar(last.rows, rowFirst, x, y) || screen::pressScrollbar(last.side.rows, stepFirst, x, y)) return true;
     auto hit = enchant_chooser::settle(game::view(), last.hit(x, y));
     screen::clearMessage();
-    if (hit.zone == Zone::Row || hit.zone == Zone::RowMinus || hit.zone == Zone::RowPlus) selectedRow = hit.index;
     if (hit.zone == Zone::Row && last.onLevel(x) && enchant_chooser::levelStepper(game::view(), hit.index)) {
         beginTyping(hit.index);
         return true;
@@ -120,7 +119,9 @@ void key(int key) {
     auto const& v = game::view();
     int const count = static_cast<int>(v.rows.size());
     if (selectedRow >= count) selectedRow = count - 1;
-    auto const pressed = enchant_keys::rowKey(key, enchant_chooser::levelStepper(v, selectedRow));
+    auto const state = selectedRow >= 0 ? v.rows[static_cast<size_t>(selectedRow)].state : game::RowState::Off;
+    bool const on = state == game::RowState::On || state == game::RowState::Fixed;
+    auto const pressed = enchant_keys::rowKey(key, enchant_chooser::levelStepper(v, selectedRow), on);
     if (pressed == RowKey::Up || pressed == RowKey::Down) {
         selectedRow = enchant_keys::moveRow(selectedRow, pressed == RowKey::Up ? -1 : 1, count);
         revealSelected();
@@ -133,7 +134,7 @@ void key(int key) {
     enchant_chooser::press({pressed == RowKey::Minus ? Zone::RowMinus : pressed == RowKey::Plus ? Zone::RowPlus : Zone::Row, selectedRow},
         message);
     if (!message.empty()) screen::setMessage(message);
-    stepFirst = 0;
+    if (pressed == RowKey::Toggle) stepFirst = 0; // as a press: - and + keep the steps' scroll
 }
 void wheel(int amount) {
     if (lastPointer.x < last.dividerX) rowFirst = SettingsTable::clampFirst(rowFirst + amount, last.rows.listCount, last.rows.listVisible);

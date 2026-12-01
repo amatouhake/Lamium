@@ -218,12 +218,15 @@ void enchantOrderTests() {
 void enchantLayoutTests() {
     {
         using namespace lamium::ui::enchant_keys;
-        check(rowKey(0x25, true) == RowKey::Minus && rowKey(0x27, true) == RowKey::Plus && rowKey(0x0d, true) == RowKey::Type
-                  && rowKey(0x20, true) == RowKey::Toggle,
+        check(rowKey(0x25, true, true) == RowKey::Minus && rowKey(0x27, true, true) == RowKey::Plus
+                  && rowKey(0x0d, true, true) == RowKey::Type && rowKey(0x20, true, true) == RowKey::Toggle,
               "on a row with a level: Left/Right step it, Enter types it, Space turns it off (L-417)");
-        check(rowKey(0x25, false) == RowKey::None && rowKey(0x27, false) == RowKey::None && rowKey(0x0d, false) == RowKey::Toggle
-                  && rowKey(0x20, false) == RowKey::Toggle,
-              "on a row without one: Enter and Space turn it on or off, Left/Right do nothing");
+        check(rowKey(0x25, false, false) == RowKey::Toggle && rowKey(0x27, false, false) == RowKey::Toggle
+                  && rowKey(0x0d, false, false) == RowKey::Toggle && rowKey(0x20, false, false) == RowKey::Toggle,
+              "an off row: every key turns it on, as its - and + places do (L-419)");
+        check(rowKey(0x25, false, true) == RowKey::None && rowKey(0x27, false, true) == RowKey::None
+                  && rowKey(0x0d, false, true) == RowKey::Toggle,
+              "an on row without levels: Left/Right do nothing, Enter turns it off");
         check(moveRow(-1, 1, 5) == 0 && moveRow(-1, -1, 5) == 0 && moveRow(4, 1, 5) == 4 && moveRow(0, -1, 5) == 0
                   && moveRow(2, 1, 5) == 3 && moveRow(3, 0, 0) == -1,
               "Up/Down start at the first row and stop at the ends");

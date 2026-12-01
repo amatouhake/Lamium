@@ -169,8 +169,8 @@ One piece of code draws it in the planner view and right of the anvil.
 - The steps' side follows the player's inventory (36 slots) every frame.
 - The wheel scrolls the side under the pointer, both scrollbars drag; the
   sidebar leaves the view. Keys (L-417), as on the settings table: Up/Down
-  a row, Left/Right its `-`/`+`, Space on or off, Enter types its level (a
-  row without one: on or off); the chosen row fills an empty status line.
+  a row, Left/Right its `-`/`+` (an off row: on), Space on or off, Enter its
+  level (or on/off); the keys' row, if no pointer, fills the status line.
 - Esc: opened by the key or from the anvil's "Change" button, it closes the
   screen (back to the game or the anvil); opened from the settings, it goes
   to the settings table, as do the Back button and the header's "Back (Esc)".

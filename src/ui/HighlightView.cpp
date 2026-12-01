@@ -309,7 +309,7 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
 
     // Right: the search field, then the results.
     float fx = last.searchX(), fw = last.searchWidth();
-    drawTextField(context, fx, last.searchY, fw, HighlightLayout::fieldHeight, typing, &query, {}, translated("highlight.searchPlaceholder"));
+    drawTextField(context, fx, last.searchY, fw, HighlightLayout::fieldHeight, typing, &query, query.value(), translated("highlight.searchPlaceholder"));
     auto const& rc = last.results;
     bool searching = query.value().find_first_not_of(' ') != std::string::npos;
     label(context, rc.listLeft + pad, rc.rowsTop - HighlightLayout::titleHeight + 2, rc.listWidth - 2 * pad,
