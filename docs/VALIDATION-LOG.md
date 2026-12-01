@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-417 calculator header (2026-12-01)
+
+`bd889d18`, DLL SHA-256
+`1eab3841cdd904f20bf819e194a90e07d90bdbad6f64620562231687815b74db`,
+1.26.60.05 Dev, local. Seen: the calculator opened from its settings row
+says "Back (Esc)" and the button or Esc returns to the settings; opened by
+its key it says "Close (Esc)" and closes the screen; nothing else changed.
+
 ## L-417 Esc and keyboard rules (2026-12-01)
 
 `727d61c0`, DLL SHA-256
