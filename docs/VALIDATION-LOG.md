@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.1 update through LeviLauncher (2026-12-01)
+
+Everyday 1.26.60.05 instance, just updated from LeviLamina 26.60.10 to
+26.60.12. Lamium 0.9.0 was installed as `Lamium#client@0.9.0` (variant
+`client`); LeviLauncher offered 0.10.1 and the maintainer updated.
+
+- The update finished without an error; lip's record is now
+  `github.com/amatouhake/Lamium#client@0.10.1`, variant `client`, 28
+  files, and `manifest.json` says 0.10.1 (read by the agent).
+- The game started, LeviLamina enabled Lamium v0.10.1, and `L` opened the
+  settings with the earlier keys and switches.
+- `settings.json` against a copy taken before: nothing changed or removed;
+  0.10.x's new keys (`ghostLineWidth`, `ghostOpacityPercent`,
+  `ghostSizePercent`, `placementAssist`) were added with their defaults.
+- The log: Compatibility read LeviLamina 26.60.12; no error; one warning,
+  a 15 ms Recipes frame when the item names were first built, as before.
+- Installed DLL SHA-256
+  `cb34cc9ef173fcec50b13f40d965553f305209b07cdbdd008d5666c1fb7a378e`; no
+  0.10.1 ZIP was left in the lip cache to compare with the release asset.
+  Not seen: a fresh install of 0.10.1, the levimc.org page.
+
 ## Schematic entity ghosts at full brightness (2026-12-01)
 
 `458c6e90` (DLL

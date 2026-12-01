@@ -15,8 +15,9 @@ Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
-Left from 0.10.1 and 0.10.0 (published 2026-11-30): the published ZIP itself,
-and levimc.org and LeviLauncher offering them (DISTRIBUTION.md).
+Left from 0.10.1 and 0.10.0 (published 2026-11-30): the levimc.org page
+(DISTRIBUTION.md); 0.10.1's ZIP was offered, installed and loaded by
+LeviLauncher on 2026-12-01, 0.10.0's ZIP was not looked at.
 Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 
 ## Follow-up coverage (not release gates)
@@ -239,8 +240,9 @@ Left from the 0.5.0 tag (L-305, VALIDATION-LOG 2026-11-04):
 Left from the move to `lip.toml` (first released in 0.10.1):
 
 - In LeviLauncher on LeviLamina 26.60.8 or later: a fresh install of that
-  version, and an update to it from a Lamium installed as `Lamium#client`
-  (settings kept); and the levimc.org page shows it with its description.
+  version; and the levimc.org page shows it with its description. (The
+  update from `Lamium#client@0.9.0` on 26.60.12, settings kept, was seen
+  2026-12-01.)
 
 Carried from 0.4.0:
 

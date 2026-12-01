@@ -31,8 +31,10 @@ How packages get listed (sources read 2026-11-30):
   the update from 26.60.5 to 26.60.10 fail; with that record removed by hand
   from `.lip/state.json` it went through, and Lamium 0.9.0 (also
   `LeviLamina#client 26.60.*`) then installed on 26.60.10, so lip falls back
-  from `#client` to the bare package for a new install. Whether an installed
-  Lamium 0.9.0 blocks the update is not known. `lip.toml` depends on the bare
+  from `#client` to the bare package for a new install. On 2026-12-01 the
+  update from 26.60.10 to 26.60.12 went through with Lamium 0.9.0
+  installed, and LeviLauncher then updated it to 0.10.1, kept as
+  `Lamium#client` (settings kept). `lip.toml` depends on the bare
   LeviLamina from 26.60.8 on, as LeviLamina's own manifest asks, and has a
   `client` variant identical to the default one so that installs made as
   `Lamium#client` keep updating.
