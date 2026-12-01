@@ -210,7 +210,7 @@ option_end()
 option("assist_timing_trace")
     set_default(false)
     set_showmenu(true)
-    set_description("L-440 research: log each placement assist press's time to the hand, the send and the block seen; swaps alternate a 4- and a 1-auth wait")
+    set_description("L-440 research: log each placement assist press's time to the hand, the send and the block seen")
 option_end()
 
 option("camera_position_probe")

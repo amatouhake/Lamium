@@ -104,7 +104,10 @@ struct Finishing {
 };
 std::optional<Finishing> finishing;
 inline constexpr int finishSteps = 10, finishPatience = 8;
-inline constexpr int swapWait = 4; // auth inputs after a swap or give
+// Auth inputs after a swap or give. One was taken every time (L-440,
+// 2026-12-01); the 4 before came from a swap made inside the game's item use,
+// which sent no transaction (bringNow has fixed that).
+inline constexpr int swapWait = 1;
 // After a press the assist took through `useItem`, the game still sends an
 // item use in the air; the server answered it by resending the inventory,
 // which undid a swap made a moment before (2026-11-28 trace). It is not sent.
@@ -125,9 +128,7 @@ struct Sent {
 };
 std::vector<Sent> sent;
 #ifdef LAMIUM_ASSIST_TIMING
-// L-440: where the time goes from a press to the block in the world. Swaps
-// alternate the usual wait with one auth input, to see whether the server
-// takes the shorter one.
+// L-440: where the time goes from a press to the block in the world.
 namespace timing {
 using Clock = std::chrono::steady_clock;
 struct Run {
@@ -143,14 +144,12 @@ std::optional<Run> run;   // a press until its placement leaves
 std::vector<Run> waiting; // placements sent, until their block is seen
 Clock::time_point lastSent{};
 std::optional<Clock::time_point> finishStart;
-int swaps = 0;
 double ms(Clock::time_point from, Clock::time_point to) { return std::chrono::duration<double, std::milli>(to - from).count(); }
 void line(std::string const& text) { Runtime::instance().self().getLogger().info("Assist timing: {}", text); }
 }
 int swapWaitFor() {
-    int const wait = timing::swaps++ % 2 ? 1 : swapWait;
-    if (timing::run) timing::run->wait = wait;
-    return wait;
+    if (timing::run) timing::run->wait = swapWait;
+    return swapWait;
 }
 #else
 int swapWaitFor() { return swapWait; }

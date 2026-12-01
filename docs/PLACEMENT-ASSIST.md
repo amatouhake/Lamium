@@ -60,7 +60,7 @@ Decided by the maintainer on 2026-11-28.
   nothing places), it is brought into the hand with the ghost pick's step (hotbar slot, else
   from the inventory; in creative given when the creative inventory lists
   it). When it is not carried, nothing is placed. A block that came by a
-  swap or a give is placed four auth inputs later. The block comes into the
+  swap or a give is placed one auth input later (L-440). The block comes into the
   hand a tick after the press (`bringNow`), not inside the game's item use,
   where every swap sent no transaction (2026-11-28 trace); a swap that
   still sends none is refused with a toast (the client slot may then stay
