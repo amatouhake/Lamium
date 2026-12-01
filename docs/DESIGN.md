@@ -246,9 +246,9 @@ dark look. No control plays a sound.
   press removes (a count, a size) goes in the text beside the button, not in
   its label, with one exception: a bulk delete names how many
   ("Confirm delete 5", 「5 件の削除を確定」, `confirmDelete(count)`).
-- **Text fields** (`drawTextField`): a shaded back with a `keyEdge` edge,
-  `accent` while typing; a placeholder faintly when empty. Enter or a click
-  outside keeps the edit; Esc drops it and shows the stored value again.
+- **Text fields** (`drawTextField`): a shaded back, `keyEdge` edge, `accent`
+  while typing, a faint placeholder. Enter or a click outside keeps an edit,
+  Esc drops it; in a search field Esc ends typing and keeps the text (L-417).
 - **Scrollbars** (`drawScrollbar`) on any list or text that overflows: a
   faint track and a 2-unit thumb that turns lighter (`dim`) under the
   pointer or while dragged, without widening. One bar (`ui/ScrollBar.h`) and

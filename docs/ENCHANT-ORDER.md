@@ -173,6 +173,7 @@ One piece of code draws it in the planner view and right of the anvil.
 - Esc: opened by the key or from the anvil's "Change" button, it closes the
   screen (back to the game or the anvil); opened from the settings, it goes
   to the settings table. The Back button always goes to the settings table.
+- Keys (L-417): Up/Down choose a row, Left/Right act as its `-`/`+`, Enter types its level.
 
 ### Beside the anvil screen
 

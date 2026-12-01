@@ -71,10 +71,12 @@ append-only action ids and default keys in `src/input/Binding.h`.
 - (Decided 2026-10-12, L-159) Hotkeys has "Find by key" on the same line,
   right next to the key column, with "Reset all keys" to its left (the
   destructive button further from the frequent one): press it, then a key,
-  mouse button or combination; the list shows only actions whose binding
+  mouse button or combination (Ctrl+K starts it too; Reset all keys stays
+  mouse-only, L-417); the list shows only actions whose binding
   uses every input pressed (Z finds Z and Ctrl+Z). The search field then
   has focus and shows "Key: Z" as one unit: Backspace clears it, typing
-  starts a text search instead, Esc clears it, Down/Enter go to the results.
+  starts a text search instead, Esc leaves the field keeping it, Down/Enter
+  go to the results.
   Typed text search does not match key names (one letter would match too
   many names).
 - (Decided 2026-10-12, L-159, [demos/binding-editor.html](demos/binding-editor.html)
@@ -181,6 +183,9 @@ append-only action ids and default keys in `src/input/Binding.h`.
   its look; its tip lists the bindings that take it. The game's click is
   warned in play and on item screens; a Lamium window takes every key and
   click, so the game's are not warned there.
+- (Decided 2026-12-01, L-417) On a row page (Highlight, Game language,
+  Saved data, Enchantment order) the header's button reads "Back (Esc)"
+  and goes back like Esc, as on Waypoints opened from the map.
 - (Decided 2026-11-27) Esc and the game's inventory key close one thing
   per press, the top first: typing in the search field or a count (the
   inventory key types there), the bands' editor, the recipe view, the
