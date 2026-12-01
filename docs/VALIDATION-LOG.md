@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.2 release smoke (2026-12-01)
+
+The commit's CI package of `e38d076b` (run 46556299535, DLL
+`6864efb15280822cdef63e42641d8998df3e8bb9153c6e70fada6da6e0b49596`,
+manifest 0.10.2), DLL, PDB and manifest copied into the 1.26.60.05 Dev
+instance (LeviLamina 26.60.5), the maintainer:
+- Seen: the game starts, Lamium is enabled as v0.10.2, `L` opens the
+  settings in a world.
+- Seen: Permanent Sprint switched on still sprints after a game restart.
+- Seen: placement assist places a ghost of a block only in the inventory
+  at once.
+- Seen: the Enchantment Order panel beside the anvil takes presses (kind
+  cells, switches).
+- The log (read by the agent): no error and no warning.
+Not seen: the tag's own build (a fresh build of the same commit), servers.
+
 ## Placement assist: idle tries keep the held count (2026-12-01)
 
 `6e55d907` (DLL
