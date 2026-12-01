@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-417 Esc and keyboard rules (2026-12-01)
+
+`727d61c0`, DLL SHA-256
+`d938eed4128cbcbe1b5e1e2345c2a4dc1a42a38b26364976c07b6f1c0172504a`,
+1.26.60.05 Dev, local. Seen: Esc in the settings search and the block
+highlight search stops typing with the text and results kept, the next
+Esc goes back or closes; the header button reads "Back (Esc)" on block
+highlight, Game language, Saved data and Enchantment order opened from the
+settings and goes back, "Close (Esc)" when opened by key; Ctrl+K on Hotkeys
+starts Find by key and finds only the key pressed after Ctrl and K are let
+go; the enchantment order planner's rows by Up/Down, Left/Right (an off row
+turned on), Space and Enter; nothing else changed. Not seen: a server, the
+Chinese strings.
+
 ## L-417 Tab outside a world (2026-12-01)
 
 `174b36b1`, DLL SHA-256
