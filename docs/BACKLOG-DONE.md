@@ -337,6 +337,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Research
 
+- [L-440](backlog/done/L-440.md) Placement assist: switching items and placing feel slow
 - [L-426](backlog/done/L-426.md) Schematic ghosts: draw many sections at a lower cost
 - [L-116](backlog/done/L-116.md) Raw materials from the game's recipes
 - [L-406](backlog/done/L-406.md) Edge Guard reads the client's player while guarding the local server's copy

@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist: idle tries keep the held count (2026-12-01)
+
+`6e55d907` (DLL
+`da2ab38424f346001a5e4b6539358dacc7b66b835fe415ed1340c5bd4f8b2b79`,
+`assist_timing_trace`), 1.26.60.05 Dev, local world, the maintainer.
+
+- L-440: held rows of about 20 walking and 20 flying placed with no more
+  skips or refusals than before; inventory blocks and finished states as
+  before.
+- The log (agent): 193 placements, all seen. Held gaps under 0.5 s: 161,
+  median 151 ms (199 ms on `3bf2f795`): 39 at 100 ms, 52 at 150, 22 at
+  200, the rest up to 500. Placements with a faked look were never under
+  150 ms (the look takes one auth input). The rest is read as the aim
+  reaching the next ghost: a try that finds only the block just placed
+  waits for the next input. Swaps left about 50 ms after the press.
+
 ## Placement assist: held repeat counted in auth inputs (2026-12-01)
 
 `3bf2f795` (DLL
