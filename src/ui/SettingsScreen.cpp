@@ -1192,11 +1192,16 @@ void render(ll::event::UIRenderEvent& event) {
     if (auto const* page = row_pages::open()) {
         if (!page->typing) releaseTextKeyboard();
         if (!closing) {
-            // Outside the page the sidebar, Close and the rest work as usual.
+            // Outside the page the sidebar, Close and the rest work as usual;
+            // the header's Back (a page reached from the settings) goes back
+            // like Esc, keeping a typed value (L-417).
             if (auto click = std::exchange(pendingClick, std::nullopt); click && !page->click(click->x, click->y, click->right)) {
+                bool back = !directTool && !click->right && table_view::onHeaderButton(click->x, click->y);
+                if (back) page->calm();
                 page->reset();
                 directTool = false;
-                table_view::click(click->x, click->y, click->right);
+                if (back) { error.clear(); table_view::rebuild(true); }
+                else table_view::click(click->x, click->y, click->right);
             }
             for (auto wheel : std::exchange(pendingWheels, {})) if (page->opened()) page->wheel(wheel.direction);
             if (std::exchange(pendingRelease, false)) { page->release(); scroll_drag::release(); }
@@ -1453,6 +1458,7 @@ bool leaveDirectTool() {
     return true;
 }
 void endDirectTool() { directTool = false; }
+bool directToolOpen() { return directTool; }
 void nextNav(bool back) {
     bool world = ui::client && ui::client->getLocalPlayer();
     selectNav(nav::next(navigation.current, back, world));

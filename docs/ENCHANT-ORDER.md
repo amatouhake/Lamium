@@ -168,8 +168,8 @@ One piece of code draws it in the planner view and right of the anvil.
   of its kind, with nothing said); else the kind left last, or the first.
 - The steps' side follows the player's inventory (36 slots) every frame.
 - The wheel scrolls the side under the pointer; both scrollbars drag. A
-  press outside the view goes to the settings screen (sidebar, Close) and
-  leaves the view.
+  press outside the view goes to the settings screen (the sidebar) and
+  leaves it; the header's "Back (Esc)" goes back like Esc (L-417).
 - Esc: opened by the key or from the anvil's "Change" button, it closes the
   screen (back to the game or the anvil); opened from the settings, it goes
   to the settings table. The Back button always goes to the settings table.

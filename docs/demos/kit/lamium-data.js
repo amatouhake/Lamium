@@ -2162,6 +2162,7 @@ window.LAMIUM_DATA = {
  "settingsTitle": ["Settings","設定","设置","設定"],
  "searchPlaceholder": ["Search","検索","搜索","搜尋"],
  "closeButton": ["Close (Esc)","閉じる (Esc)","关闭 (Esc)","關閉 (Esc)"],
+ "backButton": ["Back (Esc)","戻る (Esc)","返回 (Esc)","返回 (Esc)"],
  "version.copyHint": ["Click to copy for a bug report","クリックでコピー（不具合の報告用）","点击复制（用于报告问题）","點擊複製（用於回報問題）"],
  "version.copied": ["Version copied","バージョンをコピーしました","已复制版本信息","已複製版本"],
  "version.copyFailed": ["Could not copy the version","バージョンをコピーできませんでした","无法复制版本信息","無法複製版本"],

@@ -1350,6 +1350,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"settingsTitle", "設定"},
     {"searchPlaceholder", "搜尋"},
     {"closeButton", "關閉 (Esc)"},
+    {"backButton", "返回 (Esc)"},
     {"version.copyHint", "點擊複製（用於回報問題）"},
     {"version.copied", "已複製版本"},
     {"version.copyFailed", "無法複製版本"},

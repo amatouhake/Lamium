@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/SettingsRows.h"
+#include <string_view>
 
 namespace lamium::ui {
 struct SettingsNavigation {
@@ -29,6 +30,12 @@ inline constexpr int hud = count - 1;
 // Views made of one world's data; outside a world they do not open (L-175).
 inline constexpr bool needsWorld(int index) {
     return index == shapes || index == waypoints || index == schematics || index == worldMap || index == hud;
+}
+// The header button's label key: it says what Esc does (L-417). Back on a
+// row page reached from the settings and on Waypoints opened from the map;
+// Close where Esc closes the screen (a page opened by its key).
+inline constexpr std::string_view headerButtonKey(bool rowPage, bool direct, bool fromMap) {
+    return fromMap ? "worldMap.back" : rowPage && !direct ? "backButton" : "closeButton";
 }
 // Tab's next item: cycles before the world map, skipping world views
 // outside a world.

@@ -59,6 +59,7 @@ void close();
 // returns true; false when the page was reached from the settings.
 bool leaveDirectTool();
 void endDirectTool(); // The page's Back button: on to the settings table.
+bool directToolOpen(); // A tool page opened by its key: Esc closes the screen.
 // Back to the world map the view was opened from.
 void returnToMap();
 // General > Saved data, from a tool page's notice (L-343).

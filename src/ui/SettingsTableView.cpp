@@ -1194,7 +1194,7 @@ void drawTableHeader(MinecraftUIRenderContext& context, SettingsTable const& t, 
     if (closeHover) fill(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::white,.07f);
     frame(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::keyEdge);
     label(context,t.closeX,t.top+5+boxTextInset(),SettingsTable::closeWidth,
-        translated(waypointsView() && waypoints_view::fromMap() ? "worldMap.back" : "closeButton"),
+        translated(nav::headerButtonKey(row_pages::any(), screen::directToolOpen(), waypointsView() && waypoints_view::fromMap())),
         closeHover ? palette::text : palette::dim,Align::Center);
     fill(context,t.left,t.top+SettingsTable::headerHeight-1,t.width,1,palette::white,.14f);
 }
@@ -1637,6 +1637,7 @@ bool onCaptureButton(float x, float y) {
     return captureButtonAt(x, y) >= 0;
 }
 void click(float x, float y, bool right) { handleClick(displayed.hit(x, y, nav::count), right); }
+bool onHeaderButton(float x, float y) { return displayed.hit(x, y, nav::count).zone == Zone::Close; }
 void key(int key) { handleKey(key); }
 void wheel(int step, float x, float y) {
     if (helpLineCount > SettingsTable::descriptionLines && displayed.hit(x,y,nav::count).zone == Zone::Footer)

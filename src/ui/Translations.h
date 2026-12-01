@@ -1363,6 +1363,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"settingsTitle", "Settings", "設定"},
     {"searchPlaceholder", "Search", "検索"},
     {"closeButton", "Close (Esc)", "閉じる (Esc)"},
+    {"backButton", "Back (Esc)", "戻る (Esc)"},
     {"version.copyHint", "Click to copy for a bug report", "クリックでコピー（不具合の報告用）"},
     {"version.copied", "Version copied", "バージョンをコピーしました"},
     {"version.copyFailed", "Could not copy the version", "バージョンをコピーできませんでした"},
