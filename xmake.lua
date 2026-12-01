@@ -207,6 +207,12 @@ option("assist_trace")
     set_description("L-265 research: log each use press the placement assist sees (hook, hit, aimed ghost)")
 option_end()
 
+option("assist_timing_trace")
+    set_default(false)
+    set_showmenu(true)
+    set_description("L-440 research: log each placement assist press's time to the hand, the send and the block seen; swaps alternate a 4- and a 1-auth wait")
+option_end()
+
 option("camera_position_probe")
     set_default(false)
     set_showmenu(true)
@@ -237,6 +243,7 @@ target("Lamium")
     if has_config("radar_icon_probe") then add_defines("LAMIUM_RADAR_ICON_PROBE") end
     if has_config("placement_trace") then add_defines("LAMIUM_PLACEMENT_TRACE") end
     if has_config("assist_trace") then add_defines("LAMIUM_ASSIST_TRACE") end
+    if has_config("assist_timing_trace") then add_defines("LAMIUM_ASSIST_TIMING") end
     if has_config("sneak_trace") then add_defines("LAMIUM_SNEAK_TRACE") end
     if has_config("research_trace") then add_defines("LAMIUM_RESEARCH_TRACE") end
     if has_config("world_probe") then add_defines("LAMIUM_WORLD_PROBE") end

@@ -124,6 +124,37 @@ struct Sent {
     bool swapped = false;
 };
 std::vector<Sent> sent;
+#ifdef LAMIUM_ASSIST_TIMING
+// L-440: where the time goes from a press to the block in the world. Swaps
+// alternate the usual wait with one auth input, to see whether the server
+// takes the shorter one.
+namespace timing {
+using Clock = std::chrono::steady_clock;
+struct Run {
+    Clock::time_point press{}, hand{}, sent{};
+    int auths = 0, authsToSent = 0, authsAfterSent = 0, wait = -1;
+    bool brought = false, swapped = false, faked = false;
+    BlockPos cell;
+    std::string want;
+    States states;
+    int dimension = 0;
+};
+std::optional<Run> run;   // a press until its placement leaves
+std::vector<Run> waiting; // placements sent, until their block is seen
+Clock::time_point lastSent{};
+std::optional<Clock::time_point> finishStart;
+int swaps = 0;
+double ms(Clock::time_point from, Clock::time_point to) { return std::chrono::duration<double, std::milli>(to - from).count(); }
+void line(std::string const& text) { Runtime::instance().self().getLogger().info("Assist timing: {}", text); }
+}
+int swapWaitFor() {
+    int const wait = timing::swaps++ % 2 ? 1 : swapWait;
+    if (timing::run) timing::run->wait = wait;
+    return wait;
+}
+#else
+int swapWaitFor() { return swapWait; }
+#endif
 // Two seconds: an inventory-only block was seen reverted after the half
 // second this used to wait, with no line logged (2026-11-28).
 inline constexpr int readBackAfter = 40;
@@ -576,6 +607,10 @@ bool takePress(Player& actor) noexcept {
         pending->finish = plan.finish;
         pending->name = plan.name;
         pending->sneak = plan.sneak;
+#ifdef LAMIUM_ASSIST_TIMING
+        timing::run = timing::Run{now, {}, {}, 0, 0, 0, -1, !holds(*player, item, aux), false, pending->faked(), cell, plan.wantName,
+                                  plan.wantStates, static_cast<int>(player->getDimensionId())};
+#endif
         // The block comes into the hand on the next tick, not inside the
         // game's input call: a swap made there sent no transaction, every
         // time in the 2026-11-28 trace, and lived only on the client.
@@ -647,8 +682,12 @@ void placeNow() {
         bool const left = !pending; // the Place transaction went out
         if (pending) log(std::format("no placement left for {},{},{} (buildBlock {})", at.cell.x, at.cell.y, at.cell.z, built));
         pending.reset();
-        if (left && at.finish)
+        if (left && at.finish) {
             finishing = Finishing{at.cell, at.dimension, at.wantName, at.item, at.name, at.wantStates, at.aux};
+#ifdef LAMIUM_ASSIST_TIMING
+            timing::finishStart = timing::Clock::now();
+#endif
+        }
         Vec3 const eye = player->getEyePos();
         auto distance = [&](double x, double y, double z) {
             return std::sqrt((x - eye.x) * (x - eye.x) + (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z));
@@ -704,7 +743,10 @@ void bringNow() {
         pending->bring = false;
         pending->swapped = swapped;
         pending->authsFaked = 0;
-        if (swapped) pending->waitAuths = swapWait;
+#ifdef LAMIUM_ASSIST_TIMING
+        if (timing::run) { timing::run->hand = timing::Clock::now(); timing::run->swapped = swapped; }
+#endif
+        if (swapped) pending->waitAuths = swapWaitFor();
         else if (!pending->faked()) {
             pending->queued = true;
             placeNow();
@@ -743,6 +785,12 @@ void finishStep() {
         }
         FinishStep const next = nextFinish(name, states, f.wantName, f.wantStates);
         if (next.kind == FinishStep::Done || (f.addsOnly && next.kind == FinishStep::Use)) {
+#ifdef LAMIUM_ASSIST_TIMING
+            if (timing::finishStart)
+                timing::line(std::format("finished {} at {},{},{} in {:.0f} ms after its placement left, {} steps", f.wantName, f.cell.x, f.cell.y,
+                                         f.cell.z, timing::ms(*timing::finishStart, timing::Clock::now()), f.steps));
+            timing::finishStart.reset();
+#endif
             finishing.reset();
             return;
         }
@@ -852,6 +900,33 @@ void sneakIn(PlayerAuthInputPacket& auth) {
     if (!sneakSent) setFlag(auth, AuthInput::StartSneaking, true);
     sneakSent = true;
 }
+#ifdef LAMIUM_ASSIST_TIMING
+// Each auth input: a sent placement whose block now stands is logged with
+// its times; one not seen in 40 auth inputs is logged as such.
+void timingCheck() {
+    if (timing::run) ++timing::run->auths;
+    if (timing::waiting.empty()) return;
+    auto* player = localPlayer();
+    auto const now = timing::Clock::now();
+    for (auto it = timing::waiting.begin(); it != timing::waiting.end();) {
+        ++it->authsAfterSent;
+        bool seen = false;
+        if (player && static_cast<int>(player->getDimensionId()) == it->dimension) {
+            Block const& block = player->getDimensionBlockSource().getBlock(it->cell);
+            seen = placesAs(nameOf(block), ghosts::blockStates(block), it->want, it->states);
+        }
+        if (!seen && it->authsAfterSent < 40) { ++it; continue; }
+        std::string const hand = !it->brought ? std::string{"in hand"}
+            : std::format("{:.0f} ms, {}{}", timing::ms(it->press, it->hand), it->swapped ? "swap" : "select",
+                          it->swapped ? std::format(", wait {}", it->wait) : std::string{});
+        timing::line(std::format("{} at {},{},{}: hand {}; sent {:.0f} ms ({} auths{}); {}", it->want, it->cell.x, it->cell.y, it->cell.z, hand,
+                                 timing::ms(it->press, it->sent), it->authsToSent, it->faked ? ", faked look" : "",
+                                 seen ? std::format("seen {:.0f} ms ({} auths after sending)", timing::ms(it->press, now), it->authsAfterSent)
+                                      : std::string{"not seen after 40 auths"}));
+        it = timing::waiting.erase(it);
+    }
+}
+#endif
 void readBack() {
     if (sent.empty()) return;
     try {
@@ -910,6 +985,9 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
             if (packet.getId() == MinecraftPacketIds::PlayerAuthInputPacket) {
                 dropAirUse = false;
                 readBack();
+#ifdef LAMIUM_ASSIST_TIMING
+                timingCheck();
+#endif
                 Vec2 const realLook = *static_cast<PlayerAuthInputPacket&>(packet).mRot;
                 ll::thread::ClientThreadExecutor::getDefault().execute([] { updateAim(); });
                 if (finishing && !pending) {
@@ -953,6 +1031,18 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                                             pending->click.x, pending->click.y, pending->click.z));
                             *use.mClickPos = pending->click;
                         }
+#ifdef LAMIUM_ASSIST_TIMING
+                        if (timing::run && timing::waiting.size() < 16) {
+                            auto const now = timing::Clock::now();
+                            timing::run->sent = now;
+                            timing::run->authsToSent = timing::run->auths;
+                            if (timing::lastSent != timing::Clock::time_point{} && timing::ms(timing::lastSent, now) < 2000)
+                                timing::line(std::format("{:.0f} ms since the last placement left", timing::ms(timing::lastSent, now)));
+                            timing::lastSent = now;
+                            timing::waiting.push_back(*timing::run);
+                        }
+                        timing::run.reset();
+#endif
                         pending.reset();
                     }
                 }
