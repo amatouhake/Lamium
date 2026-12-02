@@ -22,6 +22,7 @@
 #include "features/recipes/RecipePlace.h"
 #include "features/recipes/RecipePlaces.h"
 #include "features/recipes/RecipeState.h"
+#include "features/schematic/BlendQueueProbe.h"
 #include "features/schematic/GhostProbe.h"
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/GhostPick.h"
@@ -196,6 +197,7 @@ Feature const features[] = {
     {"Repeat trade diagnostics", started<researchTrace::repeatTrade::start>, researchTrace::repeatTrade::stop},
     {"Craft diagnostics", started<researchTrace::craft::start>, researchTrace::craft::stop},
     {"Ghost probe", started<schematic::ghostProbe::start>, schematic::ghostProbe::stop},
+    {"Blend queue probe", started<schematic::blendQueueProbe::start>, schematic::blendQueueProbe::stop},
     {"Player location diagnostics", started<map::locationTrace::start>, map::locationTrace::stop},
     {"Spawn area diagnostics", started<information::spawnAreaTrace::start>, information::spawnAreaTrace::stop},
     {"Icon diagnostics", started<inspection::iconTrace::start>, inspection::iconTrace::stop},

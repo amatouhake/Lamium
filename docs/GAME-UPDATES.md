@@ -812,6 +812,10 @@ Hooks: `GhostActorShader`, `GhostActorLightPair`
 Meaning: block actor renderers set their light through these two
 overloads (the position overload gained `BlockLightingFlags` in 26.60). Used only for ghost block actors (gated with ghost blocks).
 
+### `src/features/schematic/BlendQueueProbe.cpp`
+Hooks: `ProbeRender`, `ProbeAlpha`
+Trace (`blend_queue_probe`, L-442): reads the view's chunk queues and terrain layer ids, writes nothing.
+
 ### `src/features/schematic/GhostProbe.cpp`
 Hooks: `EffectsPassHook`
 Trace (ghost probe).
