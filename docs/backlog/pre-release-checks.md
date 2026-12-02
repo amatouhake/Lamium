@@ -15,10 +15,9 @@ Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
-- 6feea2d8 (crash in the recipe table worker, reported on 0.10.1): with
-  Recipes on and a behavior pack that adds a data-0 dropper recipe (8Crafter's
-  Server Utilities BP), opening the inventory does not crash and the crafter's
-  dropper ingredient is a group.
+- 6feea2d8 (crash in the recipe table worker, reported on 0.10.1): passed
+  on `37488b34` with 8Crafter's Server Utilities BP (VALIDATION-LOG
+  2026-12-02).
 
 - Code review of `v0.10.2..7c5e5976` (2026-12-02): nothing to fix. Read:
   the enchantment planner's item cells and row keys, the settings pages'
@@ -29,7 +28,7 @@ account and unverified game builds stay follow-up coverage below.
   `7c5e5976`.
 - Everything changed since 0.10.2 has an entry in VALIDATION-LOG (L-417
   keys, L-443, the assist's aim box on `8a7e3c11` and, with its review fix
-  `288403f2`, on `c118aee1`) except the crash fix above.
+  `288403f2`, on `c118aee1`, the crash fix on `37488b34`).
 - After that review: the game's direction keys reach the game where only an
   action off play uses them (reported on 0.10.2: with Plan on, W held while
   an item screen closed did not walk until pressed again). To see: Plan on,

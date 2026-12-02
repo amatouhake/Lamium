@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Recipe worker crash with an added dropper recipe (2026-12-02)
+
+`37488b34` (the code of `90ec125d`, DLL SHA-256
+`8d31e33e3f284249b731bdffc4704d1d3e978d00e34fb53774f27a1d1be58b74`, no
+trace options), 1.26.60.05 Dev, the maintainer, a world with 8Crafter's
+Server Utilities behavior pack. Seen, all four items of the checklist:
+with Recipes on, opening the inventory does not crash (`6feea2d8`); the
+crafter's dropper ingredient is a group; the mod loads and the settings
+are as before, Ctrl+K on Hotkeys starts Find by key; nothing else
+changed.
+
 ## Enchantment order: what a carried row says (2026-12-02)
 
 `90ec125d` (DLL SHA-256
