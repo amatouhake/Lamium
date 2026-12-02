@@ -922,7 +922,9 @@
   //          wanted, books, hasLast, selected, status}
   const EL = { titleHeight: 12, barHeight: 14, cell: 20, cellGap: 2, buttonHeight: 11, stepWidth: 11, levelWidth: 22, statusHeight: 41 };
   L.enchantLayout = EL;
+  // `icon`: a short text in a placeholder spot, or a function (p, x, y, size) drawing the demo's own picture.
   const enchantIcon = (p, x, y, size, icon) => {
+    if (typeof icon === 'function') { icon(p, x, y, size); return; }
     L.iconSpot(p, x, y, size);
     if (icon) L.label(p, x, y + (size - 9) / 2 + 1, size, icon, { color: 'dim', align: 'center', shadow: false });
   };
