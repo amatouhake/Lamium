@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Review fixes: assist aim box, planner keyboard row (2026-12-02)
+
+`c118aee1` (DLL SHA-256
+`1304e7d5171391617649011067c996d51fe79df49c8f0ca6bae378af43dd3468`),
+1.26.60.05 Dev, local world, the maintainer: the assist's white aim on a
+short grass ghost as large as its light-blue outline, a full block's ghost
+one cell; nothing else changed. The planner's keyboard row did not go when
+the main hand changed: the plan stayed on the sword, as the previous plan
+wins over the main hand, and only the main-hand cell's icon followed the
+hand. The maintainer found that cell beside another item's plan confusing
+(a Design question, not this build's fault). Overlapping placements and a
+stale section were not tried.
+
 ## L-299 desync outside the hand (2026-12-02)
 
 `desync_probe` `84f3016c` (DLL SHA-256
