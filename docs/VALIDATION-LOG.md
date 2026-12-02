@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-245 ghost face beside real see-through blocks (2026-12-02)
+
+`e3a3a0c1`, then `cb42a15b` (DLL SHA-256
+`b9847e6a088439e31c0107510c7bde8902231a9e0314f93fa29945cf71c1ec9c`),
+1.26.60.05 Dev, local, white stained glass ghosts. On `e3a3a0c1`: beside real
+white stained glass or a beacon, the shared plane has a face seen from the
+ghost side (the real face) and none from the real side. On `cb42a15b`: beside
+real glass or a beacon the ghost's face shows from the real side but is
+painted over the real block; beside real white stained glass (same kind) no
+face, as intended there. Real white stained glass behind a real beacon stays
+behind it. Reverted; L-245 parked.
+
 ## L-417 calculator header (2026-12-01)
 
 `bd889d18`, DLL SHA-256

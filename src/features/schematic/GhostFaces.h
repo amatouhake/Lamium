@@ -194,15 +194,6 @@ inline float sideArea(std::span<Vertex const> quad, int side) {
 // side) and either cell is next to the camera, only the face toward the
 // camera stays (`cameraBeyond`: the camera lies past this side), so the
 // plane keeps exactly one face; elsewhere an opaque full ghost hides it.
-// Whether the real block beside a ghost hides the ghost's face on that side. An opaque full block does. A
-// see-through one (glass, a beacon) whose face covers the side does for a ghost drawn on both sides, which
-// fought its face in that plane (L-192, L-193), and for a ghost of its own kind, as the game draws no face
-// between two glass blocks. A ghost drawn with back faces culled keeps its face against any other: seen from
-// the real block, whose own face there is a back face the game leaves out, nothing else shows the plane (L-245).
-inline bool realHidesFace(bool realOpaqueFull, bool realBlended, bool realCoversSide, bool ghostCullsBack, bool sameType) {
-    if (!realBlended) return realOpaqueFull;
-    return realCoversSide && (!ghostCullsBack || sameType);
-}
 inline bool dropFace(bool realOpaque, bool ghostOpaque, bool shared, bool nearCamera, bool cameraBeyond) {
     if (realOpaque) return true;
     if (shared && nearCamera) return !cameraBeyond;

@@ -1016,13 +1016,6 @@ void ghostFaces() {
           "next to the camera a shared plane keeps only the face the camera sees");
     check(!dropFace(false, false, true, false, false) && dropFace(false, false, true, true, false)
           && !dropFace(false, false, false, true, false), "a see-through ghost's shared plane is paired only next to the camera");
-    using lamium::schematic::faces::realHidesFace;
-    check(realHidesFace(true, false, false, true, false) && !realHidesFace(false, false, false, false, false),
-          "a real opaque full block hides a ghost's face against it");
-    check(realHidesFace(false, true, true, false, false) && realHidesFace(false, true, true, true, true),
-          "real glass hides the face of a ghost drawn on both sides, and of a ghost of its own kind");
-    check(!realHidesFace(false, true, true, true, false) && !realHidesFace(false, true, false, false, false),
-          "a ghost drawn with back faces culled keeps its face against another see-through block");
     using lamium::schematic::faces::facingToward;
     check(facingToward(2) == 1 && facingToward(3) == 0 && facingToward(0) == 5 && facingToward(1) == 4 && facingToward(4) == 3
               && facingToward(5) == 2,

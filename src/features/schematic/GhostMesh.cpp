@@ -289,10 +289,14 @@ void cullAgainstGhosts(Tessellator& batch, size_t from, BlockSource& region, ses
             Block const& real = region.getBlock(np);
             // Honey and slime count as opaque full blocks but are see-through.
             bool realBlended = blended(real.getBlockType().getRenderLayer(real, region, np));
-            // The blended mesh's material culls back faces (selfBlended, or every ghost when `pairNear` is off).
-            bool realOpaque = faces::realHidesFace(real.getBlockType().mIsOpaqueFullBlock, realBlended,
-                realBlended && real.getBlockType().canProvideFullSupport(real, faces::facingToward(side)),
-                selfBlended || !pairNear, &real.getBlockType() == &self.getBlockType());
+            // A real see-through block whose face covers this side (glass,
+            // ice) writes depth in the same plane: the ghost's face fought it
+            // there, darker or lighter by section and camera position
+            // (L-192, L-193). Its own face usually shows instead; where the
+            // game culls its back face (inside it, adjacent glass, a beacon)
+            // both faces can be missing (L-245).
+            bool realOpaque = (real.getBlockType().mIsOpaqueFullBlock && !realBlended)
+                || (realBlended && real.getBlockType().canProvideFullSupport(real, faces::facingToward(side)));
             // This placement's ghost there, else a touching placement's.
             NeighborGhost near = ghostAt(region, shown, blocks, n);
             bool another = !near.block && others;

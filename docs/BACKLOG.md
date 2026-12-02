@@ -133,8 +133,8 @@ and status are in each item's file and on its index line below (generated
 from the file); never restate them here.
 
 1. **Bugs first**, in the order of the Bugs list below. Parked bugs (L-194
-   save corner marks, L-123 elytra pose and L-244 FreeCamera started inside
-   a block under Later / parked; L-91 shield glint, L-132 inventory-screen
+   save corner marks, L-123 elytra pose, L-244 FreeCamera started inside
+   a block and L-245 ghost face beside real glass under Later / parked; L-91 shield glint, L-132 inventory-screen
    movement, L-287 minimap arrow look) wait for their item's resume
    condition; L-181 trident pose is low priority. What waits for more game
    symbols is collected in L-315.
@@ -179,7 +179,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Bugs
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
-- [L-245](backlog/L-245.md) Ghost face disappears next to real glass or a beacon from some angles (Bug): Fix built, waiting for the in-game check.
 - [L-257](backlog/L-257.md) FreeCamera culler reads blocks on the render thread (Research): Open, not started
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
 - [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): Waiting for the maintainer: whether it is worth two read-only trace rounds
@@ -235,6 +234,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Later / parked
 
+- [L-245](backlog/L-245.md) Ghost face disappears next to real glass or a beacon from some angles (Bug / Research): Parked (maintainer 2026-12-02) until blended ghosts can be drawn in order with the world's translucent blocks.
 - [L-244](backlog/L-244.md) FreeCamera keeps the inside-a-block view after starting in a block (Bug): Parked (maintainer 2026-10-27) until a path to the renderer that draws the effect is found; left vanilla
 - [L-123](backlog/L-123.md) FreeCamera stretches the worn elytra on the inventory player model (Bug): Parked 2026-10-10 (maintainer) after two culling rounds; resume from the ideas in Next
 - [L-194](backlog/L-194.md) Save corner marks over real glass or water change with the camera (Bug / Research): Parked 2026-10-15 after three tries; resume with one of the ideas in Next
