@@ -1,4 +1,5 @@
 #include "features/schematic/AssistPlan.h"
+#include "features/schematic/OutlineBoxes.h"
 #include <cmath>
 void check(bool, char const*);
 void assistPlanTests() {
@@ -147,4 +148,16 @@ void assistPlanTests() {
     check(itemsInCell("minecraft:oak_slab", bottom, "minecraft:oak_double_slab", bottom) == std::pair{1, 2}
               && itemsInCell("minecraft:red_candle", oneCandle, "minecraft:red_candle", threeCandles) == std::pair{1, 3},
           "L-437: the not-enough toast counts the cell against the ghost");
+
+    {
+        using namespace lamium::schematic::ghosts;
+        // A short grass ghost's box (its mesh), not the block's outline.
+        OutlineBoxes boxes{{{4, 70, -3}, {4.2f, 70.f, -2.8f}, {4.8f, 70.6f, -2.2f}}, {{5, 70, -3}, {5.f, 70.f, -3.f}, {6.f, 71.f, -2.f}}};
+        std::pair<std::array<double, 3>, std::array<double, 3>> const block{{4, 70, -3}, {5, 71, -2}};
+        auto grass = aimOutline(recordedOutline(boxes, {4, 70, -3}), block);
+        check(near(float(grass.first[0]), 4.2f) && near(float(grass.second[1]), 70.6f), "assist aim: the ghost's drawn box wins over the block's outline");
+        auto unbuilt = aimOutline(recordedOutline(boxes, {4, 71, -3}), block);
+        check(unbuilt == block, "assist aim: a cell with no drawn box keeps the block's outline");
+        check(recordedOutline(boxes, {5, 70, -3}) == &boxes[1], "assist aim: a cell finds its own box, not a neighbor's");
+    }
 }

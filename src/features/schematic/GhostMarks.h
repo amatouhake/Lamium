@@ -3,10 +3,12 @@
 // chosen for saving, a waiting save's columns, the placement frames, missing
 // entities and their name tags, and the "Show in world" point.
 #include "features/schematic/EntityModels.h"
+#include "features/schematic/OutlineBoxes.h"
 #include "features/schematic/ResolvedPlacement.h"
 #include "features/schematic/SchematicSession.h"
 #include "overlay/FaceMaterial.h"
 #include <glm/vec3.hpp>
+#include <array>
 #include <functional>
 #include <vector>
 class BaseActorRenderer;
@@ -27,8 +29,10 @@ void drawWaitingColumns(ScreenContext& screen, Vec3 const& camera, mce::Material
 void drawPlacementFrames(ScreenContext& screen, session::Snapshot const& snapshot, int dimension, Vec3 const& camera);
 // The ghost the placement assist would place now (L-265, assist-preview A):
 // a white outline as wide as the ghosts' (game lines for none and 1 px),
-// red where a press would not place it.
-void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera);
+// red where a press would not place it. `recorded`: the light-blue outline
+// box drawn at a cell (Section::boxes), whose shape the white one takes.
+void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera,
+                   std::function<OutlineBox const*(std::array<int, 3>)> const& recorded);
 // `blended`: skinless models' faces drawn as the blended block ghosts are
 // (translucent ghosts, L-186).
 void drawEntities(ScreenContext& screen, IClientInstance& client, session::Snapshot const& snapshot, int dimension, Vec3 const& camera,

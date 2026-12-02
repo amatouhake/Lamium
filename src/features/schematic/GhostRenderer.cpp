@@ -917,7 +917,13 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     if (actorView) actorView->answer = nullptr;
     LAMIUM_PERF_LAP(actorsNs);
     drawPlacementFrames(screen, snapshot, dimension, camera);
-    drawAssistAim(screen, dimension, camera);
+    drawAssistAim(screen, dimension, camera, [&](std::array<int, 3> c) -> OutlineBox const* {
+        for (int i = 0; i < static_cast<int>(snapshot.placements.size()); ++i)
+            if (auto found = sections.find({i, changes::sectionOf(c[0]), changes::sectionOf(c[1]), changes::sectionOf(c[2])});
+                found != sections.end())
+                if (auto const* box = recordedOutline(found->second.boxes, c)) return box;
+        return nullptr;
+    });
     LAMIUM_PERF_LAP(framesNs);
     // Entity ghosts go in the alpha pass, before the blended block ghosts
     // that may stand in front of them (L-186); here only without that pass.

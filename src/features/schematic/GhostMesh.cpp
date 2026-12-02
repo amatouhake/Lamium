@@ -543,6 +543,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     out.joined = false;
     out.faceVertices = out.blendVertices = out.markVertices = 0;
     out.entities.clear();
+    out.boxes.clear();
     out.due.reset();
     out.prompt.reset();
     out.origin = {static_cast<float>(low.x), static_cast<float>(low.y), static_cast<float>(low.z)};
@@ -739,9 +740,11 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                         high = pivot + (high - pivot) * shrink;
                     }
                     outlines.push_back(Outline{low, high, ui::palette::ghost.r, ui::palette::ghost.g, ui::palette::ghost.b});
+                    out.boxes.push_back({{x, y, z}, {low.x, low.y, low.z}, {high.x, high.y, high.z}});
                     continue;
                 }
                 outlines.push_back({shapeLow, shapeHigh, ui::palette::ghost.r, ui::palette::ghost.g, ui::palette::ghost.b});
+                out.boxes.push_back({{x, y, z}, {shapeLow.x, shapeLow.y, shapeLow.z}, {shapeHigh.x, shapeHigh.y, shapeHigh.z}});
             }
 
     if (batch.mCount) {

@@ -7,6 +7,7 @@
 #include "features/schematic/SectionLayers.h"
 #include "features/schematic/SchematicSession.h"
 #include "features/schematic/Nbt.h"
+#include "features/schematic/OutlineBoxes.h"
 #include "mc/deps/minecraft_renderer/renderer/Mesh.h"
 #include <glm/vec2.hpp>
 #include <glm/vec4.hpp>
@@ -75,6 +76,8 @@ struct Section {
     };
     std::vector<std::unique_ptr<ColorLines>> lines;
     std::vector<EntityCell> entities;
+    // Each drawn ghost's outline box, also with outlines off (the assist's aim).
+    OutlineBoxes boxes;
     Clock::time_point built{}, checked{};
     std::optional<Clock::time_point> due; // An early rebuild after a looked-at block changed.
     Clock::time_point settle{};           // hashed at the old pace until then: blocks may still be arriving (BlockChanges.h)

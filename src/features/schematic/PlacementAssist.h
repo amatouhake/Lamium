@@ -7,10 +7,12 @@ void stop();
 // Focus loss: a placement waiting for its faked look is dropped.
 void focusLost();
 // The ghost a press would place, worked out each tick while the assist is
-// on (L-265: shown before the press): its drawn outline's box in the world
-// and whether a press now would place it. Any thread.
+// on (L-265: shown before the press): its cell, its block's outline box in
+// the world (drawn while the ghost's own box is not known) and whether a
+// press now would place it. Any thread.
 struct Aim {
     int dimension = 0;
+    int cell[3]{};
     double low[3]{}, high[3]{};
     bool placeable = false;
 };

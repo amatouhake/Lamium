@@ -82,8 +82,10 @@ Decided by the maintainer on 2026-11-28.
   water or fire ghost counts as no ghost). A refusal is said again only after 1 s while the button stays held. Placements that need a faked
   look need no slower rate (the fifth trace showed none at 0.1 s).
 - **Before the press** (maintainer 2026-11-28, assist-preview A): while
-  the mode is on, the ghost a press would place gets a white outline as
-  wide as the ghost outline setting, game lines when that is none or 1 px
+  the mode is on, the ghost a press would place gets a white outline of
+  the ghost's own light-blue box (its mesh's bounds, so short grass and a
+  turtle egg's eggs too; the block's outline only while its section is
+  not built) and as wide as the ghost outline setting, game lines when that is none or 1 px
   (maintainer 2026-11-29: one step wider read far too thick), red
   where a press would not place it (no way, not carried, a second half);
   why is left to the toast. Worked out each auth input by the same plan as

@@ -242,9 +242,12 @@ void drawPlacementFrames(ScreenContext& screen, session::Snapshot const& snapsho
         });
     });
 }
-void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
+void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera,
+                   std::function<OutlineBox const*(std::array<int, 3>)> const& recorded) {
     assist::Aim aim;
     if (!assist::aimed(aim) || aim.dimension != dimension) return;
+    auto const [low, high] = aimOutline(recorded({aim.cell[0], aim.cell[1], aim.cell[2]}),
+                                        {{aim.low[0], aim.low[1], aim.low[2]}, {aim.high[0], aim.high[1], aim.high[2]}});
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     if (!lineMaterial.mRenderMaterialInfoPtr) return;
     float const bar = faces::aimBarHalfWidth(Runtime::instance().snapshot()->schematic.ghostLineWidth);
@@ -255,10 +258,10 @@ void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera) {
     // Every vertex pulled toward the eye along its own sight line: the same
     // pixels, but always in front of the ghost's outline in depth.
     constexpr float pull = 1.f - .003f;
-    glm::vec3 a{static_cast<float>(aim.low[0] - camera.x) - grow, static_cast<float>(aim.low[1] - camera.y) - grow,
-                static_cast<float>(aim.low[2] - camera.z) - grow};
-    glm::vec3 b{static_cast<float>(aim.high[0] - camera.x) + grow, static_cast<float>(aim.high[1] - camera.y) + grow,
-                static_cast<float>(aim.high[2] - camera.z) + grow};
+    glm::vec3 a{static_cast<float>(low[0] - camera.x) - grow, static_cast<float>(low[1] - camera.y) - grow,
+                static_cast<float>(low[2] - camera.z) - grow};
+    glm::vec3 b{static_cast<float>(high[0] - camera.x) + grow, static_cast<float>(high[1] - camera.y) + grow,
+                static_cast<float>(high[2] - camera.z) + grow};
     glm::vec3 c[8];
     for (int k = 0; k < 8; ++k) c[k] = {k & 1 ? b.x : a.x, k & 2 ? b.y : a.y, k & 4 ? b.z : a.z};
     constexpr int edges[12][2] = {{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}};
