@@ -330,6 +330,10 @@ requests are handled. What has been checked in game, per feature, is in
   local world. Other screen families, other servers and rejected moves on
   laggy servers are untested. The held-stack Shift + click and drop gestures are checked in
   a chest screen in a local world only.
+- **A slot that will not move:** when the game and the server fall out of
+  step (fast play, lag), an item can refuse to move. Holding that item and
+  using it in the air, or placing any block, brings the server's inventory
+  back.
 - **Enchantment order:** checked in a local Creative world with swords, a pickaxe, a mace and
   books. Survival (the 40-level refusal and the level warning), servers and other GUI scales are
   untested. It plans with fresh books only and does not merge two books of one enchantment into a
