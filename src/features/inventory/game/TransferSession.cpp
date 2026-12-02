@@ -5,6 +5,7 @@
 #include "features/inventory/game/ScreenTracker.h"
 #include "features/inventory/game/TextInputTracker.h"
 #include "features/inspection/hover/HoverTracker.h"
+#include "features/inspection/preview/BundleContents.h"
 #include "app/Runtime.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "mc/client/game/ClientInstance.h"
@@ -57,6 +58,7 @@ struct Slot {
     bool occupied = true, extensions = false;
     bool cursor = false; // Items were on the cursor.
     transfer::Routes routes;
+    bool bundle = false; // The slot holds a bundle: the plain wheel there is the game's.
     bool operator==(Slot const& other) const {
         return std::tie(collection, index, side, generation) == std::tie(other.collection, other.index, other.side, other.generation);
     }
@@ -258,6 +260,7 @@ std::optional<Slot> slotAt(ContainerScreenController& controller, std::string co
                               stack.mItem->isHumanoidArmor() || stack.mItem->hasTag(VanillaItemTags::Armor()));
     Slot result{name, index, *side, generation.load(), worn, occupied, transferRoutes::supported(controller),
                 game::cursorHasItems(controller)};
+    result.bundle = occupied && stack.mItem && inspection::preview::isBundleTypeName(stack.getTypeName());
     // The inventory screen places explicitly between its two sides.
     if (!inventoryScreen(*manager)) result.routes = transferRoutes::routes(controller);
     int const size = inventorySize(*manager);
@@ -711,6 +714,7 @@ bool TransferSession::wheel(int direction, bool shift, bool control, bool cancel
         direction, shift, cancelled, hover ? hover->collection : std::string("-"), hover ? hover->index : -1);
     if (cancelled || !hover || hover->cursor) return false;
     auto mode = transfer::wheelGesture(shift, control);
+    if (transfer::gameWheel(mode, hover->bundle)) return false;
     if (!transfer::enabled(mode, gestureOptions()) || !transfer::routed(mode, hover->side, hover->routes, direction))
         return false;
     if ((!hover->occupied && !transfer::everything(mode)) || (transfer::extended(mode) && !hover->extensions)) return false;

@@ -34,6 +34,11 @@ account and unverified game builds stay follow-up coverage below.
   on, W pressed right after an item screen closed did not walk). Passed on
   `23082faf`: W answers after the close as with Plan off (VALIDATION-LOG
   2026-12-02). Not tried: A with Recipes on.
+- After that review too: the plain wheel over a bundle is left to the game
+  (Item transfer took it and moved the bundle). To see: the wheel over a
+  bundle chooses among its items and a right click takes the chosen one
+  out; Shift + wheel still moves the bundle; the wheel over another item
+  still moves one.
 - The smoke of the release build: load, settings, the enchantment planner,
   Hotkeys' Ctrl+K, the assist's aim.
 

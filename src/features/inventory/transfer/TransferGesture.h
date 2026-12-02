@@ -74,6 +74,9 @@ inline Gesture wheelGesture(bool shift, bool control = false) {
     if (control) return shift ? Gesture::AllWheel : Gesture::MatchingWheel;
     return shift ? Gesture::StackWheel : Gesture::OneWheel;
 }
+// The plain wheel over a bundle is the game's: it chooses which of the bundle's items the next right click
+// takes out. With Shift or Ctrl the wheel stays Lamium's.
+inline bool gameWheel(Gesture mode, bool bundle) { return bundle && mode == Gesture::OneWheel; }
 // With items on the cursor only Shift + left click (on an empty slot) is Lamium's.
 inline Gesture mouseGesture(int button, bool shift, bool control, bool alt, bool drop = false, bool cursor = false) {
     if (cursor) return shift && !control && !alt && !drop && button == 1 ? Gesture::CursorMatchingClick : Gesture::None;

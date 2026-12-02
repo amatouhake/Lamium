@@ -70,6 +70,10 @@ and drops 2026-10-15 (L-169, 0.2.3).
 
 ### Gestures
 
+- The plain wheel over a slot holding a bundle is left to the game, which
+  chooses the item the next right click takes out of it (maintainer
+  2026-12-02; an empty bundle too). With Shift or Ctrl the wheel moves the
+  bundle as any item.
 - **Wheel**: up sends one item into storage, down into the player
   inventory, whichever side is hovered. Hovering the source side sends from
   that slot through vanilla auto-place. Hovering the destination side brings

@@ -24,6 +24,9 @@ void transferGestureTests() {
         && dragGesture(2, true, false) == Gesture::KeepOneDrag
         && dragGesture(2, true, true) == Gesture::None,
         "Ctrl takes priority on left drag; only Shift without Ctrl uses keep-one right drag");
+    check(gameWheel(wheelGesture(false), true) && !gameWheel(wheelGesture(false), false) && !gameWheel(wheelGesture(true), true)
+        && !gameWheel(wheelGesture(false, true), true) && !gameWheel(wheelGesture(true, true), true),
+        "the plain wheel over a bundle is left to the game, which chooses the item to take out; with Shift or Ctrl it stays Lamium's");
     check(wheelGesture(false, true) == Gesture::MatchingWheel && wheelGesture(true, true) == Gesture::AllWheel
         && mouseGesture(1, false, false, true) == Gesture::MatchingClick
         && mouseGesture(1, true, false, true) == Gesture::AllClick
