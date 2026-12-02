@@ -12,6 +12,13 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Direction keys after the close, Plan on against off (2026-12-02)
+
+`23082faf` (DLL SHA-256
+`8ac670c26f7048c7c0aaa9b699b8857e1d03f6218abcfc469d4a706689aec206`),
+1.26.60.05 Dev, the maintainer: W pressed right after the inventory closes
+answers the same with Plan on as with Plan off.
+
 ## Direction keys right after an item screen closes (2026-12-02)
 
 `23082faf` (DLL SHA-256

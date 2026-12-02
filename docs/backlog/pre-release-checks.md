@@ -31,9 +31,9 @@ account and unverified game builds stay follow-up coverage below.
   `288403f2`, on `c118aee1`, the crash fix on `37488b34`).
 - After that review, `23082faf`: the game's direction keys reach the game
   where only an action off play uses them (reported on 0.10.2: with Plan
-  on, W pressed right after an item screen closed did not walk). Seen on
-  `23082faf`: W answers sooner after the close than before. Not compared:
-  the same moment with Plan off.
+  on, W pressed right after an item screen closed did not walk). Passed on
+  `23082faf`: W answers after the close as with Plan off (VALIDATION-LOG
+  2026-12-02). Not tried: A with Recipes on.
 - The smoke of the release build: load, settings, the enchantment planner,
   Hotkeys' Ctrl+K, the assist's aim.
 
