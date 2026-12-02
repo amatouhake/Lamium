@@ -817,8 +817,8 @@ Hooks: `ProbeUseItem`, `ProbeSend`, `ProbeToServer`, `ProbeContent`, `ProbeSlot`
 Trace (`desync_probe`, L-299): logs inventory packets both ways and slot differences; F8 (held slot) or F9 (two slots beside it) arms one client-only hotbar swap inside the item use, made through the inventory setters (no item is created).
 
 ### `src/features/schematic/BlendQueueProbe.cpp`
-Hooks: `ProbeRender`, `ProbeAlpha`
-Trace (`blend_queue_probe`, L-442): reads the view's chunk queues and terrain layer ids, writes nothing.
+Hooks: `ProbeRender`, `ProbeAlpha`, `ProbePre`
+Trace (`blend_queue_probe`, L-442): reads the view's and the camera's own chunk queues (also right after `preRenderUpdate`) and terrain layer ids, writes nothing.
 
 ### `src/features/schematic/GhostProbe.cpp`
 Hooks: `EffectsPassHook`
