@@ -13,7 +13,7 @@
 <main class="lk-page">
   <div>
     <h1>エンチャント順序: 計画のアイテムと違うものを手に持ったとき</h1>
-    <p class="lk-lede">金床の左に出る選択パネルです（プランナー画面の左列も同じ描画）。ダイヤモンドの剣から計画を作ったあと、手をダイヤモンドのツルハシに持ち替えた場面。左が今、中が案 A（計画のアイテムの欄を足す）、右が案 B（状態行で知らせる）です。アイコンは仮の印で、ゲームの絵ではありません（剣 = 剣、ツ = ツルハシ）。</p>
+    <p class="lk-lede">金床の左に出る選択パネルです（プランナー画面の左列も同じ描画）。ダイヤモンドの剣から計画を作ったあと、手をダイヤモンドのツルハシに持ち替えた場面。左が今、中が案 A（計画のアイテムの欄を足す）、右が案 B（状態行で知らせる）です。アイコンは仮の印で、ゲームの絵ではありません（剣 = 剣、ツ = ツルハシ、斧 = 金床の左スロットに置いた鉄の斧）。種類の後には、金床ではメインハンドと金床スロットの 2 つの欄の場所があり、スロットの欄は物があるときだけ描かれます。</p>
     <p class="lk-meta">L-443 · 2026-12-02 · 決めること: A か B か、A なら欄の並びと消えるとき</p>
   </div>
   <div class="lk-controls" id="controls"></div>
@@ -29,8 +29,9 @@
   </section>
 </main>
 <script>
-const state = { scene: 'swapped' };
+const state = { scene: 'swapped', slot: 'empty' };
 const SCENES = [['swapped', 'ツルハシに持ち替えた'], ['back', '剣を手に戻した']];
+const SLOTS = [['empty', 'スロットは空'], ['axe', 'スロットに鉄の斧']];
 
 const SWORD = Lamium.text(['Diamond Sword', 'ダイヤモンドの剣', '钻石剑', '鑽石劍']);
 const PICKAXE = Lamium.text(['Diamond Pickaxe', 'ダイヤモンドのツルハシ', '钻石镐', '鑽石鎬']);
@@ -55,14 +56,16 @@ const B_STATUS = Lamium.text([
   '主手: {}\n计划仍是原来的物品。\n按格子改为规划它。',
   '主手: {}\n計畫仍是原來的物品。\n按格子改為規劃它。']);
 
-// The panel at the anvil: 190 x 300 (EnchantOrderGame.cpp chooseWide, chooseTall), the anvil's left slot empty.
+// The panel at the anvil: 190 x 300 (EnchantOrderGame.cpp chooseWide, chooseTall). After the kinds come the item
+// cells' places, kept whether or not they hold an item: today the main hand's and the anvil slot's; A puts the
+// plan's item first while it is in neither. A slot cell is drawn only with an item in the slot.
 function panel(stage, cells, status) {
   const back = state.scene === 'back';
   const item = back ? 'kind.held' : 'kind.item';
   Lamium.enchantChooser(stage, 10, 10, 190, 300, {
     kinds: KINDS, itemIcon: IC.sword,
     itemLine: Lamium.t('enchantOrder.' + item, Lamium.pick(SWORD)),
-    cells, places: 2, rows: ROWS(), hasLast: true, status,
+    cells: [...cells, state.slot === 'axe' ? { icon: '斧', chosen: false } : null], places: cells.length + 1, rows: ROWS(), hasLast: true, status,
   });
 }
 const held = () => (state.scene === 'back' ? IC.sword : IC.pick);
@@ -70,6 +73,7 @@ function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
   Lamium.page.choice(c, '場面', SCENES, state.scene, (v) => { state.scene = v; draw(); });
+  Lamium.page.choice(c, '金床', SLOTS, state.slot, (v) => { state.slot = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 function draw() {
@@ -82,7 +86,7 @@ function draw() {
       draw: (stage) => panel(stage, [{ icon: held(), chosen: back }]) },
     { kind: 'proposal', title: '案 A: 計画のアイテムの欄', ...size,
       note: back ? '計画のアイテムが手にあるので専用の欄は出ず、今と同じになります。'
-        : '種類のあとに計画のアイテム（剣）の欄を足して選択中に。ツルハシの欄はその右に残り、押せば切り替えられます。下の行は動きません。',
+        : '種類のあとに計画のアイテム（剣）の欄を足して選択中に。メインハンド（ツルハシ）と金床スロットの欄はその右へ 1 つずつずれ、押せば切り替えられます。種類は 4 行のままなので下の行は動きません。',
       draw: (stage) => panel(stage, back ? [{ icon: held(), chosen: true }] : [{ icon: IC.sword, chosen: true }, { icon: held(), chosen: false }]) },
     { kind: 'proposal', title: '案 B: 状態行で知らせる', ...size,
       note: back ? '手と計画が一致するので、状態行には何も出ません。'
