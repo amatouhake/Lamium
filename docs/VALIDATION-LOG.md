@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-443 re-plan from the main hand on opening (2026-12-02)
+
+`bc3977db` (DLL SHA-256
+`c8e81572f55d5f52afa708b02065d83987fb32d34f3c111e62f9cf4b7fd0dffb`),
+1.26.60.05 Dev, local world, the maintainer: a sword's plan reopened with a
+pickaxe in hand became the pickaxe's, in the planner and at the anvil, the
+sword's choice in "Last choice"; with the sword in the anvil's left slot the
+sword's plan stayed; nothing else changed. Still confusing: changing the
+main hand with the anvil open leaves the rows for the old item beside the
+new item's cell (kept by design while open), and with the sword's plan kept
+beside a pickaxe in hand no item cell showed chosen. Not tried: reopening
+midway through a plan, whose item no longer matches the record.
+
 ## Review fixes: assist aim box, planner keyboard row (2026-12-02)
 
 `c118aee1` (DLL SHA-256
