@@ -184,6 +184,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): Waiting for the maintainer: whether it is worth two read-only trace rounds
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
+- [L-442](backlog/L-442.md) Blended ghosts behind real see-through blocks are drawn over them (Bug / Research): Open, not started (seen by the maintainer 2026-12-02)
 
 ## Feature work and research
 
