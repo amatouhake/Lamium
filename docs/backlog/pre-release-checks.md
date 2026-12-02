@@ -15,6 +15,11 @@ Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
+- 6feea2d8 (crash in the recipe table worker, reported on 0.10.1): with
+  Recipes on and a behavior pack that adds a data-0 dropper recipe (8Crafter's
+  Server Utilities BP), opening the inventory does not crash and the crafter's
+  dropper ingredient is a group.
+
 Left from 0.10.2 (published 2026-12-01): the published ZIP itself, and
 levimc.org and LeviLauncher offering it.
 Left from 0.10.1 and 0.10.0 (published 2026-11-30): the levimc.org page
