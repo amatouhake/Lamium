@@ -918,8 +918,8 @@
   // EnchantOrderGame.cpp paintChooser). The planner page draws the same column. Icons are placeholders (no game art):
   // `icon` is a short text drawn in the spot.
   //   opts: {kinds: [icon], kind, itemIcon, itemLine, cells: [{icon, chosen}] after the kinds (hand, slot... in order),
-  //          places: item cell places kept (hand + slot at the anvil), rows: [{name, state: on|off|blocked, levelText, reason, curse}],
-  //          wanted, books, hasLast, selected, status}
+  //          places: item cell places kept (hand + slot at the anvil), rows: [{name, state: on|off|blocked|fixed (on the item), levelText, reason, curse}],
+  //          wanted, books, hasLast, selected, status, itemWarn: the item line in the warning color}
   const EL = { titleHeight: 12, barHeight: 14, cell: 20, cellGap: 2, buttonHeight: 11, stepWidth: 11, levelWidth: 22, statusHeight: 41 };
   L.enchantLayout = EL;
   // `icon`: a short text in a placeholder spot, or a function (p, x, y, size) drawing the demo's own picture.
@@ -939,7 +939,7 @@
     const itemY = y + 1, kindsTop = itemY + EL.barHeight + 1;
     const cellX = (i) => x + pad + (i % columns) * (EL.cell + EL.cellGap), cellY = (i) => kindsTop + Math.floor(i / columns) * (EL.cell + EL.cellGap);
     enchantIcon(p, x + pad, itemY + 2, 10, opts.itemIcon);
-    L.label(p, x + pad + 14, itemY + 3, w - 2 * pad - 14, opts.itemLine || '');
+    L.label(p, x + pad + 14, itemY + 3, w - 2 * pad - 14, opts.itemLine || '', { color: opts.itemWarn ? 'warning' : 'text' });
     kinds.forEach((icon, i) => {
       const chosen = i === opts.kind;
       L.fill(p, cellX(i), cellY(i), EL.cell, EL.cell, chosen ? 'accent' : 'shade', chosen ? .16 : .3);
@@ -973,6 +973,14 @@
         const why = L.t('enchantOrder.conflict', row.reason), ww = Math.min(L.textWidth(why) + 2, (right - nameLeft) * .55);
         L.label(p, right - ww, ry + 3, ww, why, { color: 'faint', align: 'right' });
         L.label(p, nameLeft, ry + 3, right - ww - 3 - nameLeft, row.name, { color: nameColor });
+        return;
+      }
+      if (row.state === 'fixed') {
+        // On the item: the switch stays on, dimmed, and the level is plain text (a level at its highest).
+        L.switch(p, switchX, ry + 3, true);
+        L.fill(p, switchX, ry + 3, W.switchWidth, W.switchHeight, 'panel', .55);
+        if (row.levelText) L.label(p, levelX, ry + 3, EL.levelWidth, row.levelText, { color: 'dim', align: 'center' });
+        L.label(p, nameLeft, ry + 3, (row.levelText ? minusX : switchX) - 4 - nameLeft, row.name, { color: row.curse ? 'vanilla.curse' : 'dim' });
         return;
       }
       L.switch(p, switchX, ry + 3, row.state === 'on');
