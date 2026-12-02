@@ -49,6 +49,9 @@ using Clock = std::chrono::steady_clock;
 constexpr int slots = 36;
 std::atomic<std::thread::id> clientThread{};
 bool armed = false, keyWasDown = false;
+// The game's item use in the air still goes after a consumed press; with the hand out of step the server
+// resends the inventory at once (round 1, 2026-12-02, as on 2026-11-28). The assist withheld it then.
+bool dropAirUse = false;
 std::atomic<int> lines{0};
 
 void log(std::string const& text) noexcept {
@@ -156,6 +159,7 @@ LL_TYPE_INSTANCE_HOOK(ProbeUseItem, ll::memory::HookPriority::Highest, GameMode,
                 inventory.$setItem(a, second);
                 inventory.$setItem(b, first);
                 bool const pending = player->mTransactionManager.get().mCurrentTransaction.get() != nullptr;
+                dropAirUse = true;
                 log(std::format("swapped slots {} and {} inside the item use: now {} / {}; transaction pending {}; press consumed", a, b,
                                 text(seen(inventory.getItem(a))), text(seen(inventory.getItem(b))), pending));
                 return false;
@@ -177,6 +181,16 @@ void sentAs(char const* path, Packet& packet) noexcept {
 }
 LL_TYPE_INSTANCE_HOOK(ProbeSend, ll::memory::HookPriority::Low, LoopbackPacketSender, &LoopbackPacketSender::$send, void, Packet& packet) {
     sentAs("send", packet);
+    try {
+        if (dropAirUse && onClient() && packet.getId() == MinecraftPacketIds::InventoryTransaction) {
+            auto* complex = static_cast<InventoryTransactionPacket&>(packet).mTransaction.get();
+            if (complex && complex->mType == ComplexInventoryTransaction::Type::ItemUseTransaction) {
+                dropAirUse = false;
+                log("the item use after the swap not sent");
+                return;
+            }
+        }
+    } catch (...) {}
     origin(packet);
 }
 LL_TYPE_INSTANCE_HOOK(ProbeToServer, ll::memory::HookPriority::Low, LoopbackPacketSender, &LoopbackPacketSender::$sendToServer, void,
