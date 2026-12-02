@@ -20,6 +20,20 @@ account and unverified game builds stay follow-up coverage below.
   Server Utilities BP), opening the inventory does not crash and the crafter's
   dropper ingredient is a group.
 
+- Code review of `v0.10.2..7c5e5976` (2026-12-02): nothing to fix. Read:
+  the enchantment planner's item cells and row keys, the settings pages'
+  keyboard changes, the assist aim's recorded box, the recipe grouping fix
+  (no other `splitItemKey` caller replaces the string it views). Not read:
+  the bodies of the two research probes (L-299, L-442), compiled only with
+  their options; a default build's DLL has neither. CI is green on
+  `7c5e5976`.
+- Changed since 0.10.2 and not seen in game: `288403f2` (the assist's white
+  aim takes its box only from a ghost of the aimed block: on a short grass
+  or turtle egg ghost it is the light-blue outline's box). The rest has an
+  entry in VALIDATION-LOG (L-417 keys, L-443, the aim box on `8a7e3c11`).
+- The smoke of the release build: load, settings, the enchantment planner,
+  Hotkeys' Ctrl+K, the assist's aim.
+
 Left from 0.10.2 (published 2026-12-01): the published ZIP itself, and
 levimc.org and LeviLauncher offering it.
 Left from 0.10.1 and 0.10.0 (published 2026-11-30): the levimc.org page
