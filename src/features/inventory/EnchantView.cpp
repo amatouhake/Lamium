@@ -29,6 +29,9 @@ bool open = false;
 int rowFirst = 0, stepFirst = 0;
 int typingRow = -1;  // a level being typed (digits), -1 when none
 int selectedRow = -1; // the row the keys act on (L-417), -1 when none; a click does not move it
+// The item the rows were chosen for: another item's rows are other enchantments.
+int selectedKind = -1;
+std::string selectedItem;
 NumberInput typed;
 // Enter, Tab or a click elsewhere keeps it; Esc drops it.
 void endTyping(bool keep) {
@@ -71,7 +74,8 @@ bool begin() {
 bool opened() { return open; }
 void calm() { endTyping(true); }
 void reset() {
-    typingRow = selectedRow = -1;
+    typingRow = selectedRow = selectedKind = -1;
+    selectedItem.clear();
     if (open) game::close();
     open = false;
     rowFirst = stepFirst = 0;
@@ -165,7 +169,12 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
     last.side.resultX = enchant_steps::resultX(context, info, last.side);
     rowFirst = last.rows.listFirst = SettingsTable::clampFirst(last.rows.listFirst, last.rows.listCount, last.rows.listVisible);
     stepFirst = last.side.rows.listFirst = SettingsTable::clampFirst(last.side.rows.listFirst, last.side.rows.listCount, last.side.rows.listVisible);
-    // The rows follow the inventory, so the chosen one may be gone.
+    // The rows follow the inventory: another item lets the chosen row go, a shorter list clamps it.
+    if (v.kind != selectedKind || v.itemName != selectedItem) {
+        selectedRow = -1;
+        selectedKind = v.kind;
+        selectedItem = v.itemName;
+    }
     if (selectedRow >= static_cast<int>(v.rows.size())) selectedRow = static_cast<int>(v.rows.size()) - 1;
     auto hover = enchant_chooser::settle(v, last.hit(pointer.x, pointer.y));
     float const pad = SettingsTable::pad;
