@@ -812,6 +812,10 @@ Hooks: `GhostActorShader`, `GhostActorLightPair`
 Meaning: block actor renderers set their light through these two
 overloads (the position overload gained `BlockLightingFlags` in 26.60). Used only for ghost block actors (gated with ghost blocks).
 
+### `src/features/inventory/game/DesyncProbe.cpp`
+Hooks: `ProbeUseItem`, `ProbeSend`, `ProbeToServer`, `ProbeContent`, `ProbeSlot`, `ProbeResponse`
+Trace (`desync_probe`, L-299): logs inventory packets both ways and slot differences; F8 arms one client-only hotbar swap inside the item use, made through the inventory setters (no item is created).
+
 ### `src/features/schematic/BlendQueueProbe.cpp`
 Hooks: `ProbeRender`, `ProbeAlpha`
 Trace (`blend_queue_probe`, L-442): reads the view's chunk queues and terrain layer ids, writes nothing.

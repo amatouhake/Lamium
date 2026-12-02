@@ -195,6 +195,12 @@ option("schematic_model_trace")
     set_description("L-115: log how each schematic entity model is chosen and posed")
 option_end()
 
+option("desync_probe")
+    set_default(false)
+    set_showmenu(true)
+    set_description("L-299 research: F8 arms a client-only hotbar swap; logs inventory traffic and lasting slot differences")
+option_end()
+
 option("blend_queue_probe")
     set_default(false)
     set_showmenu(true)
@@ -255,6 +261,7 @@ target("Lamium")
     if has_config("world_probe") then add_defines("LAMIUM_WORLD_PROBE") end
     if has_config("ghost_probe") then add_defines("LAMIUM_GHOST_PROBE") end
     if has_config("blend_queue_probe") then add_defines("LAMIUM_BLEND_QUEUE_PROBE") end
+    if has_config("desync_probe") then add_defines("LAMIUM_DESYNC_PROBE") end
     if has_config("schematic_model_trace") then add_defines("LAMIUM_SCHEMATIC_MODEL_TRACE") end
     if has_config("schematic_perf_trace") then add_defines("LAMIUM_SCHEMATIC_PERF_TRACE") end
     if has_config("block_change_probe") then add_defines("LAMIUM_BLOCK_CHANGE_PROBE") end

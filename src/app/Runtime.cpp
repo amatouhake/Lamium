@@ -55,6 +55,7 @@
 #include "features/inspection/Inspection.h"
 #include "features/inventory/Inventory.h"
 #include "features/inventory/RepeatTrades.h"
+#include "features/inventory/game/DesyncProbe.h"
 #include "features/inventory/game/LegacyFlowTrace.h"
 #include "features/inventory/ToolSwitch.h"
 #include "features/inventory/WeaponSwitch.h"
@@ -198,6 +199,7 @@ Feature const features[] = {
     {"Craft diagnostics", started<researchTrace::craft::start>, researchTrace::craft::stop},
     {"Ghost probe", started<schematic::ghostProbe::start>, schematic::ghostProbe::stop},
     {"Blend queue probe", started<schematic::blendQueueProbe::start>, schematic::blendQueueProbe::stop},
+    {"Desync probe", started<inventory::game::desyncProbe::start>, inventory::game::desyncProbe::stop},
     {"Player location diagnostics", started<map::locationTrace::start>, map::locationTrace::stop},
     {"Spawn area diagnostics", started<information::spawnAreaTrace::start>, information::spawnAreaTrace::stop},
     {"Icon diagnostics", started<inspection::iconTrace::start>, inspection::iconTrace::stop},
