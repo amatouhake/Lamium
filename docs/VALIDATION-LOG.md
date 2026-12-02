@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-299 deliberate desync and resync (2026-12-02)
+
+`desync_probe` `470de527` (DLL `e180ff58...`): the swap inside the item use
+came back at once, since the game still sent its item use and the server
+resent the inventory. `1f545fc1` (DLL SHA-256
+`b3b0fb91c93f6c363b4d39eb7004a518db59ad5120851cc51448f93daa06576a`),
+1.26.60.05 Dev, local creative world, the maintainer: with that item use
+withheld the swap stayed on the client; the items could not be moved in the
+inventory (responses 49); hotbar switch, reopening the inventory and the
+Nether and back left it; an item use in the air or placing a block put it
+back at once. No false slot differences in a minute of creative play;
+survival not tried.
+
 ## L-265 assist outline on the ghost outline (2026-12-02)
 
 `8a7e3c11` inside the L-442 probe build (`daeafdc5`, DLL SHA-256
