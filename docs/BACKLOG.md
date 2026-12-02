@@ -167,8 +167,8 @@ from the file); never restate them here.
    sections, L-432 smaller stages.
    L-151 body in first person, L-152 held map preview, L-153 last pressed
    movement key and the previously parked work remain later.
-7. **Before the next release:** what the next release takes is not decided
-   yet. Then changed-feature smoke and the relevant
+7. **Before the next release:** 0.10.3 takes main as of its version bump
+   (2026-12-02). Then changed-feature smoke and the relevant
    [pre-release checks](backlog/pre-release-checks.md). Latest release:
    0.10.2, 2026-12-01 (`v0.10.2`). A full regression is not a release gate.
 
