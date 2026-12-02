@@ -9,38 +9,14 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-0.10.3: main as of its version bump (2026-12-02), a patch of fixes and
-small changes since 0.10.2.
+Not decided yet (BACKLOG "Current execution order" 7).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
-- 6feea2d8 (crash in the recipe table worker, reported on 0.10.1): passed
-  on `37488b34` with 8Crafter's Server Utilities BP (VALIDATION-LOG
-  2026-12-02).
-
-- Code review of `v0.10.2..7c5e5976` (2026-12-02): nothing to fix. Read:
-  the enchantment planner's item cells and row keys, the settings pages'
-  keyboard changes, the assist aim's recorded box, the recipe grouping fix
-  (no other `splitItemKey` caller replaces the string it views). Not read:
-  the bodies of the two research probes (L-299, L-442), compiled only with
-  their options; a default build's DLL has neither. CI is green on
-  `7c5e5976`.
-- Everything changed since 0.10.2 has an entry in VALIDATION-LOG (L-417
-  keys, L-443, the assist's aim box on `8a7e3c11` and, with its review fix
-  `288403f2`, on `c118aee1`, the crash fix on `37488b34`).
-- After that review, `23082faf`: the game's direction keys reach the game
-  where only an action off play uses them (reported on 0.10.2: with Plan
-  on, W pressed right after an item screen closed did not walk). Passed on
-  `23082faf`: W answers after the close as with Plan off (VALIDATION-LOG
-  2026-12-02). Not tried: A with Recipes on.
-- After that review too, `1a985049`: the plain wheel over a bundle is left
-  to the game. Passed (VALIDATION-LOG 2026-12-02). Not tried: an empty
-  bundle, Ctrl + wheel over a bundle.
-- The smoke of the release build: load, settings, the enchantment planner,
-  Hotkeys' Ctrl+K, the assist's aim.
-
+Left from 0.10.3 (published 2026-12-03): the published ZIP itself, and
+levimc.org and LeviLauncher offering it.
 Left from 0.10.2 (published 2026-12-01): the published ZIP itself, and
 levimc.org and LeviLauncher offering it.
 Left from 0.10.1 and 0.10.0 (published 2026-11-30): the levimc.org page
@@ -52,6 +28,17 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
+
+### Left from 0.10.3
+
+- Direction keys right after an item screen closes (passed on `23082faf`
+  for W with Plan on): A with Recipes on.
+- The plain wheel over a bundle left to the game (passed on `1a985049`):
+  an empty bundle, Ctrl + wheel over a bundle.
+- The recipe worker's crash fix was seen with one behavior pack (8Crafter's
+  Server Utilities BP, `37488b34`); the review of `v0.10.2..7c5e5976` did
+  not read the two research probes (L-299, L-442), which a default build
+  does not compile.
 
 ### Left from 0.10.0
 

@@ -12,6 +12,36 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.3 tagged and published (2026-12-03)
+
+Tagged `v0.10.3` on `5c083634`, the commit whose CI package passed the
+smoke below. The tag's run 46923034409 attached
+`Lamium-0.10.3-client-windows-x64.zip` (SHA-256
+`37d183c9605cb1a76ba728f34286ceea952fb61fd4b9595b377fac005e08a23d`) and
+the symbols ZIP (SHA-256
+`67f81425c053d3c05804843721ba72dce5e09c63a8a1bd8e97708c355b8a8292`), the
+same digests GitHub shows; published the same day. Not checked: the
+published ZIP in game, the levimc.org listing, LeviLauncher offering it.
+
+## 0.10.3 release smoke (2026-12-03)
+
+The commit's CI package of `5c083634` (run 46887764281, DLL
+`5750fb6bff8efc4324e9d7e044088ea3b8aa15e628356932f5d3a9cdf9f2abed`,
+manifest 0.10.3), DLL, PDB and manifest copied into the 1.26.60.05 Dev
+instance (LeviLamina 26.60.5), the maintainer, all four items of the
+checklist:
+- Seen: the game starts, a world loads, the Lamium settings open and show
+  version 0.10.3.
+- Seen: Ctrl+K on Hotkeys starts "Find by key"; Esc in a search field ends
+  typing and keeps the text.
+- Seen: with Plan on, W right after the inventory closes walks at once; the
+  wheel over a bundle chooses among its items.
+- Seen: Enchantment Order, a plan made holding a sword shows the plan's
+  item cell chosen and the steps beside the anvil.
+- The log (read by the agent): no error and no warning.
+Not seen: the tag's own build (a fresh build of the same commit), the
+assist's aim outline on this build, servers.
+
 ## The plain wheel over a bundle (2026-12-02)
 
 `1a985049` (DLL SHA-256
