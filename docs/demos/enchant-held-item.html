@@ -13,7 +13,7 @@
 <main class="lk-page">
   <div>
     <h1>エンチャント順序: 計画のアイテムと違うものを手に持ったとき</h1>
-    <p class="lk-lede">金床の左に出る選択パネルです（プランナー画面の左列も同じ描画）。ダイヤモンドの剣から計画を作ったあと、手をダイヤモンドのツルハシに持ち替えた場面。左が今、中が案 A（計画のアイテムの欄を足す）、右が案 B（状態行で知らせる）です。アイコンは仮の印で、ゲームの絵ではありません（剣 = 剣、ツ = ツルハシ、斧 = 金床の左スロットに置いた鉄の斧）。種類の後には、金床ではメインハンドと金床スロットの 2 つの欄の場所があり、スロットの欄は物があるときだけ描かれます。</p>
+    <p class="lk-lede">金床の左に出る選択パネルです（プランナー画面の左列も同じ描画）。ダイヤモンドの剣から計画を作ったあと、手をダイヤモンドのツルハシに持ち替えた場面。左が今、中が案 A（計画のアイテムの欄を足す。「並び」で末尾か先頭か）、右が案 B（状態行で知らせる）です。アイコンは仮の印で、ゲームの絵ではありません（剣 = 剣、ツ = ツルハシ、斧 = 金床の左スロットに置いた鉄の斧）。種類の後には、金床ではメインハンドと金床スロットの 2 つの欄の場所があり、スロットの欄は物があるときだけ描かれます。</p>
     <p class="lk-meta">L-443 · 2026-12-02 · 決めること: A か B か、A なら欄の並びと消えるとき</p>
   </div>
   <div class="lk-controls" id="controls"></div>
@@ -22,16 +22,17 @@
     <b>確認したいこと</b>
     <ul>
       <li>案 A と案 B のどちらにするか（どちらも「前の計画がメインハンドより優先」は変えません）。</li>
-      <li>案 A の計画のアイテムの欄の並び: 種類のあと、メインハンドと金床スロットの欄より前でよいか。</li>
+      <li>案 A の計画のアイテムの欄の並び: 末尾（メインハンドと金床スロットの欄は動かない）か、先頭（2 つの欄がずれる）か。</li>
       <li>案 A で計画のアイテムをまた手に持ったら（「剣を手に戻した」）、その欄は消してメインハンドの欄を選択中にする、でよいか。</li>
       <li>案 B の文言。押すと計画が切り替わり、選んだエンチャントは消えることを書くか。</li>
     </ul>
   </section>
 </main>
 <script>
-const state = { scene: 'swapped', slot: 'empty' };
+const state = { scene: 'swapped', slot: 'empty', place: 'last' };
 const SCENES = [['swapped', 'ツルハシに持ち替えた'], ['back', '剣を手に戻した']];
 const SLOTS = [['empty', 'スロットは空'], ['axe', 'スロットに鉄の斧']];
+const PLACES = [['last', '案 A の欄: 末尾（スロットの後）'], ['first', '案 A の欄: 先頭（ずらす）']];
 
 const SWORD = Lamium.text(['Diamond Sword', 'ダイヤモンドの剣', '钻石剑', '鑽石劍']);
 const PICKAXE = Lamium.text(['Diamond Pickaxe', 'ダイヤモンドのツルハシ', '钻石镐', '鑽石鎬']);
@@ -59,13 +60,16 @@ const B_STATUS = Lamium.text([
 // The panel at the anvil: 190 x 300 (EnchantOrderGame.cpp chooseWide, chooseTall). After the kinds come the item
 // cells' places, kept whether or not they hold an item: today the main hand's and the anvil slot's; A puts the
 // plan's item first while it is in neither. A slot cell is drawn only with an item in the slot.
-function panel(stage, cells, status) {
+// `plan`: A's cell for the plan's item, before the main hand's or after the slot's place.
+function panel(stage, cells, status, plan) {
   const back = state.scene === 'back';
   const item = back ? 'kind.held' : 'kind.item';
+  const slot = state.slot === 'axe' ? { icon: '斧', chosen: false } : null;
+  const all = !plan ? [...cells, slot] : state.place === 'first' ? [plan, ...cells, slot] : [...cells, slot, plan];
   Lamium.enchantChooser(stage, 10, 10, 190, 300, {
     kinds: KINDS, itemIcon: IC.sword,
     itemLine: Lamium.t('enchantOrder.' + item, Lamium.pick(SWORD)),
-    cells: [...cells, state.slot === 'axe' ? { icon: '斧', chosen: false } : null], places: cells.length + 1, rows: ROWS(), hasLast: true, status,
+    cells: all, places: all.length, rows: ROWS(), hasLast: true, status,
   });
 }
 const held = () => (state.scene === 'back' ? IC.sword : IC.pick);
@@ -74,6 +78,7 @@ function controls() {
   c.replaceChildren();
   Lamium.page.choice(c, '場面', SCENES, state.scene, (v) => { state.scene = v; draw(); });
   Lamium.page.choice(c, '金床', SLOTS, state.slot, (v) => { state.slot = v; draw(); });
+  Lamium.page.choice(c, '並び', PLACES, state.place, (v) => { state.place = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 function draw() {
@@ -86,8 +91,10 @@ function draw() {
       draw: (stage) => panel(stage, [{ icon: held(), chosen: back }]) },
     { kind: 'proposal', title: '案 A: 計画のアイテムの欄', ...size,
       note: back ? '計画のアイテムが手にあるので専用の欄は出ず、今と同じになります。'
-        : '種類のあとに計画のアイテム（剣）の欄を足して選択中に。メインハンド（ツルハシ）と金床スロットの欄はその右へ 1 つずつずれ、押せば切り替えられます。種類は 4 行のままなので下の行は動きません。',
-      draw: (stage) => panel(stage, back ? [{ icon: held(), chosen: true }] : [{ icon: IC.sword, chosen: true }, { icon: held(), chosen: false }]) },
+        : state.place === 'first'
+          ? '種類のあとに計画のアイテム（剣）の欄を足して選択中に。メインハンド（ツルハシ）と金床スロットの欄は右へ 1 つずつずれます。'
+          : 'メインハンドと金床スロットの欄は今の場所のまま、その後ろ（並びの最後）に計画のアイテム（剣）の欄を足して選択中に。スロットが空でもスロットの場所は空けておきます。',
+      draw: (stage) => panel(stage, [{ icon: held(), chosen: back }], '', back ? null : { icon: IC.sword, chosen: true }) },
     { kind: 'proposal', title: '案 B: 状態行で知らせる', ...size,
       note: back ? '手と計画が一致するので、状態行には何も出ません。'
         : '欄は今のまま。手のアイテムが計画と違う間、ほかの説明がないときに状態行で知らせます。',
