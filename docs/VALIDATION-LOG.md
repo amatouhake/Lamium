@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-299 desync outside the hand (2026-12-02)
+
+`desync_probe` `84f3016c` (DLL SHA-256
+`12d392b59af1b4b31977e457bce30f717ad605812cc160f12dd03ef9ff07a158`),
+1.26.60.05 Dev, local world, the maintainer: slots 1 and 2 swapped on the
+client while holding slot 0. An item use in the air with the in-step slot 0
+in hand brought nothing back; selecting a swapped slot and using it did, at
+once. A second swap was put back by placing a block with slot 0 in hand
+(the server resends the inventory after every placement, also in
+survival). About a minute of survival (eating, placing, picking up): no
+identity difference; one count difference (dirt 1 to 2, no server packet
+the probe sees) lasted until the next accepted move.
+
 ## L-299 deliberate desync and resync (2026-12-02)
 
 `desync_probe` `470de527` (DLL `e180ff58...`): the swap inside the item use
