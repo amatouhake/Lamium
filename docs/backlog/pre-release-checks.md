@@ -27,10 +27,9 @@ account and unverified game builds stay follow-up coverage below.
   the bodies of the two research probes (L-299, L-442), compiled only with
   their options; a default build's DLL has neither. CI is green on
   `7c5e5976`.
-- Changed since 0.10.2 and not seen in game: `288403f2` (the assist's white
-  aim takes its box only from a ghost of the aimed block: on a short grass
-  or turtle egg ghost it is the light-blue outline's box). The rest has an
-  entry in VALIDATION-LOG (L-417 keys, L-443, the aim box on `8a7e3c11`).
+- Everything changed since 0.10.2 has an entry in VALIDATION-LOG (L-417
+  keys, L-443, the assist's aim box on `8a7e3c11` and, with its review fix
+  `288403f2`, on `c118aee1`) except the crash fix above.
 - The smoke of the release build: load, settings, the enchantment planner,
   Hotkeys' Ctrl+K, the assist's aim.
 
