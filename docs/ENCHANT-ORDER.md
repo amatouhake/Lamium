@@ -162,10 +162,13 @@ One piece of code draws it in the planner view and right of the anvil.
   with a way back to Items, choosing column left, steps' side right,
   three-line footer (status or hover help; how to use the rows; the 40-level
   limit or the Creative note, ending "Esc: back").
-- Opening: an unfinished plan opens as it was left, whatever is in the main
-  hand. Without one, the main-hand item is taken when it can be enchanted
-  (from its state when its anvil uses could be read, else as a fresh item
-  of its kind, with nothing said); else the kind left last, or the first.
+- Opening: an unfinished plan opens as it was left while its item is in the
+  main hand or the anvil's left slot (a fresh plan of a kind always); else a
+  main-hand item that can be enchanted replaces it, the old choice going to
+  "Last choice" (L-443; the view over the anvil, "Change", keeps it). While
+  open, item cells switch only when pressed. Without a plan: the hand's item
+  when it can be enchanted (from its state when its anvil uses could be
+  read, else fresh of its kind), else the kind left last or the first.
 - The steps' side follows the player's inventory (36 slots) every frame.
 - The wheel scrolls the side under the pointer, both scrollbars drag; the
   sidebar leaves the view. Keys (L-417), as on the settings table: Up/Down
@@ -259,8 +262,9 @@ detail; these are not to be undone without asking.
   alone) and the last choice per kind; no Lamium-written or saved sets.
   Rows: name, level stepper, switch at the right edge, level in one place;
   curses last in the game's red. Japanese screen name "エンチャント順序".
-- The previous plan wins over the main hand; item cells switch only when
-  pressed; no setting for it.
+- On opening, a plan whose item is at hand (hand or anvil slot) wins; else
+  the hand's item replaces it (2026-12-02, L-443). While open, item cells
+  switch only when pressed; no setting for it.
 - At the anvil: chooser left, steps right, always shown (a press each time
   is a chore), a setting to hide it and "Change" where it is not shown; the
   planner page stays too; the anvil chooser shares the planner's look and
@@ -384,17 +388,13 @@ Icons and glints (`inspection/render/ItemIcon.cpp`, shared):
 - A main-hand item whose anvil uses cannot be read is planned as fresh; with
   nothing pointed at, the chooser's status line says so
   (`enchantOrder.heldUnknown`).
-- Unchecked in game: see [VALIDATION.md](VALIDATION.md), row "Enchantment
-  order, experimental".
 
 ### Remaining
 
-- The runtime checks in VALIDATION.md's row; [L-170 Enchantment order
+- The runtime checks in [VALIDATION.md](VALIDATION.md)'s row; [L-170 Enchantment order
   planner](backlog/done/L-170.md) is closed, a further change gets an item of
   its own.
 - [L-342 Lower findings of the 2026-11-14 review, kept for later](backlog/done/L-342.md),
   "Enchantment order": reported rough spots, none agreed.
-- [L-319 Item details: Work Penalty first, then the unshown rest](backlog/done/L-319.md)
-  (closed): the work penalty in an item's tooltip.
 - [L-91 Shield glint missing in Lamium's item icons](backlog/L-91.md): glints
   outside vanilla slots.

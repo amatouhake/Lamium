@@ -161,6 +161,9 @@ ItemStack const* pooled(std::vector<ItemStack>& pool, ItemStack const& source, i
 }
 std::chrono::steady_clock::time_point anvilSeen{};
 bool finishedAtAnvil = false;
+// The anvil's chooser opened on an unfinished plan: whether its item is at hand is known once the anvil's left
+// slot has been read, on the next frame.
+bool checkAtHand = false;
 ll::event::ListenerPtr renderListener, exitListener, enterListener;
 
 bool curse(int type) {
@@ -302,6 +305,16 @@ void take(Held const& item) {
     planIcon = ItemStack(item.icon);
 }
 void remember() { if (chosenSlot && !wanted.empty()) lastBySlot[chosenSlot] = wanted; }
+// On opening, a plan made from an item in neither the main hand nor the anvil's left slot gives way to the
+// hand's item; its choice goes to "Last choice" (L-443). True when it did.
+bool replanFromHand() {
+    if (!planItem.use || !held.present || !held.stateKnown || isPlanItem(held) || isPlanItem(slotItem)) return false;
+    remember();
+    wanted.clear();
+    chosenSlot = kinds[static_cast<size_t>(held.kind)].slot;
+    take(held);
+    return true;
+}
 bool onlyCurses(std::vector<Enchantment> const& list, unsigned mask) {
     bool any = false;
     for (size_t k = 0; k < list.size(); ++k)
@@ -726,7 +739,8 @@ bool see(Held& cell, ItemStack const& stack) {
 // taken as the plan's.
 void seeItems(ItemStack const* hand, ItemStack const& input) {
     bool const handChanged = hand && see(held, *hand), slotChanged = see(slotItem, input);
-    if (slotChanged && slotItem.present && slotItem.stateKnown && wanted.empty() && !active.valid) pickSlot();
+    if (std::exchange(checkAtHand, false) && replanFromHand()) { chooserFirst = 0; rebuild(); }
+    else if (slotChanged && slotItem.present && slotItem.stateKnown && wanted.empty() && !active.valid) pickSlot();
     else if (handChanged || slotChanged) rebuild();
 }
 // The presses and wheel turns taken since the last frame.
@@ -1041,10 +1055,16 @@ bool open(IClientInstance& client, std::string& problem, bool atAnvil) {
     } catch (...) { dropStacks(); problem = "enchantOrder.noCatalog"; return false; }
     opened = true;
     anvilOpened = atAnvil;
+    checkAtHand = false;
     if (active.valid && chosenKind() >= 0) {
-        // An unfinished plan opens as it was left (decided 2026-11-12): the items at hand do not replace it,
-        // their cells are only offered. The item it was made from is shown from its record.
-        if (planItem.use) planIcon = enchantedCopy(stackOf(planItem.id), planItem.base);
+        // An unfinished plan opens as it was left while its item is in the hand or the anvil's left slot; else
+        // the hand's item replaces it (L-443). At the anvil the slot is read on the next frame; the planner
+        // view over the anvil ("Change") cannot read it and keeps the plan. Once open, item cells switch only
+        // when pressed. The item it was made from is shown from its record.
+        bool const overAnvil = !atAnvil && std::chrono::steady_clock::now() - anvilSeen < std::chrono::milliseconds(500);
+        checkAtHand = atAnvil;
+        bool const replanned = !atAnvil && !overAnvil && replanFromHand();
+        if (planItem.use && !replanned) planIcon = enchantedCopy(stackOf(planItem.id), planItem.base);
     } else if (held.present) {
         // Without one: the main hand's item when it can be enchanted, else the kind left last.
         int const slot = kinds[static_cast<size_t>(held.kind)].slot;
