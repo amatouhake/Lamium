@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L-443 計画のアイテムと違うメインハンド</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>エンチャント順序: 計画のアイテムと違うものを手に持ったとき</h1>
+    <p class="lk-lede">金床の左に出る選択パネルです（プランナー画面の左列も同じ描画）。ダイヤモンドの剣から計画を作ったあと、手をダイヤモンドのツルハシに持ち替えた場面。左が今、中が案 A（計画のアイテムの欄を足す）、右が案 B（状態行で知らせる）です。アイコンは仮の印で、ゲームの絵ではありません（剣 = 剣、ツ = ツルハシ）。</p>
+    <p class="lk-meta">L-443 · 2026-12-02 · 決めること: A か B か、A なら欄の並びと消えるとき</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li>案 A と案 B のどちらにするか（どちらも「前の計画がメインハンドより優先」は変えません）。</li>
+      <li>案 A の計画のアイテムの欄の並び: 種類のあと、メインハンドと金床スロットの欄より前でよいか。</li>
+      <li>案 A で計画のアイテムをまた手に持ったら（「剣を手に戻した」）、その欄は消してメインハンドの欄を選択中にする、でよいか。</li>
+      <li>案 B の文言。押すと計画が切り替わり、選んだエンチャントは消えることを書くか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { scene: 'swapped' };
+const SCENES = [['swapped', 'ツルハシに持ち替えた'], ['back', '剣を手に戻した']];
+
+const SWORD = Lamium.text(['Diamond Sword', 'ダイヤモンドの剣', '钻石剑', '鑽石劍']);
+const PICKAXE = Lamium.text(['Diamond Pickaxe', 'ダイヤモンドのツルハシ', '钻石镐', '鑽石鎬']);
+const IC = { sword: '剣', pick: 'ツ' };
+// 25 kinds as the game lists them (placeholder marks); the sword's kind is the first.
+const KINDS = ['剣', 'ツ', '斧', 'シ', 'ク', '弓', '弩', '槍', '槌', '矛', '兜', '胸', '脚', '靴', '殻', '甲', '盾', '竿', '鋏', '火', '人', '棒', '人', '頭', '本'];
+const ROWS = () => [
+  { name: Lamium.pick(Lamium.text(['Sharpness', 'ダメージ増加', '锋利', '鋒利'])), state: 'on', levelText: 'V' },
+  { name: Lamium.pick(Lamium.text(['Smite', 'アンデッド特効', '亡灵杀手', '不死剋星'])), state: 'blocked', reason: Lamium.pick(Lamium.text(['Sharpness', 'ダメージ増加', '锋利', '鋒利'])) },
+  { name: Lamium.pick(Lamium.text(['Bane of Arthropods', '虫特効', '节肢杀手', '節肢剋星'])), state: 'blocked', reason: Lamium.pick(Lamium.text(['Sharpness', 'ダメージ増加', '锋利', '鋒利'])) },
+  { name: Lamium.pick(Lamium.text(['Knockback', 'ノックバック', '击退', '擊退'])), state: 'off', levelText: 'II' },
+  { name: Lamium.pick(Lamium.text(['Fire Aspect', '火属性', '火焰附加', '燃燒'])), state: 'off', levelText: 'II' },
+  { name: Lamium.pick(Lamium.text(['Looting', 'ドロップ増加', '抢夺', '掠奪'])), state: 'off', levelText: 'III' },
+  { name: Lamium.pick(Lamium.text(['Unbreaking', '耐久力', '耐久', '耐久'])), state: 'off', levelText: 'III' },
+  { name: Lamium.pick(Lamium.text(['Mending', '修繕', '经验修补', '修補'])), state: 'off' },
+  { name: Lamium.pick(Lamium.text(['Curse of Vanishing', '消滅の呪い', '消失诅咒', '消失詛咒'])), state: 'off', curse: true },
+];
+const B_STATUS = Lamium.text([
+  // The game wraps the status onto up to three lines (paragraph); here the breaks are written in.
+  'In your main hand: {}\nThe plan keeps its own item.\nPress the cell to plan this one.',
+  'メインハンド: {}\n計画は元のアイテムのままです。\n欄を押すとこちらで計画します',
+  '主手: {}\n计划仍是原来的物品。\n按格子改为规划它。',
+  '主手: {}\n計畫仍是原來的物品。\n按格子改為規劃它。']);
+
+// The panel at the anvil: 190 x 300 (EnchantOrderGame.cpp chooseWide, chooseTall), the anvil's left slot empty.
+function panel(stage, cells, status) {
+  const back = state.scene === 'back';
+  const item = back ? 'kind.held' : 'kind.item';
+  Lamium.enchantChooser(stage, 10, 10, 190, 300, {
+    kinds: KINDS, itemIcon: IC.sword,
+    itemLine: Lamium.t('enchantOrder.' + item, Lamium.pick(SWORD)),
+    cells, places: 2, rows: ROWS(), hasLast: true, status,
+  });
+}
+const held = () => (state.scene === 'back' ? IC.sword : IC.pick);
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '場面', SCENES, state.scene, (v) => { state.scene = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const back = state.scene === 'back';
+  const size = { width: 210, height: 320 };
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title: '今', ...size,
+      note: back ? '剣を手に戻すと、メインハンドの欄が選択中に戻ります。'
+        : '並びのどこにも剣の印がなく、明るい枠のツルハシの欄だけが目立ちます。剣の計画だと分かるのは一番上の行だけです。',
+      draw: (stage) => panel(stage, [{ icon: held(), chosen: back }]) },
+    { kind: 'proposal', title: '案 A: 計画のアイテムの欄', ...size,
+      note: back ? '計画のアイテムが手にあるので専用の欄は出ず、今と同じになります。'
+        : '種類のあとに計画のアイテム（剣）の欄を足して選択中に。ツルハシの欄はその右に残り、押せば切り替えられます。下の行は動きません。',
+      draw: (stage) => panel(stage, back ? [{ icon: held(), chosen: true }] : [{ icon: IC.sword, chosen: true }, { icon: held(), chosen: false }]) },
+    { kind: 'proposal', title: '案 B: 状態行で知らせる', ...size,
+      note: back ? '手と計画が一致するので、状態行には何も出ません。'
+        : '欄は今のまま。手のアイテムが計画と違う間、ほかの説明がないときに状態行で知らせます。',
+      draw: (stage) => panel(stage, [{ icon: held(), chosen: back }], back ? '' : Lamium.pick(B_STATUS).replace('{}', Lamium.pick(PICKAXE))) },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

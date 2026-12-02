@@ -914,6 +914,78 @@
     return cy + shown * SL.rowHeight;
   };
   // A stage position (GUI units) from a pointer event on the page.
+  // ---- Enchantment order: the choosing panel left of the anvil (EnchantLayout.h fitPanel, EnchantChooser.cpp draw,
+  // EnchantOrderGame.cpp paintChooser). The planner page draws the same column. Icons are placeholders (no game art):
+  // `icon` is a short text drawn in the spot.
+  //   opts: {kinds: [icon], kind, itemIcon, itemLine, cells: [{icon, chosen}] after the kinds (hand, slot... in order),
+  //          places: item cell places kept (hand + slot at the anvil), rows: [{name, state: on|off|blocked, levelText, reason, curse}],
+  //          wanted, books, hasLast, selected, status}
+  const EL = { titleHeight: 12, barHeight: 14, cell: 20, cellGap: 2, buttonHeight: 11, stepWidth: 11, levelWidth: 22, statusHeight: 41 };
+  L.enchantLayout = EL;
+  const enchantIcon = (p, x, y, size, icon) => {
+    L.iconSpot(p, x, y, size);
+    if (icon) L.label(p, x, y + (size - 9) / 2 + 1, size, icon, { color: 'dim', align: 'center', shadow: false });
+  };
+  L.enchantChooser = (p, x, y, w, h, opts = {}) => {
+    const pad = T.pad, kinds = opts.kinds || [], cells = opts.cells || [], rows = opts.rows || [];
+    const footerTop = y + h - EL.statusHeight;
+    L.panel(p, x, y, w, h);
+    L.frame(p, x, y, w, h, 'white', .14);
+    const columns = Math.max(1, Math.floor((w - 2 * pad + EL.cellGap) / (EL.cell + EL.cellGap)));
+    const places = Math.max(cells.length, opts.places ?? cells.length);
+    const kindRows = Math.ceil((kinds.length + places) / columns);
+    const itemY = y + 1, kindsTop = itemY + EL.barHeight + 1;
+    const cellX = (i) => x + pad + (i % columns) * (EL.cell + EL.cellGap), cellY = (i) => kindsTop + Math.floor(i / columns) * (EL.cell + EL.cellGap);
+    enchantIcon(p, x + pad, itemY + 2, 10, opts.itemIcon);
+    L.label(p, x + pad + 14, itemY + 3, w - 2 * pad - 14, opts.itemLine || '');
+    kinds.forEach((icon, i) => {
+      const chosen = i === opts.kind;
+      L.fill(p, cellX(i), cellY(i), EL.cell, EL.cell, chosen ? 'accent' : 'shade', chosen ? .16 : .3);
+      L.frame(p, cellX(i), cellY(i), EL.cell, EL.cell, chosen ? 'accent' : 'keyEdge', chosen ? 1 : .6);
+      enchantIcon(p, cellX(i) + 2, cellY(i) + 2, 16, icon);
+    });
+    // Item cells: a lighter fill and frame than the kinds; chosen in the accent.
+    cells.forEach((c, n) => {
+      const i = kinds.length + n;
+      if (!c) return;
+      L.fill(p, cellX(i), cellY(i), EL.cell, EL.cell, c.chosen ? 'accent' : 'white', c.chosen ? .16 : .08);
+      L.frame(p, cellX(i), cellY(i), EL.cell, EL.cell, c.chosen ? 'accent' : 'dim');
+      enchantIcon(p, cellX(i) + 2, cellY(i) + 2, 16, c.icon);
+    });
+    const setsY = kindsTop + kindRows * (EL.cell + EL.cellGap) + 1;
+    const room = w - 2 * pad - 6, wide = Math.floor(room * .38), narrow = room - 2 * wide;
+    L.button(p, x + pad, setsY, wide, EL.buttonHeight, L.t('enchantOrder.setAll'));
+    L.button(p, x + pad + wide + 3, setsY, wide, EL.buttonHeight, L.t('enchantOrder.setLast'), { disabled: !opts.hasLast });
+    const wanted = rows.filter((r) => r.state === 'on').length;
+    L.button(p, x + pad + 2 * (wide + 3), setsY, narrow, EL.buttonHeight, L.t('enchantOrder.setClear'), { disabled: wanted === 0 });
+    const titleY = setsY + EL.buttonHeight + 3, rowsTop = titleY + EL.titleHeight;
+    L.label(p, x + pad, titleY + 2, w - 2 * pad, L.t('enchantOrder.wanted', wanted, opts.books ?? 9), { color: 'faint' });
+    const visible = Math.max(0, Math.floor((footerTop - rowsTop - 2) / SL.rowHeight + .01));
+    const contentWidth = w - (rows.length > visible ? 4 : 0);
+    const switchX = x + contentWidth - pad - W.switchWidth, plusX = switchX - 6 - EL.stepWidth, levelX = plusX - EL.levelWidth, minusX = levelX - EL.stepWidth;
+    rows.slice(0, visible).forEach((row, i) => {
+      const ry = rowsTop + i * SL.rowHeight, nameLeft = x + pad, right = switchX + W.switchWidth;
+      L.rowBackground(p, x + 1, ry, contentWidth - 2, SL.rowHeight, i === opts.selected, false);
+      const nameColor = row.state === 'blocked' ? 'faint' : row.curse ? 'vanilla.curse' : 'text';
+      if (row.state === 'blocked') {
+        const why = L.t('enchantOrder.conflict', row.reason), ww = Math.min(L.textWidth(why) + 2, (right - nameLeft) * .55);
+        L.label(p, right - ww, ry + 3, ww, why, { color: 'faint', align: 'right' });
+        L.label(p, nameLeft, ry + 3, right - ww - 3 - nameLeft, row.name, { color: nameColor });
+        return;
+      }
+      L.switch(p, switchX, ry + 3, row.state === 'on');
+      let nameRight = switchX - 4;
+      if (row.levelText) {
+        if (row.state === 'on') L.stepper(p, minusX, ry + 1, 2 * EL.stepWidth + EL.levelWidth, 12, row.levelText, { numeric: true, cell: EL.stepWidth });
+        else L.label(p, levelX, ry + 3, EL.levelWidth, row.levelText, { color: 'faint', align: 'center' });
+        nameRight = minusX - 4;
+      }
+      L.label(p, nameLeft, ry + 3, nameRight - nameLeft, row.name, { color: nameColor });
+    });
+    L.fill(p, x, footerTop, w, 1, 'white', .14);
+    String(opts.status || '').split('\n').slice(0, 3).forEach((line, i) =>
+      L.label(p, x + pad, footerTop + 3 + i * 12, w - 2 * pad, line, { color: opts.statusWarn ? 'warning' : 'text' }));
+  };
   L.pointer = (stage, event) => {
     const rect = stage.getBoundingClientRect(), scale = rect.width / stage.size.width;
     return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
