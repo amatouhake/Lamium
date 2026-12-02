@@ -48,7 +48,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 constexpr int slots = 36;
 std::atomic<std::thread::id> clientThread{};
-bool armed = false, keyWasDown = false;
+// Round 2: F9 arms a swap of the two hotbar slots right of the selected one, so the hand stays in step.
+bool armed = false, keyWasDown = false, armedAside = false, asideKeyWasDown = false;
 // The game's item use in the air still goes after a consumed press; with the hand out of step the server
 // resends the inventory at once (round 1, 2026-12-02, as on 2026-11-28). The assist withheld it then.
 bool dropAirUse = false;
@@ -83,6 +84,7 @@ Clock::time_point lastPacketAt{};
 
 void takeServerView(LocalPlayer& player, char const* what) {
     for (int i = 0; i < slots; ++i) {
+        if (reported[i]) log(std::format("slot {} difference cleared by {}", i, what));
         server[i] = seen(player.getInventory().getItem(i));
         differsSince[i].reset();
         reported[i] = false;
@@ -109,6 +111,13 @@ void tick() {
                       : "disarmed");
         }
         keyWasDown = down;
+        bool const asideDown = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
+        if (asideDown && !asideKeyWasDown) {
+            armedAside = !armedAside;
+            log(armedAside ? "armed aside: the next item use in the air swaps the two hotbar slots right of the selected one on the client only"
+                           : "disarmed aside");
+        }
+        asideKeyWasDown = asideDown;
         int const selected = player->mInventory->mSelected;
         if (selected != lastSelected) {
             if (lastSelected >= 0) log(std::format("hotbar selection {} -> {}", lastSelected, selected));
@@ -147,10 +156,12 @@ LL_TYPE_INSTANCE_HOOK(ProbeUseItem, ll::memory::HookPriority::Highest, GameMode,
         auto* player = localPlayer();
         if (onClient() && player && &mPlayer == player) {
             log(std::format("item use ({} hand) holding {}", hand == HandSlot::Mainhand ? "main" : "off", text(seen(item))));
-            if (armed && hand == HandSlot::Mainhand) {
-                armed = false;
+            if ((armed || armedAside) && hand == HandSlot::Mainhand) {
+                bool const aside = armedAside;
+                armed = armedAside = false;
                 auto& inventory = player->getInventory();
-                int const a = player->mInventory->mSelected, b = (a + 1) % 9;
+                int const selected = player->mInventory->mSelected;
+                int const a = aside ? (selected + 1) % 9 : selected, b = (a + 1) % 9;
                 ItemStack const first = inventory.getItem(a), second = inventory.getItem(b);
                 // As `movePair` did for the assist on 2026-11-28: the setters inside a legacy request scope.
                 auto* base = player->mItemStackNetManager.get();
@@ -252,7 +263,7 @@ void start() {
     hooked = ProbeUseItem::hook(true) == 0 && ProbeSend::hook(true) == 0 && ProbeToServer::hook(true) == 0 && ProbeContent::hook(true) == 0
           && ProbeSlot::hook(true) == 0 && ProbeResponse::hook(true) == 0;
     if (!tickListener || !hooked) throw std::runtime_error("Could not install the desync probe");
-    log("enabled: F8 arms a client-only hotbar swap for the next item use in the air");
+    log("enabled: F8 arms a client-only swap of the held hotbar slot, F9 of the two slots right of it, for the next item use in the air");
 }
 void stop() {
     if (tickListener) ll::event::EventBus::getInstance().removeListener(tickListener);

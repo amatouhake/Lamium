@@ -814,7 +814,7 @@ overloads (the position overload gained `BlockLightingFlags` in 26.60). Used onl
 
 ### `src/features/inventory/game/DesyncProbe.cpp`
 Hooks: `ProbeUseItem`, `ProbeSend`, `ProbeToServer`, `ProbeContent`, `ProbeSlot`, `ProbeResponse`
-Trace (`desync_probe`, L-299): logs inventory packets both ways and slot differences; F8 arms one client-only hotbar swap inside the item use, made through the inventory setters (no item is created).
+Trace (`desync_probe`, L-299): logs inventory packets both ways and slot differences; F8 (held slot) or F9 (two slots beside it) arms one client-only hotbar swap inside the item use, made through the inventory setters (no item is created).
 
 ### `src/features/schematic/BlendQueueProbe.cpp`
 Hooks: `ProbeRender`, `ProbeAlpha`
