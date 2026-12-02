@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Enchantment order: what a carried row says (2026-12-02)
+
+`90ec125d` (DLL SHA-256
+`8d31e33e3f284249b731bdffc4704d1d3e978d00e34fb53774f27a1d1be58b74`, no
+trace options), 1.26.60.05 Dev, the maintainer. Seen, both items of the
+checklist:
+- An enchanted book in the anvil's left slot as the plan's item: its own
+  row (no +) says it is on the plan's item and cannot come off, with no
+  word of +.
+- A sword carrying an enchantment below its highest level as the plan's
+  item: that row (with +) also says + raises its level.
+Not looked at: a carried row at its highest level on an item other than a
+book, and the Chinese wording.
+
 ## L-443 item cells stand for items (2026-12-02)
 
 `995d7e75` (DLL SHA-256
