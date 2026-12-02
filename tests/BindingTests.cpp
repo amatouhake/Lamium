@@ -566,7 +566,7 @@ void bindingTests() {
                 auto const screen = allowedIn(layer::itemScreen);
                 check(contains(screen[static_cast<size_t>(Action::RecipeWanted)], w) && gameKeepsDirection(w, screen, defaults)
                       && gameKeepsDirection(a, screen, defaults),
-                      "on an item screen the wanted key W and the favorite key A also reach the game, which notes them held");
+                      "on an item screen the wanted key W and the favorite key A also reach the game");
                 check(!gameKeepsDirection(r, screen, defaults) && !gameKeepsDirection(space, screen, defaults)
                       && !gameKeepsDirection(Token{Device::Mouse, 'W'}, screen, defaults) && !gameKeepsDirection(w, screen, GameKeyCodes{}),
                       "other keys, jump, a mouse button and unread game keys stay taken");

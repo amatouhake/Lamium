@@ -206,9 +206,10 @@ append-only action ids and default keys in `src/input/Binding.h`.
   Lamium takes the key first.
 - The game's forward, back, left and right keys also reach the game when
   only an action off play uses them (the wanted key on W, the favorite key
-  on A): on an item screen the game just notes them held, and the player
-  walks once the screen closes (`gameKeepsDirection`). Not jump, sneak or
-  sprint. An open recipe view still keeps every key from the game.
+  on A): a closed item screen is still counted for a moment, and a press
+  taken then left the player standing until pressed again
+  (`gameKeepsDirection`). Not jump, sneak or sprint. An open recipe view
+  still keeps every key from the game.
   The footer line after binding goes when another row or page is chosen.
 - (Decided 2026-11-23) Hotkeys has a place column before the key column:
   short names (Play, Screen, Window, Outside) for every action. The

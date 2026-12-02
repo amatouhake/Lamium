@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Direction keys right after an item screen closes (2026-12-02)
+
+`23082faf` (DLL SHA-256
+`8ac670c26f7048c7c0aaa9b699b8857e1d03f6218abcfc469d4a706689aec206`, no
+trace options), 1.26.60.05 Dev, the maintainer. The checklist's first two
+items expected the wrong thing: a direction key held while the inventory
+is open does not walk after the close, with Plan on or off, and so for D
+and S, which no Lamium action has. That is the game's own behavior. Seen:
+after the inventory is closed, W answers sooner than on the build before;
+W over an item still marks it wanted and does not walk while the screen
+is open; nothing else changed. Not compared: the moment after the close
+with Plan on against Plan off.
+
 ## Recipe worker crash with an added dropper recipe (2026-12-02)
 
 `37488b34` (the code of `90ec125d`, DLL SHA-256
