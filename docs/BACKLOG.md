@@ -22,9 +22,14 @@ Schematic) starts with a conversation with the maintainer about what it
 should be - purpose, scope, what is left out - before any spec, spike or
 mockup (decided 2026-09-28).
 
-**Bugs** (something that ships behaves wrongly) are listed first in their own
-section and are fixed before new features. Each bug still has a kind that
-decides who picks it up.
+**Bugs** (something that ships behaves wrongly) come in two weights
+(maintainer 2026-12-02). A serious bug - a crash, lost or damaged data,
+input or game state left stuck, a wrong game result - or one a player
+reported goes in the Bugs section and is fixed before new features. Any
+other bug (a drawing glitch, one not reproduced, one that needs a large
+investigation) goes under Feature work and research and is chosen by its
+worth like a feature; when one round of research finds no way forward, it
+is parked. Each bug still has a kind that decides who picks it up.
 
 ### How items are kept (decided 2026-11-14)
 
@@ -132,13 +137,12 @@ Keep this section short: it orders the work and says nothing else. Kind
 and status are in each item's file and on its index line below (generated
 from the file); never restate them here.
 
-1. **Bugs first**, in the order of the Bugs list below. Parked bugs (L-194
+1. **Serious bugs first**, in the order of the Bugs list below. Parked bugs (L-194
    save corner marks, L-123 elytra pose, L-244 FreeCamera started inside
    a block, L-245 ghost face beside real glass and L-442 ghosts drawn over
    real glass under Later / parked; L-91 shield glint, L-132 inventory-screen
    movement, L-287 minimap arrow look) wait for their item's resume
-   condition; L-181 trident pose is low priority. What waits for more game
-   symbols is collected in L-315.
+   condition. What waits for more game symbols is collected in L-315.
 2. **Small and medium work before large features/integration** (maintainer
    2026-10-10), in this order: L-163 a Lamium inventory screen, L-249
    simulation distance and L-265 placement assist. Agree open choices
@@ -168,7 +172,7 @@ from the file); never restate them here.
    [pre-release checks](backlog/pre-release-checks.md). Latest release:
    0.10.2, 2026-12-01 (`v0.10.2`). A full regression is not a release gate.
 
-Task-picking rule: bugs first, then this order; follow each item's model,
+Task-picking rule: serious bugs first, then this order; follow each item's model,
 dependencies and validation requirements. Cheap models skip Design,
 Research and strong-model work. A finished item's file moves to `backlog/done/`;
 remaining runtime gaps go to the pre-release checks and VALIDATION.md.
@@ -182,9 +186,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Open; question 1 read in code (`8cdfe543`, 2026-11-12), waiting for a reproduction. No release target.
 - [L-257](backlog/L-257.md) FreeCamera culler reads blocks on the render thread (Research): Open, not started
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
-- [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): Waiting for the maintainer: whether it is worth two read-only trace rounds
-- [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
-- [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 
 ## Feature work and research
 
@@ -232,6 +233,9 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
+- [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): Waiting for the maintainer: whether it is worth two read-only trace rounds
+- [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
+- [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 
 ## Later / parked
 
