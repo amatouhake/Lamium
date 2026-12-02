@@ -134,7 +134,8 @@ from the file); never restate them here.
 
 1. **Bugs first**, in the order of the Bugs list below. Parked bugs (L-194
    save corner marks, L-123 elytra pose, L-244 FreeCamera started inside
-   a block and L-245 ghost face beside real glass under Later / parked; L-91 shield glint, L-132 inventory-screen
+   a block, L-245 ghost face beside real glass and L-442 ghosts drawn over
+   real glass under Later / parked; L-91 shield glint, L-132 inventory-screen
    movement, L-287 minimap arrow look) wait for their item's resume
    condition; L-181 trident pose is low priority. What waits for more game
    symbols is collected in L-315.
@@ -184,7 +185,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): Waiting for the maintainer: whether it is worth two read-only trace rounds
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
-- [L-442](backlog/L-442.md) Blended ghosts behind real see-through blocks are drawn over them (Bug / Research): Probe done (2026-12-02): option 3 is not workable as hoped; the maintainer decides whether to park
 
 ## Feature work and research
 
@@ -235,6 +235,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Later / parked
 
+- [L-442](backlog/L-442.md) Blended ghosts behind real see-through blocks are drawn over them (Bug / Research): Parked (maintainer 2026-12-02) with option 1 until a hookable point where the game sorts translucent sub-chunks turns up
 - [L-245](backlog/L-245.md) Ghost face disappears next to real glass or a beacon from some angles (Bug / Research): Parked (maintainer 2026-12-02) until blended ghosts can be drawn in order with the world's translucent blocks.
 - [L-244](backlog/L-244.md) FreeCamera keeps the inside-a-block view after starting in a block (Bug): Parked (maintainer 2026-10-27) until a path to the renderer that draws the effect is found; left vanilla
 - [L-123](backlog/L-123.md) FreeCamera stretches the worn elytra on the inventory player model (Bug): Parked 2026-10-10 (maintainer) after two culling rounds; resume from the ideas in Next
