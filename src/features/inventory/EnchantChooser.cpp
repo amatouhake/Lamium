@@ -127,7 +127,8 @@ std::string status(game::View const& v, EnchantLayout::Hit hover) {
     if (hover.zone == Zone::SetLast) return translated("enchantOrder.setLast.help");
     if (rowZone(hover.zone) && hover.index >= 0 && hover.index < static_cast<int>(v.rows.size())) {
         auto const& row = v.rows[static_cast<size_t>(hover.index)];
-        return row.state == game::RowState::Fixed ? translated("enchantOrder.onItem.help")
+        // Only a row with a stepper can be raised: not an enchanted book's own, nor one at its highest level.
+        return row.state == game::RowState::Fixed ? translated(levelStepper(v, hover.index) ? "enchantOrder.onItem.help" : "enchantOrder.onItem.fixed")
             : row.state == game::RowState::Blocked ? translated("enchantOrder.conflict", row.reason)
             : row.state == game::RowState::Full ? translated("enchantOrder.full", order::maxBooks) : row.label;
     }
@@ -159,7 +160,9 @@ Pressed press(EnchantLayout::Hit hit, std::string& message) {
         case order::Change::Full: message = translated("enchantOrder.full", order::maxBooks); break;
         // What the item carries cannot come off at an anvil; a fresh plan is
         // chosen by the kind's cell, not here.
-        case order::Change::Fixed: message = translated("enchantOrder.onItem.help"); break;
+        case order::Change::Fixed:
+            message = translated(levelStepper(game::view(), hit.index) ? "enchantOrder.onItem.help" : "enchantOrder.onItem.fixed");
+            break;
         default: break;
         }
         return Pressed::Yes;
