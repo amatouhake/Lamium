@@ -554,6 +554,31 @@ void bindingTests() {
                 pressWithPass(keys, zalt);
                 check(only(pressWithPass(keys, zc), {on(Action::DebugView)}), "a binding on Ctrl + Alt + C itself still fires");
             }
+            // The game's direction keys reach the game where only an off-play action has them.
+            {
+                auto allowedIn = [](unsigned layers, Bindings const& bindings = {}) {
+                    ChordSet allowed;
+                    for (size_t i = 0; i < allowed.size(); ++i)
+                        if (actionAllowed(static_cast<Action>(i), InputState{layers})) allowed[i] = effectiveChord(bindings, static_cast<Action>(i));
+                    return allowed;
+                };
+                Token const w{Device::Key, 'W'}, a{Device::Key, 'A'}, r{Device::Key, 'R'}, space{Device::Key, 0x20};
+                auto const screen = allowedIn(layer::itemScreen);
+                check(contains(screen[static_cast<size_t>(Action::RecipeWanted)], w) && gameKeepsDirection(w, screen, defaults)
+                      && gameKeepsDirection(a, screen, defaults),
+                      "on an item screen the wanted key W and the favorite key A also reach the game, which notes them held");
+                check(!gameKeepsDirection(r, screen, defaults) && !gameKeepsDirection(space, screen, defaults)
+                      && !gameKeepsDirection(Token{Device::Mouse, 'W'}, screen, defaults) && !gameKeepsDirection(w, screen, GameKeyCodes{}),
+                      "other keys, jump, a mouse button and unread game keys stay taken");
+                check(gameKeepsDirection(w, allowedIn(layer::gameplay | layer::itemScreen), defaults) && gameKeepsDirection(w, allowedIn(layer::window), defaults),
+                      "also while a closing screen is still counted beside play, and under a Lamium window");
+                Bindings zoomOnW{};
+                zoomOnW[static_cast<size_t>(Action::Zoom)] = Chord{w};
+                check(!gameKeepsDirection(w, allowedIn(layer::gameplay, zoomOnW), defaults)
+                      && !gameKeepsDirection(w, allowedIn(layer::gameplay | layer::itemScreen, zoomOnW), defaults)
+                      && gameKeepsDirection(w, allowedIn(layer::itemScreen, zoomOnW), defaults),
+                      "a play action on W still takes it in play; on an item screen it does not act and W passes");
+            }
         }
         check(!gameKeyUse(Action::Sort, {t}, game) && !gameKeyUse(Action::Sort, {Token{Device::Key, 'R'}}, game)
               && !gameKeyUse(Action::Sort, {Token{Device::Mouse, 'E'}}, game) && !gameKeyUse(Action::Sort, {e}, GameKeyCodes{}),

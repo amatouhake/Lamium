@@ -30,6 +30,11 @@ account and unverified game builds stay follow-up coverage below.
 - Everything changed since 0.10.2 has an entry in VALIDATION-LOG (L-417
   keys, L-443, the assist's aim box on `8a7e3c11` and, with its review fix
   `288403f2`, on `c118aee1`) except the crash fix above.
+- After that review: the game's direction keys reach the game where only an
+  action off play uses them (reported on 0.10.2: with Plan on, W held while
+  an item screen closed did not walk until pressed again). To see: Plan on,
+  hold W in the inventory and close it, the player walks; the same with A
+  and Recipes on; W over an item still marks it wanted.
 - The smoke of the release build: load, settings, the enchantment planner,
   Hotkeys' Ctrl+K, the assist's aim.
 

@@ -661,6 +661,22 @@ public:
         return released;
     }
 };
+// The game's direction keys stay the game's where no play action has them: on an item screen the game does
+// nothing with them but notes that they are held, and the player walks once the screen closes. A press taken
+// there (the wanted key on W, the favorite key on A) would leave the player standing until the key is pressed
+// again. So the action runs and the game gets the press too, unless an allowed action that works in play
+// uses the key. Jump, sneak and sprint are not passed: a lone Space, Shift or Ctrl may do more on a screen.
+inline bool gameKeepsDirection(Token press, ChordSet const& allowed, GameKeyCodes const& codes) {
+    if (press.device != Device::Key) return false;
+    bool direction = false;
+    for (std::string_view name : {"key.forward", "key.back", "key.left", "key.right"})
+        if (auto const i = gameKeyIndex(name); i && std::find(codes[*i].begin(), codes[*i].end(), press.code) != codes[*i].end())
+            direction = true;
+    if (!direction) return false;
+    for (size_t i = 0; i < allowed.size(); ++i)
+        if (contains(allowed[i], press) && (whereActs(static_cast<Action>(i)).layers & layer::gameplay)) return false;
+    return true;
+}
 // The game's own modifier chords pass (L-412): on the press of the key of one
 // of the game's keys while the modifiers the game holds for it are held (Ctrl
 // + Alt + C copies coordinates), a binding without those modifiers does not

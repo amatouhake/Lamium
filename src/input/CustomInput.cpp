@@ -156,7 +156,9 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
         for (size_t i = 0; i < actions.size(); ++i)
             if (i != static_cast<size_t>(Action::FakeOffhandUse)
                 && dispatch.isActive(static_cast<Action>(i)) && contains(allowed[i], token)) nativeUse = false;
-    return result.consumed && !nativeUse && !gameKeeps;
+    // A direction key used only off play (W as the wanted key on an item screen) reaches the game too.
+    bool const direction = down && result.consumed && gameKeepsDirection(token, allowed, gameKeyCodes(*current));
+    return result.consumed && !nativeUse && !gameKeeps && !direction;
 }
 // Lamium's own fields: the item list's search and counts, the level beside the anvil. Mouse events
 // carry no controller, so a game field is known to keys only; under a game screen its typing already
