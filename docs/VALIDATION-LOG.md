@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-265 assist outline on the ghost outline (2026-12-02)
+
+`8a7e3c11` inside the L-442 probe build (`daeafdc5`, DLL SHA-256
+`5355a3532c5129bcf4db652df6a1ad6454f0283b45d7007b79355ab641cfdfb5`),
+1.26.60.05 Dev, local. Seen: the placement assist's white outline lies on
+the ghost's light-blue outline for grass, four turtle eggs, two light-blue
+candles and a glass pane (before, grass and turtle eggs got a full cell).
+The same build's probe log: the view's chunk collection was empty at
+`$render` on every call, and the block entities' alpha pass ran inside
+`$render` every frame (L-442).
+
 ## L-245 ghost face beside real see-through blocks (2026-12-02)
 
 `e3a3a0c1`, then `cb42a15b` (DLL SHA-256

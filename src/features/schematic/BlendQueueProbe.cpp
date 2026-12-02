@@ -13,6 +13,7 @@
 #include "mc/deps/minecraft_renderer/objects/ViewRenderObject.h"
 #include "mc/deps/minecraft_renderer/renderer/MaterialPtr.h"
 #include <chrono>
+#include <utility>
 #include <cmath>
 #include <format>
 #include <map>
@@ -36,6 +37,8 @@ decltype(auto) raw(T const& value) {
 thread_local int renderDepth = 0;
 int alphaInside = 0, alphaOutside = 0, renderCalls = 0;
 std::set<void const*> cameras;
+bool dumpAfterPre = false;
+Vec3 lastEye{};
 
 void log(std::string const& text) { Runtime::instance().self().getLogger().info("Blend queue probe: {}", text); }
 
@@ -58,8 +61,17 @@ std::string layerNames() {
     return out;
 }
 
-void dump(LevelRendererCamera const& camera, ViewRenderObject const& view, Vec3 const& eye) {
-    auto const& chunks = raw(view.mChunksState);
+// The camera's own sizes of its last queues, to tell an empty collection from one not filled yet.
+std::string lastSizes(LevelRendererCamera const& camera) {
+    std::string out;
+    auto const& sizes = camera.mTerrainChunkQueueSize;
+    for (size_t g = 0; g < 3; ++g)
+        for (size_t l = 0; l < 17; ++l)
+            if (sizes[g][l]) out += std::format(" [{}][{}]={}", g, l, sizes[g][l]);
+    return out.empty() ? " none" : out;
+}
+
+void dump(char const* where, LevelRendererCamera const& camera, ChunkRenderObjectCollection const& chunks, Vec3 const& eye) {
     auto const& queue = raw(chunks.mChunkQueue);
     auto const& layers = chunks.mTerrainLayerChunkQueue;
     std::map<size_t, int> meshKinds;
@@ -70,11 +82,10 @@ void dump(LevelRendererCamera const& camera, ViewRenderObject const& view, Vec3 
     for (size_t g = 0; g < 3; ++g)
         for (size_t l = 0; l < 17; ++l)
             if (!raw(layers[g][l]).empty()) sizes += std::format(" [{}][{}]={}", g, l, raw(layers[g][l]).size());
-    log(std::format("camera {} type {} eye {:.1f} {:.1f} {:.1f}; chunk queue {} (mesh kinds 0 none 1 Mesh 2 direct 3 group:{}); "
-                    "layer queues:{}; max chunk vertices {}; render calls {} since last, alpha pass inside render {} outside {}",
-                    static_cast<void const*>(&camera), static_cast<int>(camera.getCameraType()), eye.x, eye.y, eye.z, queue.size(),
-                    kinds, sizes, raw(chunks.mMaximumChunkVertexCount), renderCalls, alphaInside, alphaOutside));
-    renderCalls = alphaInside = alphaOutside = 0;
+    log(std::format("{}: camera {} type {} eye {:.1f} {:.1f} {:.1f}; chunk queue {} (mesh kinds 0 none 1 Mesh 2 direct 3 group:{}); "
+                    "layer queues:{}; max chunk vertices {}; camera's last queue sizes:{}",
+                    where, static_cast<void const*>(&camera), static_cast<int>(camera.getCameraType()), eye.x, eye.y, eye.z, queue.size(),
+                    kinds, sizes, raw(chunks.mMaximumChunkVertexCount), lastSizes(camera)));
     size_t const blend = raw(TerrainLayers::Blend().id);
     if (blend >= 17) { log(std::format("Blend id {} is past the 17 layer queues", blend)); return; }
     for (size_t g = 0; g < 3; ++g) {
@@ -103,7 +114,7 @@ void dump(LevelRendererCamera const& camera, ViewRenderObject const& view, Vec3 
             auto const* material = static_cast<mce::MaterialPtr const*>(m);
             mats += std::format(" {}->{}", m, material ? static_cast<void const*>(material->mRenderMaterialInfoPtr.get()) : nullptr);
         }
-        log(std::format("Blend [{}]: {} entries, steps to a nearer chunk {} / farther {}, chunk index past the queue {}, materials{}", g,
+        log(std::format("{} Blend [{}]: {} entries, steps to a nearer chunk {} / farther {}, chunk index past the queue {}, materials{}", where, g,
                         entries.size(), nearer, farther, outside, mats));
         auto line = [&](size_t i) {
             auto const& e = entries[i];
@@ -131,12 +142,31 @@ LL_TYPE_INSTANCE_HOOK(ProbeRender, ll::memory::HookPriority::Low, LevelRendererC
         auto const now = Clock::now();
         if (context.mImpl && now - lastLog > std::chrono::seconds(10)) {
             lastLog = now;
-            dump(*this, view, context.mImpl->mCameraPosition);
+            Vec3 const eye = context.mImpl->mCameraPosition;
+            lastEye = eye;
+            log(std::format("render calls {} since last, alpha pass inside render {} outside {}", renderCalls, alphaInside, alphaOutside));
+            renderCalls = alphaInside = alphaOutside = 0;
+            dump("view at render", *this, raw(view.mChunksState), eye);
+            if (auto const& own = raw(mChunkRenderObjects)) dump("camera's at render", *this, *own, eye);
+            else log("camera's collection at render: none");
+            dumpAfterPre = true;
         }
     } catch (...) { log("dump threw"); }
     ++renderDepth;
     origin(context, view, client);
     --renderDepth;
+}
+
+// Round 2: the view's collection was empty at render on every call (2026-12-02), so the camera's own
+// collection is read too, at render and right after the update that fills it.
+LL_TYPE_INSTANCE_HOOK(ProbePre, ll::memory::HookPriority::Low, LevelRendererCamera, &LevelRendererCamera::$preRenderUpdate, void,
+    ScreenContext& screen, LevelRenderPreRenderUpdateParameters& parameters) {
+    origin(screen, parameters);
+    if (!std::exchange(dumpAfterPre, false)) return;
+    try {
+        if (auto const& own = raw(mChunkRenderObjects)) dump("camera's after preRenderUpdate", *this, *own, lastEye);
+        else log("camera's collection after preRenderUpdate: none");
+    } catch (...) { log("pre dump threw"); }
 }
 
 LL_TYPE_INSTANCE_HOOK(ProbeAlpha, ll::memory::HookPriority::Low, LevelRendererCamera, &LevelRendererCamera::$renderBlockEntities, void,
@@ -147,7 +177,7 @@ LL_TYPE_INSTANCE_HOOK(ProbeAlpha, ll::memory::HookPriority::Low, LevelRendererCa
 bool hooked = false;
 }
 void start() {
-    hooked = ProbeRender::hook(true) == 0 && ProbeAlpha::hook(true) == 0;
+    hooked = ProbeRender::hook(true) == 0 && ProbeAlpha::hook(true) == 0 && ProbePre::hook(true) == 0;
     if (!hooked) throw std::runtime_error("Could not install the blend queue probe");
     log("enabled; terrain layers: " + layerNames());
 }
@@ -155,6 +185,7 @@ void stop() {
     if (hooked) {
         ProbeRender::unhook(true);
         ProbeAlpha::unhook(true);
+        ProbePre::unhook(true);
         hooked = false;
     }
     cameras.clear();
