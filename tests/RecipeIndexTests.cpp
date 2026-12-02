@@ -642,6 +642,16 @@ void recipeIndexTests() {
               "an ingredient of any aux is a group of the variants");
         auto const& hopper = index.recipes[static_cast<size_t>(index.makers[static_cast<size_t>(index.find("hopper"))].front())];
         check(!hopper.uses[0].group && hopper.uses[0].id == index.find("chest"), "any aux of a name without variants is the item");
+        // A name too long for the string's inline buffer: grouping it once read the name after replacing its key.
+        Source longName;
+        longName.recipes.push_back({"crafting_table", "dropper", 0, {{"minecraft:dropper@3", 1}}, {{"cobblestone", false}}});
+        longName.recipes.push_back({"smithing_table", "dropper_plain", 0, {{"minecraft:dropper", 1}}, {{"cobblestone", false}}});
+        longName.recipes.push_back({"crafting_table", "crafter", 0, {{"minecraft:crafter", 1}}, {{"minecraft:dropper@*", false}}});
+        Source const settledLong = settled(longName);
+        auto const dropperAny = settledLong.tags.find("minecraft:dropper@*");
+        check(dropperAny != settledLong.tags.end() && dropperAny->second == std::vector<std::string>{"minecraft:dropper", "minecraft:dropper@3"}
+                  && settledLong.recipes[2].uses[0].name == "minecraft:dropper@*" && settledLong.recipes[2].uses[0].tag,
+              "an ingredient of any aux with a long name is a group of its variants");
         check(splitItemKey("a:b@14").aux == 14 && splitItemKey("a:b@*").aux == anyAux && splitItemKey("a:b").aux == 0 && splitItemKey("a@b").name == "a@b"
               && itemKey("a:b", 0) == "a:b" && itemKey("a:b", 3) == "a:b@3", "a key is the name, with the aux after an @ when it is not 0");
         // L-363: data after the rest, split off before the aux.

@@ -302,10 +302,11 @@ inline Source settled(Source const& given, std::set<std::string, std::less<>>* v
             if (part.tag || part.name.empty()) continue;
             auto const parts = splitItemKey(part.name);
             if (parts.aux != anyAux || !variant(parts.name)) { part.name = key(part.name); continue; }
-            part.name = itemKey(parts.name, anyAux);
+            std::string const name(parts.name); // parts views part.name, which the next line replaces
+            part.name = itemKey(name, anyAux);
             part.tag = true;
             auto& members = out.tags[part.name];
-            if (members.empty()) for (int aux : seen.find(parts.name)->second) members.push_back(itemKey(parts.name, aux));
+            if (members.empty()) for (int aux : seen.find(name)->second) members.push_back(itemKey(name, aux));
         }
     }
     if (variantNames) for (auto const& [name, auxes] : seen) if (auxes.size() > 1) variantNames->insert(name);
