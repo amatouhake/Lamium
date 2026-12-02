@@ -13,8 +13,8 @@
 <main class="lk-page">
   <div>
     <h1>エンチャント順序: 計画のアイテムを「実物」として追う</h1>
-    <p class="lk-lede">金床の左に出る選択パネルです。ダイヤモンドの剣を手に持って計画を作り（ダメージ増加 V、ドロップ増加 III、修繕）、実際に手順を進めていきます。「場面」を ① から順に押してください。<b>緑の枠 = 選択中</b>。左は今の動き（コードから読んだもので、ゲームでは未確認）、右は案です。絵は仮のもので、桃色の入った剣は「エンチャントが付いた剣」です。</p>
-    <p class="lk-meta">L-443 · 2026-12-02 · 決めること: 案の考え方で進めてよいか、下の 3 点</p>
+    <p class="lk-lede">金床の左に出る選択パネルです。ダイヤモンドの剣を手に持って計画を作り（ダメージ増加 V、ドロップ増加 III、修繕）、実際に手順を進めていきます。「場面」を ① から順に押してください。<b>緑の枠 = 選択中</b>。左は変更前の動き（コードから読んだもの）、右は 2026-12-02 に実装した動きです。絵は仮のもので、桃色の入った剣は「エンチャントが付いた剣」です。</p>
+    <p class="lk-meta">L-443 · 2026-12-02 · 実装済み（ゲームでは未確認）</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <section class="lk-box" id="situation"></section>
@@ -29,11 +29,10 @@
     </ul>
   </section>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項</b>
     <ul>
-      <li>②〜⑤で、案の表示なら「この計画はこの剣のもの」と分かるか。</li>
-      <li>⑤: 剣がインベントリにある間は、別の物を持って開いても計画を保つ、でよいか（今日決めた「手かスロットに無ければ手の物で作り直す」を変えることになる）。</li>
-      <li>⑦: 完成したあと左スロットに置いた物を、押さなくても次の計画のアイテムにしてよいか。</li>
+      <li>上の決まりで実装する（2026-12-02）。⑤は剣がインベントリにある間は計画を保ち、⑦は完成後に左へ置いた物を次の計画のアイテムにする。</li>
+      <li>足した決まり: 行や目標を途中で変えたとき、計画と違う順で合成したときは、アイテムの今の状態から計画し直す。装備中とオフハンドも手元に数える。アイテムから計画したときは同じ種類の別素材を計画のアイテムと見なさない。種類から計画して同じ種類の実物を左に置くと、その実物の計画になる。</li>
     </ul>
   </section>
 </main>
@@ -53,8 +52,7 @@ const PIC = { sword: SWORD_PIC, swordE: SWORD_E_PIC, pick: PICK_PIC, book: BOOK_
 
 const SWORD = Lamium.text(['Diamond Sword', 'ダイヤモンドの剣', '钻石剑', '鑽石劍']);
 const PICKAXE = Lamium.text(['Diamond Pickaxe', 'ダイヤモンドのツルハシ', '钻石镐', '鑽石鎬']);
-const IN_INVENTORY = Lamium.text(['{} (in your inventory)', '{}（インベントリ）', '{}（物品栏）', '{}（物品欄）']);
-const NOT_AT_HAND = Lamium.text(['{} (not in your inventory)', '{}（手元にない）', '{}（不在身上）', '{}（不在身上）']);
+const PLAN_ITEM = Lamium.text(["{} (the plan's item)", '{}（計画のアイテム）', '{}（计划的物品）', '{}（計畫的物品）']); // the top line before L-443's second build
 // 25 kinds as the game lists them; only the sword's and the pickaxe's are drawn here.
 const KINDS = [SWORD_PIC, PICK_PIC, ...Array(23).fill(blank)];
 const N = {
@@ -88,7 +86,7 @@ const SCENES = [
   { id: '3', name: '③ 本 + 本の手順', say: '手: 空 / 金床の左: 計画の本 / 剣はインベントリ',
     today: { icon: 'sword', line: 'kind.item', cells: [null, item('book')], rows: 'sword',
       note: '左に置いた本が「アイテム」の候補として出る。押すと剣の計画が消えて本の計画になる。' },
-    plan: { icon: 'swordE', line: IN_INVENTORY, cells: [item('swordE', true), null, null], rows: 'sword',
+    plan: { icon: 'swordE', line: 'kind.inventory', cells: [item('swordE', true), null, null], rows: 'sword',
       note: '計画の材料は候補にしない。剣はインベントリにあると上の行が言う。' } },
   { id: '4', name: '④ 中断して、剣を持って開き直す', say: 'レベル不足で一度離れた。手: 剣（手順 1 まで済み） / 金床の左: 空',
     today: { icon: 'swordE', line: 'kind.held', cells: [item('swordE', true), null], rows: 'swordAgain', hasLast: true,
@@ -98,12 +96,12 @@ const SCENES = [
   { id: '5', name: '⑤ ツルハシを持って開き直す', say: '手: ツルハシ / 金床の左: 空 / 剣はインベントリ',
     today: { icon: 'pick', name: PICKAXE, line: 'kind.held', cells: [item('pick', true), null], rows: 'pick',
       note: '剣が手にも左スロットにも無いので、ツルハシの計画に替わる（今日決めた動き）。剣はインベントリにあるのに計画が無くなる。' },
-    plan: { icon: 'swordE', line: IN_INVENTORY, cells: [item('swordE', true), item('pick'), null], rows: 'sword',
+    plan: { icon: 'swordE', line: 'kind.inventory', cells: [item('swordE', true), item('pick'), null], rows: 'sword',
       note: '剣がインベントリにある間は計画を保つ。ツルハシは候補として手の欄に出て、押すと替わる。' } },
   { id: '6', name: '⑥ 剣をチェストに置いて、素手で開く', say: '手: 空 / 金床の左: 空 / 剣はチェストの中',
     today: { icon: 'sword', line: 'kind.item', cells: [null, null], rows: 'sword',
       note: '計画は残るが、欄に印は無く、上の行は「（計画のアイテム）」としか言わない。' },
-    plan: { icon: 'swordE', line: NOT_AT_HAND, warn: true, cells: [item('swordE', true), null, null], rows: 'sword',
+    plan: { icon: 'swordE', line: 'kind.away', warn: true, cells: [item('swordE', true), null, null], rows: 'sword',
       note: '上の行が警告色で「（手元にない）」と言う。ここでツルハシを持って開いた場合は、今と同じくツルハシの計画に替わる。' } },
   { id: '7', name: '⑦ 剣が完成、ツルハシを左に置く', say: '手: 空 / 金床の左: ツルハシ / 完成した剣はインベントリ',
     today: { icon: 'sword', line: 'kind.item', cells: [null, item('pick')], rows: 'sword',
@@ -116,7 +114,7 @@ const state = { scene: '2' };
 // The panel at the anvil, 190 wide (EnchantOrderGame.cpp chooseWide); the stage shows its top and four rows.
 function panel(stage, side) {
   const name = Lamium.pick(side.name || SWORD);
-  const line = typeof side.line === 'string' ? Lamium.t('enchantOrder.' + side.line, name) : Lamium.pick(side.line).replace('{}', name);
+  const line = side.line === 'kind.item' ? Lamium.pick(PLAN_ITEM).replace('{}', name) : Lamium.t('enchantOrder.' + side.line, name);
   Lamium.enchantChooser(stage, 6, 6, 190, 232, {
     kinds: KINDS, itemIcon: PIC[side.icon], itemLine: line, itemWarn: side.warn,
     cells: side.cells, places: 3, rows: ROWS[side.rows](), hasLast: side.hasLast,
@@ -139,8 +137,8 @@ function draw() {
   box.append(b, p);
   const size = { width: 202, height: 244 };
   Lamium.page.compare(document.getElementById('view'), [
-    { kind: 'today', title: '今（欄は場所を映す）', ...size, note: scene.today.note, draw: (stage) => panel(stage, scene.today) },
-    { kind: 'proposal', title: '案（欄はアイテムを表す）', ...size, note: scene.plan.note, draw: (stage) => panel(stage, scene.plan) },
+    { kind: 'today', title: '変更前（欄は場所を映す）', ...size, note: scene.today.note, draw: (stage) => panel(stage, scene.today) },
+    { kind: 'proposal', title: '実装（欄はアイテムを表す）', ...size, note: scene.plan.note, draw: (stage) => panel(stage, scene.plan) },
   ]);
 }
 Lamium.ready(() => { controls(); draw(); });

@@ -71,6 +71,7 @@ const STATE = {
   4: { hand: 'pick', slot: 'axe', line: 'kind.item', say: '手: ダイヤモンドのツルハシ / 金床: 鉄の斧 / 計画: 剣（手元にない）' },
 };
 const PIC = { sword: SWORD_PIC, pick: PICK_PIC, axe: AXE_PIC };
+const PLAN_ITEM = Lamium.text(["{} (the plan's item)", '{}（計画のアイテム）', '{}（计划的物品）', '{}（計畫的物品）']); // the top line before L-443's second build
 const NAME = { pick: PICKAXE, axe: AXE };
 const state = { scene: '2' };
 
@@ -95,7 +96,7 @@ function status(look) {
 function panel(stage, look) {
   const s = STATE[state.scene], all = cells(look);
   Lamium.enchantChooser(stage, 6, 6, 190, 218, {
-    kinds: KINDS, itemIcon: SWORD_PIC, itemLine: Lamium.t('enchantOrder.' + s.line, Lamium.pick(SWORD)),
+    kinds: KINDS, itemIcon: SWORD_PIC, itemLine: s.line === 'kind.item' ? Lamium.pick(PLAN_ITEM).replace('{}', Lamium.pick(SWORD)) : Lamium.t('enchantOrder.' + s.line, Lamium.pick(SWORD)),
     cells: all, places: Math.max(2, all.length), rows: ROWS(), hasLast: true, status: status(look),
   });
 }

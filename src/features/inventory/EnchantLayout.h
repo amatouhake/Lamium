@@ -82,7 +82,7 @@ struct EnchantLayout {
     static constexpr float titleHeight = 12, barHeight = 14, cell = 20, cellGap = 2, buttonHeight = 11, stepWidth = 11;
     static constexpr float levelWidth = 22;
     static constexpr int stepRows = EnchantStepsLayout::stepRows;
-    enum class Zone { None, Back, Held, Kind, SetAll, SetLast, SetClear, Row, RowMinus, RowPlus, Goal, Slot, AtOnce, Result };
+    enum class Zone { None, Back, Held, Kind, SetAll, SetLast, SetClear, Row, RowMinus, RowPlus, Goal, Slot, AtOnce, Result, Plan };
     static constexpr float statusHeight = 41; // the panel's three lines of status under the rows
     struct Hit { Zone zone = Zone::None; int index = -1; };
 
@@ -91,7 +91,7 @@ struct EnchantLayout {
     float itemY{}, kindsTop{}, setsY{}, rowsTitleY{};
     float setAllX{}, setLastX{}, setClearX{}, setWide{}, setNarrow{};
     int kindColumns{}, kindCount{};
-    bool heldCell{}, slotPlace{}, slotCell{};
+    bool planCell{}, heldCell{}, slotPlace{}, slotCell{};
     ShapesLayout rows;
     EnchantStepsLayout side; // the planner screen's right column
 
@@ -99,7 +99,7 @@ struct EnchantLayout {
     static ShapesLayout column(float left, float width, float rowsTop, float bottom, int count, int first) {
         return enchantColumn(left, width, rowsTop, bottom, count, first);
     }
-    static EnchantLayout fit(SettingsTable const& t, int kinds, bool held, int rowCount, int rowFirst, int stepCount, int stepFirst,
+    static EnchantLayout fit(SettingsTable const& t, int kinds, bool plan, bool held, int rowCount, int rowFirst, int stepCount, int stepFirst,
                              int detailLines = 1, int footLines = 1) {
         EnchantLayout l;
         if (!t.usable()) return l;
@@ -108,7 +108,7 @@ struct EnchantLayout {
         l.headTop = t.theadTop; l.bodyTop = t.rowsTop; l.footerTop = t.footerTop;
         l.backX = t.rowsRight() - pad - ShapesLayout::closeWidth;
         float const leftWidth = std::clamp(t.tableWidth * .46f, 150.0f, 230.0f);
-        l.layColumn(leftWidth, kinds, held, false, false, rowCount, rowFirst);
+        l.layColumn(leftWidth, kinds, plan, held, false, false, rowCount, rowFirst);
         l.rightLeft = l.dividerX + 1; l.rightWidth = l.left + l.width - l.rightLeft;
 
         l.side = EnchantStepsLayout::fit(l.rightLeft, l.bodyTop, l.rightWidth, l.footerTop, stepCount, stepFirst, detailLines, footLines);
@@ -116,18 +116,18 @@ struct EnchantLayout {
     }
     // The choosing column from `left`, `bodyTop` down to `footerTop`: the item's line, the cells, the set
     // buttons, the rows.
-    void layColumn(float leftWidth, int kinds, bool held, bool slotHasPlace, bool slot, int rowCount, int rowFirst) {
+    void layColumn(float leftWidth, int kinds, bool plan, bool held, bool slotHasPlace, bool slot, int rowCount, int rowFirst) {
         float const pad = SettingsTable::pad;
         dividerX = left + leftWidth;
         kindCount = std::max(0, kinds);
-        // The main-hand item's cell comes after the last kind, then the anvil
-        // slot's where there is an anvil. Their places are kept whether or
-        // not there is an item, so nothing below moves.
+        // After the last kind: the plan's item (L-443), the main-hand item, then the anvil slot's where
+        // there is an anvil. Their places are kept whether or not there is an item, so nothing moves.
+        planCell = plan;
         heldCell = held;
         slotPlace = slotHasPlace;
         slotCell = slotHasPlace && slot;
         kindColumns = std::max(1, static_cast<int>((leftWidth - 2 * pad + cellGap) / (cell + cellGap)));
-        int const kindRows = (kindCount + 1 + (slotPlace ? 1 : 0) + kindColumns - 1) / kindColumns;
+        int const kindRows = (kindCount + 2 + (slotPlace ? 1 : 0) + kindColumns - 1) / kindColumns;
         itemY = bodyTop + 1;
         kindsTop = itemY + barHeight + 1;
         float y = kindsTop + kindRows * (cell + cellGap);
@@ -140,19 +140,24 @@ struct EnchantLayout {
         rows = column(left, leftWidth, y + titleHeight, footerTop, rowCount, rowFirst);
     }
     // The choosing column on its own, as a panel: its status lines take the last `statusHeight` units.
-    static EnchantLayout fitPanel(float left, float top, float width, float height, int kinds, bool held, bool slot, int rowCount, int rowFirst) {
+    static EnchantLayout fitPanel(float left, float top, float width, float height, int kinds, bool plan, bool held, bool slot, int rowCount,
+                                  int rowFirst) {
         EnchantLayout l;
         if (width < 120 || height < 150) return l;
         l.left = left; l.width = width;
         l.headTop = l.bodyTop = top; l.footerTop = top + height - statusHeight;
         l.backX = left + width;
-        l.layColumn(width, kinds, held, true, slot, rowCount, rowFirst);
+        l.layColumn(width, kinds, plan, held, true, slot, rowCount, rowFirst);
         l.rightLeft = l.dividerX; l.rightWidth = 0;
         return l;
     }
     float kindX(int index) const { return left + SettingsTable::pad + (index % kindColumns) * (cell + cellGap); }
-    int heldIndex() const { return kindCount; }
-    int slotIndex() const { return kindCount + 1; }
+    int planIndex() const { return kindCount; }
+    int heldIndex() const { return kindCount + 1; }
+    int slotIndex() const { return kindCount + 2; }
+    bool inCell(int index, float x, float y) const {
+        return x >= kindX(index) && x < kindX(index) + cell && y >= kindY(index) && y < kindY(index) + cell;
+    }
     float kindY(int index) const { return kindsTop + (index / kindColumns) * (cell + cellGap); }
     // A row reads name, then the level as a stepper (- level +), then the
     // switch at the right edge, so nothing is left empty beside it.
@@ -173,10 +178,9 @@ struct EnchantLayout {
         if (x < dividerX) {
             for (int i = 0; i < kindCount; ++i)
                 if (x >= kindX(i) && x < kindX(i) + cell && y >= kindY(i) && y < kindY(i) + cell) return {Zone::Kind, i};
-            if (heldCell && x >= kindX(heldIndex()) && x < kindX(heldIndex()) + cell && y >= kindY(heldIndex()) && y < kindY(heldIndex()) + cell)
-                return {Zone::Held};
-            if (slotCell && x >= kindX(slotIndex()) && x < kindX(slotIndex()) + cell && y >= kindY(slotIndex()) && y < kindY(slotIndex()) + cell)
-                return {Zone::Slot};
+            if (planCell && inCell(planIndex(), x, y)) return {Zone::Plan};
+            if (heldCell && inCell(heldIndex(), x, y)) return {Zone::Held};
+            if (slotCell && inCell(slotIndex(), x, y)) return {Zone::Slot};
             if (y >= setsY && y < setsY + buttonHeight) {
                 if (x >= setAllX && x < setAllX + setWide) return {Zone::SetAll};
                 if (x >= setLastX && x < setLastX + setWide) return {Zone::SetLast};

@@ -428,8 +428,8 @@ that side (the storage's, or your inventory's with the hotbar).
 ### Enchantment order (experimental)
 
 Opened from its Open button or an unbound key. Choose what to enchant: a kind of item
-(sword, pickaxe, ... or enchanted books to merge into one), or the last cell, the item
-in your main hand as it is. Turn on the enchantments you want; `-` and `+` change a
+(sword, pickaxe, ... or enchanted books to merge into one), or an item as it is: the
+lighter cells after the kinds are the plan's item, then the item in your main hand. Turn on the enchantments you want; `-` and `+` change a
 level, and `-` at the lowest level turns one off. Enchantments that exclude each other
 are grey with the reason. "All highest" turns on everything at its highest level
 without curses, taking the most common one of a group that excludes each other; "Last

@@ -235,7 +235,7 @@ void enchantLayoutTests() {
     using lamium::ui::SettingsTable;
     using Zone = EnchantLayout::Zone;
     auto table = SettingsTable::fit(640, 360, 60, 0, 13);
-    auto layout = EnchantLayout::fit(table, 20, true, 12, 0, 9, 0);
+    auto layout = EnchantLayout::fit(table, 20, true, true, 12, 0, 9, 0);
     check(layout.usable() && layout.dividerX > layout.left && layout.dividerX < layout.left + layout.width,
           "the item column sits left of the steps");
     check(layout.kindColumns >= 6 && layout.kindY(layout.kindColumns) > layout.kindY(0) && layout.kindX(layout.kindColumns) == layout.kindX(0),
@@ -243,8 +243,12 @@ void enchantLayoutTests() {
     check(layout.hit(layout.kindX(3) + 2, layout.kindY(3) + 2).zone == Zone::Kind && layout.hit(layout.kindX(3) + 2, layout.kindY(3) + 2).index == 3
               && layout.hit(layout.kindX(19) + 2, layout.kindY(19) + 2).index == 19,
           "a kind cell is hit by its index");
-    check(layout.hit(layout.kindX(20) + 2, layout.kindY(20) + 2).zone == Zone::Held && layout.heldIndex() == 20,
-          "the main-hand item's cell comes after the last kind");
+    check(layout.hit(layout.kindX(20) + 2, layout.kindY(20) + 2).zone == Zone::Plan && layout.planIndex() == 20
+              && layout.hit(layout.kindX(21) + 2, layout.kindY(21) + 2).zone == Zone::Held && layout.heldIndex() == 21,
+          "the plan's item has the first cell after the kinds, the main-hand item the next");
+    check(EnchantLayout::fit(table, 20, false, true, 12, 0, 9, 0).hit(layout.kindX(20) + 2, layout.kindY(20) + 2).zone == Zone::None
+              && EnchantLayout::fit(table, 20, false, true, 12, 0, 9, 0).hit(layout.kindX(21) + 2, layout.kindY(21) + 2).zone == Zone::Held,
+          "a kind's plan leaves the plan's place empty and the main hand's cell where it was");
     check(layout.hit(layout.setAllX + 2, layout.setsY + 2).zone == Zone::SetAll && layout.hit(layout.setLastX + 2, layout.setsY + 2).zone == Zone::SetLast
               && layout.hit(layout.setClearX + 2, layout.setsY + 2).zone == Zone::SetClear
               && layout.setClearX + layout.setNarrow <= layout.dividerX,
@@ -290,33 +294,35 @@ void enchantLayoutTests() {
                   && wordy.bottom - wordy.footY == EnchantStepsLayout::footHeight + 2 * EnchantStepsLayout::footLine,
               "a last line that wraps takes its room below the steps, which stay where they were");
     }
-    auto plain = EnchantLayout::fit(table, 20, false, 12, 0, 9, 0);
+    auto plain = EnchantLayout::fit(table, 20, false, false, 12, 0, 9, 0);
     check(plain.kindColumns == layout.kindColumns && plain.setsY == layout.setsY && plain.rows.rowsTop == layout.rows.rowsTop
               && plain.hit(plain.kindX(20) + 2, plain.kindY(20) + 2).zone == Zone::None,
           "without a main-hand item its place stays empty and nothing moves");
     check(layout.minusX() + EnchantLayout::stepWidth == layout.levelX() && layout.levelX() + EnchantLayout::levelWidth == layout.plusX()
               && layout.plusX() + EnchantLayout::stepWidth < layout.switchX() && layout.minusX() > layout.left + 60,
           "a row reads name, the level between its buttons, then the switch at the right edge");
-    check(!EnchantLayout::fit(SettingsTable::fit(100, 100, 29, 0), 20, true, 12, 0, 9, 0).usable(), "too-small windows draw nothing");
+    check(!EnchantLayout::fit(SettingsTable::fit(100, 100, 29, 0), 20, true, true, 12, 0, 9, 0).usable(), "too-small windows draw nothing");
     // The same column as a panel left of the anvil screen.
-    auto panel = EnchantLayout::fitPanel(10, 20, 150, 240, 20, true, true, 12, 0);
+    auto panel = EnchantLayout::fitPanel(10, 20, 150, 240, 20, true, true, true, 12, 0);
     check(panel.usable() && panel.dividerX == 160 && panel.footerTop == 260 - EnchantLayout::statusHeight && panel.rows.listVisible >= 4
               && panel.rows.rowsTop + panel.rows.listVisible * 14 <= panel.footerTop,
           "the anvil's panel is the choosing column alone, with its status lines under the rows");
-    check(panel.slotIndex() == 21 && panel.hit(panel.kindX(20) + 2, panel.kindY(20) + 2).zone == Zone::Held
-              && panel.hit(panel.kindX(21) + 2, panel.kindY(21) + 2).zone == Zone::Slot,
+    check(panel.slotIndex() == 22 && panel.hit(panel.kindX(20) + 2, panel.kindY(20) + 2).zone == Zone::Plan
+              && panel.hit(panel.kindX(21) + 2, panel.kindY(21) + 2).zone == Zone::Held
+              && panel.hit(panel.kindX(22) + 2, panel.kindY(22) + 2).zone == Zone::Slot,
           "the anvil slot's item gets a cell after the main hand's");
-    auto empty = EnchantLayout::fitPanel(10, 20, 150, 240, 20, false, false, 12, 0);
+    auto empty = EnchantLayout::fitPanel(10, 20, 150, 240, 20, false, false, false, 12, 0);
     check(empty.setsY == panel.setsY && empty.rows.rowsTop == panel.rows.rowsTop && empty.hit(empty.kindX(21) + 2, empty.kindY(21) + 2).zone == Zone::None
-              && empty.hit(empty.kindX(20) + 2, empty.kindY(20) + 2).zone == Zone::None,
+              && empty.hit(empty.kindX(20) + 2, empty.kindY(20) + 2).zone == Zone::None
+              && empty.hit(empty.kindX(22) + 2, empty.kindY(22) + 2).zone == Zone::None,
           "without the items their places stay empty and nothing moves");
     float const panelRow = panel.rows.listRowY(1) + 2;
     check(panel.hit(panel.minusX() + 1, panelRow).zone == Zone::RowMinus && panel.hit(panel.plusX() + 1, panelRow).zone == Zone::RowPlus
               && panel.hit(panel.left + 20, panelRow).zone == Zone::Row && panel.hit(panel.left + 20, panel.footerTop + 3).zone == Zone::None
               && panel.minusX() > panel.left + 50,
           "the panel's rows take presses like the screen's, and its status lines take none");
-    check(layout.slotIndex() == 21 && layout.hit(layout.kindX(21) + 2, layout.kindY(21) + 2).zone == Zone::None
-              && !EnchantLayout::fitPanel(10, 20, 100, 240, 20, true, true, 12, 0).usable(),
+    check(layout.slotIndex() == 22 && layout.hit(layout.kindX(22) + 2, layout.kindY(22) + 2).zone == Zone::None
+              && !EnchantLayout::fitPanel(10, 20, 100, 240, 20, true, true, true, 12, 0).usable(),
           "the planner screen has no slot cell; a panel too narrow is not laid out");
     bool steady = true;
     for (int i = 0; i < 4000 && steady; ++i) {
@@ -326,9 +332,60 @@ void enchantLayoutTests() {
     }
     check(steady, "a column exactly nine rows tall shows nine rows at any fractional position (no scroll bar while sliding)");
 }
+// L-443: whose plan it is, where its item stands, and when a plan changes by itself.
+void enchantStandingTests() {
+    using namespace lamium::inventory::enchantOrder;
+    // The item, then books A, B, C: the item takes A, B and C are joined, then the item takes both.
+    Plan const made{{{1u, 2u, 1, 1}, {4u, 8u, 1, 1}, {1u | 2u, 4u | 8u, 3, 2}}, 5, 3, 2};
+    check(stageOf(made, 1u) == Stage::Untouched && stageOf(made, 1u | 2u) == Stage::Progressed && stageOf(made, 15u) == Stage::Finished,
+          "the plan's item is itself untouched, at a step's result and finished");
+    check(stageOf(made, 1u | 4u) == Stage::OffPlan && stageOf(made, 4u | 8u) == Stage::Away && stageOf(made, 4u) == Stage::Away
+              && stageOf(Plan{}, 1u | 2u) == Stage::OffPlan,
+          "an item joined in another order is off the plan; books alone are not the item");
+    check(nearer(Stage::Progressed, Where::Inventory, Stage::Finished, Where::Slot) && nearer(Stage::Finished, Where::Worn, Stage::OffPlan, Where::Slot)
+              && nearer(Stage::Untouched, Where::Slot, Stage::Progressed, Where::Hand) && !nearer(Stage::Untouched, Where::Hand, Stage::Untouched, Where::Hand)
+              && nearer(Stage::Untouched, Where::Inventory, Stage::Untouched, Where::Worn),
+          "of two such stacks the one still worked on is spoken of, then a stage of the plan, then the nearer place");
+    auto act = [](Event event, Standing s) { return decide(event, s); };
+    Standing const item{PlanOf::Item, false, false, Stage::Progressed, Holds::Nothing, Holds::Part};
+    // Following a plan: the item after a step in the slot, a plan book there, reopening with it in hand.
+    check(act(Event::Frame, item) == Act::Keep && act(Event::SlotChanged, item) == Act::Keep && act(Event::Opening, item) == Act::Keep
+              && act(Event::Opening, {PlanOf::Item, false, false, Stage::Progressed, Holds::Part, Holds::Nothing}) == Act::Keep,
+          "the item after a step and a plan book in the slot leave the plan alone, also when it is reopened");
+    check(act(Event::Opening, {PlanOf::Item, false, false, Stage::Progressed, Holds::Other, Holds::Nothing}) == Act::Keep
+              && act(Event::SlotChanged, {PlanOf::Item, false, false, Stage::Untouched, Holds::Nothing, Holds::Other}) == Act::Keep
+              && act(Event::SlotChanged, {PlanOf::Item, false, false, Stage::Untouched, Holds::Nothing, Holds::SameKind}) == Act::Keep,
+          "another item in hand or slot is only offered while the plan's item is at hand");
+    check(act(Event::Opening, {PlanOf::Item, false, false, Stage::Away, Holds::Other, Holds::Nothing}) == Act::FromHand
+              && act(Event::Opening, {PlanOf::Item, false, false, Stage::Away, Holds::SameKind, Holds::Nothing}) == Act::FromHand
+              && act(Event::Opening, {PlanOf::Item, false, false, Stage::Away, Holds::Nothing, Holds::Nothing}) == Act::Keep
+              && act(Event::Opening, {PlanOf::Item, false, false, Stage::Away, Holds::Part, Holds::Nothing}) == Act::Keep
+              && act(Event::Opening, {PlanOf::Kind, false, false, Stage::Away, Holds::Other, Holds::Nothing}) == Act::Keep,
+          "on opening the hand's item takes over only an item's plan whose item is nowhere; a plan book in hand does not");
+    check(act(Event::SlotChanged, {PlanOf::Item, false, true, Stage::Finished, Holds::Nothing, Holds::Other}) == Act::Adopt
+              && act(Event::SlotChanged, {PlanOf::Item, false, true, Stage::Finished, Holds::Nothing, Holds::Part}) == Act::Adopt
+              && act(Event::SlotChanged, {PlanOf::None, false, false, Stage::Away, Holds::Nothing, Holds::Other}) == Act::Adopt
+              && act(Event::SlotChanged, {PlanOf::Item, false, true, Stage::Finished, Holds::Other, Holds::Nothing}) == Act::Keep,
+          "with no plan or a finished one the slot's item becomes the plan's, the finished item itself too");
+    check(act(Event::SlotChanged, {PlanOf::Kind, false, false, Stage::Away, Holds::Nothing, Holds::SameKind}) == Act::Bind
+              && act(Event::SlotChanged, {PlanOf::Kind, false, false, Stage::Progressed, Holds::Nothing, Holds::Part}) == Act::Keep
+              && act(Event::SlotChanged, {PlanOf::Kind, false, false, Stage::Away, Holds::Nothing, Holds::Other}) == Act::Keep,
+          "a kind's plan becomes the plan of an item of that kind put in the slot, not of its own item midway or of another kind");
+    check(act(Event::Frame, {PlanOf::Item, false, false, Stage::OffPlan}) == Act::Rebase && act(Event::Opening, {PlanOf::Kind, false, false, Stage::OffPlan}) == Act::Rebase
+              && act(Event::Frame, {PlanOf::Item, false, false, Stage::Finished}) == Act::Keep && act(Event::Frame, {PlanOf::Item, false, false, Stage::Away}) == Act::Keep,
+          "an item joined in another order is planned again from what it carries");
+    check(act(Event::Edit, {PlanOf::Item, false, false, Stage::Progressed}) == Act::Rebase && act(Event::Edit, {PlanOf::Kind, false, true, Stage::Finished}) == Act::Rebase
+              && act(Event::Edit, {PlanOf::Item, false, false, Stage::Untouched}) == Act::Keep && act(Event::Edit, {PlanOf::Item, false, false, Stage::Away}) == Act::Keep,
+          "a change to the rows or the goal counts from what the item has taken on");
+    check(act(Event::Edit, {PlanOf::Item, true, false, Stage::Progressed}) == Act::Keep && act(Event::Frame, {PlanOf::Item, true, false, Stage::OffPlan}) == Act::Keep
+              && act(Event::Opening, {PlanOf::Item, true, false, Stage::Away, Holds::Other}) == Act::FromHand
+              && act(Event::Edit, {PlanOf::None, false, false, Stage::Progressed}) == Act::Keep,
+          "an enchanted book as the item is never planned again from its state, but gives way like any item");
+}
 void enchantPlanTests() {
     enchantOrderTests();
     enchantLayoutTests();
+    enchantStandingTests();
     check(priorWorkPenalty(0) == 0 && priorWorkPenalty(1) == 1 && priorWorkPenalty(3) == 7,
           "each earlier anvil use doubles the surcharge");
     check(priorUses(0) == 0 && priorUses(1) == 1 && priorUses(7) == 3 && priorUses(31) == 5,

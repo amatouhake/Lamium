@@ -152,10 +152,11 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
     auto const& v = game::view();
     // Where the player stands with the plan, from the inventory as it is now.
     if (auto* client = screen::client()) game::followInventory(*client);
+    if (auto notice = game::takeNotice(); !notice.empty()) screen::setMessage(translated(notice));
     auto const& info = game::steps();
     int const stepCount = info.planned ? static_cast<int>(info.steps.size()) : 0;
     auto fit = [&](int detailLines, int footLines) {
-        return EnchantLayout::fit(t, static_cast<int>(v.kinds.size()), v.heldCell, static_cast<int>(v.rows.size()), rowFirst, stepCount, stepFirst,
+        return EnchantLayout::fit(t, static_cast<int>(v.kinds.size()), v.planCell, v.heldCell, static_cast<int>(v.rows.size()), rowFirst, stepCount, stepFirst,
             detailLines, footLines);
     };
     last = fit(1, 1);

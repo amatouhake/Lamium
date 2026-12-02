@@ -34,9 +34,13 @@ void draw(MinecraftUIRenderContext& context, EnchantLayout const& l, game::View 
     // The item, the kinds with the item cells last, the sets, the rows.
     float const leftRight = l.dividerX - pad, leftLeft = l.left + pad;
     addIcon(icons, game::itemIcon(itemsDrawn++), leftLeft, l.itemY + 2);
-    label(context, leftLeft + 14, l.itemY + 3, leftRight - leftLeft - 14,
-        v.useHeld ? translated("enchantOrder.kind.held", v.itemName) : v.useSlot ? translated("enchantOrder.kind.slot", v.itemName)
-            : v.useItem ? translated("enchantOrder.kind.item", v.itemName) : v.itemName);
+    // An item's plan says where the item is; one that is nowhere at hand in the warning color.
+    using order::Where;
+    char const* const where = v.place == Where::Hand ? "enchantOrder.kind.held" : v.place == Where::Slot ? "enchantOrder.kind.slot"
+        : v.place == Where::Inventory ? "enchantOrder.kind.inventory" : v.place == Where::Worn ? "enchantOrder.kind.worn"
+        : v.place == Where::Away ? "enchantOrder.kind.away" : nullptr;
+    label(context, leftLeft + 14, l.itemY + 3, leftRight - leftLeft - 14, where ? translated(where, v.itemName) : v.itemName,
+        v.place == Where::Away ? palette::warning : palette::text);
 
     for (int i = 0; i < l.kindCount; ++i) {
         float const x = l.kindX(i), y = l.kindY(i);
@@ -54,8 +58,11 @@ void draw(MinecraftUIRenderContext& context, EnchantLayout const& l, game::View 
         frame(context, x, y, L::cell, L::cell, chosen ? palette::accent : over ? palette::white : palette::dim);
         addIcon(icons, icon, x + 2, y + 2, 16);
     };
-    if (l.heldCell) itemCell(l.heldIndex(), v.useHeld, hover.zone == Zone::Held, game::heldIcon());
-    if (l.slotCell) itemCell(l.slotIndex(), v.useSlot, hover.zone == Zone::Slot, game::slotIcon());
+    // The plan's item first, chosen wherever the item is (L-443); the hand's and the slot's only as other items
+    // to plan from.
+    if (l.planCell) itemCell(l.planIndex(), true, hover.zone == Zone::Plan, game::itemIcon(itemsDrawn++));
+    if (l.heldCell) itemCell(l.heldIndex(), false, hover.zone == Zone::Held, game::heldIcon());
+    if (l.slotCell) itemCell(l.slotIndex(), false, hover.zone == Zone::Slot, game::slotIcon());
     setButton(context, l.setAllX, l.setsY, l.setWide, translated("enchantOrder.setAll"), hover.zone == Zone::SetAll, true);
     setButton(context, l.setLastX, l.setsY, l.setWide, translated("enchantOrder.setLast"), hover.zone == Zone::SetLast, v.hasLast);
     setButton(context, l.setClearX, l.setsY, l.setNarrow, translated("enchantOrder.setClear"), hover.zone == Zone::SetClear, v.wanted > 0);
@@ -113,6 +120,7 @@ void draw(MinecraftUIRenderContext& context, EnchantLayout const& l, game::View 
 std::string status(game::View const& v, EnchantLayout::Hit hover) {
     if (hover.zone == Zone::Kind && hover.index >= 0 && hover.index < static_cast<int>(v.kinds.size()))
         return v.kinds[static_cast<size_t>(hover.index)].name;
+    if (hover.zone == Zone::Plan) return translated("enchantOrder.usePlan.help", v.itemName);
     if (hover.zone == Zone::Held) return translated("enchantOrder.useHeld.help", v.heldName);
     if (hover.zone == Zone::Slot) return translated("enchantOrder.useSlot.help", v.slotName);
     if (hover.zone == Zone::SetAll) return translated("enchantOrder.setAll.help");

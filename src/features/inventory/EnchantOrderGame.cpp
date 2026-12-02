@@ -27,6 +27,7 @@
 #include "mc/client/gui/TextMeasureData.h"
 #include "mc/deps/core/math/Color.h"
 #include "mc/deps/input/RectangleArea.h"
+#include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
 #include "ui/GameFont.h"
 #include "mc/client/gui/controls/UIControl.h"
 #include "mc/client/gui/controls/VisualTree.h"
@@ -114,16 +115,27 @@ bool opened = false, anvilOpened = false;
 // The session's choices; values only, kept after the screen closes.
 int chosenSlot = 0;
 bool creativeNow = false;
-// The item the plan is made from when it is not a fresh one of the kind: a record taken when its cell was
-// chosen, so the plan stays the same after the item has left the hand or the slot.
+// The item the plan is made from when it is not a fresh one of the kind: a record of what it was when the plan
+// began (when its cell was chosen, or when the plan was made again from what it had taken on).
 struct PlanItem {
     bool use = false;
     int slot = 0, work = 0;
     std::string id, name;
     std::vector<Enchantment> base;
-    bool fromSlot = false; // taken from the anvil slot's cell, not the main hand's
 } planItem;
 ItemStack planIcon; // rebuilt at open
+// Where the plan's item is now and in which stage of the plan (L-443): looked for every frame among the stacks
+// at hand. `live` is that stack as read; without one the record stands in.
+struct Found {
+    Where place = Where::Away;
+    Stage stage = Stage::Away;
+    unsigned mask = 0;
+    Held live;
+} planAt;
+bool overAnvil = false;   // the planner view lies over the anvil screen, whose slots it cannot read
+bool inAnvilLast = false; // at the last anvil frame the plan's item lay in one of the anvil's slots
+unsigned planSerial = 0;  // counts the plans made, so stacks read against an older one are read again
+std::string notice;
 Goal goal = Goal::FewestLevels;
 std::vector<Enchantment> wanted;
 std::map<int, std::vector<Enchantment>> lastBySlot;
@@ -134,6 +146,7 @@ struct Active {
     int slot = 0;
     Goal goal = Goal::FewestLevels;
     std::string itemId, itemName;
+    bool fromItem = false; // input 0 is an item as it was: only that very item is it, not another of its kind
     bool heldBook = false; // input 0 is an enchanted book the player held
     int itemWork = 0;      // input 0's anvil uses when the plan was made
     bool otherKnown = false, sameForBoth = false; // the other goal's outcome, for the goal's help
@@ -160,7 +173,6 @@ ItemStack const* pooled(std::vector<ItemStack>& pool, ItemStack const& source, i
     return &pool[static_cast<size_t>(number)];
 }
 std::chrono::steady_clock::time_point anvilSeen{};
-bool finishedAtAnvil = false;
 // The anvil's chooser opened on an unfinished plan: whether its item is at hand is known once the anvil's left
 // slot has been read, on the next frame.
 bool checkAtHand = false;
@@ -294,26 +306,85 @@ int chosenKind() {
     return found == kinds.end() ? -1 : static_cast<int>(found - kinds.begin());
 }
 bool usingItem(int kind) { return planItem.use && kind >= 0 && kinds[static_cast<size_t>(kind)].slot == planItem.slot; }
-// An offered item is the one the plan was made from: same kind, same enchantments, same anvil uses.
-bool isPlanItem(Held const& item) {
-    return planItem.use && item.present && item.stateKnown && kinds[static_cast<size_t>(item.kind)].slot == planItem.slot
-        && item.work == planItem.work && sameSet(item.base, planItem.base);
+std::optional<unsigned> sideOf(ItemStack const& stack);
+// A stack as a part of the plan. Without steps (nothing wanted yet, an order the anvil refuses) the plan's
+// item is known by its record alone.
+std::optional<unsigned> partOf(ItemStack const& stack) {
+    if (active.valid) return sideOf(stack);
+    if (!planItem.use || stack.isNull() || !stack.mItem || stack.getTypeName() != planItem.id) return std::nullopt;
+    return sameSet(enchantsOn(stack), planItem.base) ? std::optional{1u} : std::nullopt;
 }
-void take(Held const& item) {
-    planItem = {true, kinds[static_cast<size_t>(item.kind)].slot, item.work, {}, item.name, item.base, &item == &slotItem};
-    try { planItem.id = item.icon.getTypeName(); } catch (...) {}
-    planIcon = ItemStack(item.icon);
+Stage stageFor(unsigned mask) { return active.valid ? stageOf(active.plan, mask) : mask == 1u ? Stage::Untouched : Stage::Away; }
+// The item becomes the plan's, as it is now.
+void take(Held const& item, Where place) {
+    Held copy = item; // `item` may be planAt.live
+    planItem = {true, kinds[static_cast<size_t>(copy.kind)].slot, copy.work, {}, copy.name, copy.base};
+    try { planItem.id = copy.icon.getTypeName(); } catch (...) {}
+    planIcon = ItemStack(copy.icon);
+    planAt = {place, Stage::Untouched, 1u, std::move(copy)};
 }
 void remember() { if (chosenSlot && !wanted.empty()) lastBySlot[chosenSlot] = wanted; }
-// On opening, a plan made from an item in neither the main hand nor the anvil's left slot gives way to the
-// hand's item; its choice goes to "Last choice" (L-443). True when it did.
-bool replanFromHand() {
-    if (!planItem.use || !held.present || !held.stateKnown || isPlanItem(held) || isPlanItem(slotItem)) return false;
-    remember();
-    wanted.clear();
-    chosenSlot = kinds[static_cast<size_t>(held.kind)].slot;
-    take(held);
+// An offered item takes the plan over; what was wanted stays for another item of the same kind.
+void adopt(Held const& item, Where place) {
+    int const slot = kinds[static_cast<size_t>(item.kind)].slot;
+    if (slot != chosenSlot) { remember(); wanted.clear(); chosenSlot = slot; }
+    take(item, place);
+}
+// What the main hand or the anvil's left slot holds, for the plan.
+Holds holds(Held const& cell) {
+    if (!cell.present || !cell.stateKnown) return Holds::Nothing;
+    try {
+        if (auto const mask = partOf(cell.icon)) {
+            if (!(*mask & 1u) || planItem.use) return Holds::Part;
+            // A kind's plan: its own item midway stays its part; a fresh, finished or otherwise joined one can be bound.
+            return stageFor(*mask) == Stage::Progressed ? Holds::Part : Holds::SameKind;
+        }
+    } catch (...) { return Holds::Nothing; }
+    // Books joined into one have no item: an enchanted book that is none of theirs is another item.
+    return chosenSlot != bookSlot && kinds[static_cast<size_t>(cell.kind)].slot == chosenSlot ? Holds::SameKind : Holds::Other;
+}
+bool finishedAtAnvil = false;
+Standing standing() {
+    Standing s;
+    s.plan = wanted.empty() && !active.valid ? PlanOf::None : planItem.use ? PlanOf::Item : PlanOf::Kind;
+    s.heldBook = planItem.use && planItem.slot == bookSlot;
+    s.finished = finishedAtAnvil;
+    s.item = planAt.stage;
+    s.hand = holds(held);
+    s.slot = holds(slotItem);
+    return s;
+}
+// The plan starts anew from what its item carries now; what it has taken on leaves the wanted rows when the
+// plan is made. False when that item cannot be read.
+bool rebase() {
+    if (!opened || !planAt.live.present || !planAt.live.stateKnown || kinds[static_cast<size_t>(planAt.live.kind)].slot != chosenSlot) return false;
+    take(planAt.live, planAt.place);
     return true;
+}
+// The stack that is the plan's item, of those looked at.
+struct Locating {
+    ItemStack const* stack = nullptr;
+    Where place = Where::Away;
+    Stage stage = Stage::Away;
+    unsigned mask = 0;
+};
+void consider(Locating& best, Where place, ItemStack const& stack, std::optional<unsigned> mask) {
+    if (!mask || !(*mask & 1u)) return;
+    Stage const stage = stageFor(*mask);
+    if (stage == Stage::Away || (best.stack && !nearer(stage, place, best.stage, best.place))) return;
+    best = {&stack, place, stage, *mask};
+}
+void showPlaces();
+void settle(Locating const& best) {
+    Found now;
+    if (best.stack) {
+        now.place = best.place; now.stage = best.stage; now.mask = best.mask;
+        if (planAt.live.present && planAt.place == best.place && planAt.mask == best.mask) now.live = std::move(planAt.live);
+        else readItem(now.live, *best.stack);
+    } else if (overAnvil && inAnvilLast) now.place = Where::Slot; // under the planner view, where it was a moment ago
+    bool const changed = now.place != planAt.place || now.mask != planAt.mask || now.live.present != planAt.live.present;
+    planAt = std::move(now);
+    if (changed) { screenItems.clear(); showPlaces(); }
 }
 bool onlyCurses(std::vector<Enchantment> const& list, unsigned mask) {
     bool any = false;
@@ -321,7 +392,7 @@ bool onlyCurses(std::vector<Enchantment> const& list, unsigned mask) {
         if (mask >> (k + 1) & 1u) { if (!curse(list[k].type)) return false; any = true; }
     return any;
 }
-void rebuild() {
+void rebuildPlan() {
     screenItems.clear();
     shown = {};
     shown.goal = goal;
@@ -336,15 +407,6 @@ void rebuild() {
     shown.inHand = held.present && held.kind == kind;
     shown.stateKnown = held.stateKnown;
     shown.useItem = fromHeld;
-    // Two like items, one in the hand and one in the slot: only the cell that was pressed is the chosen one.
-    // The other is when the pressed one no longer holds the item (it went from the hand into the slot, say).
-    bool const handIs = fromHeld && isPlanItem(held), slotIs = fromHeld && isPlanItem(slotItem);
-    shown.useHeld = handIs && (!planItem.fromSlot || !slotIs);
-    shown.heldCell = held.present && held.stateKnown;
-    shown.heldName = held.name;
-    shown.useSlot = slotIs && (planItem.fromSlot || !handIs);
-    shown.slotCell = slotItem.present && slotItem.stateKnown;
-    shown.slotName = slotItem.name;
     shown.bookKind = !withItem;
     shown.itemName = fromHeld && !planItem.name.empty() ? planItem.name : chosen.name;
     std::vector<Enchantment> const base = fromHeld ? planItem.base : std::vector<Enchantment>{};
@@ -451,6 +513,7 @@ void rebuild() {
     try { active.itemId = fromHeld && !planItem.id.empty() ? planItem.id : chosen.icon.getTypeName(); } catch (...) {}
     active.itemName = shown.itemName;
     active.base = base;
+    active.fromItem = fromHeld && !heldBook;
     active.heldBook = heldBook;
     active.itemWork = fromHeld ? planItem.work : 0;
     active.otherKnown = shown.otherKnown; active.sameForBoth = shown.sameForBoth;
@@ -461,13 +524,43 @@ void rebuild() {
     anvilIconsMade = false;
     finishedAtAnvil = false;
 }
+// The item cells (L-443): the plan's item has the first, always chosen, wherever the item is; the main hand
+// and the anvil's left slot are offered only where they hold another item, never a part of the plan.
+void showPlaces() {
+    shown.planCell = shown.useItem;
+    shown.place = shown.useItem ? planAt.place : Where::None;
+    auto offered = [](Held const& cell) { auto const has = holds(cell); return has == Holds::SameKind || has == Holds::Other; };
+    shown.heldCell = shown.kind >= 0 && offered(held);
+    shown.heldName = held.name;
+    shown.slotCell = shown.kind >= 0 && offered(slotItem);
+    shown.slotName = slotItem.name;
+}
+void rebuild() {
+    rebuildPlan();
+    ++planSerial;
+    showPlaces();
+}
+// A change of the rows, the sets or the goal: see `decide`.
+void beforeEdit() {
+    if (opened && decide(Event::Edit, standing()) == Act::Rebase && rebase()) rebuild();
+}
+// Each frame, once the stacks at hand have been looked at. True when the plan was made again.
+bool onFrame() {
+    if (!opened || decide(Event::Frame, standing()) != Act::Rebase) return false;
+    remember();
+    if (!rebase()) return false;
+    notice = "enchantOrder.rerouted";
+    rebuild();
+    return true;
+}
 
 // The panels beside the anvil screen (the choosing panel, the steps and the Change button): which side of the
 // anvil a stack belongs on for the plan, if any.
 std::optional<unsigned> sideOf(ItemStack const& stack) {
     if (stack.isNull() || !stack.mItem) return std::nullopt;
     bool const isBook = stack.getTypeName() == bookItem;
-    bool const isItem = !isBook && active.slot != bookSlot && stack.mItem->getEnchantSlot() == active.slot;
+    bool const isItem = !isBook && active.slot != bookSlot && stack.mItem->getEnchantSlot() == active.slot
+        && (!active.fromItem || stack.getTypeName() == active.itemId);
     if (!isBook && !isItem) return std::nullopt;
     auto const on = enchantsOn(stack);
     if (isBook && active.heldBook) {
@@ -499,6 +592,26 @@ std::string sideText(unsigned mask) {
         text += nameOf(active.wanted[i].type, active.wanted[i].level);
     }
     return text;
+}
+// One stack at hand: its part in the plan for the steps' side, and whether it is the plan's item.
+std::optional<unsigned> look(Where place, ItemStack const& stack, std::vector<unsigned>* raw, Locating* best) {
+    auto const mask = active.valid ? sideOf(stack) : std::nullopt;
+    if (mask && raw) raw->push_back(*mask);
+    if (best) consider(*best, place, stack, active.valid ? mask : partOf(stack));
+    return mask;
+}
+// Armor worn and the off hand are at hand too: an item planned while worn is not "away".
+void lookWorn(Player& player, std::vector<unsigned>* raw, Locating* best) {
+    using SharedTypes::Legacy::ArmorSlot;
+    for (auto slot : {ArmorSlot::Head, ArmorSlot::Torso, ArmorSlot::Legs, ArmorSlot::Feet}) look(Where::Worn, player.getArmor(slot), raw, best);
+    look(Where::Worn, player.getOffhandSlot(), raw, best);
+}
+// The planner view: the player's own stacks.
+void lookPlayer(Player& player, std::vector<unsigned>* raw, Locating* best) {
+    look(Where::Hand, player.getSelectedItem(), nullptr, best); // counted with the inventory
+    auto& inventory = player.getInventory();
+    for (int slot = 0; slot < 36; ++slot) look(Where::Inventory, inventory.getItem(slot), raw, best);
+    lookWorn(player, raw, best);
 }
 StepsInfo info;
 void makeInfo(std::span<unsigned const> raw, int level, bool creative) {
@@ -735,12 +848,36 @@ bool see(Held& cell, ItemStack const& stack) {
     cell = std::move(now);
     return true;
 }
-// The main hand's cell and the anvil's left slot's. With nothing chosen yet, an item put in the slot is
-// taken as the plan's.
-void seeItems(ItemStack const* hand, ItemStack const& input) {
-    bool const handChanged = hand && see(held, *hand), slotChanged = see(slotItem, input);
-    if (std::exchange(checkAtHand, false) && replanFromHand()) { chooserFirst = 0; rebuild(); }
-    else if (slotChanged && slotItem.present && slotItem.stateKnown && wanted.empty() && !active.valid) pickSlot();
+// What changes the plan by itself at the anvil (`decide`), once the cells and the stacks at hand have been
+// read: on the first frame, when the slot's item changed, and when the item has left the plan's steps.
+void settlePlan(bool handChanged, bool slotChanged) {
+    bool changed = false;
+    if (std::exchange(checkAtHand, false) && decide(Event::Opening, standing()) == Act::FromHand) {
+        remember();
+        adopt(held, Where::Hand);
+        rebuild();
+        changed = true;
+    }
+    if (!changed && slotChanged)
+        switch (decide(Event::SlotChanged, standing())) {
+        case Act::Adopt:
+            // A finished plan's enchantments are on its item; they stay in "Last choice".
+            remember();
+            wanted.clear();
+            adopt(slotItem, Where::Slot);
+            rebuild();
+            changed = true;
+            break;
+        case Act::Bind:
+            remember(); // the item may conflict with a wanted row, which then leaves
+            take(slotItem, Where::Slot);
+            rebuild();
+            changed = true;
+            break;
+        default: break;
+        }
+    if (!changed) changed = onFrame();
+    if (changed) chooserFirst = 0;
     else if (handChanged || slotChanged) rebuild();
 }
 // The presses and wheel turns taken since the last frame.
@@ -816,6 +953,7 @@ void drawBeside(ll::event::UIRenderEvent& event) {
                 wanted.clear();
                 planItem.use = false;
                 active = {};
+                planAt = {};
             }
             finishedAtAnvil = false;
             if (anvilOpened) endAnvil();
@@ -867,7 +1005,8 @@ void drawBeside(ll::event::UIRenderEvent& event) {
     bool inputEmpty = true, materialEmpty = true;
     unsigned pointerMask = 0;
     try {
-        if (auto* player = context.mClient.getLocalPlayer()) {
+        auto* player = context.mClient.getLocalPlayer();
+        if (player) {
             creative = player->isCreative();
             inHand = &player->getSelectedItem();
             if (auto const* attribute = player->getAttribute(Player::LEVEL()).mPtr) level = static_cast<int>(attribute->mCurrentValue);
@@ -876,34 +1015,55 @@ void drawBeside(ll::event::UIRenderEvent& event) {
         if (auto manager = screenController.mContainerManagerController; manager && !manager->mContainersClosed) {
             auto const& input = manager->getItemStack("anvil_input_items", 0);
             auto const& material = manager->getItemStack("anvil_material_items", 0);
-            // First what changes the plan, then the plan against the slots.
-            if (chooser) seeItems(inHand, input);
-            applyPresses();
             auto const& onPointer = manager->getItemStack("cursor_items", 0);
             if (!onPointer.isNull()) heldItem = &onPointer;
-            if (active.valid) {
-                if (!input.isNull()) target = sideOf(input);
-                if (!material.isNull()) sacrifice = sideOf(material);
+            // The stacks at hand as parts of the plan, and where the plan's item is among them. Read again
+            // when the plan was made anew meanwhile: the masks are the plan's.
+            unsigned readFor = 0;
+            auto read = [&] {
+                readFor = planSerial;
+                inAnvilLast = false;
+                now = -1; gameCost = -1; both = false;
+                target.reset(); sacrifice.reset(); raw.clear(); slotMasks.fill(0u); pointerMask = 0;
+                // The choosing panel follows the plan's item; without it nothing is asked of the record.
+                bool const locating = chooser && opened;
+                if (!active.valid && !(locating && planItem.use)) { if (locating) settle({}); return; }
+                Locating best;
+                auto* where = locating ? &best : nullptr;
+                if (!input.isNull()) target = look(Where::Slot, input, &raw, where);
+                if (!material.isNull()) sacrifice = look(Where::Slot, material, &raw, where);
+                inAnvilLast = best.place == Where::Slot;
                 both = !input.isNull() && !material.isNull();
-                if (target && sacrifice) now = enchantPlan::stepFor(active.plan, *target, *sacrifice);
-                if (both) gameCost = static_cast<AnvilContainerManagerController&>(*manager).mCost;
-                if (target) raw.push_back(*target);
-                if (sacrifice) raw.push_back(*sacrifice);
-                if (auto mask = sideOf(onPointer)) { raw.push_back(*mask); pointerMask = *mask; }
-                inputEmpty = input.isNull();
-                materialEmpty = material.isNull();
+                if (active.valid && target && sacrifice) now = enchantPlan::stepFor(active.plan, *target, *sacrifice);
+                if (active.valid && both) gameCost = static_cast<AnvilContainerManagerController&>(*manager).mCost;
+                if (auto mask = look(Where::Inventory, onPointer, &raw, where)) pointerMask = *mask;
+                if (inHand) look(Where::Hand, *inHand, nullptr, where); // counted with the hotbar
                 // The two collections apart, so a slot's place on the screen is known: its grid and its index there.
-                auto read = [&](char const* collection, int count, size_t first) {
+                auto grid = [&](char const* collection, int count, size_t first) {
                     int const there = std::min(count, manager->getContainerSize(collection));
                     for (int i = 0; i < there; ++i)
-                        if (auto mask = sideOf(manager->getItemStack(collection, i))) {
-                            raw.push_back(*mask);
+                        if (auto mask = look(Where::Inventory, manager->getItemStack(collection, i), &raw, where))
                             slotMasks[first + static_cast<size_t>(i)] = *mask;
-                        }
                 };
-                read("hotbar_items", 9, 0);
-                read("inventory_items", 27, 9);
+                grid("hotbar_items", 9, 0);
+                grid("inventory_items", 27, 9);
+                if (player) lookWorn(*player, &raw, where);
+                if (locating) settle(best);
+            };
+            inputEmpty = input.isNull();
+            materialEmpty = material.isNull();
+            // First what changes the plan, then the plan against the slots.
+            bool handChanged = false, slotChanged = false;
+            if (chooser && opened) {
+                handChanged = inHand && see(held, *inHand);
+                slotChanged = see(slotItem, input);
+                if (handChanged || slotChanged) showPlaces();
             }
+            read();
+            if (chooser && opened) settlePlan(handChanged, slotChanged);
+            applyPresses();
+            if (readFor != planSerial) read();
+            if (auto key = takeNotice(); !key.empty()) { chooserMessage = ui::translated(key); chooserMessageAt = clock; }
         }
     } catch (...) { now = -1; both = false; raw.clear(); }
     makeInfo(raw, level, creative);
@@ -978,7 +1138,7 @@ void drawBeside(ll::event::UIRenderEvent& event) {
         float const chooseTop = std::clamp(windowRest + (size.y - chooseHeight) / 2, gap, std::max(gap, screen.y - gap - chooseHeight));
         // One height whatever the kind: a panel as tall as its rows changed size with every press (tried 2026-11-12).
         choose = ui::EnchantLayout::fitPanel(at.x - gap - chooseWidth, chooseTop, chooseWidth, chooseHeight, static_cast<int>(kinds.size()),
-            shown.heldCell, shown.slotCell, static_cast<int>(shown.rows.size()), chooserFirst);
+            shown.planCell, shown.heldCell, shown.slotCell, static_cast<int>(shown.rows.size()), chooserFirst);
         chooserFirst = choose.rows.listFirst;
         chooser = choose.usable();
     }
@@ -1031,6 +1191,7 @@ void dropStacks() {
     kinds.clear();
     held = {};
     slotItem = {};
+    planAt = {};
     planIcon = ItemStack();
     book = ItemStack();
     anvilItemIcon = ItemStack();
@@ -1056,20 +1217,32 @@ bool open(IClientInstance& client, std::string& problem, bool atAnvil) {
     opened = true;
     anvilOpened = atAnvil;
     checkAtHand = false;
+    overAnvil = !atAnvil && std::chrono::steady_clock::now() - anvilSeen < std::chrono::milliseconds(500);
     if (active.valid && chosenKind() >= 0) {
-        // An unfinished plan opens as it was left while its item is in the hand or the anvil's left slot; else
-        // the hand's item replaces it (L-443). At the anvil the slot is read on the next frame; the planner
-        // view over the anvil ("Change") cannot read it and keeps the plan. Once open, item cells switch only
-        // when pressed. The item it was made from is shown from its record.
-        bool const overAnvil = !atAnvil && std::chrono::steady_clock::now() - anvilSeen < std::chrono::milliseconds(500);
+        // An unfinished plan opens as it was left while its item is anywhere at hand, in whatever stage; an
+        // item's plan whose item is nowhere gives way to the hand's item (L-443, `decide`). At the anvil that
+        // is known on the next frame, with the slots read; the planner view over the anvil ("Change") cannot
+        // read them and keeps the plan. Once open, a plan gives way only to a press.
         checkAtHand = atAnvil;
-        bool const replanned = !atAnvil && !overAnvil && replanFromHand();
-        if (planItem.use && !replanned) planIcon = enchantedCopy(stackOf(planItem.id), planItem.base);
+        bool replaced = false;
+        if (!atAnvil) {
+            try {
+                Locating best;
+                lookPlayer(*player, nullptr, &best);
+                settle(best);
+            } catch (...) { planAt = {}; }
+            if (!overAnvil && decide(Event::Opening, standing()) == Act::FromHand) {
+                remember();
+                adopt(held, Where::Hand);
+                replaced = true;
+            }
+        }
+        if (planItem.use && !replaced) planIcon = enchantedCopy(stackOf(planItem.id), planItem.base);
     } else if (held.present) {
         // Without one: the main hand's item when it can be enchanted, else the kind left last.
         int const slot = kinds[static_cast<size_t>(held.kind)].slot;
         if (slot != chosenSlot) { remember(); wanted.clear(); chosenSlot = slot; }
-        if (held.stateKnown) take(held); else planItem.use = false;
+        if (held.stateKnown) take(held, Where::Hand); else planItem.use = false;
     } else {
         planItem.use = false;
         if (chosenKind() < 0) { wanted.clear(); chosenSlot = kinds.front().slot; }
@@ -1079,6 +1252,7 @@ bool open(IClientInstance& client, std::string& problem, bool atAnvil) {
 }
 void close() {
     anvilOpened = false;
+    overAnvil = false;
     if (!opened) return;
     remember();
     dropStacks();
@@ -1091,6 +1265,7 @@ void pickKind(int index) {
     if (slot == chosenSlot) {
         // The plan's item's own kind: the same item from fresh, keeping what it carries as wanted.
         if (!usingItem(index)) return;
+        beforeEdit();
         release(wanted, planItem.base, kinds[static_cast<size_t>(index)].offers);
     } else {
         remember();
@@ -1098,16 +1273,13 @@ void pickKind(int index) {
         chosenSlot = slot;
     }
     planItem.use = false;
+    planAt = {};
     rebuild();
 }
 namespace {
 void pickItem(Held const& item) {
     if (!opened || !item.present || !item.stateKnown) return;
-    if (!isPlanItem(item)) {
-        int const slot = kinds[static_cast<size_t>(item.kind)].slot;
-        if (slot != chosenSlot) { remember(); wanted.clear(); chosenSlot = slot; }
-        take(item);
-    } else planItem.fromSlot = &item == &slotItem; // the same item's other cell
+    adopt(item, &item == &slotItem ? Where::Slot : Where::Hand);
     rebuild();
 }
 }
@@ -1115,6 +1287,8 @@ void pickHeld() { pickItem(held); }
 void pickSlot() { pickItem(slotItem); }
 Change toggleRow(int row) {
     if (!opened || row < 0 || row >= static_cast<int>(shown.rows.size())) return Change::Blocked;
+    beforeEdit();
+    if (row >= static_cast<int>(shown.rows.size())) return Change::Blocked;
     int const kind = chosenKind();
     if (kind < 0) return Change::Blocked;
     auto const& offers = kinds[static_cast<size_t>(kind)].offers;
@@ -1127,6 +1301,8 @@ Change toggleRow(int row) {
 }
 void stepRow(int row, int delta) {
     if (!opened || row < 0 || row >= static_cast<int>(shown.rows.size())) return;
+    beforeEdit();
+    if (row >= static_cast<int>(shown.rows.size())) return;
     int const kind = chosenKind();
     if (kind < 0) return;
     auto const& offers = kinds[static_cast<size_t>(kind)].offers;
@@ -1146,6 +1322,7 @@ void setRowLevel(int row, int level) {
 void setAllHighest() {
     int const kind = chosenKind();
     if (!opened || kind < 0) return;
+    beforeEdit();
     auto all = allHighest(kinds[static_cast<size_t>(kind)].offers, usingItem(kind) ? planItem.base : std::vector<Enchantment>{}, conflicts);
     // A held book's own enchantments are not raised.
     if (usingItem(kind) && kinds[static_cast<size_t>(kind)].slot == bookSlot)
@@ -1156,9 +1333,10 @@ void setAllHighest() {
     rebuild();
 }
 void restoreLast() {
-    auto found = lastBySlot.find(chosenSlot);
-    if (!opened || found == lastBySlot.end()) return;
-    auto previous = found->second;
+    auto last = lastBySlot.find(chosenSlot);
+    if (!opened || last == lastBySlot.end()) return;
+    auto previous = last->second;
+    beforeEdit();
     if (previous == wanted) return;
     remember();
     wanted = std::move(previous);
@@ -1166,11 +1344,14 @@ void restoreLast() {
 }
 void clearWanted() {
     if (!opened || wanted.empty()) return;
+    beforeEdit();
     remember();
     wanted.clear();
     rebuild();
 }
 void flipGoal() {
+    // The other goal orders the steps otherwise: an item midway is planned from what it carries.
+    beforeEdit();
     goal = goal == Goal::FewestLevels ? Goal::LeastPriorWork : Goal::FewestLevels;
     if (opened) rebuild();
 }
@@ -1266,16 +1447,21 @@ void followInventory(IClientInstance& client) {
         if (auto* player = client.getLocalPlayer()) {
             creative = player->isCreative();
             if (auto const* attribute = player->getAttribute(Player::LEVEL()).mPtr) level = static_cast<int>(attribute->mCurrentValue);
-            if (active.valid) {
-                auto& inventory = player->getInventory();
-                for (int slot = 0; slot < 36; ++slot)
-                    if (auto mask = sideOf(inventory.getItem(slot))) raw.push_back(*mask);
+            // Twice when the item had left the plan's steps and the plan was made again from it.
+            for (int pass = 0; pass < 2; ++pass) {
+                raw.clear();
+                Locating best;
+                lookPlayer(*player, &raw, opened ? &best : nullptr);
+                if (!opened) break;
+                settle(best);
+                if (!onFrame()) break;
             }
         }
     } catch (...) { raw.clear(); }
     makeInfo(raw, level, creative);
 }
 StepsInfo const& steps() { return info; }
+std::string takeNotice() { return std::exchange(notice, {}); }
 ItemStack const* stepItemIcon(int number, bool enchanted) {
     if (!active.valid) return nullptr;
     ensureStepIcons();
@@ -1293,6 +1479,8 @@ ItemStack const* kindIcon(int index) {
 ItemStack const* itemIcon() {
     int const kind = chosenKind();
     if (kind < 0) return nullptr;
+    // The item as it is now where it was found, so it shows what it has taken on; else as it was.
+    if (usingItem(kind) && planAt.live.present && !planAt.live.icon.isNull()) return &planAt.live.icon;
     if (usingItem(kind) && !planIcon.isNull()) return &planIcon;
     return kindIcon(kind);
 }

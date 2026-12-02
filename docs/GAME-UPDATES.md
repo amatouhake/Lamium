@@ -680,7 +680,7 @@ L-170. A hook on `InventoryItemRenderer::$render` to paint the list before the s
 (`constructItemEnchantsFromUserData`) and anvil uses (`getBaseRepairCost`). Kind names are the game's
 `itemGroup.name.*` texts through `getI18n()`, `mPrimarySlots`/`mSecondarySlots` say how many kinds an enchantment goes
 on, and the list beside the anvil reads the player's level (`Player::LEVEL()`) and the 36 carried slots
-(`hotbar_items`, `inventory_items`, `cursor_items`). The slot marks take their boxes from the controls
+(`hotbar_items`, `inventory_items`, `cursor_items`), the armor worn and the off hand (`Actor::getArmor`, `getOffhandSlot`). The slot marks take their boxes from the controls
 `hotbar_grid`, `inventory_grid`, `input_item_slot`, `material_item_slot`, `result_item_slot` and
 `inventory_selected_icon_button`, and the panels fade with the window's `UIControl::mAlpha`. Meaning a rebuild cannot check: the
 frequency values 30, 10, 3, 1 as the anvil's per-level cost (read in game 2026-11-12), the 40-level limit, and on the

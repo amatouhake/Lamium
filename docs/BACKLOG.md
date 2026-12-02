@@ -232,7 +232,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
-- [L-443](backlog/L-443.md) Enchantment planner: the plan's item beside a different held item (Design): Built (re-plan from the hand on opening), not checked in game; a second proposal waits for the maintainer
+- [L-443](backlog/L-443.md) Enchantment planner: the plan's item beside a different held item (Ready): Built (item cells stand for items); waiting for the in-game check
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
 - [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): Waiting for the maintainer: whether it is worth two read-only trace rounds
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)

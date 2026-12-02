@@ -82,22 +82,29 @@ the game's own and the planner still works. Action `openenchantorder`
 
 ### The choosing column
 
-One piece of code draws and handles it in the planner view and left of the
-anvil.
+One piece of code draws and handles it in the planner view and at the anvil.
 
-- Top line: the chosen item's icon and name, with "(in your main hand)",
-  "(in the anvil)" or "(the plan's item)" when planned from an item.
-- Kind cells (20 units, full-size icon), then item cells with a lighter fill
-  and frame: the main-hand item (the selected hotbar slot; the inventory is
-  not searched) and, at the anvil, the item in the anvil's left slot. An
-  item cell is offered only when the item can be enchanted and its anvil
-  uses could be read. Choosing a kind plans a fresh item; choosing an item
-  cell plans from that item's state.
-- The plan's item is a record taken when its cell is pressed (kind,
-  enchantments, anvil uses, name, which cell), not the live stack, so the
-  plan stays the same while the item moves between hand, slot and pointer.
-  A cell shows chosen while its item matches the record; of two like items
-  in hand and slot only the pressed cell does.
+- Top line: the chosen item's icon and name. An item's plan says where the
+  item is: "(in your main hand)", "(in the anvil)", "(in your inventory)",
+  "(equipped)" (armor, off hand) or, in the warning colour, "(not at hand)".
+- Kind cells (20 units, full-size icon), then three item cells with a
+  lighter fill and frame, each place kept empty without its item: the plan's
+  item, the main-hand item (the selected hotbar slot) and, at the anvil, the
+  left slot's. A kind plans a fresh item, an item cell from that item's state.
+- Item cells stand for items, not places (L-443). The plan's item has the
+  first, always chosen wherever the item is; a press on it does nothing.
+  Hand and slot are offered only for another enchantable item whose anvil
+  uses could be read, never the plan's item or one of its books. A kind's
+  plan has no item cell of its own and offers an item of its kind too.
+- The plan's item is a record of what it was when the plan began (kind, id,
+  enchantments, anvil uses, name), followed through the steps: a stack of
+  that id still carrying those, plus wanted enchantments only, is it, looked
+  for each frame among what is at hand; icon and cell show it as it is. For
+  a kind's plan any item of the kind is it.
+- The plan starts anew from what the item carries (the record is taken
+  again) when a row, a set or the goal changes while the item is past its
+  first state, and by itself, saying so, when the item was joined in another
+  order. Not for an enchanted book as the item.
 - Pressing the kind of the plan's item turns the plan into "this item from
   fresh": what the item carries becomes wanted at the same levels.
 - Set buttons "All highest", "Last choice", "Clear". All highest turns on
@@ -152,9 +159,7 @@ One piece of code draws it in the planner view and right of the anvil.
 - Progress: a step is done when one stack at hand holds everything the step
   joins. Only the plan's inputs and its steps' results count. A finished
   item is ignored while another unfinished item of the plan is at hand (a
-  second one is being made). The plan's item is recognised by enchant slot
-  and enchantments, so another item of that kind with the same enchantments
-  counts as it.
+  second one is being made). The plan's item: "The choosing column".
 
 ### The planner view
 
@@ -162,13 +167,13 @@ One piece of code draws it in the planner view and right of the anvil.
   with a way back to Items, choosing column left, steps' side right,
   three-line footer (status or hover help; how to use the rows; the 40-level
   limit or the Creative note, ending "Esc: back").
-- Opening: an unfinished plan opens as it was left while its item is in the
-  main hand or the anvil's left slot (a fresh plan of a kind always); else a
-  main-hand item that can be enchanted replaces it, the old choice going to
-  "Last choice" (L-443; the view over the anvil, "Change", keeps it). While
-  open, item cells switch only when pressed. Without a plan: the hand's item
-  when it can be enchanted (from its state when its anvil uses could be
-  read, else fresh of its kind), else the kind left last or the first.
+- Opening: an unfinished plan opens as it was left while its item is at
+  hand in any stage (a kind's plan always). An item's plan whose item is
+  nowhere gives way to an offered main-hand item (what was wanted stays for
+  the same kind, else goes to "Last choice"); the view over the anvil
+  ("Change") keeps it. While open, a plan gives way only to a press. Without
+  a plan: the hand's item when it can be enchanted (from its state when its
+  anvil uses could be read, else fresh), else the kind left last or the first.
 - The steps' side follows the player's inventory (36 slots) every frame.
 - The wheel scrolls the side under the pointer, both scrollbars drag; the
   sidebar leaves the view. Keys (L-417), as on the settings table: Up/Down
@@ -192,8 +197,11 @@ version is verified.
   at one fixed height, with three status lines under its rows (a message
   stays four seconds). Its main-hand and left-slot cells follow hand and
   slot while the anvil is open.
-- With nothing chosen and no plan, an item put in the left slot is taken as
-  the plan's item. Otherwise the slot only offers its cell.
+- An item put in the left slot becomes the plan's by itself with no plan
+  and nothing chosen; with every step done (the finished item too; what was
+  wanted goes to "Last choice"); and, keeping what is wanted, for a kind's
+  plan when it is of that kind and not that plan's item midway. Else the
+  slot only offers its cell (`decide`, `EnchantOrder.h`).
 - Without the choosing column the steps' side has a "Change" button at its
   bottom right, with or without a plan. A left press with nothing on the
   pointer opens the planner view over the anvil screen; the anvil and its
@@ -207,8 +215,8 @@ version is verified.
   only while the choosing column is shown. The wheel scrolls rows or steps;
   both bars are the shared held drag (`ScrollDrag.h`, `dab3c291`). No text
   search there: it would meet the anvil's name field (maintainer 2026-11-17).
-- At hand at the anvil: the two input slots, the pointer, hotbar and
-  inventory.
+- At hand at the anvil: the two input slots, the pointer, hotbar,
+  inventory, armor worn and the off hand (the planner view: the last three).
 - The step whose pair lies in the anvil's slots is tinted, and the last
   line speaks of that pair first: "The slots match step N"; "The game
   says N levels; the plan may be off" when the anvil's own cost differs
@@ -262,9 +270,9 @@ detail; these are not to be undone without asking.
   alone) and the last choice per kind; no Lamium-written or saved sets.
   Rows: name, level stepper, switch at the right edge, level in one place;
   curses last in the game's red. Japanese screen name "エンチャント順序".
-- On opening, a plan whose item is at hand (hand or anvil slot) wins; else
-  the hand's item replaces it (2026-12-02, L-443). While open, item cells
-  switch only when pressed; no setting for it.
+- Item cells stand for items, a plan gives way only to a press or as
+  Behavior lists, no setting (2026-12-02, L-443,
+  [mockup](demos/enchant-plan-item.html)).
 - At the anvil: chooser left, steps right, always shown (a press each time
   is a chore), a setting to hide it and "Change" where it is not shown; the
   planner page stays too; the anvil chooser shares the planner's look and
@@ -286,7 +294,7 @@ detail; these are not to be undone without asking.
 | Part | File |
 |---|---|
 | Order search, cost rules, matching a stack to the plan (pure): `plan`, `Rules` (`goal`, `refuseAt = 40`), `levelCost`, `carried`, `stepFor`, `Input::onItem` | `src/features/inventory/EnchantPlan.h` |
-| Chooser edits, progress, slot marks (pure): `allHighest`, `grouped`, `release`, `progress`, `follow`, `anvilSay`, `gridSlot` | `src/features/inventory/EnchantOrder.h` |
+| Chooser edits, progress, slot marks, when a plan changes by itself (pure): `allHighest`, `grouped`, `release`, `progress`, `follow`, `anvilSay`, `gridSlot`, `stageOf`, `decide` | `src/features/inventory/EnchantOrder.h` |
 | Game reads, the session's plan, the panels beside the anvil, press/wheel handling (`anvilPress`, `anvilWheel`) | `src/features/inventory/EnchantOrderGame.cpp` |
 | Planner page | `src/features/inventory/EnchantView.cpp` |
 | Choosing column (both places) and layouts (`layColumn`, `fitPanel`, `EnchantStepsLayout`) | `src/features/inventory/EnchantChooser.cpp`, `src/features/inventory/EnchantLayout.h` |
@@ -310,9 +318,7 @@ enchants a plain book from an enchanted book.
 
 Game data (VALIDATION-LOG "World probe: the enchantment registry"; all link
 on SDK 26.60.4):
-- `Enchant::mEnchants()`: 42 entries on the client, each with
-  `mEnchantType`, `mStringId`, `mFrequency`, `mIsDisabled`, virtual
-  `getMaxLevel()` and `isCompatibleWith(type)`.
+- `Enchant::mEnchants()` has 42 entries on the client.
 - No linkable function gives the rate (`ItemEnchants::getTotalValue` is
   `MCNAPI`). `mFrequency` 30, 10, 3, 1 matched 1, 2, 4, 8 per level for a
   sacrificed item and 1, 1, 2, 4 for a book in all nine costs read. A new
@@ -326,20 +332,11 @@ on SDK 26.60.4):
 
 Anvil screen (VALIDATION-LOG "World probe: the anvil screen", "The item held
 on the pointer at the anvil"):
-- `getScreenName()` is `anvil_screen`; the window is `root_panel`, its box
-  from `mCachedPosition` / `mSize` once laid out; its `mAlpha` falls as it
-  slides away on closing.
-- Slot contents: `getItemStack("anvil_input_items", 0)`,
-  `("anvil_material_items", 0)`; hotbar and inventory from `hotbar_items`
-  and `inventory_items`. Enchantments via
-  `constructItemEnchantsFromUserData`.
-- Slot boxes: `hotbar_grid` / `inventory_grid` corner plus index (nine
-  columns of 18 units, hotbar index 0 first); the anvil's slots are the
-  controls `input_item_slot`, `material_item_slot`, `result_item_slot`.
-- The game's cost for the placed pair: `AnvilContainerManagerController::mCost`
-  (a class-layout read).
-- The item on the pointer: control `selected_item_icon` (21 units,
-  following the pointer); its count `selected_stack_size_text`.
+- The names and members read (the screen, its window and `mAlpha`, the
+  slot collections, grids and slot controls, the anvil's cost, the pointer's
+  item and count): [GAME-UPDATES.md](GAME-UPDATES.md) "Enchantment order".
+  A slot's box is its grid's corner plus index (nine columns of 18 units,
+  hotbar index 0 first).
 - Pointer in GUI units: `ScreenView::mPointerLocationPrevious`.
 - Mouse events arrive outside the client tick; `CustomInput`'s
   `MouseInputEvent` listener can cancel them before vanilla. A click outside
@@ -382,6 +379,9 @@ Icons and glints (`inspection/render/ItemIcon.cpp`, shared):
 
 - Not modelled and never read from the anvil: a damaged input, a rename, a
   held enchanted book whose own enchantment is raised.
+- A plan made again counts fresh books only (books already joined are no
+  part of it); a press on an offered cell has no way back but "Last choice";
+  an item with an enchantment the plan does not want is "not at hand".
 - `EnchantUtils::combineEnchantedItems(first, second, out, book)` links and
   returns an int; it may give the game's own cost for a pair and replace the
   frequency mapping. Not tried.

@@ -175,6 +175,62 @@ inline std::vector<unsigned> progress(std::span<unsigned const> stacks, enchantP
         std::erase(out, full);
     return out;
 }
+// ---- Whose plan it is and where its item stands (L-443) ----
+// The plan's item as a stack at hand: as the plan was made from it, at a step's result, finished, or in a
+// state the plan never makes (joined in another order). `mask`: the stack as planner inputs.
+enum class Stage { Away, Untouched, Progressed, Finished, OffPlan };
+inline Stage stageOf(enchantPlan::Plan const& plan, unsigned mask) {
+    if (!(mask & 1u)) return Stage::Away;
+    if (mask == 1u) return Stage::Untouched;
+    if (plan.steps.empty()) return Stage::OffPlan;
+    if (mask == (plan.steps.back().target | plan.steps.back().sacrifice)) return Stage::Finished;
+    return std::ranges::any_of(plan.steps, [&](enchantPlan::Step const& step) { return (step.target | step.sacrifice) == mask; })
+        ? Stage::Progressed : Stage::OffPlan;
+}
+// Where it is, nearest first. `None`: the plan is of a kind and has no item of its own.
+enum class Where { None, Slot, Hand, Inventory, Worn, Away };
+// Of two stacks that are the plan's item, the one spoken of: one still worked on before a finished one, a
+// stage of the plan before another state, then the nearer place.
+inline bool nearer(Stage a, Where at, Stage b, Where bt) {
+    auto rank = [](Stage s) { return s == Stage::Untouched || s == Stage::Progressed ? 0 : s == Stage::Finished ? 1 : 2; };
+    return rank(a) != rank(b) ? rank(a) < rank(b) : at < bt;
+}
+// When a plan changes by itself. A plan otherwise gives way only to a press.
+enum class PlanOf { None, Kind, Item }; // nothing wanted yet; a fresh item of a kind; an item as it was
+// What the main hand or the anvil's left slot holds: nothing to plan from; a part of the plan (its item, one
+// of its books); another item of the plan's kind (for a kind's plan also a fresh or finished one); another item.
+enum class Holds { Nothing, Part, SameKind, Other };
+enum class Event { Opening, SlotChanged, Edit, Frame };
+// Rebase: the plan starts anew from what its item carries now. FromHand, Adopt: the hand's or the slot's item
+// becomes the plan's. Bind: a kind's plan becomes that item's, keeping what is wanted.
+enum class Act { Keep, Rebase, FromHand, Adopt, Bind };
+struct Standing {
+    PlanOf plan = PlanOf::None;
+    bool heldBook = false; // the item is an enchanted book, which may end up the sacrificed side: never rebased
+    bool finished = false; // every step is done
+    Stage item = Stage::Away;
+    Holds hand = Holds::Nothing, slot = Holds::Nothing;
+};
+inline Act decide(Event event, Standing const& s) {
+    bool const movable = s.plan != PlanOf::None && !s.heldBook;
+    switch (event) {
+    // Joined in another order than the plan's: the plan cannot be followed from there.
+    case Event::Frame: return movable && s.item == Stage::OffPlan ? Act::Rebase : Act::Keep;
+    // What the item has taken on cannot come off: a change to the rows or the goal counts from there.
+    case Event::Edit:
+        return movable && (s.item == Stage::Progressed || s.item == Stage::Finished || s.item == Stage::OffPlan) ? Act::Rebase : Act::Keep;
+    case Event::Opening:
+        if (movable && s.item == Stage::OffPlan) return Act::Rebase;
+        return s.plan == PlanOf::Item && s.item == Stage::Away && (s.hand == Holds::SameKind || s.hand == Holds::Other) ? Act::FromHand
+            : Act::Keep;
+    case Event::SlotChanged:
+        if (s.slot == Holds::Nothing) return Act::Keep;
+        // A finished plan is as good as none: also the finished item itself, put back to take more.
+        if (s.plan == PlanOf::None || s.finished) return Act::Adopt;
+        return s.plan == PlanOf::Kind && s.slot == Holds::SameKind ? Act::Bind : Act::Keep;
+    }
+    return Act::Keep;
+}
 // What a book costs as the sacrificed side: its levels at the book rate.
 // Nothing when an enchantment on it is not offered or has an unknown rate.
 inline std::optional<int> bookValue(std::span<Enchantment const> on, std::span<Offer const> offers) {

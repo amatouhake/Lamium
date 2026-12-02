@@ -63,11 +63,11 @@ struct View {
     bool inHand = false;     // the chosen kind is the main-hand item's
     bool stateKnown = false; // its anvil uses could be read
     bool useItem = false;    // planned from an item's state, not a fresh one of the kind
-    bool useHeld = false;    // and that item is the one in the main hand: its cell is chosen
-    bool heldCell = false;   // there is such a cell
+    bool planCell = false;   // that item has the first item cell, always chosen (L-443)
+    Where place = Where::None; // where that item is now, said in the top line
+    bool heldCell = false;   // the main hand offers another item to plan from
     std::string heldName;
-    bool useSlot = false;    // the same for the item in the anvil's left slot (anvil screen only)
-    bool slotCell = false;
+    bool slotCell = false;   // the same for the anvil's left slot (anvil screen only)
     std::string slotName;
     bool bookKind = false;   // books merged into one; there is no item
     bool planned = false;    // the totals below are valid
@@ -109,6 +109,8 @@ void flipGoal();
 // at the anvil the panel does that itself.
 void followInventory(IClientInstance& client);
 StepsInfo const& steps();
+// A translation key to say once: the plan changed by itself. Empty when there is none.
+std::string takeNotice();
 // The steps' icons, each a stack of its own by a running number within a frame.
 ItemStack const* stepItemIcon(int number, bool enchanted);
 ItemStack const* stepBookIcon(int number);
