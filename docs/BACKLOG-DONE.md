@@ -109,6 +109,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Ready
 
+- [L-443](backlog/done/L-443.md) Enchantment planner: the plan's item beside a different held item
 - [L-417](backlog/done/L-417.md) Keyboard and Esc behave alike on every page
 - [L-441](backlog/done/L-441.md) Permanent Sprint: remember it is on
 - [L-434](backlog/done/L-434.md) World map opens in the minimap's Cave view choice

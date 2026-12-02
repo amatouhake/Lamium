@@ -34,6 +34,13 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from 0.10.0
 
+- Enchantment Order (L-443, passed on `995d7e75` for the plan's cell, a plan
+  kept on reopening and a finished plan giving way): a row or the goal
+  changed midway and an item joined in another order plan again from the
+  item's state; armor worn and the off hand count as at hand; another item
+  of the kind is not the plan's; a kind's plan takes an item of its kind put
+  in the slot; the view over the anvil says "(in the anvil)"; "(not at
+  hand)" in the warning colour.
 - Enchantment Order (L-419): the one-line detail's hover split (perhaps
   only beside the anvil), Esc clearing the book-limit warning, a press just
   after the anvil closes, a plain held book joined with a wanted one.

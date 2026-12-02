@@ -12,6 +12,30 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-443 item cells stand for items (2026-12-02)
+
+`995d7e75` (DLL SHA-256
+`047ccf2dc84a5ffa34f4151f7de0fb64e98b344c33e9a8a0317fe26cb7796613`, no
+trace options), 1.26.60.05 Dev, the maintainer, with "List the steps beside
+the anvil" on. Seen, all five items of the checklist:
+- A sword planned from the hand, step 1 done, the sword put back in the left
+  slot: the top line says "(in the anvil)", its cell stays chosen and no
+  second cell of it shows; a plan book in the left slot offers no cell.
+- Closed midway and reopened with the sword in hand: the plan and the chosen
+  enchantments are as left, the steps go on.
+- The sword in the inventory and a pickaxe in hand on reopening: the sword's
+  plan stays, "(in your inventory)", the pickaxe offered right of the
+  sword's cell.
+- The sword finished, a pickaxe put in the left slot: it becomes the plan's
+  item without a press, the sword's choice in "Last choice".
+- The planner screen and the steps beside the anvil otherwise as before.
+Reported with it (not this change): the status line for a fixed row says
+"+ raises its level" for an enchanted book as the item, which has no +.
+Not seen: the rules not on the checklist (a row or the goal changed midway,
+another joining order, armor worn and the off hand, another item of the
+kind, a kind's plan binding to the slot's item, the view over the anvil
+saying "(in the anvil)", "(not at hand)"), Survival, a server.
+
 ## L-443 re-plan from the main hand on opening (2026-12-02)
 
 `bc3977db` (DLL SHA-256
