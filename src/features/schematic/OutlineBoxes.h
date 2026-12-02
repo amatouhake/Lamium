@@ -11,12 +11,13 @@ namespace lamium::schematic::ghosts {
 struct OutlineBox {
     std::array<int, 3> cell{};
     std::array<float, 3> low{}, high{}; // world coordinates, as drawn
+    void const* block = nullptr;        // the ghost's block, so a stale or other placement's box is not taken
 };
 using OutlineBoxes = std::vector<OutlineBox>;
-// The box drawn for `cell`, if the section drew one there.
-inline OutlineBox const* recordedOutline(OutlineBoxes const& boxes, std::array<int, 3> cell) {
+// The box drawn for `cell` with `block` (any block when null), if the section drew one there.
+inline OutlineBox const* recordedOutline(OutlineBoxes const& boxes, std::array<int, 3> cell, void const* block = nullptr) {
     for (auto const& box : boxes)
-        if (box.cell == cell) return &box;
+        if (box.cell == cell && (!block || box.block == block)) return &box;
     return nullptr;
 }
 // The assist's aim box: the ghost's recorded outline, else `fallback` (the

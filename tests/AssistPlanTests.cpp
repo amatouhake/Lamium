@@ -159,5 +159,9 @@ void assistPlanTests() {
         auto unbuilt = aimOutline(recordedOutline(boxes, {4, 71, -3}), block);
         check(unbuilt == block, "assist aim: a cell with no drawn box keeps the block's outline");
         check(recordedOutline(boxes, {5, 70, -3}) == &boxes[1], "assist aim: a cell finds its own box, not a neighbor's");
+        int grassBlock = 0, stoneBlock = 0;
+        boxes[0].block = &grassBlock;
+        check(recordedOutline(boxes, {4, 70, -3}, &grassBlock) == &boxes[0], "assist aim: the box of the aimed ghost's block is taken");
+        check(!recordedOutline(boxes, {4, 70, -3}, &stoneBlock), "assist aim: a box of another block (stale, another placement) is not taken");
     }
 }

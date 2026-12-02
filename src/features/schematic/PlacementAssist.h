@@ -13,6 +13,7 @@ void focusLost();
 struct Aim {
     int dimension = 0;
     int cell[3]{};
+    void const* block = nullptr; // the ghost's block: its recorded box must be of the same block
     double low[3]{}, high[3]{};
     bool placeable = false;
 };

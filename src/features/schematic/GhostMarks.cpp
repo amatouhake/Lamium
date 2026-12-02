@@ -243,10 +243,10 @@ void drawPlacementFrames(ScreenContext& screen, session::Snapshot const& snapsho
     });
 }
 void drawAssistAim(ScreenContext& screen, int dimension, Vec3 const& camera,
-                   std::function<OutlineBox const*(std::array<int, 3>)> const& recorded) {
+                   std::function<OutlineBox const*(std::array<int, 3>, void const*)> const& recorded) {
     assist::Aim aim;
     if (!assist::aimed(aim) || aim.dimension != dimension) return;
-    auto const [low, high] = aimOutline(recorded({aim.cell[0], aim.cell[1], aim.cell[2]}),
+    auto const [low, high] = aimOutline(recorded({aim.cell[0], aim.cell[1], aim.cell[2]}, aim.block),
                                         {{aim.low[0], aim.low[1], aim.low[2]}, {aim.high[0], aim.high[1], aim.high[2]}});
     mce::MaterialPtr lineMaterial = overlay::lines::material();
     if (!lineMaterial.mRenderMaterialInfoPtr) return;

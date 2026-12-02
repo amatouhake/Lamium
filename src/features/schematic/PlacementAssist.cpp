@@ -654,6 +654,7 @@ void updateAim() noexcept {
                 aim.dimension = static_cast<int>(player->getDimensionId());
                 for (int k = 0; k < 3; ++k) { aim.low[k] = plan.ghost->low[k]; aim.high[k] = plan.ghost->high[k]; }
                 aim.cell[0] = plan.ghost->cell.x, aim.cell[1] = plan.ghost->cell.y, aim.cell[2] = plan.ghost->cell.z;
+                aim.block = plan.ghost->block;
                 bool const inHand = plan.verdict == Plan::Placeable
                     && (holds(*player, plan.item, plan.aux) || inventory::carried(*player, plan.item, plan.aux)
                         || (player->isCreative() && versionSensitiveAllowed(capabilities::Id::SchematicCreativePick)));

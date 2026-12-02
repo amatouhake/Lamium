@@ -917,11 +917,11 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
     if (actorView) actorView->answer = nullptr;
     LAMIUM_PERF_LAP(actorsNs);
     drawPlacementFrames(screen, snapshot, dimension, camera);
-    drawAssistAim(screen, dimension, camera, [&](std::array<int, 3> c) -> OutlineBox const* {
+    drawAssistAim(screen, dimension, camera, [&](std::array<int, 3> c, void const* block) -> OutlineBox const* {
         for (int i = 0; i < static_cast<int>(snapshot.placements.size()); ++i)
             if (auto found = sections.find({i, changes::sectionOf(c[0]), changes::sectionOf(c[1]), changes::sectionOf(c[2])});
                 found != sections.end())
-                if (auto const* box = recordedOutline(found->second.boxes, c)) return box;
+                if (auto const* box = recordedOutline(found->second.boxes, c, block)) return box;
         return nullptr;
     });
     LAMIUM_PERF_LAP(framesNs);
