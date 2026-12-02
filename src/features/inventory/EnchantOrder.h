@@ -207,12 +207,14 @@ enum class Act { Keep, Rebase, FromHand, Adopt, Bind };
 struct Standing {
     PlanOf plan = PlanOf::None;
     bool heldBook = false; // the item is an enchanted book, which may end up the sacrificed side: never rebased
+    // A kind's plan is never rebased either: any item of the kind carrying some of what is wanted would pull
+    // it onto itself (the item just left by "this item from fresh"). It reaches an item through the slot.
     bool finished = false; // every step is done
     Stage item = Stage::Away;
     Holds hand = Holds::Nothing, slot = Holds::Nothing;
 };
 inline Act decide(Event event, Standing const& s) {
-    bool const movable = s.plan != PlanOf::None && !s.heldBook;
+    bool const movable = s.plan == PlanOf::Item && !s.heldBook;
     switch (event) {
     // Joined in another order than the plan's: the plan cannot be followed from there.
     case Event::Frame: return movable && s.item == Stage::OffPlan ? Act::Rebase : Act::Keep;

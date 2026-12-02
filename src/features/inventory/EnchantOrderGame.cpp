@@ -356,8 +356,11 @@ Standing standing() {
 }
 // The plan starts anew from what its item carries now; what it has taken on leaves the wanted rows when the
 // plan is made. False when that item cannot be read.
+bool canRebase() {
+    return opened && planAt.live.present && planAt.live.stateKnown && kinds[static_cast<size_t>(planAt.live.kind)].slot == chosenSlot;
+}
 bool rebase() {
-    if (!opened || !planAt.live.present || !planAt.live.stateKnown || kinds[static_cast<size_t>(planAt.live.kind)].slot != chosenSlot) return false;
+    if (!canRebase()) return false;
     take(planAt.live, planAt.place);
     return true;
 }
@@ -546,9 +549,9 @@ void beforeEdit() {
 }
 // Each frame, once the stacks at hand have been looked at. True when the plan was made again.
 bool onFrame() {
-    if (!opened || decide(Event::Frame, standing()) != Act::Rebase) return false;
+    if (!canRebase() || decide(Event::Frame, standing()) != Act::Rebase) return false;
     remember();
-    if (!rebase()) return false;
+    rebase();
     notice = "enchantOrder.rerouted";
     rebuild();
     return true;
@@ -1032,7 +1035,8 @@ void drawBeside(ll::event::UIRenderEvent& event) {
                 auto* where = locating ? &best : nullptr;
                 if (!input.isNull()) target = look(Where::Slot, input, &raw, where);
                 if (!material.isNull()) sacrifice = look(Where::Slot, material, &raw, where);
-                inAnvilLast = best.place == Where::Slot;
+                // Also without the choosing panel: the planner view opened by "Change" asks.
+                inAnvilLast = ((target.value_or(0u) | sacrifice.value_or(0u)) & 1u) != 0;
                 both = !input.isNull() && !material.isNull();
                 if (active.valid && target && sacrifice) now = enchantPlan::stepFor(active.plan, *target, *sacrifice);
                 if (active.valid && both) gameCost = static_cast<AnvilContainerManagerController&>(*manager).mCost;
@@ -1048,6 +1052,9 @@ void drawBeside(ll::event::UIRenderEvent& event) {
                 grid("hotbar_items", 9, 0);
                 grid("inventory_items", 27, 9);
                 if (player) lookWorn(*player, &raw, where);
+                // On the frame that decides whether the plan gives way, the player's own slots too: the
+                // screen's collections may not be filled yet.
+                if (player && checkAtHand) lookPlayer(*player, nullptr, where);
                 if (locating) settle(best);
             };
             inputEmpty = input.isNull();

@@ -83,7 +83,6 @@ the game's own and the planner still works. Action `openenchantorder`
 ### The choosing column
 
 One piece of code draws and handles it in the planner view and at the anvil.
-
 - Top line: the chosen item's icon and name. An item's plan says where the
   item is: "(in your main hand)", "(in the anvil)", "(in your inventory)",
   "(equipped)" (armor, off hand) or, in the warning colour, "(not at hand)".
@@ -104,7 +103,7 @@ One piece of code draws and handles it in the planner view and at the anvil.
 - The plan starts anew from what the item carries (the record is taken
   again) when a row, a set or the goal changes while the item is past its
   first state, and by itself, saying so, when the item was joined in another
-  order. Not for an enchanted book as the item.
+  order. Only an item's plan, and not for an enchanted book as the item.
 - Pressing the kind of the plan's item turns the plan into "this item from
   fresh": what the item carries becomes wanted at the same levels.
 - Set buttons "All highest", "Last choice", "Clear". All highest turns on
@@ -379,9 +378,10 @@ Icons and glints (`inspection/render/ItemIcon.cpp`, shared):
 
 - Not modelled and never read from the anvil: a damaged input, a rename, a
   held enchanted book whose own enchantment is raised.
-- A plan made again counts fresh books only (books already joined are no
-  part of it); a press on an offered cell has no way back but "Last choice";
-  an item with an enchantment the plan does not want is "not at hand".
+- A plan made again counts fresh books only, not books already joined; an
+  offered cell's press has no way back but "Last choice"; an item with an
+  unwanted enchantment is "not at hand"; another of its id at a stage's
+  state can pass for the plan's.
 - `EnchantUtils::combineEnchantedItems(first, second, out, book)` links and
   returns an int; it may give the game's own cost for a pair and replace the
   frequency mapping. Not tried.

@@ -371,16 +371,20 @@ void enchantStandingTests() {
               && act(Event::SlotChanged, {PlanOf::Kind, false, false, Stage::Progressed, Holds::Nothing, Holds::Part}) == Act::Keep
               && act(Event::SlotChanged, {PlanOf::Kind, false, false, Stage::Away, Holds::Nothing, Holds::Other}) == Act::Keep,
           "a kind's plan becomes the plan of an item of that kind put in the slot, not of its own item midway or of another kind");
-    check(act(Event::Frame, {PlanOf::Item, false, false, Stage::OffPlan}) == Act::Rebase && act(Event::Opening, {PlanOf::Kind, false, false, Stage::OffPlan}) == Act::Rebase
+    check(act(Event::Frame, {PlanOf::Item, false, false, Stage::OffPlan}) == Act::Rebase && act(Event::Opening, {PlanOf::Item, false, false, Stage::OffPlan}) == Act::Rebase
               && act(Event::Frame, {PlanOf::Item, false, false, Stage::Finished}) == Act::Keep && act(Event::Frame, {PlanOf::Item, false, false, Stage::Away}) == Act::Keep,
           "an item joined in another order is planned again from what it carries");
-    check(act(Event::Edit, {PlanOf::Item, false, false, Stage::Progressed}) == Act::Rebase && act(Event::Edit, {PlanOf::Kind, false, true, Stage::Finished}) == Act::Rebase
+    check(act(Event::Edit, {PlanOf::Item, false, false, Stage::Progressed}) == Act::Rebase && act(Event::Edit, {PlanOf::Item, false, true, Stage::Finished}) == Act::Rebase
               && act(Event::Edit, {PlanOf::Item, false, false, Stage::Untouched}) == Act::Keep && act(Event::Edit, {PlanOf::Item, false, false, Stage::Away}) == Act::Keep,
           "a change to the rows or the goal counts from what the item has taken on");
     check(act(Event::Edit, {PlanOf::Item, true, false, Stage::Progressed}) == Act::Keep && act(Event::Frame, {PlanOf::Item, true, false, Stage::OffPlan}) == Act::Keep
               && act(Event::Opening, {PlanOf::Item, true, false, Stage::Away, Holds::Other}) == Act::FromHand
               && act(Event::Edit, {PlanOf::None, false, false, Stage::Progressed}) == Act::Keep,
           "an enchanted book as the item is never planned again from its state, but gives way like any item");
+    check(act(Event::Frame, {PlanOf::Kind, false, false, Stage::OffPlan}) == Act::Keep && act(Event::Edit, {PlanOf::Kind, false, false, Stage::Progressed}) == Act::Keep
+              && act(Event::Opening, {PlanOf::Kind, false, false, Stage::OffPlan}) == Act::Keep
+              && act(Event::Edit, {PlanOf::Kind, false, true, Stage::Finished}) == Act::Keep,
+          "a kind's plan is not pulled onto an item of the kind that carries some of what is wanted");
 }
 void enchantPlanTests() {
     enchantOrderTests();
