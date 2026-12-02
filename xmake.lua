@@ -198,7 +198,7 @@ option_end()
 option("desync_probe")
     set_default(false)
     set_showmenu(true)
-    set_description("L-299 research: F8 arms a client-only hotbar swap; logs inventory traffic and lasting slot differences")
+    set_description("L-299 research: F8/F9 arm a client-only hotbar swap (held slot / two slots right of it); logs inventory traffic and lasting slot differences")
 option_end()
 
 option("blend_queue_probe")

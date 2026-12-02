@@ -29,6 +29,7 @@
 #include "mc/world/item/ItemStack.h"
 #include <Windows.h>
 #pragma comment(lib, "user32.lib") // GetAsyncKeyState, probe builds only
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -104,14 +105,18 @@ void tick() {
         clientThread = std::this_thread::get_id();
         auto* player = localPlayer();
         if (!player) return;
-        bool const down = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
+        // The keys are read system-wide: only while the game's window is in front.
+        DWORD foregroundProcess = 0;
+        GetWindowThreadProcessId(GetForegroundWindow(), &foregroundProcess);
+        bool const focused = foregroundProcess == GetCurrentProcessId();
+        bool const down = focused && (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
         if (down && !keyWasDown) {
             armed = !armed;
             log(armed ? "armed: the next item use in the air swaps the selected hotbar slot with the next one on the client only"
                       : "disarmed");
         }
         keyWasDown = down;
-        bool const asideDown = (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
+        bool const asideDown = focused && (GetAsyncKeyState(VK_F9) & 0x8000) != 0;
         if (asideDown && !asideKeyWasDown) {
             armedAside = !armedAside;
             log(armedAside ? "armed aside: the next item use in the air swaps the two hotbar slots right of the selected one on the client only"
@@ -256,29 +261,38 @@ LL_TYPE_INSTANCE_HOOK(ProbeResponse, ll::memory::HookPriority::Low, ClientNetwor
     } catch (...) {}
 }
 ll::event::ListenerPtr tickListener;
-bool hooked = false;
+// Each hook on its own, so a failed start takes back the ones that went in.
+std::array<bool, 6> hooked{};
 }
+void stop();
 void start() {
     tickListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::ClientLevelTickEvent>([](auto&) { tick(); });
-    hooked = ProbeUseItem::hook(true) == 0 && ProbeSend::hook(true) == 0 && ProbeToServer::hook(true) == 0 && ProbeContent::hook(true) == 0
-          && ProbeSlot::hook(true) == 0 && ProbeResponse::hook(true) == 0;
-    if (!tickListener || !hooked) throw std::runtime_error("Could not install the desync probe");
+    hooked = {ProbeUseItem::hook(true) == 0, ProbeSend::hook(true) == 0, ProbeToServer::hook(true) == 0, ProbeContent::hook(true) == 0,
+              ProbeSlot::hook(true) == 0, ProbeResponse::hook(true) == 0};
+    if (!tickListener || std::find(hooked.begin(), hooked.end(), false) != hooked.end()) {
+        stop();
+        throw std::runtime_error("Could not install the desync probe");
+    }
     log("enabled: F8 arms a client-only swap of the held hotbar slot, F9 of the two slots right of it, for the next item use in the air");
 }
 void stop() {
     if (tickListener) ll::event::EventBus::getInstance().removeListener(tickListener);
     tickListener = nullptr;
-    if (hooked) {
-        ProbeUseItem::unhook(true);
-        ProbeSend::unhook(true);
-        ProbeToServer::unhook(true);
-        ProbeContent::unhook(true);
-        ProbeSlot::unhook(true);
-        ProbeResponse::unhook(true);
-        hooked = false;
-    }
-    armed = false;
+    if (hooked[0]) ProbeUseItem::unhook(true);
+    if (hooked[1]) ProbeSend::unhook(true);
+    if (hooked[2]) ProbeToServer::unhook(true);
+    if (hooked[3]) ProbeContent::unhook(true);
+    if (hooked[4]) ProbeSlot::unhook(true);
+    if (hooked[5]) ProbeResponse::unhook(true);
+    hooked = {};
+    armed = armedAside = dropAirUse = false;
+    keyWasDown = asideKeyWasDown = false;
     server.fill(std::nullopt);
+    differsSince.fill(std::nullopt);
+    reported.fill(false);
+    lastPacket = "none";
+    lastPacketAt = {};
+    lastSelected = lastDimension = -1;
 }
 }
 #else

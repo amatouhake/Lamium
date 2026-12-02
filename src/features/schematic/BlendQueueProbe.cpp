@@ -12,7 +12,10 @@
 #include "mc/deps/minecraft_renderer/objects/ChunkRenderObjectCollection.h"
 #include "mc/deps/minecraft_renderer/objects/ViewRenderObject.h"
 #include "mc/deps/minecraft_renderer/renderer/MaterialPtr.h"
+#include <algorithm>
+#include <array>
 #include <chrono>
+#include <stdexcept>
 #include <utility>
 #include <cmath>
 #include <format>
@@ -174,20 +177,23 @@ LL_TYPE_INSTANCE_HOOK(ProbeAlpha, ll::memory::HookPriority::Low, LevelRendererCa
     if (renderAlphaLayer) ++(renderDepth > 0 ? alphaInside : alphaOutside);
     origin(context, renderAlphaLayer);
 }
-bool hooked = false;
+// Each hook on its own, so a failed start takes back the ones that went in.
+std::array<bool, 3> hooked{};
 }
+void stop();
 void start() {
-    hooked = ProbeRender::hook(true) == 0 && ProbeAlpha::hook(true) == 0 && ProbePre::hook(true) == 0;
-    if (!hooked) throw std::runtime_error("Could not install the blend queue probe");
+    hooked = {ProbeRender::hook(true) == 0, ProbeAlpha::hook(true) == 0, ProbePre::hook(true) == 0};
+    if (std::find(hooked.begin(), hooked.end(), false) != hooked.end()) {
+        stop();
+        throw std::runtime_error("Could not install the blend queue probe");
+    }
     log("enabled; terrain layers: " + layerNames());
 }
 void stop() {
-    if (hooked) {
-        ProbeRender::unhook(true);
-        ProbeAlpha::unhook(true);
-        ProbePre::unhook(true);
-        hooked = false;
-    }
+    if (hooked[0]) ProbeRender::unhook(true);
+    if (hooked[1]) ProbeAlpha::unhook(true);
+    if (hooked[2]) ProbePre::unhook(true);
+    hooked = {};
     cameras.clear();
 }
 }
