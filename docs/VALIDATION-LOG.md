@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The plain wheel over a bundle (2026-12-02)
+
+`1a985049` (DLL SHA-256
+`d089d298aa08bdd8557bf9929e89dddcc14228358ef1ac21bb128776524e461d`, no
+trace options), 1.26.60.05 Dev, the maintainer, Item transfer on. Seen,
+all four items of the checklist: the wheel over a bundle leaves it where
+it is and chooses among its items, a right click takes the chosen one
+out; Shift + wheel over a bundle still moves it; the wheel over another
+item still moves one; nothing else changed. Not tried: an empty bundle,
+Ctrl + wheel over a bundle.
+
 ## Direction keys after the close, Plan on against off (2026-12-02)
 
 `23082faf` (DLL SHA-256
