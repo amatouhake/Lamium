@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Trial: answering one of the game's three askers at a time (2026-12-03)
+
+L-444. A trial build on `66753cbf` (DLL
+`10759599f7e34625ace424a07a4b90ce230ac8b0e2063123759567dbb6e726ba`, not
+committed) that answers one asker for eight seconds each (fog setup, play
+screen, light texture data, none), named in a toast. On 1.26.60.05 with
+Arke no phase brightens the view. On 1.26.60.05 Dev under Fancy no phase
+turns the End's sky purple or the Nether's brighter. The log shows the
+phases and an answer given. So no single one of the three is enough; the
+skies' asker may be another one, not met by the trace in the Overworld.
+
 ## Trace: who asks the player for night vision (2026-12-03)
 
 L-444. Trace builds on `5e1c556b` and `66753cbf` (DLLs
