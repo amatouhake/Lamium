@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Night Vision's Report to other mods (2026-12-03)
+
+L-444. `f2355489` (DLL
+`7f2e8f20d64192ee23b573457997a5a63129ed698a61e56efa498cf67f763d9a`),
+1.26.60.05, local world, with a shader mod that draws the world itself.
+With Night Vision on and the option off (the default) the view stays
+dark. Switching the option on in the world brightens it without a hitch
+or crash, and off returns the dark. After a restart with it on the
+setting is kept and the view is bright (the log: the effect question
+hooked, then the first answer, 0.15 s after the light texture). The row
+and its help text read well.
+
+Not checked: a server, the Nether and the End, the effect asked for by
+type instead of by id.
+
 ## Trial: answering for the night vision effect, with Arke (2026-12-03)
 
 L-444. A trial build on `389c6bf2` (DLL
