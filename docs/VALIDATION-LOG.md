@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Report to other mods answering under the play screen's render (2026-12-03)
+
+L-444. `ce71241a` (DLL
+`c3c4dee182694790eec969cfd5a9319edf9acf4e676affc5c1c52e2fb0da705a`),
+local worlds. On 1.26.60.05 with Arke drawing a shader pack Night Vision
+keeps the view bright with the option on, and off returns the dark (the
+log: the question hooked, then answered). On 1.26.60.05 Dev under Fancy
+without such a mod, with the option on, the End's sky stays black and
+the Nether's dark. Night Vision in the Overworld under Fancy and Vibrant
+Visuals as before.
+
+Not checked with this build: a server (seen with every asker answered,
+`db2eed73`), underwater.
+
 ## Trial: which of the game's askers carries night vision where (2026-12-03)
 
 L-444. Trial builds on `b8a24597` and `b55b4629` (DLLs
