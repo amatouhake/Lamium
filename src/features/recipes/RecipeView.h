@@ -33,6 +33,13 @@ inline std::vector<Station> tabStations(Index const& index, ViewTab const& tab) 
     std::sort(out.begin(), out.end());
     return out;
 }
+// What the view says of an item with no recipe to show. A rocket with data outside the table (several stars,
+// more than one gunpowder) is made by the game's FireworksRecipe, which names no ingredients (L-363).
+inline std::string_view noneText(std::string_view key, bool uses) {
+    if (uses) return "recipes.none.uses";
+    auto const parts = splitItemKey(key);
+    return parts.name == "minecraft:firework_rocket" && !parts.data.empty() ? "recipes.none.rocket" : "recipes.none.makes";
+}
 inline bool usesItem(Index const& index, Recipe const& recipe, Item item) {
     return std::any_of(recipe.uses.begin(), recipe.uses.end(), [&](Part const& part) { return serves(index, part, item); });
 }

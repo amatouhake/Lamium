@@ -94,6 +94,10 @@ void recipeIndexTests() {
         check(index.makers[id("arrow")].size() == 1 && made("arrow") == "arrow" && index.copies[id("arrow")].size() == 1
               && index.recipes[index.copies[id("arrow")].front()].own, "a recipe that uses its own product is kept apart and never chosen");
         check(viewTabs(index, choice, id("arrow"), false).front().recipes.size() == 2, "the view shows it after the others");
+        check(noneText("minecraft:firework_rocket{Fireworks:{Explosions:[],Flight:2b}}", false) == "recipes.none.rocket"
+                  && noneText("minecraft:firework_rocket", false) == "recipes.none.makes" && noneText("minecraft:stone", false) == "recipes.none.makes"
+                  && noneText("minecraft:firework_rocket{Fireworks:{Explosions:[],Flight:2b}}", true) == "recipes.none.uses",
+              "a rocket with data and no recipe is told as the game's own making, any other item as having none");
         auto const& chest = index.recipes[choice.recipe[id("chest")]];
         check(chest.uses.size() == 1 && chest.uses[0].group && chest.uses[0].count == 8, "grid cells of one tag add up, empty cells are skipped");
         auto const& cake = index.recipes[choice.recipe[id("cake")]];

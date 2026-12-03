@@ -999,6 +999,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"recipes.heading.uses", "用途: {}"},
     {"recipes.none.makes", "没有制作它的配方。"},
     {"recipes.none.uses", "没有使用它的配方。"},
+    {"recipes.none.rocket", "这种烟花火箭由纸、火药和烟火之星组合制成，游戏的配方表中没有列出。"},
     {"recipes.use", "使用此配方"},
     {"recipes.use.auto", "使用中: 自动选择"},
     {"recipes.use.mine", "使用中: 你的选择"},

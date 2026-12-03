@@ -1812,6 +1812,7 @@ window.LAMIUM_DATA = {
  "recipes.heading.uses": ["Uses: {}","使い道: {}","用途: {}","用途: {}"],
  "recipes.none.makes": ["No recipe makes this.","これを作るレシピはありません。","没有制作它的配方。","沒有製作它的配方。"],
  "recipes.none.uses": ["No recipe uses this.","これを使うレシピはありません。","没有使用它的配方。","沒有使用它的配方。"],
+ "recipes.none.rocket": ["The game makes this rocket from paper, gunpowder and firework stars put together. It lists no recipe for it.","このロケット花火は、紙・火薬・花火の星を組み合わせて作ります。ゲームのレシピ表には載っていません。","这种烟花火箭由纸、火药和烟火之星组合制成，游戏的配方表中没有列出。","這種煙火由紙、火藥和煙火彈組合製成，遊戲的配方表中沒有列出。"],
  "recipes.use": ["Use this recipe","このレシピを使う","使用此配方","使用此配方"],
  "recipes.use.auto": ["In use: chosen automatically","使用中: 自動で選ばれています","使用中: 自动选择","使用中: 自動選擇"],
  "recipes.use.mine": ["In use: your choice","使用中: 自分で選んだレシピ","使用中: 你的选择","使用中: 你的選擇"],

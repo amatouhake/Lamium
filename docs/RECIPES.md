@@ -352,7 +352,8 @@ What the client's table holds and how it reads: [L-116](backlog/done/L-116.md)
 - Not built: held members first in a group's turn. Their own items: what a
   recipe gives back, a cake's buckets ([L-362](backlog/L-362.md)), a
   listed item's own data ([L-363](backlog/L-363.md): no potion effect).
-- A key with data has no recipes but a rocket's (`rocketData`: its stars);
+- A key with data has no recipes but a rocket's (`rocketData`: its stars;
+  a rocket outside the table says the game puts it together, `noneText`);
   a bare one stands for its least variant. Materials counts without data.
 - Trades and drops are not recipes.
 - Checked on a local world and one server built on Bedrock Dedicated

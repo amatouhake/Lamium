@@ -1008,6 +1008,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"recipes.heading.uses", "Uses: {}", "使い道: {}"},
     {"recipes.none.makes", "No recipe makes this.", "これを作るレシピはありません。"},
     {"recipes.none.uses", "No recipe uses this.", "これを使うレシピはありません。"},
+    {"recipes.none.rocket", "The game makes this rocket from paper, gunpowder and firework stars put together. It lists no recipe for it.", "このロケット花火は、紙・火薬・花火の星を組み合わせて作ります。ゲームのレシピ表には載っていません。"},
     {"recipes.use", "Use this recipe", "このレシピを使う"},
     {"recipes.use.auto", "In use: chosen automatically", "使用中: 自動で選ばれています"},
     {"recipes.use.mine", "In use: your choice", "使用中: 自分で選んだレシピ"},

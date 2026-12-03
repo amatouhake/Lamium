@@ -189,7 +189,10 @@ void draw(MinecraftUIRenderContext& context, Input const& input, Late& late) {
     // shown: choosing a recipe here must not move it or change the tab (L-379).
     if (at.from != table) at.tabs = viewTabs(index, *choice, id, at.uses), at.from = table;
     auto const& tabs = at.tabs;
-    if (tabs.empty()) { line(at.uses ? "recipes.none.uses" : "recipes.none.makes"); return; }
+    if (tabs.empty()) {
+        windowParagraph(context, l.left + 6, l.top + RecipeViewLayout::head + 4, l.width - 12, translated(noneText(at.item, at.uses)), 4, true);
+        return;
+    }
     // The tab first shown (maintainer 2026-11-21), once, so a tab chosen afterwards stays: at a station its own tab
     // where the item has one (beef at the smoker on smoking); elsewhere the tab of the recipe in use, which leads
     // it: the tabs keep their order, so this is where the choice is seen.
