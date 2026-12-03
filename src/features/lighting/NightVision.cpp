@@ -65,9 +65,11 @@ std::uintptr_t visionTarget = 0;
 bool visionInstalled = false, renderInstalled = false, visionRefused = false;
 std::atomic<void*> visionBuilder{nullptr};
 std::atomic<DWORD> renderThread{0};
-std::atomic<bool> advancedGraphics{false};
+std::atomic<bool> advancedGraphics{false}; // Vibrant Visuals or ray tracing.
+std::atomic<int> graphicsMode{-1};
 lighting::VisionTrust visionTrust; // Render thread only.
-bool visionApplied = false, visionTrusted = false, visionMissLogged = false; // Render thread only: logged once.
+int visionAppliedMode = -1; // Render thread only: logged once a mode.
+bool visionTrusted = false, visionMissLogged = false; // Render thread only: logged once.
 std::atomic<bool> otherThreadLogged{false};
 
 void visionLog(char const* text) noexcept {
@@ -111,7 +113,13 @@ LL_TYPE_INSTANCE_HOOK(VisionInsert, ll::memory::HookPriority::Normal, FrameBuild
             copy.enabled = true;
             copy.scale = 1;
             RawVariant changed{&copy, static_cast<std::int8_t>(visionKind)};
-            if (!visionApplied) { visionApplied = true; visionLog("the vision is passed with night vision on"); }
+            if (int mode = graphicsMode.load(std::memory_order_relaxed); mode != visionAppliedMode) {
+                visionAppliedMode = mode;
+                try {
+                    Runtime::instance().self().getLogger().info(
+                        "Night Vision under Vibrant Visuals: the vision is passed with night vision on (graphics mode {})", mode);
+                } catch (...) {}
+            }
             origin(&changed);
             return;
         }
@@ -179,7 +187,9 @@ LL_TYPE_INSTANCE_HOOK(VisionPreRender, ll::memory::HookPriority::Normal, LevelRe
         renderThread = GetCurrentThreadId();
         visionTrust.frame();
         auto& client = static_cast<IClientInstance&>(mClientInstance);
-        advancedGraphics = client.getOptions().getGraphicsMode() == GraphicsMode::Advanced;
+        auto const mode = client.getOptions().getGraphicsMode();
+        graphicsMode = static_cast<int>(mode);
+        advancedGraphics = mode == GraphicsMode::Advanced || mode == GraphicsMode::RayTraced;
         // Bound the first time it is wanted; players without the setting,
         // or in other graphics modes, never get the hook.
         if (advancedGraphics.load() && NightVision::instance().enabled()
@@ -220,7 +230,7 @@ void NightVision::stop() {
     if (!renderInstalled && visionInstalled && VisionInsert::unhook()) visionInstalled = false;
     if (!visionInstalled) {
         visionBuilder = nullptr; visionTarget = 0; visionTrust = {}; visionRefused = false;
-        visionApplied = visionTrusted = visionMissLogged = false; otherThreadLogged = false;
+        visionAppliedMode = -1; visionTrusted = visionMissLogged = false; otherThreadLogged = false;
     }
     if (netherInstalled && NetherLightHook::unhook()) netherInstalled = false;
     if (baseInstalled && BaseLightHook::unhook()) baseInstalled = false;

@@ -780,7 +780,8 @@ overloads are not between `_getTextureResourceService` and `_initiateTDR`
 or two share an implementation; it changes nothing until 60 frames brought
 one or two vision-shaped descriptions (`VisionCheck.h`). Check after a game update: the log line
 "Night Vision under Vibrant Visuals: bound at virtual slot", then Night Vision
-in a dark place under Vibrant Visuals. Only graphics mode Advanced is changed.
+in a dark place under Vibrant Visuals. Graphics modes Advanced and RayTraced
+are changed.
 
 ### `src/features/map/Minimap.cpp`
 Hooks: `FrameAlphaHook`, `CommandListHook`

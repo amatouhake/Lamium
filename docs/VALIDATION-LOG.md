@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Night Vision under Vibrant Visuals without the darkness write, and ray tracing (2026-12-03)
+
+L-444. `a3bbe2cf` (DLL
+`0354e378f502c22c631758e6e4130e5881847dd40dc13b7e3d74bdabd5091f2a`),
+1.26.60.05 Dev, local world. Under Vibrant Visuals Night Vision brightens
+and returns as before; with `/effect @s darkness` it is dark as before,
+the colors right. With ray tracing on Night Vision does nothing in this
+build (the code changes Vibrant Visuals only), while the vanilla night
+vision effect brightens the view there (told by the maintainer).
+
 ## Night Vision under Vibrant Visuals, built in (2026-12-03)
 
 L-444. `d73ec86a` (DLL
