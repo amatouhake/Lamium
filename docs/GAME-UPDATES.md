@@ -304,6 +304,13 @@ Meaning: `MinecraftGame::update` runs on the client thread every frame, also
 before a world is joined, where LeviLamina's client thread executor does not
 run (L-175, 2026-10-14).
 
+### The player's eye (`PlayerEye.h`, no hooks)
+Meaning: the game's pick ray starts at the player's position less
+`VanillaOffsetComponent::mCurrentOffset` in height (0 standing, 0.35
+sneaking); `Actor::getEyePos()` is 0.1 further on x and z. Fails open to
+`getEyePos()`'s height when the two heights differ by more than 0.12.
+Re-check with a trace of `HitResult::mStartPos` against both (L-446).
+
 ### `src/app/FrameStages.cpp`
 Hooks: `ProfileGameUpdate`, `ProfileTick`, `ProfileLevelTick`, `ProfileRenderFrame`, `ProfilePreRender`, `ProfileRenderLevel`, `ProfileQueueEntities`, `ProfileBlockEntities`, `ProfileEntityEffects`, `ProfileChunkTick`, `ProfileUi`
 Trace (`frame_profile`, L-105): timing only, each calls the original unchanged.

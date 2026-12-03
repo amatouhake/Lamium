@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## What holds the eye's height, and the ray start with nothing aimed at (2026-12-03)
+
+L-446. Trace build of `c1887711` with an uncommitted log line and
+`assist_trace` (DLL
+`ae4579b4cd1503362dec822c52181bb0768df9489a66dd523ee994f72c5d2810`),
+1.26.60.05 Dev, local world, 175 samples: world entry without sneaking, a
+death and respawn, the Nether and back, then a sneak. The hit's ray start
+equalled the position whenever the player stood still, with a block aimed
+at and with nothing aimed at (looking at the sky), so it is fresh every
+frame; one sample after the respawn and after each dimension change still
+held the old place. `getEyePos()`'s height was 0.1 above the position from
+world entry until the death and equal to it afterwards, through both
+dimension changes. Sneaking, `VanillaOffsetComponent`'s current offset was
+0.35 in height and the ray start 0.35 below the position (0.34 and 0.33
+while changing); standing it was zero. The player had no
+`DynamicRenderOffsetComponent`. Not logged: the offset swimming, gliding
+or riding. The height built from this is not yet checked in game.
+
 ## The shared player eye, seen (2026-12-03)
 
 L-446. `dd116064` (DLL

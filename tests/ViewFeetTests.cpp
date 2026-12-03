@@ -1,4 +1,5 @@
 #include "features/camera/ViewFeet.h"
+#include "app/EyeHeight.h"
 #include "ui/ShapeEditor.h"
 #include <cmath>
 #include <limits>
@@ -6,6 +7,12 @@
 void check(bool, char const*);
 
 void viewFeetTests() {
+    // L-446: the height by the pose's offset when it is near what the game
+    // reports, the reported height when the two disagree or it is unusable.
+    check(lamium::eyeHeightOf(65.62f, 65.72f) == 65.62f, "the offset height replaces a reading 0.1 above it");
+    check(lamium::eyeHeightOf(65.27f, 65.27f) == 65.27f, "an agreeing sneak height is kept");
+    check(lamium::eyeHeightOf(65.62f, 64.40f) == 64.40f, "a pose the offset does not follow keeps the reported height");
+    check(lamium::eyeHeightOf(std::nanf(""), 65.72f) == 65.72f, "an unusable offset height keeps the reported height");
     using lamium::camera::Position;
     using lamium::camera::viewFeet;
     using lamium::overlay::Snap;
