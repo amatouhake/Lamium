@@ -1,4 +1,5 @@
 #pragma once
+class ItemStackBase;
 class MinecraftUIRenderContext;
 namespace lamium::inspection {
 bool start();
@@ -14,4 +15,8 @@ void setBeforeTooltip(void (*painter)(MinecraftUIRenderContext&));
 // container preview too (a slot under Lamium's open window). One asker; null removes it. Client thread.
 void setDeferTooltip(bool (*wants)());
 void dropDeferredTooltip();
+// The Food values icons (L-92) on a tip Lamium draws itself (L-363), on the line of `blanks` blank glyphs the
+// stack's hover text reserved, whose left end is x and top y: as in the game's tooltip. Nothing when the
+// stack is no food or its icons are not what the line was made for.
+void drawFoodLine(MinecraftUIRenderContext&, ItemStackBase const&, int blanks, float x, float y);
 }

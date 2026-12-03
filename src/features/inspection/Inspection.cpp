@@ -291,6 +291,13 @@ std::optional<TooltipBox> tooltipBox;
 std::optional<std::pair<float, float>> tooltipTextAt;
 unsigned uiFrame = 0;
 std::optional<GlyphDraw> glyphDraw;
+// Spaced like the hunger bar and counting from the right, within the room the placeholders reserve.
+void drawIconsAt(MinecraftUIRenderContext& context, std::vector<information::saturation::FoodIcon> const& icons, float x, float top) {
+    std::vector<ui::ImageRect> rects;
+    int const count = static_cast<int>(icons.size());
+    for (int i = 0; i < count; ++i) rects.push_back({x + (count - 1 - i) * 8.f, top, 9, 9});
+    information::drawFoodIcons(context, icons, rects);
+}
 LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &Font::$drawCached, void,
     ScreenContext& screenContext, std::string_view str, float x, float y, mce::Color const& color,
     bool ignoreColorFormatting, bool darken, bool drawColorSymbol, mce::MaterialPtr const* optionalMat,
@@ -343,20 +350,13 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
         // Text is batched and drawn after the tooltip renders; draw it now so
         // the icons land on top of the glyphs.
         context.flushText(0, std::nullopt);
-        // Spaced like the hunger bar and counting from the right, within the
-        // room the placeholders reserve.
         static bool measured = false;
         if (!measured) {
             measured = true;
             Runtime::instance().self().getLogger().info("Food tooltip: placeholder glyph is {} units wide",
                 glyphDraw->font->getLineLength(tooltip::glyph, 1, false));
         }
-        float top = glyphDraw->y + glyphDraw->run.line * tooltip::lineHeight;
-        std::vector<ui::ImageRect> rects;
-        int count = static_cast<int>(glyphDraw->icons.size());
-        for (int i = 0; i < count; ++i)
-            rects.push_back({glyphDraw->x + (count - 1 - i) * 8.f, top, 9, 9});
-        information::drawFoodIcons(context, glyphDraw->icons, rects);
+        drawIconsAt(context, glyphDraw->icons, glyphDraw->x, glyphDraw->y + glyphDraw->run.line * tooltip::lineHeight);
     } catch (...) {
     }
 }
@@ -389,6 +389,17 @@ std::optional<render::Rect> bundleTooltipBox(ScreenView const& view) {
 void setBeforeTooltip(void (*painter)(MinecraftUIRenderContext&)) { beforeTooltip = painter; }
 void setDeferTooltip(bool (*wants)()) { deferTooltip = wants; }
 void dropDeferredTooltip() { heldTooltipsDropped = true; }
+void drawFoodLine(MinecraftUIRenderContext& context, ItemStackBase const& stack, int blanks, float x, float y) {
+    try {
+        if (!stack.mItem) return;
+        auto* food = stack.mItem->getFood();
+        if (!food) return;
+        auto const icons = information::saturation::foodIcons(food->getNutrition(), food->getSaturationModifier());
+        if (icons.empty() || tooltip::placeholders(static_cast<int>(icons.size())) != blanks) return;
+        drawIconsAt(context, icons, x, y);
+    } catch (...) {
+    }
+}
 namespace {
 // The held tooltip drawn now, through the hooked call so the food icons and the box still come with it.
 // False when the pointer's slot lies under a Lamium window this frame: neither its tooltip nor its preview shows.

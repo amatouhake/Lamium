@@ -271,8 +271,8 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
 - An item Lamium draws says under its name what the game says of it,
   with Lamium's item details, in the game's tooltip box: the stack's own
   hover text, which Lamium's hook has added to, each line in the color it
-  starts in, without the name and lines of icon glyphs (`hoverLines`). A
-  row of the plan's window also says its count in chests and stacks.
+  starts in, without the name and lines of icon glyphs (`hoverLines`),
+  the Food values icons drawn on their line (`drawFoodLine`). A row of the plan's window also says its count in chests and stacks.
 - Settings (L-373): Recipes (experimental, off by default) with
   "Favorites" (on): without favorites, no favorites in the panel, no
   marks, no button, and A does nothing. The Plan and the stores are

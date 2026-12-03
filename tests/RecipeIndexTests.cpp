@@ -897,6 +897,7 @@ void recipeIndexTests() {
         check(hoverLines("Shield\n\xC2\xA7" "7Durability: 336 / 336\n\n\xEE\x84\x80\xEE\x84\x80\n\xC2\xA7" "8minecraft:shield") == std::vector<HoverLine>{{"Durability: 336 / 336", '7'}, {"minecraft:shield", '8'}}
               && hoverLines("a\n\xC2\xA7" "9\xC2\xA7" "oStorage\n\xC2\xA7" "rplain").back() == HoverLine{"plain", 0}
               && hoverLines("a\n\xC2\xA7" "9\xC2\xA7" "oStorage").front() == HoverLine{"Storage", '9'}
+              && hoverLines("Bread\n\xEE\x83\xBF\xEE\x83\xBF\xEE\x83\xBF\n\xC2\xA7" "8minecraft:bread") == std::vector<HoverLine>{{"", 0, "", 3}, {"minecraft:bread", '8'}}
               && hoverLines("Name only").empty() && hoverLines("a\nb\nc\nd", 2).size() == 2
               && hoverLines("Star\n\xC2\xA7" "9Small Ball\nPink") == std::vector<HoverLine>{{"Small Ball", '9'}, {"Pink", '9'}}
               && hoverLines("x\n\xC2\xA7" "9a\xC2\xA7" "r\nb").back() == HoverLine{"b", 0}
@@ -908,7 +909,7 @@ void recipeIndexTests() {
               && hoverName("\xC2\xA7" "eOminous Bottle\nmore").plain == "Ominous Bottle"
               && cutVisible("\xC2\xA7" "9ab\xC2\xA7" "ccd", 3) == "\xC2\xA7" "9ab\xC2\xA7" "cc" && cutVisible("ab\xC2\xA7", 4) == "ab"
               && hoverLines("x\n\xC2\xA7" "9" + std::string(130, 'a')).front().raw == "\xC2\xA7" "9" + std::string(120, 'a'),
-              "an item's hover text gives its lines under the name with the color they start in, without empty lines and icon glyphs");
+              "an item's hover text gives its lines under the name with the color they start in, without empty lines and icon glyphs, the Food values line kept as its blanks");
         check(steppedWanted(1, true, 64) == 64 && steppedWanted(64, true, 64) == 128 && steppedWanted(70, false, 64) == 64
               && steppedWanted(64, false, 64) == 1 && steppedWanted(20, false, 16) == 16 && steppedWanted(3, true, 1) == 4,
               "a step of several lands on its multiples, so Shift gives whole stacks");

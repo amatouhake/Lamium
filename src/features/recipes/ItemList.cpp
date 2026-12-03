@@ -1366,7 +1366,8 @@ void drawTip(Frame& f) {
         auto gameWidth = [&](std::string const& raw, std::string const& plain) { return std::max(gameTextWidth(context, raw), textWidth(context, plain)); };
         float w = gameName ? gameWidth(detailsName.raw, detailsName.plain) : textWidth(context, late.tip);
         for (auto const& line : late.tipLines) w = std::max(w, textWidth(context, line));
-        for (auto const& line : more) w = std::max(w, gameWidth(line.raw, line.text));
+        for (auto const& line : more)
+            w = std::max(w, line.blanks ? static_cast<float>(line.blanks * inspection::tooltip::placeholderWidth) : gameWidth(line.raw, line.text));
         // A table's first column as wide as its widest entry, the second after a gap.
         float tableLeft = 0;
         for (auto const& [left, right] : late.tipTable) tableLeft = std::max(tableLeft, textWidth(context, left));
@@ -1402,8 +1403,18 @@ void drawTip(Frame& f) {
             line += 10;
         }
         // The game's lines with their codes, colored by the game's font; a line without a color is white.
-        for (auto const& text : more) gameText(context, x + inset, line, w - 2 * inset, text.raw), line += 10;
+        float foodAt = 0;
+        int blanks = 0;
+        for (auto const& text : more) {
+            if (text.blanks) foodAt = line, blanks = text.blanks;
+            else gameText(context, x + inset, line, w - 2 * inset, text.raw);
+            line += 10;
+        }
         context.flushText(0, std::nullopt);
+        // The Food values icons on the line the hover text keeps for them, as in the game's tooltip (L-363).
+        if (blanks)
+            if (auto const* stack = schematic::items::iconStack(schematic::items::shown(tipItem).icon))
+                inspection::drawFoodLine(context, *stack, blanks, x + inset, foodAt);
         if (members) {
             std::vector<inspection::render::IconAt> icons;
             auto cellAt = [&](size_t i) { return std::pair{x + inset + static_cast<float>(i % perRow) * cellSize, line + 1 + static_cast<float>(i / perRow) * cellSize}; };
