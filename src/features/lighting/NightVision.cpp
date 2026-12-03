@@ -110,7 +110,6 @@ LL_TYPE_INSTANCE_HOOK(VisionInsert, ll::memory::HookPriority::Normal, FrameBuild
             copy = vision;
             copy.enabled = true;
             copy.scale = 1;
-            copy.darkness = 0;
             RawVariant changed{&copy, static_cast<std::int8_t>(visionKind)};
             if (!visionApplied) { visionApplied = true; visionLog("the vision is passed with night vision on"); }
             origin(&changed);
