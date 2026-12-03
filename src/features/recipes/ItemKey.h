@@ -1,10 +1,13 @@
 #pragma once
 #include <charconv>
+#include <algorithm>
 #include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // L-359: an item as the recipe code names it. Most items are their name. The
 // few the game tells apart by an aux value (bed and banner colors, tipped
@@ -66,9 +69,9 @@ inline std::span<IdentityTag const> identityTags(std::string_view name) {
 }
 // A key's data from the identity tags a stack holds: `valueOf` gives a tag's value as SNBT, nothing where the
 // stack lacks it. Empty where nothing counts or the data is too long to keep.
-inline std::string identityData(std::string_view name, std::function<std::optional<std::string>(std::string_view tag)> const& valueOf) {
+inline std::string identityData(std::span<IdentityTag const> tags, std::function<std::optional<std::string>(std::string_view tag)> const& valueOf) {
     std::string out;
-    for (auto const& [tag, plain] : identityTags(name)) {
+    for (auto const& [tag, plain] : tags) {
         auto const value = valueOf(tag);
         if (!value || value->empty() || (!plain.empty() && *value == plain)) continue;
         out += (out.empty() ? "{" : ",") + std::string(tag) + ":" + *value;
@@ -76,5 +79,41 @@ inline std::string identityData(std::string_view name, std::function<std::option
     if (out.empty()) return out;
     out += "}";
     return out.size() <= maxKeyData ? out : std::string();
+}
+inline std::string identityData(std::string_view name, std::function<std::optional<std::string>(std::string_view tag)> const& valueOf) {
+    return identityData(identityTags(name), valueOf);
+}
+// An item outside that table whose creative entries share a name and aux (an add-on's items under one id) is told
+// apart by the tags those entries differ in: what the list itself says makes each one what it is, so no add-on
+// needs naming. `entries`: each entry's top-level tags as SNBT. A tag one entry lacks differs too; a tag whose
+// value somewhere was too long to keep (`longValue`) is left out, or it would empty every key it is in. Sorted,
+// so a key reads the same every time; none where the entries are alike or differ in more tags than a key holds.
+using StackTags = std::map<std::string, std::string, std::less<>>;
+inline constexpr size_t maxLearnedTags = 8;
+inline constexpr char longValue = '#'; // no SNBT starts with it
+inline std::vector<std::string> differingTags(std::span<StackTags const> entries) {
+    std::vector<std::string> out;
+    if (entries.size() < 2) return out;
+    StackTags const& first = entries.front();
+    std::map<std::string_view, bool> differs; // every tag any entry holds: whether some entry is unlike the first
+    for (auto const& entry : entries)
+        for (auto const& [tag, value] : entry) {
+            auto const mine = first.find(tag);
+            bool const unlike = mine == first.end() || mine->second != value;
+            auto [seen, added] = differs.emplace(tag, unlike);
+            if (!added && unlike) seen->second = true;
+        }
+    for (auto const& [tag, value] : first)
+        for (auto const& entry : entries)
+            if (!entry.contains(tag)) { differs[tag] = true; break; }
+    for (auto const& [tag, unlike] : differs) {
+        if (!unlike || tag.empty() || tag.size() > 64) continue;
+        bool kept = true;
+        for (auto const& entry : entries)
+            if (auto found = entry.find(tag); found != entry.end() && found->second.starts_with(longValue)) { kept = false; break; }
+        if (kept) out.emplace_back(tag);
+    }
+    if (out.size() > maxLearnedTags) return {};
+    return out; // the map's order: sorted
 }
 }

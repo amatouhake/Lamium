@@ -338,6 +338,45 @@ void readNames(LocalPlayer& player) {
     if (!registry) return;
     auto const& entries = registry->mCreativeItems.get();
     if (entries.size() > 20000) return; // not a list of items
+    // L-363: an item with several entries under one name and aux, outside the fixed table, is told apart by the
+    // tags those entries differ in. Found before any key is made, so the keys below already carry them.
+    {
+        std::map<std::string, std::vector<StackTags>, std::less<>> groups;
+        std::map<std::string, int, std::less<>> counts;
+        auto baseOf = [](ItemStackBase const& item) {
+            std::string const name = item.getTypeName();
+            if (name.empty() || name.size() > 200 || !identityTags(name).empty()) return std::string();
+            int const aux = item.getAuxValue();
+            return itemKey(name, aux == anyAux ? 0 : aux);
+        };
+        if (tags) {
+            for (auto const& entry : entries)
+                if (auto const& item = entry.mItemInstance.get(); !item.isNull())
+                    if (std::string base = baseOf(item); !base.empty()) ++counts[base];
+            for (auto const& entry : entries)
+                if (auto const& item = entry.mItemInstance.get(); !item.isNull())
+                    if (std::string base = baseOf(item); !base.empty() && counts[base] > 1) groups[base].push_back(stackTags(item));
+        }
+        std::map<std::string, std::vector<std::string>, std::less<>> taught;
+        std::string said;
+        for (auto const& [base, group] : groups) {
+            auto differing = differingTags(group);
+            if (differing.empty()) continue;
+            auto& of = taught[std::string(splitItemKey(base).name)];
+            for (auto& tag : differing)
+                if (std::ranges::find(of, tag) == of.end()) of.push_back(std::move(tag));
+            std::ranges::sort(of);
+        }
+        std::erase_if(taught, [](auto const& entry) { return entry.second.size() > maxLearnedTags; });
+        for (auto const& [name, of] : taught) {
+            if (said.size() > 300) { said += ", ..."; break; }
+            said += (said.empty() ? "" : "; ") + name + " by";
+            for (auto const& tag : of) said += " " + tag;
+        }
+        if (!taught.empty())
+            Runtime::instance().self().getLogger().info("Recipes: {} items told apart by what their creative entries differ in ({})", taught.size(), said);
+        learnIdentityTags(std::move(taught));
+    }
     std::map<std::string, std::string, std::less<>> entryIcons;
     // Entries left out behind an earlier one of the same key: none today, so a count says an update or an add-on
     // brought items told apart by data that identityTags does not name.

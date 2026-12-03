@@ -166,7 +166,12 @@ struct Index {
             auto const plain = plainVariants.find(keyOf(parts.name, parts.aux));
             return plain == plainVariants.end() ? -1 : plain->second;
         }
-        return find(keyOf(parts.name, parts.aux) + std::string(parts.data));
+        Item const exact = find(keyOf(parts.name, parts.aux) + std::string(parts.data));
+        // Data the fixed table names makes another item (the ominous banner is not the white one). Data the
+        // creative list taught (an add-on's items under one id) the recipe table knows nothing of: its
+        // recipes are the bare item's.
+        if (exact >= 0 || !identityTags(parts.name).empty()) return exact;
+        return findKey(key.substr(0, key.size() - parts.data.size()));
     }
     // The key of a game item as this table names it, known to it or not.
     std::string keyOf(std::string_view name, int aux) const {

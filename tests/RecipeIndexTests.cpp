@@ -684,6 +684,26 @@ void recipeIndexTests() {
         check(identityData("minecraft:firework_star", values({{"FireworksItem", "{}"}})).empty() && identityData("minecraft:stone", values({{"x", "1"}})).empty(),
               "an item outside the table carries no data");
         check(identityData("minecraft:enchanted_book", values({{"ench", std::string(400, 'x')}})).empty(), "data too long to save is left out");
+        // L-363: an item outside the table is told apart by what its creative entries differ in.
+        std::vector<StackTags> const kinds{{{"Kind", "\"a\""}, {"Mode", "1"}}, {{"Kind", "\"b\""}, {"Mode", "1"}}, {{"Kind", "\"b\""}, {"Mode", "1"}, {"Part", "2b"}}};
+        check(differingTags(kinds) == std::vector<std::string>{"Kind", "Part"}, "the tags the entries differ in, a tag one lacks included, sorted");
+        check(differingTags(std::vector<StackTags>{{{"a", "1"}}, {{"a", "1"}}}).empty() && differingTags(std::vector<StackTags>{{{"a", "1"}}}).empty()
+                  && differingTags(std::vector<StackTags>{}).empty(),
+              "entries that are alike, or a single one, teach nothing");
+        check(differingTags(std::vector<StackTags>{{}, {{"x", "1"}}}) == std::vector<std::string>{"x"}
+                  && differingTags(std::vector<StackTags>{{{"x", "1"}}, {}}) == std::vector<std::string>{"x"},
+              "a bare entry beside one with a tag differs in it, whichever comes first");
+        check(differingTags(std::vector<StackTags>{{{"a", "1"}, {"b", "1"}}, {{"a", "1"}, {"b", "1"}}, {{"a", "2"}, {"b", "1"}}}) == std::vector<std::string>{"a"},
+              "a tag only a later entry changes differs; one all share does not");
+        check(differingTags(std::vector<StackTags>{{{"Kind", "1"}, {"Big", "#900"}}, {{"Kind", "2"}, {"Big", "#901"}}}) == std::vector<std::string>{"Kind"},
+              "a tag too long to keep is left out, so the short one still tells them apart");
+        std::vector<StackTags> many(2);
+        for (int i = 0; i < 9; ++i) many[1].emplace("t" + std::to_string(i), "1");
+        check(differingTags(many).empty(), "more differing tags than a key should hold teach nothing");
+        IdentityTag const taught[]{{"Kind", ""}, {"Part", ""}};
+        check(identityData(taught, values({{"Kind", "\"b\""}, {"Mode", "1"}})) == "{Kind:\"b\"}"
+                  && identityData(taught, values({{"Mode", "1"}})).empty(),
+              "taught tags make the data as the table's do; a stack with none keeps the bare key");
     }
     {
         // L-363: a rocket a recipe makes carries its stars' explosions; a key with data is that item or none.
@@ -705,6 +725,9 @@ void recipeIndexTests() {
         check(index.findKey("minecraft:firework_rocket") >= 0 && index.makers[static_cast<size_t>(index.findKey("minecraft:firework_rocket"))].size() == 1,
               "a recipe with a star the creative list lacks makes the bare rocket");
         check(index.findKey("minecraft:banner@15") >= 0 && index.findKey("minecraft:banner@15{Type:1}") < 0, "the ominous banner is not the white one");
+        check(index.findKey("minecraft:white_wool{Kind:\"a\"}") == index.findKey("minecraft:white_wool") && index.findKey("minecraft:white_wool") >= 0
+                  && index.findKey("x:unknown{Kind:\"a\"}") < 0,
+              "data the creative list taught is the bare item to the recipe table");
         source.recipes.erase(source.recipes.begin() + 2);
         auto const known = build(source);
         check(known.findKey("minecraft:firework_rocket") == known.findKey("minecraft:firework_rocket{Fireworks:{Explosions:[],Flight:1b}}")
