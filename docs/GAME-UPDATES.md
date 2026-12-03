@@ -782,7 +782,7 @@ one or two vision-shaped descriptions (`VisionCheck.h`). Check after a game upda
 "Night Vision under Vibrant Visuals: bound at virtual slot", then Night Vision
 in a dark place under Vibrant Visuals. Graphics modes Advanced and RayTraced
 are changed.
-Report to other mods (L-444, off by default): `EffectAnswer` hooks
+Report to other mods (L-444, on by default): `EffectAnswer` hooks
 `Actor::getEffect(uint)`, installed from `VisionPreRender` the first time
 the option and Night Vision are both on. Meaning: effect id 16 is night
 vision; a null answer means the actor has none. For the local player a kept
