@@ -1,4 +1,5 @@
 #include "ui/ShapesView.h"
+#include "app/PlayerEye.h"
 #include "ui/PaneScroll.h"
 #include "ui/DataNotice.h"
 #include "ui/ListViewWidgets.h"
@@ -90,7 +91,7 @@ std::optional<overlay::Point> viewPoint() {
     auto ray = CameraSessions::instance().detachedViewRay(*client);
     std::optional<camera::Position> detached;
     if (ray) detached = camera::Position{ray->x, ray->y, ray->z};
-    auto eye = player->getEyePos();
+    auto eye = playerEye(*player);
     auto body = player->getFeetPos();
     auto point = camera::viewFeet(detached, {body.x, body.y, body.z}, {eye.x, eye.y, eye.z});
     if (!point) return {};

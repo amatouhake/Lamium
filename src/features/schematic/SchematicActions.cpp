@@ -1,4 +1,5 @@
 #include "features/schematic/SchematicActions.h"
+#include "app/PlayerEye.h"
 #include "features/camera/CameraSessions.h"
 #include "features/camera/ViewFeet.h"
 #include "features/schematic/GhostRenderer.h"
@@ -71,7 +72,7 @@ std::optional<Point> viewFeet(IClientInstance& client, LocalPlayer& player) {
     auto ray = CameraSessions::instance().detachedViewRay(client);
     std::optional<camera::Position> detached;
     if (ray) detached = camera::Position{ray->x, ray->y, ray->z};
-    auto eye = player.getEyePos();
+    auto eye = playerEye(player);
     auto body = player.getFeetPos();
     auto point = camera::viewFeet(detached, {body.x, body.y, body.z}, {eye.x, eye.y, eye.z});
     if (!point) return std::nullopt;
@@ -199,7 +200,7 @@ struct View {
 };
 View view(IClientInstance& client, LocalPlayer& player) {
     View v;
-    v.eye = player.getEyePos();
+    v.eye = playerEye(player);
     v.dir = player.getViewVector(1.f);
     if (auto ray = CameraSessions::instance().detachedViewRay(client)) {
         v.eye = Vec3{static_cast<float>(ray->x), static_cast<float>(ray->y), static_cast<float>(ray->z)};

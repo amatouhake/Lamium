@@ -202,7 +202,8 @@ is fixed to the screen edges and is not an element.
     render distance instead. Why: one mental model; the game's own reach was not a usable
     distance, and 6 is close to survival reach.
     Distance on the game's own hit is the length of the game's pick ray (its
-    start to its hit): `getEyePos()` lies 0.1 off that start on each axis.
+    start to its hit). Lamium's own rays start at the shared player eye
+    (`app/PlayerEye.h`, L-446), never at `getEyePos()`.
   - Schematics (decided 2026-10-15): one card with the ordinary layout, no
     second section or column. "Show schematic information" (on by default);
     off, the card neither picks ghosts nor shows differences. A ghost hit

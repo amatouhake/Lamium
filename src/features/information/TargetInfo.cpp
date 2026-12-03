@@ -1,4 +1,5 @@
 #include "features/information/TargetInfo.h"
+#include "app/PlayerEye.h"
 #include "app/Capabilities.h"
 #include "features/information/BlockEntityRows.h"
 #include "features/information/NoteInstrument.h"
@@ -518,7 +519,7 @@ std::optional<TargetInfo> ghostTarget(LocalPlayer& player, BlockSource& source, 
     double x, y, z, dx, dy, dz, reach;
     if (ray) { x = ray->x; y = ray->y; z = ray->z; dx = ray->dx; dy = ray->dy; dz = ray->dz; reach = ray->reach; }
     else {
-        Vec3 eye = player.getEyePos(), view = player.getViewVector(1.f);
+        Vec3 eye = playerEye(player), view = player.getViewVector(1.f);
         x = eye.x; y = eye.y; z = eye.z; dx = view.x; dy = view.y; dz = view.z;
         reach = 6;
     }
@@ -585,8 +586,8 @@ std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includ
     bool gameHit = latest.mType == HitResultType::Tile || latest.mType == HitResultType::Entity;
     std::optional<double> gameDistance;
     if (gameHit && ray && !ray->detached) {
-        // From the start of the game's own ray: getEyePos() lies 0.1 off it on
-        // each axis (trace 2026-12-03, GitHub issue 87), which showed in the row.
+        // The length of the game's own ray, which is what the row shows (GitHub
+        // issue 87); the eye stands in when that ray starts elsewhere.
         auto const& start = latest.mStartPos;
         double ox = start.x - ray->x, oy = start.y - ray->y, oz = start.z - ray->z;
         bool const own = ox * ox + oy * oy + oz * oz < 1;

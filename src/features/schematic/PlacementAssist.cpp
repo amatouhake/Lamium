@@ -1,4 +1,5 @@
 #include "features/schematic/PlacementAssist.h"
+#include "app/PlayerEye.h"
 #include "features/schematic/AssistPlan.h"
 #include "features/schematic/GhostCommon.h"
 #include "features/schematic/GhostPick.h"
@@ -248,7 +249,7 @@ void tracePress(char const* call, bool taken) noexcept {
             "Assist trace: {} taken={} why={} on={} hit={} indirect={} block={},{},{} face={} dist={:.2f} liquid={} pitch={:.1f} reach={:.1f} eye={:.2f},{:.2f},{:.2f} ghost={}",
             call, taken, taken ? "" : declined, on(), static_cast<int>(hit.mType), hit.mIndirectHit, hit.mBlock.x, hit.mBlock.y, hit.mBlock.z,
             static_cast<int>(hit.mFacing), std::sqrt(ex * ex + ey * ey + ez * ez), hit.mIsHitLiquid, rot.x, player->getPickRange(),
-            player->getEyePos().x, player->getEyePos().y, player->getEyePos().z,
+            playerEye(*player).x, playerEye(*player).y, playerEye(*player).z,
             ghost ? std::format("{},{},{}", ghost->cell.x, ghost->cell.y, ghost->cell.z) : std::string{"none"});
     } catch (...) {}
 }
@@ -482,7 +483,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     Vec2 const rot = lastSentLook.value_or(player.getRotation());
     plan.wantName = nameOf(want);
     plan.wantStates = ghosts::blockStates(want);
-    Vec3 const eyePos = player.getEyePos();
+    Vec3 const eyePos = playerEye(player);
     std::array<double, 3> const eye{eyePos.x, eyePos.y, eyePos.z};
     double const reach = player.getPickRange();
     bool outOfReach = false, inReach = false, noSupport = false;
@@ -699,7 +700,7 @@ void placeNow() {
             timing::finishStart = timing::Clock::now();
 #endif
         }
-        Vec3 const eye = player->getEyePos();
+        Vec3 const eye = playerEye(*player);
         auto distance = [&](double x, double y, double z) {
             return std::sqrt((x - eye.x) * (x - eye.x) + (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z));
         };
@@ -827,7 +828,7 @@ void finishStep() {
         // plan names, at the cell's middle height.
         unsigned char face = next.face;
         if (next.kind == FinishStep::Use) {
-            Vec3 const eye = player->getEyePos();
+            Vec3 const eye = playerEye(*player);
             double const d[3] = {eye.x - (f.cell.x + .5), eye.y - (f.cell.y + .5), eye.z - (f.cell.z + .5)};
             int axis = std::abs(d[0]) >= std::abs(d[1]) ? (std::abs(d[0]) >= std::abs(d[2]) ? 0 : 2) : (std::abs(d[1]) >= std::abs(d[2]) ? 1 : 2);
             face = static_cast<unsigned char>(axis == 1 ? (d[1] < 0 ? 0 : 1) : axis == 2 ? (d[2] < 0 ? 2 : 3) : (d[0] < 0 ? 4 : 5));

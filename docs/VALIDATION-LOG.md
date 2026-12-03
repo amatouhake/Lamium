@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The eye readings against the game's ray start, per pose (2026-12-03)
+
+L-446. Trace build of `fc038c44` with an uncommitted log line and
+`assist_trace` (DLL
+`8897fccdbb4a91a66c8d0760583d50b270acfc65fe949f0ab1ad2d72dee23b4a`),
+1.26.60.05 Dev, local world: 201 samples of the player standing, sneaking,
+walking, jumping, swimming and in a boat, 39 of a villager, a chicken and a
+shulker. With the player and the ray start both unmoved between samples:
+the start's x and z equal `getPosition()`'s in every pose; its height is
+the position's standing and riding, 0.35 lower sneaking, about 1.22 lower
+swimming. `getEyePos()` was 0.1 further on x and z in every pose; its
+height was 0.1 above the start until the first sneak of the session and
+equal to it from then on, through later pose changes. `getHeadPos()` and
+`getAttachPos(Eyes)` were `getEyePos()` less 0.1 on each axis. The mobs'
+`getEyePos()` had no x or z offset from their position (the chicken's
+follows its head). Not logged: the hit's start when nothing is aimed at.
+The shared eye function built from this is not yet checked in game.
+
 ## Target distance along the game's pick ray, seen (2026-12-03)
 
 `f7475281` (DLL

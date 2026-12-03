@@ -1,4 +1,5 @@
 #include "features/map/Minimap.h"
+#include "app/PlayerEye.h"
 #include "features/map/MinimapLayout.h"
 #include "features/map/MapCave.h"
 #include "features/map/MapColors.h"
@@ -739,7 +740,7 @@ std::optional<Snapshot> snapshot(IClientInstance& client, bool biome) {
     auto& sessions = CameraSessions::instance();
     if (sessions.blocksPerspective())
         if (auto ray = sessions.detachedViewRay(client)) {
-            auto eye = player->getEyePos();
+            auto eye = playerEye(*player);
             double feet = player->getFeetPos().y - eye.y; // The camera's eye stands where a player's would.
             if (std::isfinite(ray->x) && std::isfinite(ray->y) && std::isfinite(ray->z)) {
                 value.x = ray->x;

@@ -1,4 +1,5 @@
 #include "features/information/InfoHud.h"
+#include "app/PlayerEye.h"
 #include "features/recipes/RecipeState.h"
 #include "features/camera/FreeCameraHide.h"
 #include "features/information/ChatPosition.h"
@@ -1623,7 +1624,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
         auto inHeight = [&](double y, double dy) { return schematic::reachInHeight(y, dy, reach, height->mMin, height->mMax); };
         if (auto view = CameraSessions::instance().detachedViewRay(context.mClient))
             return ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, inHeight(view->y, view->dy), true};
-        auto eye = player->getEyePos();
+        auto eye = playerEye(*player);
         auto direction = player->getViewVector();
         return ViewRay{eye.x, eye.y, eye.z, direction.x, direction.y, direction.z, inHeight(eye.y, direction.y)};
     };

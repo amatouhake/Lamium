@@ -1,4 +1,5 @@
 #include "features/schematic/PlacementAssistTrace.h"
+#include "app/PlayerEye.h"
 #ifdef LAMIUM_ASSIST_TRACE
 #include "app/Runtime.h"
 #include "ll/api/memory/Hook.h"
@@ -86,7 +87,7 @@ LL_TYPE_INSTANCE_HOOK(AssistTraceBlock, ll::memory::HookPriority::Low, LegacyCli
     try {
         auto* player = localPlayer();
         if (!player || !packet) return;
-        Vec3 const eye = player->getEyePos();
+        Vec3 const eye = playerEye(*player);
         double const dx = pos.x + .5 - eye.x, dy = pos.y + .5 - eye.y, dz = pos.z + .5 - eye.z;
         if (dx * dx + dy * dy + dz * dz > 10 * 10) return;
         Block const& now = player->getDimensionBlockSource().getBlock(pos, layer);

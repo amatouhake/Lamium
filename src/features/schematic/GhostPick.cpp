@@ -1,4 +1,5 @@
 #include "features/schematic/GhostPick.h"
+#include "app/PlayerEye.h"
 #include "features/schematic/GhostCommon.h"
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/PickRay.h"
@@ -33,7 +34,7 @@ std::optional<GhostAt> aimedGhost(LocalPlayer& player, HitResult const& hit, std
     // the feet as an indirect hit with its own ray, straight down from the
     // player (trace 2026-11-01). That ray is not the aim: search the view.
     if (hit.mIndirectHit || !(length > 0) || !std::isfinite(length)) {
-        from = player.getEyePos();
+        from = playerEye(player);
         way = player.getViewVector(1.f);
         length = std::sqrt(double(way.x) * way.x + double(way.y) * way.y + double(way.z) * way.z);
         if (!(length > 0)) return std::nullopt;

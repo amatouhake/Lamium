@@ -1,4 +1,5 @@
 #include "features/camera/CameraSessions.h"
+#include "app/PlayerEye.h"
 #include <algorithm>
 #include <numbers>
 #include "features/camera/CameraInteraction.h"
@@ -68,7 +69,7 @@ LL_TYPE_INSTANCE_HOOK(FreeCameraInterpolatedPosition, ll::memory::HookPriority::
         auto* player = mClientInstance.getLocalPlayer();
         if (position && player && player->hasRuntimeID()
             && zoom.freeCameraFor(mClientInstance,player->getRuntimeID().rawID) && _getActor(actor) == player) {
-            auto eye = player->getEyePos();
+            auto eye = playerEye(*player);
             auto body = player->getPosition();
             auto renderEye = camera::FreeCameraPosition::interpolatedEye(
                 {eye.x, eye.y, eye.z}, {body.x, body.y, body.z}, {position->x, position->y, position->z});
@@ -159,7 +160,7 @@ std::optional<CameraSessions::ViewRay> CameraSessions::detachedViewRay(IClientIn
     auto angles = lookAnglesFor(current);
     auto* player = current.getLocalPlayer();
     if (!angles || !player) return {};
-    auto eye = player->getEyePos();
+    auto eye = playerEye(*player);
     ViewRay ray{eye.x, eye.y, eye.z, 0, 0, 0, angles->yaw};
     if (lookOwner.load() == DetachedOwner::FreeCamera) {
         if (auto displacement = motion.snapshot()) {
@@ -199,7 +200,7 @@ std::optional<CameraSessions::Pose> CameraSessions::freeCameraPose(IClientInstan
     if (!(length > 0)) return {};
     // The same virtual feet the shapes reference uses, so a readout, a
     // waypoint and a shape placed here agree on where the drawn view stands.
-    auto eye = player->getEyePos(), body = player->getFeetPos();
+    auto eye = playerEye(*player), body = player->getFeetPos();
     auto feet = camera::viewFeet(camera::Position{ray->x, ray->y, ray->z},
         {body.x, body.y, body.z}, {eye.x, eye.y, eye.z});
     if (!feet) return {};
@@ -450,7 +451,7 @@ bool CameraSessions::beginFreeCameraSession(IClientInstance& current, LocalPlaye
     if (!ownerId || !motion.begin(ownerId)) { cancelLook(); return false; }
     freeMotionOwner.store(ownerId);
     freeInterpolatedPosition = false;
-    auto eye = player.getEyePos();
+    auto eye = playerEye(player);
     bool positionReady = false;
     {
         std::lock_guard lock{freeInputMutex};
@@ -542,7 +543,7 @@ void CameraSessions::writeFreeCameraOffset(std::optional<DetachedCameraMotion::V
     if (!renderEye && freeWorldFixed.load() && freeInterpolatedPosition.load()) return;
     auto* current = client.load();
     if (!current || !current->getLocalPlayer() || !camera::rig::detached()) return;
-    auto eye = current->getLocalPlayer()->getEyePos();
+    auto eye = playerEye(*current->getLocalPlayer());
     DetachedCameraMotion::Vector displacement{};
     {
         std::lock_guard lock{freeInputMutex};
