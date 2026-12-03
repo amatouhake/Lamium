@@ -254,8 +254,9 @@ requests are handled. What has been checked in game, per feature, is in
   unverified. Under Vibrant Visuals the distance fog stays vanilla (in 0.1.8
   hiding it turned the world magenta and flickering there). Night Vision
   under Vibrant Visuals and with ray tracing is checked in a local Overworld
-  only; with a shader pack it may have no effect, and the Darkness and
-  Blindness effects stay dark in every graphics mode.
+  only; a shader mod that draws the world itself needs Night Vision's
+  "Report to other mods" option, and the Darkness and Blindness effects stay
+  dark in every graphics mode.
 - **Connected Textures:** checked in local worlds with the vanilla resources
   in Fancy graphics; Vibrant Visuals, resource packs (other border widths)
   and servers are unverified. Only glass, glass panes, bookshelves and

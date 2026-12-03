@@ -2099,6 +2099,8 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"nightVision", "夜視: {}"},
     {"nightVisionEven", "均勻亮度"},
     {"help.lighting.nightVisionEven", "開：夜視會像遊戲亮度設為 100% 一樣照亮所有地方，亮度較低時光源周圍不會再變暗。不會變更你的亮度設定。關：原版的夜視效果。"},
+    {"nightVisionReport", "向其他模組回報夜視"},
+    {"help.lighting.nightVisionReport", "開：其他模組查詢玩家是否擁有夜視狀態效果時，在夜視開啟期間回答「有」，讓自行繪製世界的光影模組也會變亮。不會給予狀態效果。關：僅使用 Lamium 自身的提亮。"},
     {"previews", "容器預覽: {}"},
     {"shulkerPreviews", "界伏蚌盒預覽: {}"},
     {"emptyShulkerPreviews", "顯示空的界伏蚌盒: {}"},

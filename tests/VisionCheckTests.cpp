@@ -58,4 +58,9 @@ void visionCheckTests() {
         wrong.frame();
     }
     check(!changed && !wrong.trusted(), "a slot with many a frame is never changed");
+
+    check(answersForEffect(false, nightVisionEffect, true), "night vision is answered for when the option is on");
+    check(!answersForEffect(true, nightVisionEffect, true), "a real effect is passed on as it is");
+    check(!answersForEffect(false, nightVisionEffect, false) && !answersForEffect(false, 15, true),
+        "nothing is answered with the option off or for another effect");
 }

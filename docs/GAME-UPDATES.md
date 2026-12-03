@@ -766,7 +766,7 @@ Hooks: `WeaponAttack`, `WeaponSurvivalAttack`
 Meaning: an attack runs `GameMode::attack` before the swing reaches the server.
 
 ### `src/features/lighting/NightVision.cpp`
-Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`
+Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`, `EffectAnswer`
 Meaning: `BaseLightData`'s night vision fields. Gated (Night Vision).
 Under Vibrant Visuals (L-444): the frame builder is given the player's vision
 each frame as `RenderPlayerVisionDescription` (alternative 3 of the variant
@@ -782,6 +782,14 @@ one or two vision-shaped descriptions (`VisionCheck.h`). Check after a game upda
 "Night Vision under Vibrant Visuals: bound at virtual slot", then Night Vision
 in a dark place under Vibrant Visuals. Graphics modes Advanced and RayTraced
 are changed.
+Report to other mods (L-444, off by default): `EffectAnswer` hooks
+`Actor::getEffect(uint)`, installed from `VisionPreRender` the first time
+the option and Night Vision are both on. Meaning: effect id 16 is night
+vision; a null answer means the actor has none. For the local player a kept
+`MobEffectInstance` of one hour is returned then; a real effect is passed on.
+Check after a game update: with the option on, a mod that asks the player
+for the effect (a shader mod drawing the world itself) brightens, and no
+effect icon appears.
 
 ### `src/features/map/Minimap.cpp`
 Hooks: `FrameAlphaHook`, `CommandListHook`

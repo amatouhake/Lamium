@@ -12,6 +12,9 @@
 #include "mc/deps/minecraft_renderer/framebuilder/FrameBuilder.h"
 #include "mc/deps/minecraft_renderer/framebuilder/RenderPlayerVisionDescription.h"
 #include "mc/options/GraphicsMode.h"
+#include "mc/world/actor/Actor.h"
+#include "mc/world/effect/EffectDuration.h"
+#include "mc/world/effect/MobEffectInstance.h"
 #include "mc/client/renderer/ptexture/BaseLightData.h"
 #include "mc/client/renderer/ptexture/BaseLightTextureImageBuilder.h"
 #include "mc/client/world/level/dimension/NetherLightTextureImageBuilder.h"
@@ -180,6 +183,31 @@ void bindVision(FrameBuilder* builder) {
     catch (...) {}
 }
 
+// A mod that draws the world itself asks the player for the effect, which
+// the renderer hooks above never reach (L-444). While the option is on the
+// question by id is answered for the local player; no effect is given and
+// nothing is sent. The answer is made once and never freed: it can be asked
+// for from any thread.
+bool effectInstalled = false; // Render thread, and stop().
+bool effectRefused = false;
+std::atomic<bool> effectLogged{false};
+LL_TYPE_INSTANCE_HOOK(EffectAnswer, ll::memory::HookPriority::Normal, Actor,
+    static_cast<MobEffectInstance const* (Actor::*)(uint) const>(&Actor::getEffect),
+    MobEffectInstance const*, uint id) {
+    auto const* real = origin(id);
+    try {
+        if (!lighting::answersForEffect(real != nullptr, id, NightVision::instance().reports())
+            || !isLocalPlayer() || !versionSensitiveAllowed(capabilities::Id::NightVision))
+            return real;
+        static MobEffectInstance const* const answer = [] {
+            EffectDuration duration; duration.mValue = 20 * 60 * 60; // Long enough never to blink.
+            return new MobEffectInstance(lighting::nightVisionEffect, duration);
+        }();
+        if (!effectLogged.exchange(true)) visionLog("other mods are told the player has the effect");
+        return answer;
+    } catch (...) { return real; }
+}
+
 LL_TYPE_INSTANCE_HOOK(VisionPreRender, ll::memory::HookPriority::Normal, LevelRenderer,
     &LevelRenderer::preRenderUpdate, void,
     ScreenContext& context, LevelRenderPreRenderUpdateParameters& parameters) {
@@ -190,6 +218,12 @@ LL_TYPE_INSTANCE_HOOK(VisionPreRender, ll::memory::HookPriority::Normal, LevelRe
         auto const mode = client.getOptions().getGraphicsMode();
         graphicsMode = static_cast<int>(mode);
         advancedGraphics = mode == GraphicsMode::Advanced || mode == GraphicsMode::RayTraced;
+        if (!effectInstalled && !effectRefused && NightVision::instance().reports()) {
+            effectInstalled = EffectAnswer::hook() == 0;
+            if (!effectInstalled) effectRefused = true;
+            visionLog(effectInstalled ? "the effect question is hooked for other mods"
+                : "the effect question could not be hooked; left vanilla");
+        }
         // Bound the first time it is wanted; players without the setting,
         // or in other graphics modes, never get the hook.
         if (advancedGraphics.load() && NightVision::instance().enabled()
@@ -198,6 +232,7 @@ LL_TYPE_INSTANCE_HOOK(VisionPreRender, ll::memory::HookPriority::Normal, LevelRe
     } catch (...) { refuseVision("the renderer could not be read; left vanilla"); }
     origin(context, parameters);
 }
+
 }
 NightVision& NightVision::instance() { static NightVision instance; return instance; }
 bool NightVision::start() {
@@ -232,9 +267,11 @@ void NightVision::stop() {
         visionBuilder = nullptr; visionTarget = 0; visionTrust = {}; visionRefused = false;
         visionAppliedMode = -1; visionTrusted = visionMissLogged = false; otherThreadLogged = false;
     }
+    if (!renderInstalled && effectInstalled && EffectAnswer::unhook()) effectInstalled = false;
+    if (!effectInstalled) { effectLogged = false; effectRefused = false; }
     if (netherInstalled && NetherLightHook::unhook()) netherInstalled = false;
     if (baseInstalled && BaseLightHook::unhook()) baseInstalled = false;
-    if (baseInstalled || netherInstalled || renderInstalled || visionInstalled) {
+    if (baseInstalled || netherInstalled || renderInstalled || visionInstalled || effectInstalled) {
         capabilities::fail(capabilities::Id::NightVision,capabilities::Reason::RemovalFailed);
         Runtime::instance().self().getLogger().error("Could not remove a lighting hook");
     }

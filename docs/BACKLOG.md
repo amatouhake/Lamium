@@ -202,7 +202,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-437](backlog/L-437.md) Placement assist: finish a block's state in the placing press (Ready): Seen in game through `4ad9cef2` (Sneak placement, adds later, refusal texts); uncounted candles left to recheck
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working
-- [L-444](backlog/L-444.md) Night Vision under Vibrant Visuals (Research): Built into Night Vision and seen under Vibrant Visuals and ray tracing (`fa3e7d09`, 2026-12-03); Arke, which reads the player's effect, brightened in a trial that answers for it
+- [L-444](backlog/L-444.md) Night Vision under Vibrant Visuals (Research): Built into Night Vision and seen under Vibrant Visuals and ray tracing (`fa3e7d09`, 2026-12-03); "Report to other mods" built in for mods that ask the player, to be seen in game
 - [L-445](backlog/L-445.md) World map: switch to custom dimensions (Design): Open, not started (GitHub issue #88, 2026-11-29)
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)

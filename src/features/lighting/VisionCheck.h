@@ -22,6 +22,14 @@ inline bool visionShaped(VisionValues const& v) {
         && visionScale(v.darkness);
 }
 
+// The night vision effect's id in the game's effect table.
+inline constexpr unsigned nightVisionEffect = 16;
+// Whether a question for an effect by id gets Lamium's answer: only night
+// vision, only when the player has none, so a real effect is never hidden.
+inline bool answersForEffect(bool hasReal, unsigned id, bool reports) {
+    return reports && !hasReal && id == nightVisionEffect;
+}
+
 // Counted per frame on the render thread. The vision arrives once a frame
 // (twice leaves room for a second view); chunk and particle overloads bring
 // tens to thousands, so a wrong slot never gets through the count. A sight

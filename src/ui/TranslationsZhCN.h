@@ -2099,6 +2099,8 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"nightVision", "夜视: {}"},
     {"nightVisionEven", "均匀亮度"},
     {"help.lighting.nightVisionEven", "开: 夜视期间按游戏亮度为 100% 时的效果显示，避免亮度较低时光源周围变暗。不会更改你的亮度设置。关: 与原版夜视效果相同。"},
+    {"nightVisionReport", "向其他模组报告夜视"},
+    {"help.lighting.nightVisionReport", "开: 其他模组查询玩家是否拥有夜视状态效果时，在夜视开启期间回答“有”，使自行绘制世界的光影模组也会变亮。不会给予状态效果。关: 仅使用 Lamium 自身的提亮。"},
     {"previews", "容器预览: {}"},
     {"shulkerPreviews", "潜影盒预览: {}"},
     {"emptyShulkerPreviews", "显示空潜影盒: {}"},
