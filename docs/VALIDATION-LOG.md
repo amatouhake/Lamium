@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Trial: answering for the night vision effect, with Arke (2026-12-03)
+
+L-444. A trial build on `389c6bf2` (DLL
+`b6636149c8e21b920583eb22b5a5fa792628231d1af73e49659405ec9a6664c8`, not
+committed) that, while Night Vision is on, answers `Actor::getEffect` by
+id for night vision on the local player with an effect of one hour when
+the player has none. 1.26.60.05, local world. With Arke drawing a shader
+pack Night Vision brightens the view and off returns the dark. Without it
+under Fancy the brightness, fog and sky are as before, no night vision
+icon appears on the HUD or in the inventory and nothing blinks; under
+Vibrant Visuals the brightness is as before, not doubled. The log shows
+the first answer on the render thread and no error.
+
+Not checked: a server, the Nether and the End, the effect asked for by
+type instead of by id.
+
 ## Trial: the changed vision under Fancy, with the Arke shader pack (2026-12-03)
 
 L-444. A trial build on `046faf28` (DLL
