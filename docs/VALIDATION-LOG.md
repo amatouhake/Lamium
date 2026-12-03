@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Target distance along the game's pick ray, seen (2026-12-03)
+
+`f7475281` (DLL
+`9647331ed75d3e66f1e97f114b8f503767788c575fc9b7d804796920fa8b7f4a`),
+1.26.60.05 Dev, local world (GitHub issue 87). Standing still on a block
+and looking straight down the Distance row reads 1.6 (1.7 before); looking
+level at a wall it agrees with the wall face's coordinate minus the
+player's; the card on ghosts and mobs is as before. Not checked: while
+moving, a server, the row beyond the game's reach and in FreeCamera or
+Freelook (unchanged code).
+
 ## Target distance: the eye position is 0.1 off the game's pick ray (2026-12-03)
 
 GitHub issue 87 (the Distance row reads about 0.1 too far). Trace build of
