@@ -42,13 +42,18 @@ void visionCheckTests() {
     check(trust.note(true) == false, "the frame that completes the count is not yet changed");
     trust.frame();
     check(trust.trusted() && trust.note(true) && trust.note(true), "then one or two a frame are changed");
-    check(!trust.note(true) && !trust.trusted(), "a third in one frame is passed as it is and the count starts again");
+    check(!trust.note(true) && trust.trusted(), "a third in one frame is passed as it is and the slot stays trusted");
+    check(!trust.note(true), "so is every later one of that frame");
     trust.frame();
-    check(!trust.note(true), "the next frame is not changed either");
-    trust.frame();
-    for (int i = 0; i < VisionTrust::needed; ++i) { trust.note(true); trust.frame(); }
-    check(trust.trusted(), "and enough good frames bring it back");
-    check(!trust.note(false) && !trust.trusted(), "one sight of something else starts the count again");
+    check(trust.note(true), "the next frame is changed again");
+    check(!trust.note(false) && trust.trusted() && trust.note(true), "one sight of something else is passed as it is, the next one changed");
+    VisionTrust early;
+    for (int i = 0; i < VisionTrust::needed - 1; ++i) { early.note(true); early.frame(); }
+    early.note(false);
+    early.frame();
+    early.note(true);
+    early.frame();
+    check(!early.trusted(), "before the slot is trusted, something else starts the count again");
 
     // Another overload in the slot: many a frame, some of them vision-shaped.
     VisionTrust wrong;

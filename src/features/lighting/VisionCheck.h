@@ -33,14 +33,16 @@ inline bool answersForEffect(bool hasReal, unsigned id, bool reports) {
 // Counted per frame on the render thread. The vision arrives once a frame
 // (twice leaves room for a second view); chunk and particle overloads bring
 // tens to thousands, so a wrong slot never gets through the count. A sight
-// that does not fit is passed on as it is and starts the count again: what
-// the game sends in states nobody measured must not end it for good.
+// that does not fit is passed on as it is. Before the slot is trusted it
+// starts the count again; afterwards the count stays, so a value or a frame
+// nobody measured (a tiny or negative scale, frames this count never sees
+// end) does not take night vision away for the next sixty.
 struct VisionTrust {
     static constexpr int needed = 60, perFrame = 2;
     int frames = 0, inFrame = 0;
     // One description in the slot; true when this one may be changed.
     bool note(bool shaped) {
-        if (!shaped || ++inFrame > perFrame) { frames = 0; return false; }
+        if (!shaped || ++inFrame > perFrame) { if (!trusted()) frames = 0; return false; }
         return trusted();
     }
     void frame() {

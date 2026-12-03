@@ -253,7 +253,11 @@ LL_TYPE_INSTANCE_HOOK(VisionPreRender, ll::memory::HookPriority::Normal, LevelRe
         if (advancedGraphics.load() && NightVision::instance().enabled()
             && capabilities::registry().status(capabilities::Id::NightVision).canProbe())
             bindVision(static_cast<Bedrock::NonOwnerPointer<FrameBuilder> const&>(context.frameBuilder).get());
-    } catch (...) { refuseVision("the renderer could not be read; left vanilla"); }
+    } catch (...) {
+        // This frame only: refusing is for what bindVision itself finds wrong.
+        static bool told = false;
+        if (!told) { told = true; visionLog("the renderer could not be read this frame; tried again on the next"); }
+    }
     origin(context, parameters);
 }
 
