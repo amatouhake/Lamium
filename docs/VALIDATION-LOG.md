@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## A rocket outside the recipe table says how the game makes it (2026-12-03)
+
+L-363. `796c7c9e` (DLL
+`17f0e50746d4920fae1b123fbf410db3054d544ebb0c15700b98c769659290ee`), a
+local world on 1.26.60.05 Dev, the game in Japanese. A favorited rocket
+of several stars opened with R says the game puts it together from
+paper, gunpowder and firework stars and lists no recipe, wrapped within
+the window. A listed one-color rocket shows its recipe as before, and an
+item with no recipe still says "No recipe makes this". Not seen: the
+text in English or Chinese, a rocket of one star and two gunpowder.
+
 ## Food values icons in Lamium's item tip (2026-12-03)
 
 L-363. `3370b50b` (DLL
