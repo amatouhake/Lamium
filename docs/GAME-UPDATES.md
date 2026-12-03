@@ -766,7 +766,7 @@ Hooks: `WeaponAttack`, `WeaponSurvivalAttack`
 Meaning: an attack runs `GameMode::attack` before the swing reaches the server.
 
 ### `src/features/lighting/NightVision.cpp`
-Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`, `EffectAnswer`
+Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`, `EffectAnswer`, `EffectScreen`
 Meaning: `BaseLightData`'s night vision fields. Gated (Night Vision).
 Under Vibrant Visuals (L-444): the frame builder is given the player's vision
 each frame as `RenderPlayerVisionDescription` (alternative 3 of the variant
@@ -787,8 +787,12 @@ Report to other mods (L-444, on by default): `EffectAnswer` hooks
 the option and Night Vision are both on. Meaning: effect id 16 is night
 vision; a null answer means the actor has none. For the local player a kept
 `MobEffectInstance` of one hour is returned then; a real effect is passed on.
-The game asks the same for its sky, so an asker whose return address lies
-in the game's image gets the real answer; only other modules are answered.
+The game asks in three places, each twice (is it there, then what it holds):
+under `InGamePlayScreen::render` (what a mod drawing the world itself
+follows), under the fog setup (the Nether's and the End's sky under Fancy
+follow it) and for the light texture data. Answered are the askers while
+`EffectScreen` (a hook on that render) is on the stack, and any asker whose
+return address lies outside the game's image; the rest get the real answer.
 Check after a game update: with the option on, a mod that asks the player
 for the effect (a shader mod drawing the world itself) brightens, and no
 effect icon appears.

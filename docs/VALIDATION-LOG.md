@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Trial: which of the game's askers carries night vision where (2026-12-03)
+
+L-444. Trial builds on `b8a24597` and `b55b4629` (DLLs
+`680b80689e73435ec3da43698dd81d42b970764dd848adb08a8f4526d03ff35a` and
+`d09d6bf1208c330c8a08c5176d19397e3b6978184b5969443e42ef8c2502b146`, not
+committed), eight seconds a phase, named in a toast. The first showed
+that each place asks twice, a few bytes apart, the second time only after
+a yes: the trial before this one answered the first question only, so
+its phases changed nothing and it proves nothing. With both questions of
+one place answered: on 1.26.60.05 with Arke the view brightens while the
+play screen's asker is answered (and with all askers), not with the fog
+setup's or the light texture's; on 1.26.60.05 Dev under Fancy the End's
+sky turns purple and speckled and the Nether's brighter while the fog
+setup's asker is answered (and with all), not with the others. No other
+place asked, the Nether's light texture data apart.
+
 ## Trial: answering one of the game's three askers at a time (2026-12-03)
 
 L-444. A trial build on `66753cbf` (DLL
