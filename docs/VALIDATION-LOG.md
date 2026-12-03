@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The player's eye height by the pose's offset, seen (2026-12-03)
+
+L-446. `0727fc55` (DLL
+`7c614e6e22d765840c13a5f5fa5f95a7a049d7fae61079bd48224543bbf052ef`),
+1.26.60.05 Dev, local world. After entering the world without sneaking,
+with Range at 20 or more, the ground seven or more blocks straight below
+reads the feet height plus 1.62 less the ground's top (0.1 further
+before); sneaking there reads about 0.35 less and releasing returns the
+first value; FreeCamera and Freelook start and end without the view
+jumping, also when started while sneaking. Not checked: swimming, gliding
+and riding, a server.
+
 ## What holds the eye's height, and the ray start with nothing aimed at (2026-12-03)
 
 L-446. Trace build of `c1887711` with an uncommitted log line and
