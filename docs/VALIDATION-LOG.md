@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Night Vision under ray tracing, and under a Fancy-mode shader pack (2026-12-03)
+
+L-444. `fa3e7d09` (DLL
+`f644e206ef46cb04909833eddfa7f896f37ec83895ac1b9ab47943f04b7b7906`),
+local worlds. On 1.26.60.05 Dev with ray tracing on (the log: graphics
+mode 3, bound at virtual slot 108, accepted 0.3 s later) Night Vision
+brightens the view a little, much as the vanilla effect does there, with
+the colors right, and off returns the dark. Vibrant Visuals without a pack
+as before. On 1.26.60.05 with the Arke shader pack Night Vision does
+nothing, on or off, while `/effect @s night_vision` brightens the view;
+the log there shows graphics mode 1 throughout, so the pack runs under
+Fancy, where the vision is left as the game sends it and only the light
+texture is changed. No refusal and no miss in either log.
+
+Not checked: a shader pack under Vibrant Visuals, the Nether and the End,
+underwater, a server.
+
 ## Night Vision under Vibrant Visuals without the darkness write, and ray tracing (2026-12-03)
 
 L-444. `a3bbe2cf` (DLL
