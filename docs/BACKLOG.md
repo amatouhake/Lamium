@@ -238,6 +238,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-447](backlog/L-447.md) Keep the paper doll always visible (Research): Open; asked for on Discord (2026-12-03), nothing looked at in game
+- [L-448](backlog/L-448.md) One box for a bundle's contents (Design / Research): Open; asked for on Discord (2026-12-03), nothing looked at in game
 
 ## Later / parked
 
