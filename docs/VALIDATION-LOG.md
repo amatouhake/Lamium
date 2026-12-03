@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Vision probe: night vision under Vibrant Visuals (2026-12-03)
+
+L-444. Probe build of `b0a6dc5f` with the uncommitted `vision_probe`
+option (DLL
+`962b7f84defc4e6b99a30ed9b550ca582653e733304167950bf5053f6b4fe0f6`),
+1.26.60.05 Dev, local world, about four minutes, no crash.
+- The frame builder's six `_insert` overloads are virtual slots 107 to 112;
+  the one with the player's vision is slot 108, where the headers put it
+  (`getVtableIndex`: the overloads sit in reverse of the declared order).
+- That slot gets the vision description (alternative 3) once a frame under
+  Fancy (graphics mode 1) and under Vibrant Visuals (2), from the caller's
+  stack: enabled 0, scale 0, fog 0, sky 0.938, darkness 0 without the
+  effect; `/effect @s night_vision` makes it enabled 1, scale 1.0 at once
+  in both modes, and clearing it returns both.
+- Under Vibrant Visuals without the effect, with Lamium's Night Vision on,
+  the probe passed a copy with enabled 1 and scale 1 each frame (about 1200
+  times in ten seconds): the view brightened, the colors stayed right, and
+  switching the setting off brought the dark back (seen by the maintainer).
+- Lamium's Night Vision leaves the description at enabled 0 by itself,
+  which is why it did nothing there.
+
+Not checked: ray tracing, a shader pack, the Nether and the End, underwater,
+the Darkness effect, a server, switching graphics modes while it is on,
+what the scale does between 0 and 1.
+
 ## The player's eye height by the pose's offset, seen (2026-12-03)
 
 L-446. `0727fc55` (DLL
