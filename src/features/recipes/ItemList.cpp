@@ -274,7 +274,7 @@ void narrow(LocalPlayer& player, Bench const& bench) {
             try {
                 if (auto const* stack = schematic::items::iconStack(schematic::items::shown(names[tooltipTexts.size()]).icon))
                     for (auto const& line : hoverLines(stack->getFormattedHovertext(player.getLevel(), false).mUnredactedString, 24))
-                        text += line.text + "\n";
+                        if (!line.blanks) text += line.text + "\n";
             } catch (...) {
                 static int told = 0;
                 if (told < 3) ++told, Runtime::instance().self().getLogger().warn("Recipes: no tooltip text for {}", names[tooltipTexts.size()]);
@@ -329,6 +329,7 @@ void readNames(LocalPlayer& player) {
     lowNames.clear(), englishNames.clear(), tagTexts.clear(), tooltipTexts.clear(), nameIndex.clear();
     slotHighlight::forget();
     visibleFor = {};
+    learnIdentityTags({}); // nothing of the last list, another world's, tells this one's stacks apart
     // English names where English search is on; tags where reading item data is confirmed for this version.
     bool const english = Runtime::instance().snapshot()->inspection.englishSearch;
     bool const tags = versionSensitiveAllowed(capabilities::Id::ItemDetails);
@@ -1359,8 +1360,14 @@ void drawTip(Frame& f) {
                 }
             } catch (...) { details.clear(), detailsName = {}; }
         }
-        std::vector<HoverLine> const none;
-        auto const& more = item ? details : none;
+        // The Food values line only while its icons are drawn: not with the option off, nor a line of blank
+        // glyphs that is not Lamium's.
+        std::vector<HoverLine> more;
+        if (item) {
+            more = details;
+            auto const* stack = schematic::items::iconStack(schematic::items::shown(tipItem).icon);
+            std::erase_if(more, [&](HoverLine const& line) { return line.blanks && !(stack && inspection::foodLineFits(*stack, line.blanks)); });
+        }
         // The name as the game gives it, with its color (a rarity's), where it is the tip's title.
         bool const gameName = item && !detailsName.raw.empty() && detailsName.plain == late.tip;
         auto gameWidth = [&](std::string const& raw, std::string const& plain) { return std::max(gameTextWidth(context, raw), textWidth(context, plain)); };
@@ -1626,7 +1633,7 @@ void start() {
         } catch (...) {}
     });
     // The names belong to the world's items: read them again in the next world.
-    exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { forget = true; });
+    exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { forget = true; learnIdentityTags({}); });
 }
 void stop() {
     inspection::setDeferTooltip(nullptr);
@@ -1636,5 +1643,6 @@ void stop() {
     countEdit::cancel();
     releaseKeyboard();
     forget = true;
+    learnIdentityTags({});
 }
 }

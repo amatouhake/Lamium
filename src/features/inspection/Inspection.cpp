@@ -389,14 +389,23 @@ std::optional<render::Rect> bundleTooltipBox(ScreenView const& view) {
 void setBeforeTooltip(void (*painter)(MinecraftUIRenderContext&)) { beforeTooltip = painter; }
 void setDeferTooltip(bool (*wants)()) { deferTooltip = wants; }
 void dropDeferredTooltip() { heldTooltipsDropped = true; }
+namespace {
+std::vector<information::saturation::FoodIcon> foodLineIcons(ItemStackBase const& stack, int blanks) {
+    auto const settings = Runtime::instance().snapshot();
+    if (!settings->inspection.itemTooltip || !settings->inspection.foodValues || !stack.mItem) return {};
+    auto* food = stack.mItem->getFood();
+    if (!food) return {};
+    auto icons = information::saturation::foodIcons(food->getNutrition(), food->getSaturationModifier());
+    if (tooltip::placeholders(static_cast<int>(icons.size())) != blanks) icons.clear();
+    return icons;
+}
+}
+bool foodLineFits(ItemStackBase const& stack, int blanks) {
+    try { return !foodLineIcons(stack, blanks).empty(); } catch (...) { return false; }
+}
 void drawFoodLine(MinecraftUIRenderContext& context, ItemStackBase const& stack, int blanks, float x, float y) {
     try {
-        if (!stack.mItem) return;
-        auto* food = stack.mItem->getFood();
-        if (!food) return;
-        auto const icons = information::saturation::foodIcons(food->getNutrition(), food->getSaturationModifier());
-        if (icons.empty() || tooltip::placeholders(static_cast<int>(icons.size())) != blanks) return;
-        drawIconsAt(context, icons, x, y);
+        if (auto const icons = foodLineIcons(stack, blanks); !icons.empty()) drawIconsAt(context, icons, x, y);
     } catch (...) {
     }
 }

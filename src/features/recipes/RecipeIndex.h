@@ -158,7 +158,8 @@ struct Index {
         return variantNames.contains(name) ? find(itemKey(name, aux)) : find(name);
     }
     // An item by a key from anywhere (the item list keys every aux, the table only where it tells variants apart).
-    // A key with data (L-363) is that item or none: the ominous banner is not the white one.
+    // A key with data (L-363) under a name identityTags lists is that item or none; under any other name it is the
+    // item without the data.
     Item findKey(std::string_view key) const {
         auto const parts = splitItemKey(key);
         if (parts.data.empty()) {

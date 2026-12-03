@@ -19,4 +19,6 @@ void dropDeferredTooltip();
 // stack's hover text reserved, whose left end is x and top y: as in the game's tooltip. Nothing when the
 // stack is no food or its icons are not what the line was made for.
 void drawFoodLine(MinecraftUIRenderContext&, ItemStackBase const&, int blanks, float x, float y);
+// Whether it draws anything: Food values on, the stack a food whose icons the line was made for.
+bool foodLineFits(ItemStackBase const&, int blanks);
 }
