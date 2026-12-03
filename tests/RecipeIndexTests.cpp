@@ -716,6 +716,8 @@ void recipeIndexTests() {
                                              {{"GunId", "\"a:rifle\""}, {"Ammo", "30"}},
                                              {{"GunId", "\"a:smg\""}, {"Ammo", "25"}}};
         check(differingTags(partial) == std::vector<std::string>{"GunId"}, "a tag that tells every entry apart beats one that tells only some");
+        std::vector<StackTags> const bare{{{"Ammo", "12s"}, {"Id", "a:pistol"}}, {{"Ammo", "30s"}, {"Id", "a:rifle"}}};
+        check(differingTags(bare) == std::vector<std::string>{"Id"}, "a text value without quotes still wins a tie over a number");
         std::vector<StackTags> const pairs{{{"Kind", "1"}, {"Size", "1"}}, {{"Kind", "1"}, {"Size", "2"}}, {{"Kind", "2"}, {"Size", "1"}}};
         check(differingTags(pairs) == std::vector<std::string>{"Kind", "Size"}, "tags are added until the entries are as far apart as all tags make them");
         IdentityTag const taught[]{{"Kind", ""}, {"Part", ""}};

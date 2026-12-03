@@ -132,9 +132,24 @@ inline std::vector<std::string> differingTags(std::span<StackTags const> entries
         }
         return seen.size();
     };
+    // A value that is no number, list or compound: quoted or not, as the game writes it.
+    auto number = [](std::string_view v) {
+        if (!v.empty() && (v.back() == 'b' || v.back() == 's' || v.back() == 'l' || v.back() == 'f' || v.back() == 'd'
+                           || v.back() == 'B' || v.back() == 'S' || v.back() == 'L' || v.back() == 'F' || v.back() == 'D'))
+            v.remove_suffix(1);
+        if (!v.empty() && (v.front() == '-' || v.front() == '+')) v.remove_prefix(1);
+        bool digit = false;
+        for (char c : v)
+            if (c >= '0' && c <= '9') digit = true;
+            else if (c != '.') return false;
+        return digit;
+    };
     auto text = [&](std::string const& tag) {
         for (auto const& entry : entries)
-            if (auto found = entry.find(tag); found != entry.end() && !found->second.starts_with('"')) return false;
+            if (auto found = entry.find(tag); found != entry.end()) {
+                std::string_view const v = found->second;
+                if (v.empty() || v.front() == '{' || v.front() == '[' || number(v)) return false;
+            }
         return true;
     };
     size_t const goal = apart(out);
@@ -152,11 +167,7 @@ inline std::vector<std::string> differingTags(std::span<StackTags const> entries
             bool const isText = text(tag);
             if (n > bestApart || (n == bestApart && best && isText && !bestText)) best = &tag, bestApart = n, bestText = isText;
         }
-        if (!best) {
-            // No single tag sets more apart (only tags together do): take them all, if a key holds them.
-            if (out.size() > maxLearnedTags) return {};
-            return out;
-        }
+        if (!best) return {}; // cannot be: a pair still alike under `chosen` differs in some tag of `out`
         chosen.push_back(*best);
         now = bestApart;
     }
