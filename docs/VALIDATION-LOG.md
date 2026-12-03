@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The shared player eye, seen (2026-12-03)
+
+L-446. `dd116064` (DLL
+`81a18b000ede2ba5af69b58cbda782582648fa9fe6773aa56297a0874f3a626e`),
+1.26.60.05 Dev, local world. FreeCamera and Freelook start and end without
+the view jumping, moving and turning as before; in FreeCamera the target
+card names the block under the crosshair at a block's edge; with Range at
+20 or more a wall beyond the game's reach, looked at level, reads the wall
+face's coordinate minus the player's; ghost aiming, placement assist and
+the minimap as before. Not checked: the height before the first pose
+change (looking steeply up or down beyond the game's reach), a server,
+placement assist at the limit of reach, shapes.
+
 ## The eye readings against the game's ray start, per pose (2026-12-03)
 
 L-446. Trace build of `fc038c44` with an uncommitted log line and

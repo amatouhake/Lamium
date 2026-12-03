@@ -185,7 +185,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Bugs
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
-- [L-446](backlog/L-446.md) The player's eye position is 0.1 off the game's pick ray (Research): x and z fixed through one shared function, built, not checked in game; the height reads 0.1 high until the pose first changes
+- [L-446](backlog/L-446.md) The player's eye position is 0.1 off the game's pick ray (Research): x and z fixed through one shared function, seen in game (`dd116064`, 2026-12-03); left: the height reads 0.1 high until the pose first changes
 - [L-257](backlog/L-257.md) FreeCamera culler reads blocks on the render thread (Research): Open, not started
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
 
