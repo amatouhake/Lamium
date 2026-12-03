@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Food values icons in Lamium's item tip (2026-12-03)
+
+L-363. `3370b50b` (DLL
+`97b06c57b4f7fb00fd836d01b7b9d7ecb485b361d3a0edec99acbbb9bcc492cf`), a
+local world on 1.26.60.05 Dev. A food in the item list shows its hunger
+icons with the gold outlines in Lamium's tip; their number, order and
+place within the line are those of the game's tooltip on the same food
+in an inventory slot. Tips of items that are no food are as before, with
+no empty line added. Not seen: the Food values switch turned off.
+
 ## Items told apart by their creative entries: nothing changed in vanilla (2026-12-03)
 
 L-363. `03c57448` (DLL
