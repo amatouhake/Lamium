@@ -20,6 +20,7 @@
 #include "mc/client/world/level/dimension/NetherLightTextureImageBuilder.h"
 #include <Windows.h>
 #include <cstring>
+#include <intrin.h>
 #include <functional>
 #include <variant>
 
@@ -186,18 +187,30 @@ void bindVision(FrameBuilder* builder) {
 // A mod that draws the world itself asks the player for the effect, which
 // the renderer hooks above never reach (L-444). While the option is on the
 // question by id is answered for the local player; no effect is given and
-// nothing is sent. The answer is made once and never freed: it can be asked
-// for from any thread.
+// nothing is sent. The game asks the same question for its sky (the Nether
+// and the End under Fancy changed with the answer), so an asker in the
+// game's own code gets the real answer. The answer is made once and never
+// freed: it can be asked for from any thread.
 bool effectInstalled = false; // Render thread, and stop().
 bool effectRefused = false;
 std::atomic<bool> effectLogged{false};
+bool inGameImage(void const* address) {
+    static auto const image = [] {
+        auto const* base = reinterpret_cast<std::uint8_t const*>(GetModuleHandleW(nullptr));
+        auto const* headers = reinterpret_cast<IMAGE_NT_HEADERS const*>(
+            base + reinterpret_cast<IMAGE_DOS_HEADER const*>(base)->e_lfanew);
+        return std::pair{base, base + headers->OptionalHeader.SizeOfImage};
+    }();
+    return address >= image.first && address < image.second;
+}
 LL_TYPE_INSTANCE_HOOK(EffectAnswer, ll::memory::HookPriority::Normal, Actor,
     static_cast<MobEffectInstance const* (Actor::*)(uint) const>(&Actor::getEffect),
     MobEffectInstance const*, uint id) {
+    void const* asker = _ReturnAddress();
     auto const* real = origin(id);
     try {
         if (!lighting::answersForEffect(real != nullptr, id, NightVision::instance().reports())
-            || !isLocalPlayer() || !versionSensitiveAllowed(capabilities::Id::NightVision))
+            || inGameImage(asker) || !isLocalPlayer() || !versionSensitiveAllowed(capabilities::Id::NightVision))
             return real;
         static MobEffectInstance const* const answer = [] {
             EffectDuration duration; duration.mValue = 20 * 60 * 60; // Long enough never to blink.

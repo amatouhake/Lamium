@@ -787,6 +787,8 @@ Report to other mods (L-444, on by default): `EffectAnswer` hooks
 the option and Night Vision are both on. Meaning: effect id 16 is night
 vision; a null answer means the actor has none. For the local player a kept
 `MobEffectInstance` of one hour is returned then; a real effect is passed on.
+The game asks the same for its sky, so an asker whose return address lies
+in the game's image gets the real answer; only other modules are answered.
 Check after a game update: with the option on, a mod that asks the player
 for the effect (a shader mod drawing the world itself) brightens, and no
 effect icon appears.
