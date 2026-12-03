@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Report to other mods on by default: the game's own askers (2026-12-03)
+
+L-444. `db2eed73` (DLL
+`dd72f81fed9e5063fd597640bedc113a04e46f9a9bdce43bb2ef5fbc8c6fb2bd`),
+1.26.60.05 Dev (no shader mod) and a server. With no saved value the row
+starts on. With Night Vision on, switching the option on and off changes
+little, but under Fancy the game itself follows the answer in two places:
+the Nether's sky is dark with it off and brighter with it on, and the
+End's sky is black with it off and purple and speckled with it on, as
+with the vanilla night vision effect. Underwater no change was seen, nor
+under Vibrant Visuals anywhere. No blinking, no effect icon. On a server
+Night Vision is bright as usual with no warning, disconnect or odd
+display. The log shows the first answer the moment Night Vision comes
+on, without any other mod: the game asks too.
+
 ## Night Vision's Report to other mods (2026-12-03)
 
 L-444. `f2355489` (DLL
