@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Trial: the changed vision under Fancy, with the Arke shader pack (2026-12-03)
+
+L-444. A trial build on `046faf28` (DLL
+`659703a9f954a4bc9b8eb52cc7e2081f33bbd9d0de5eb3e6b43ce939d0e46ddf`, never
+committed) that passes the vision with night vision on under Fancy too.
+On 1.26.60.05 with the Arke shader pack Night Vision still does not
+brighten the view, though the log shows the vision passed with night
+vision on in graphics mode 1 (bound at slot 108, accepted 1.1 s later).
+Fancy without a pack looks as before with Night Vision on and off, the
+sky, fog and underwater included; Vibrant Visuals and ray tracing as
+before. The change brought nothing and was dropped: under Fancy the
+vision goes as the game sends it.
+
 ## Night Vision under ray tracing, and under a Fancy-mode shader pack (2026-12-03)
 
 L-444. `fa3e7d09` (DLL
