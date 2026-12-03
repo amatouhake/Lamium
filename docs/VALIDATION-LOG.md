@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Review fixes for Night Vision's vision slot and the item tip's Food values line (2026-12-04)
+
+`31f510aa` with the changes later committed as `25f4c4a4` and `2b43fc5a`
+(DLL `8363b45f1d656a64e92520a0491e044066129e618dc8fe3df6d2614f21e3c8ec`),
+a local world on 1.26.60.05 Dev. Under Vibrant Visuals Lamium's Night
+Vision stays on through opening and closing the pause screen. In the
+item list a bread's tip shows its Food values icons; with Food values
+switched off the same bread shows neither the icons nor an empty line. A
+tip of something that is no food (stone) has no extra empty line. After
+entering the world again the item list and the recipes are as before.
+Not seen: a vision value out of range or a third description in one
+frame (a trusted slot does not log them, so whether either came is not
+known), an add-on whose creative
+entries share a name in two worlds, an exception in the pre-render hook.
+
 ## A rocket outside the recipe table says how the game makes it (2026-12-03)
 
 L-363. `796c7c9e` (DLL
