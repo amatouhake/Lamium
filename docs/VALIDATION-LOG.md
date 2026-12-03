@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Items told apart by their creative entries: nothing changed in vanilla (2026-12-03)
+
+L-363. `03c57448` (DLL
+`8c1a55adc9a8d13f6debd73eb3b9905992002558f31fdba026f8f19e913cd798`), a
+local world on 1.26.60.05 Dev without add-ons. The item list lists
+enchanted books, rockets and the ominous banner one by one as before, the
+favorites are kept, and R and U open their recipes and uses. The log
+reads "item list of 1980 items, 143 keyed by their data, 0 not rebuilt"
+with no "told apart" line, as vanilla has no such entries. Not seen: an
+add-on whose creative entries share an id, so the new path itself. Noted
+and not from this change: a rocket of several firework stars, crafted
+and favorited, shows "no recipe makes this" under R.
+
 ## Report to other mods answering under the play screen's render (2026-12-03)
 
 L-444. `ce71241a` (DLL
