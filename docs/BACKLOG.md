@@ -161,7 +161,8 @@ from the file); never restate them here.
 5. **Optional integration (L-111 shared controls between features):** shared spatial actions, a common menu,
    selection and cross-links; the required 0.2.0 steps are complete.
 6. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
-   initiation, L-30 dragon hitboxes, L-105 profiling, L-414 redstone power.
+   initiation, L-30 dragon hitboxes, L-105 profiling, L-414 redstone power,
+   L-444 Night Vision under Vibrant Visuals.
    L-105's measured costs in Lamium: L-429 map recording, L-428 Debug
    View, L-433 HUD; left of L-426's ghost draws: L-431 far translucent
    sections, L-432 smaller stages.
@@ -201,6 +202,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-437](backlog/L-437.md) Placement assist: finish a block's state in the placing press (Ready): Seen in game through `4ad9cef2` (Sneak placement, adds later, refusal texts); uncounted candles left to recheck
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working
+- [L-444](backlog/L-444.md) Night Vision under Vibrant Visuals (Research): Open, not started (GitHub issue #86 and a Discord report, 2026-12-03)
+- [L-445](backlog/L-445.md) World map: switch to custom dimensions (Design): Open, not started (GitHub issue #88, 2026-11-29)
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
