@@ -585,7 +585,13 @@ std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includ
     bool gameHit = latest.mType == HitResultType::Tile || latest.mType == HitResultType::Entity;
     std::optional<double> gameDistance;
     if (gameHit && ray && !ray->detached) {
-        double dx = latest.mPos.x - ray->x, dy = latest.mPos.y - ray->y, dz = latest.mPos.z - ray->z;
+        // From the start of the game's own ray: getEyePos() lies 0.1 off it on
+        // each axis (trace 2026-12-03, GitHub issue 87), which showed in the row.
+        auto const& start = latest.mStartPos;
+        double ox = start.x - ray->x, oy = start.y - ray->y, oz = start.z - ray->z;
+        bool const own = ox * ox + oy * oy + oz * oz < 1;
+        double dx = latest.mPos.x - (own ? start.x : ray->x), dy = latest.mPos.y - (own ? start.y : ray->y),
+               dz = latest.mPos.z - (own ? start.z : ray->z);
         gameDistance = std::sqrt(dx * dx + dy * dy + dz * dz);
         gameHit = *gameDistance <= ray->reach;
         // L-285: the block under the feet, which the game reports as an

@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Target distance: the eye position is 0.1 off the game's pick ray (2026-12-03)
+
+GitHub issue 87 (the Distance row reads about 0.1 too far). Trace build of
+`52fd8cc3` with an uncommitted log line and `assist_trace` (DLL
+`647f95835b505f20def0fb788578422ab554ac353b9a8bbea9906c309fd4687d`),
+1.26.60.05 Dev, local world: 117 samples aiming at blocks level, straight
+down, upward and while walking. Standing still (77 samples) the start of
+the game's own pick ray (`HitResult::mStartPos`) was exactly the feet
+position plus 1.62 in height, and `LocalPlayer::getEyePos()` lay 0.1
+further on each of x, y and z. The row measured from `getEyePos()` to the
+game's hit, so it read up to 0.11 too far or too near with the direction
+(4.57 against the ray's 4.66 toward +x, 1.73 against 1.62 straight down).
+While walking the two differ by more, as the ray start follows the frame.
+The fix (the row measures from the ray's start when it is within a block
+of the eye) is built and not yet checked in game. Not looked at: the other
+users of `getEyePos()` (the card's own ray beyond the game's reach,
+FreeCamera's start, schematic actions, placement assist, shapes).
+
 ## 0.10.3 tagged and published (2026-12-03)
 
 Tagged `v0.10.3` on `5c083634`, the commit whose CI package passed the
