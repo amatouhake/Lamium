@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Report to other mods answering only askers outside the game (2026-12-03)
+
+L-444. `5e1c556b` (DLL
+`f8980a23b07100deab530036d46e7c3cd921e23ba806c328d7a0c9317e7a0bc7`),
+local worlds. On 1.26.60.05 Dev under Fancy the skies of the Nether and
+the End no longer change with the option. On 1.26.60.05 with Arke the
+view does not brighten any more: the log has the hook's line but no
+answer, so no asker outside the game's image came for night vision there.
+
 ## Report to other mods on by default: the game's own askers (2026-12-03)
 
 L-444. `db2eed73` (DLL
