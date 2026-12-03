@@ -701,9 +701,23 @@ void recipeIndexTests() {
               "a tag only a later entry changes differs; one all share does not");
         check(differingTags(std::vector<StackTags>{{{"Kind", "1"}, {"Big", "#900"}}, {{"Kind", "2"}, {"Big", "#901"}}}) == std::vector<std::string>{"Kind"},
               "a tag too long to keep is left out, so the short one still tells them apart");
-        std::vector<StackTags> many(2);
-        for (int i = 0; i < 9; ++i) many[1].emplace("t" + std::to_string(i), "1");
-        check(differingTags(many).empty(), "more differing tags than a key should hold teach nothing");
+        std::vector<StackTags> many(10);
+        for (int i = 1; i < 10; ++i) many[i].emplace("t" + std::to_string(i), "1");
+        check(differingTags(many).empty(), "entries that need more tags than a key should hold teach nothing");
+        std::vector<StackTags> alike(2);
+        for (int i = 0; i < 9; ++i) alike[1].emplace("t" + std::to_string(i), "1");
+        check(differingTags(alike) == std::vector<std::string>{"t0"}, "one of many tags that each tell two entries apart is enough");
+        std::vector<StackTags> const guns{{{"GunId", "\"a:pistol\""}, {"Ammo", "12"}, {"FireMode", "0"}},
+                                          {{"GunId", "\"a:rifle\""}, {"Ammo", "30"}, {"FireMode", "1"}},
+                                          {{"GunId", "\"a:smg\""}, {"Ammo", "25"}, {"FireMode", "1"}}};
+        check(differingTags(guns) == std::vector<std::string>{"GunId"},
+              "of tags that each tell every entry apart, the id-like text one is kept, not a count that changes with use");
+        std::vector<StackTags> const partial{{{"GunId", "\"a:pistol\""}, {"Ammo", "30"}},
+                                             {{"GunId", "\"a:rifle\""}, {"Ammo", "30"}},
+                                             {{"GunId", "\"a:smg\""}, {"Ammo", "25"}}};
+        check(differingTags(partial) == std::vector<std::string>{"GunId"}, "a tag that tells every entry apart beats one that tells only some");
+        std::vector<StackTags> const pairs{{{"Kind", "1"}, {"Size", "1"}}, {{"Kind", "1"}, {"Size", "2"}}, {{"Kind", "2"}, {"Size", "1"}}};
+        check(differingTags(pairs) == std::vector<std::string>{"Kind", "Size"}, "tags are added until the entries are as far apart as all tags make them");
         IdentityTag const taught[]{{"Kind", ""}, {"Part", ""}};
         check(identityData(taught, values({{"Kind", "\"b\""}, {"Mode", "1"}})) == "{Kind:\"b\"}"
                   && identityData(taught, values({{"Mode", "1"}})).empty(),

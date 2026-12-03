@@ -4,6 +4,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -86,8 +87,11 @@ inline std::string identityData(std::string_view name, std::function<std::option
 // An item outside that table whose creative entries share a name and aux (an add-on's items under one id) is told
 // apart by the tags those entries differ in: what the list itself says makes each one what it is, so no add-on
 // needs naming. `entries`: each entry's top-level tags as SNBT. A tag one entry lacks differs too; a tag whose
-// value somewhere was too long to keep (`longValue`) is left out, or it would empty every key it is in. Sorted,
-// so a key reads the same every time; none where the entries are alike or differ in more tags than a key holds.
+// value somewhere was too long to keep (`longValue`) is left out, or it would empty every key it is in. Of those,
+// only as few as tell the entries apart as well as all of them do: a tag that merely starts differently (a gun's
+// ammo or fire mode beside its id) would change with use and part a carried stack from its entry. Picked by
+// how many entries each sets apart, a text value (an id) before a number on a tie. Sorted, so a key reads the
+// same every time; none where the entries are alike or need more tags than a key holds.
 using StackTags = std::map<std::string, std::string, std::less<>>;
 inline constexpr size_t maxLearnedTags = 8;
 inline constexpr char longValue = '#'; // no SNBT starts with it
@@ -113,7 +117,50 @@ inline std::vector<std::string> differingTags(std::span<StackTags const> entries
             if (auto found = entry.find(tag); found != entry.end() && found->second.starts_with(longValue)) { kept = false; break; }
         if (kept) out.emplace_back(tag);
     }
-    if (out.size() > maxLearnedTags) return {};
-    return out; // the map's order: sorted
+    if (out.empty() || out.size() > 64) return {};
+    constexpr std::string_view absent = "\x01"; // no SNBT is this
+    auto apart = [&](std::vector<std::string> const& tags) {
+        std::set<std::string> seen;
+        for (auto const& entry : entries) {
+            std::string sign;
+            for (auto const& tag : tags) {
+                auto const found = entry.find(tag);
+                sign += found == entry.end() ? absent : std::string_view(found->second);
+                sign += '\0';
+            }
+            seen.insert(std::move(sign));
+        }
+        return seen.size();
+    };
+    auto text = [&](std::string const& tag) {
+        for (auto const& entry : entries)
+            if (auto found = entry.find(tag); found != entry.end() && !found->second.starts_with('"')) return false;
+        return true;
+    };
+    size_t const goal = apart(out);
+    std::vector<std::string> chosen;
+    for (size_t now = 1; now < goal;) {
+        if (chosen.size() == maxLearnedTags) return {};
+        std::string const* best = nullptr;
+        size_t bestApart = now;
+        bool bestText = false;
+        for (auto const& tag : out) {
+            if (std::ranges::find(chosen, tag) != chosen.end()) continue;
+            chosen.push_back(tag);
+            size_t const n = apart(chosen);
+            chosen.pop_back();
+            bool const isText = text(tag);
+            if (n > bestApart || (n == bestApart && best && isText && !bestText)) best = &tag, bestApart = n, bestText = isText;
+        }
+        if (!best) {
+            // No single tag sets more apart (only tags together do): take them all, if a key holds them.
+            if (out.size() > maxLearnedTags) return {};
+            return out;
+        }
+        chosen.push_back(*best);
+        now = bestApart;
+    }
+    std::ranges::sort(chosen);
+    return chosen;
 }
 }
