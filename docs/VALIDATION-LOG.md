@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Trace: who asks the player for night vision (2026-12-03)
+
+L-444. Trace builds on `5e1c556b` and `66753cbf` (DLLs
+`bf5b495f451d645151a4c9d7bf94d39e60c838928000eaaead05181458f40ab7` and
+`89f98ff658adc7fc752b358482ec956573c65a5a856ec3df3db8b08dd9bf4b4b`, not
+committed), 1.26.60.05 with Arke drawing a shader pack, about half a
+minute in a local world, shaders switched off and on once. Three askers
+of `Actor::getEffect(16)`, all in the game's image on the render thread,
+none added by the switch: one under the fog setup (Lamium's
+`MediumFogVisibility` hook is on its stack), one under the play screen's
+render (`EffectLocalScreen`), one under the light texture data
+(`BaseLightHook`). Arke is on the stacks only as a hook further out; it
+never asks by itself.
+
 ## Report to other mods answering only askers outside the game (2026-12-03)
 
 L-444. `5e1c556b` (DLL
