@@ -106,7 +106,7 @@ the package/SDK loader-policy alignment in CI.
 | FreeCamera terrain (native culler request) | `FreeCameraCulling.cpp` | underground terrain hidden as vanilla culls it | FreeCamera itself |
 | Connected Textures (chunk mesh vertices) | `ConnectedTexturesHooks.cpp`, `ConnectedSprites.cpp` | glass with borders | the setting (no effect) |
 | Block highlight (chunk section marks) | `BlockHighlightHooks.cpp` | no glow | the key, list and setting (no effect) |
-| Night Vision (light texture data) | `NightVision.cpp` | vanilla light | the key and setting (no effect) |
+| Night Vision (light texture data, and the vision description under Vibrant Visuals) | `NightVision.cpp` | vanilla light | the key and setting (no effect) |
 | Edge Guard (movement request) | `EdgeGuard.cpp` (movement request and move vector), `EdgeGuardHistory.cpp` (replay input capture) | vanilla movement and history capture | the setting (no effect) |
 | Edge Guard (replay capture) | `EdgeGuardHistory.cpp` | vanilla replay capture | ordinary movement guarding |
 | Repeated trades (trade row handlers) | `RepeatTrades.cpp` | vanilla single trading | the setting and key |
@@ -766,8 +766,21 @@ Hooks: `WeaponAttack`, `WeaponSurvivalAttack`
 Meaning: an attack runs `GameMode::attack` before the swing reaches the server.
 
 ### `src/features/lighting/NightVision.cpp`
-Hooks: `BaseLightHook`, `NetherLightHook`
+Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`
 Meaning: `BaseLightData`'s night vision fields. Gated (Night Vision).
+Under Vibrant Visuals (L-444): the frame builder is given the player's vision
+each frame as `RenderPlayerVisionDescription` (alternative 3 of the variant
+of the fifth declared `_insert` overload, a 16-byte variant passed by address,
+the reference first); night vision enabled with scale 1 there is what the
+vanilla effect sends. `FrameBuilder` has no symbols: `VisionInsert` hooks the
+implementation in the virtual slot `getVtableIndex` gives (108 of 107 to 112
+on 1.26.60.05), bound from `VisionPreRender`, and passes a copy; nothing of
+the game's is written. It refuses (logged, vanilla light there) when the six
+overloads are not between `_getTextureResourceService` and `_initiateTDR`
+or two share an implementation; it changes nothing until 60 frames brought
+one or two vision-shaped descriptions (`VisionCheck.h`). Check after a game update: the log line
+"Night Vision under Vibrant Visuals: bound at virtual slot", then Night Vision
+in a dark place under Vibrant Visuals. Only graphics mode Advanced is changed.
 
 ### `src/features/map/Minimap.cpp`
 Hooks: `FrameAlphaHook`, `CommandListHook`

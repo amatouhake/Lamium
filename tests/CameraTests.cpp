@@ -27,6 +27,8 @@ int main() try {
     freeCameraCullingTests();
     extern void viewFeetTests();
     viewFeetTests();
+    extern void visionCheckTests();
+    visionCheckTests();
     extern void restrictionRegionTests();
     restrictionRegionTests();
     extern void deathLayoutTests();
