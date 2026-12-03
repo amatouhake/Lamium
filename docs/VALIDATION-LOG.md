@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Night Vision under Vibrant Visuals, built in (2026-12-03)
+
+L-444. `d73ec86a` (DLL
+`7f91bee058364f4f4a1b356246440d6595c6286dc16c294d7a41b50d15e97f2e`),
+1.26.60.05 Dev, local world, after a fresh start and without the vanilla
+effect ever given. Under Vibrant Visuals switching Night Vision on
+brightens the view (the log: bound at virtual slot 108, the slot accepted
+0.6 s later, then passed with night vision on) and off returns the dark;
+it stays bright with the colors right after ten seconds in the pause
+screen and after switching to Fancy and back. Fancy looks as before.
+With `/effect @s darkness` and with `blindness` the view is dark all the
+same, under Vibrant Visuals and under Fancy alike: passing the darkness
+scale as 0 does not remove them. No refusal and no miss in the log.
+
+Not checked: ray tracing (left vanilla by the code), a shader pack, the
+Nether and the End, underwater, a server.
+
 ## Vision probe: night vision under Vibrant Visuals (2026-12-03)
 
 L-444. Probe build of `b0a6dc5f` with the uncommitted `vision_probe`
