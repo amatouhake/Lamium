@@ -74,10 +74,10 @@ everything evenly, with no dark rings by light sources.
 Works under Simple and Fancy graphics, Vibrant Visuals and ray tracing. The
 Darkness and Blindness effects stay dark. A mod that draws the world itself
 (a shader mod running its own pipeline) does not follow Lamium's brightening:
-it asks the player for the real effect. "Report to other mods" (on by
-default) answers that question with yes while Night Vision is on, for night
-vision on the local player only; no effect is given and nothing is sent to a
-server.
+it follows the play screen, which asks the player for the real effect. "Count
+as the Night Vision effect" (on by default) answers that question with yes
+while Night Vision is on, for night vision on the local player only; no effect
+is given and nothing is sent to a server.
 
 ### Hide Offhand Item
 
