@@ -3,7 +3,7 @@
 A schematic mode in which using a block on a ghost places the ghost's block
 there in the ghost's state: facing, half, axis and the other states a
 placement decides. For players building from a schematic by hand (GitHub
-issue #85). Item: [L-265 Schematic placement assist: place the ghost's block in its state](backlog/L-265.md).
+issue #85). Item: [L-265 Schematic placement assist: place the ghost's block in its state](backlog/done/L-265.md).
 Built; not yet checked in game.
 
 Settings: "Placement assist" under Schematics (off by default, needs

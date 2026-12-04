@@ -9,7 +9,7 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-Not decided yet (BACKLOG "Current execution order" 7).
+Not decided yet (BACKLOG "Current execution order" 8).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
@@ -63,7 +63,8 @@ release. Look at an entry when its feature misbehaves or is changed.
   after the anvil closes, a plain held book joined with a wanted one.
 - Placement assist (L-265, L-437, L-438): furnaces, grass-block ghosts
   over water, a barrel ghost saved open; one candle of three carried, a
-  later press adding the rest; snow layers and sea pickles.
+  later press adding the rest; snow layers and sea pickles; a dedicated
+  server.
 - Sneak placement (`cd1d5aa4`): armor stands, boats, minecarts and end
   crystals as placing items (a painting seen).
 - A placed schematic saved over with a smaller area (L-439; a larger one

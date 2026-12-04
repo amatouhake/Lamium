@@ -1,12 +1,13 @@
-# Integration between features (proposal)
+# Integration between features (closed proposal)
 
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/INTEGRATION.md`.
 
 Proposal for
-[L-111 Integration between features: remaining shared controls](backlog/L-111.md),
-written by an agent for the maintainer to decide on. Nothing here is decided
-until it moves into the L-item or [DESIGN.md](DESIGN.md); the L-item's
-Decided and Open lists win over this file.
+[L-111 Integration between features: remaining shared controls](backlog/done/L-111.md),
+written by an agent. The maintainer closed L-111 on 2026-12-04: none of the
+optional shared controls below is planned; L-15 restrictions and L-173
+quick shapes decide their own controls. What is decided lives in the
+L-item or [DESIGN.md](DESIGN.md).
 
 The required part shipped in 0.2.0: one cell-overlay builder for Shapes, the
 breaking region and the schematic save area
@@ -84,4 +85,4 @@ A release can come between any two steps.
   same component at their own category?
 - Which of C-E, if any, to schedule. The rest of the open questions
   (spatial actions usable while working, input contexts, binding
-  conflicts, UI weight) are in L-111's Open list.
+  conflicts, UI weight) were in L-111's Open list.

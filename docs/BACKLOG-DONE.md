@@ -1,9 +1,8 @@
 # Lamium backlog: done and closed
 
-Finished, closed and parked items, one file each in [backlog/done/](backlog/done/),
-kept with their history. Search them by number (`git grep -n "L-166" docs/backlog/done`);
-do not read them all. Runtime status is in [VALIDATION.md](VALIDATION.md), the
-evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
+Finished, closed and parked items, one file each in [backlog/done/](backlog/done/), kept with
+their history. Search them by number (`git grep -n "L-166" docs/backlog/done`); do not read them
+all. Runtime status is in [VALIDATION.md](VALIDATION.md), evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Bugs
 
@@ -110,6 +109,8 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 
 ## Ready
 
+- [L-437](backlog/done/L-437.md) Placement assist: finish a block's state in the placing press
+- [L-265](backlog/done/L-265.md) Schematic placement assist: place the ghost's block in its state
 - [L-443](backlog/done/L-443.md) Enchantment planner: the plan's item beside a different held item
 - [L-417](backlog/done/L-417.md) Keyboard and Esc behave alike on every page
 - [L-441](backlog/done/L-441.md) Permanent Sprint: remember it is on
@@ -304,7 +305,7 @@ evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
 - [L-238](backlog/done/L-238.md) One set of schematic operations for the menu and the keys
 - [L-234](backlog/done/L-234.md) Replace the six-direction layer model with a cut plane
 - [L-231](backlog/done/L-231.md) Make schematic controls easier to find and review directional keys
-- [L-111](backlog/done/L-111.md) Integration between features — 0.2.0 plan
+- [L-111](backlog/done/L-111.md) Integration between features — 0.2.0 plan; the optional rest closed 2026-12-04
 - [L-154](backlog/done/L-154.md) Additional inventory transfer gestures
 - [L-219](backlog/done/L-219.md) Info HUD coordinate lines and the aimed block's position
 - [L-214](backlog/done/L-214.md) FreeCamera: how the underground view switches

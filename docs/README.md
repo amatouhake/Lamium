@@ -56,7 +56,7 @@ how it got there is in git.
 | Recipes: the item list, the recipe view, favorites, taking in creative (L-359, L-360) | [RECIPES.md](RECIPES.md) |
 | Mass Craft (L-165) | [MASS-CRAFT.md](MASS-CRAFT.md) |
 | The plan and the stores (L-359, L-373) | [PLAN.md](PLAN.md) |
-| Integration between features (proposal, L-111) | [INTEGRATION.md](INTEGRATION.md) |
+| Integration between features (closed proposal, L-111) | [INTEGRATION.md](INTEGRATION.md) |
 
 ## Feature document shape (decided 2026-11-14)
 
