@@ -25,7 +25,7 @@ $codes = @([regex]::Matches(($source -replace '\s*\n\s*', ' '), '`([^`]+)`') | F
 
 $problems = @()
 foreach ($page in $pages) {
-    if ($readme -notmatch [regex]::Escape("($page)")) { $problems += "README.md does not link $page" }
+    if (-not ($readme.Contains("($page)") -or $readme.Contains("href=`"$page`""))) { $problems += "README.md does not link $page" }
     $path = Join-Path $root $page
     if (-not (Test-Path -LiteralPath $path)) { $problems += "$page is missing"; continue }
     $text = (Get-Content -LiteralPath $path -Raw -Encoding utf8) -replace "`r`n", "`n"

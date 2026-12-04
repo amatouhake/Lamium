@@ -9,7 +9,9 @@
   不需要服务端插件或专用通信。
 </p>
 
-[English](README.md) · [日本語](README.ja.md) · 简体中文 · [繁體中文](README.zh-TW.md)
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · 简体中文 · <a href="README.zh-TW.md">繁體中文</a>
+</p>
 
 本页摘自英文 [README](README.md) 的安装与入门部分；如有出入，以英文版为准。本页并非母语者所写，欢迎指正用词（见 [TRANSLATING.md](docs/TRANSLATING.md)）。
 

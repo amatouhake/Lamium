@@ -9,7 +9,9 @@
   サーバー側のプラグインや専用の通信は要りません。
 </p>
 
-[English](README.md) · 日本語 · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+<p align="center">
+  <a href="README.md">English</a> · 日本語 · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a>
+</p>
 
 このページは英語の [README](README.md) から、入れ方と始め方を抜き出したものです。食い違うときは英語版が正しい内容です。
 

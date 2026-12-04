@@ -9,7 +9,9 @@
   不需要伺服器端外掛或專用通訊。
 </p>
 
-[English](README.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · 繁體中文
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · 繁體中文
+</p>
 
 本頁摘自英文 [README](README.md) 的安裝與入門部分；如有出入，以英文版為準。本頁並非母語者所寫，歡迎指正用詞（見 [TRANSLATING.md](docs/TRANSLATING.md)）。
 

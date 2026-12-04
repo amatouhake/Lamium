@@ -9,7 +9,9 @@
   No server plugin or companion protocol is required.
 </p>
 
-English · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+<p align="center">
+  English · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a>
+</p>
 
 > [!NOTE]
 > Not an official LeviMC product. Not approved by LeviMC and not associated
