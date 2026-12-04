@@ -9,7 +9,7 @@ The [agent guide](../AGENTS.md) is the working manual and the
 
 | Question | Source |
 |---|---|
-| What does each feature do, for a player? | [FEATURES.md](FEATURES.md): the user guide behind the README's feature tables |
+| What does each feature do, for a player? | [FEATURES.md](FEATURES.md): the user guide, usage and limits; [settings/](settings/en.md): every setting in four languages, generated from the game's strings |
 | What should Lamium look like and how should it behave? | [DESIGN.md](DESIGN.md): shared product/UI rules; one feature's decisions are in its document below |
 | What should be worked on next, and what is still open? | [BACKLOG.md](BACKLOG.md): the index (release policy, execution order, one line per item); each item is `backlog/L-<n>.md` |
 | What was actually checked in Minecraft? | [VALIDATION.md](VALIDATION.md): current coverage per feature |
@@ -103,8 +103,8 @@ on 2026-11-14 name the commit that holds their earlier text.
 - Record an in-game result at the top of VALIDATION-LOG, then update VALIDATION.
   Build/tests alone do not establish runtime behavior.
 - A feature added, renamed, made default on/off or out of Experimental is
-  changed in both the README feature tables and FEATURES.md, using the
-  English names of the settings screen.
+  changed in FEATURES.md, using the English names of the settings screen;
+  the settings list (`docs/settings/`) is regenerated, never edited.
 - `backlog/done/` and VALIDATION-LOG are the only records; keep them intact
   and search them by L-number or feature instead of reading them all.
 - Notion's idea inbox holds unchosen proposals. When importing selected

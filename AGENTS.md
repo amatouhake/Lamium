@@ -52,8 +52,9 @@ xmake build LamiumNativeTests && xmake run LamiumNativeTests   # SDK-type tests
   runs `scripts/Check-UiTokens.ps1`, `Check-Includes.ps1`, `Check-Lifecycle.ps1`,
   `Check-GameReads.ps1`, `Check-Backlog.ps1`, `Check-Docs.ps1` and
   `Check-Demos.ps1`; run the one for what you changed. A change to a
-  color, size, settings row or string also regenerates the mockup data:
-  `xmake build LamiumDemoData && xmake run LamiumDemoData`.
+  color, size, settings row or string also regenerates the mockup data
+  (`xmake build LamiumDemoData && xmake run LamiumDemoData`) and the
+  settings list (`xmake build LamiumSettingsDocs && xmake run LamiumSettingsDocs`).
 - Deploy only when the user wants to test, with Minecraft closed: copy
   `bin/Lamium/Lamium.dll`, `Lamium.pdb`, `manifest.json` into
   `<instance>/mods/Lamium/` and report the SHA-256 of both copies. Log:

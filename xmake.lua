@@ -361,6 +361,19 @@ target("LamiumDemoData")
         set_toolchains("clang-cl")
     end
 
+-- Writes docs/settings/<language>.md, the settings list, from the same pure headers (L-451).
+target("LamiumSettingsDocs")
+    set_kind("binary")
+    set_rundir(os.projectdir())
+    set_default(false)
+    set_languages("c++20")
+    add_includedirs("src")
+    add_files("tools/SettingsDocs.cpp")
+    if is_plat("windows") then
+        add_cxflags("/utf-8", "/W4")
+        set_toolchains("clang-cl")
+    end
+
 -- SDK data-layout checks that do not launch Minecraft or call engine symbols.
 target("LamiumNativeTests")
     set_kind("binary")

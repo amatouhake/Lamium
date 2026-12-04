@@ -61,6 +61,12 @@ jobs:
         run: |
           xmake run LamiumDemoData
           git diff --exit-code -- docs/demos/kit/lamium-data.js
+      - name: Build settings list
+        run: xmake build LamiumSettingsDocs
+      - name: Check settings list is current
+        run: |
+          xmake run LamiumSettingsDocs
+          git diff --exit-code -- docs/settings
       - name: Check demos
         run: ./scripts/Check-Demos.ps1
       - name: Check package
