@@ -1,10 +1,10 @@
 # Lamium features
 
-The user guide to what each feature does. The
-[project README](../README.md#features) has the short list with default keys
-and experimental marks; known limits are in its
-[Known issues](../README.md#known-issues). Sections follow the sidebar of
-Lamium Settings.
+How Lamium's screens and gestures are used, how features work and where
+they stop. Every setting with its default key and state, in four languages,
+is in the [settings list](settings/en.md); problems with a workaround are in
+the README's [Known issues](../README.md#known-issues). Sections follow the
+sidebar of Lamium Settings.
 
 ## Settings screen
 
@@ -70,6 +70,8 @@ Fly the view freely while the player stays in place. Hold or toggle.
   leaves terrain: switching redraws the view, slower at a large render
   distance, while keeping it costs frame rate in open space. 0 s switches at
   once (lightest); Always keeps it for the whole flight.
+- Other players still see your body where it stands. Moving only the camera
+  does not make the game load new terrain.
 
 ### Night Vision
 
@@ -86,7 +88,7 @@ brightens too. No effect is given and nothing is sent to a server.
 ### Hide Offhand Item
 
 Hides the first-person offhand drawing, shields included. Equipment and use
-are kept. On Minecraft 1.26.60.05 a map in the off hand stays drawn.
+are kept. On Minecraft 1.26.60.05 the arm that holds an offhand map stays drawn.
 
 ### Hide effects
 
@@ -98,6 +100,9 @@ Sound and gameplay stay unchanged.
 - Underwater, lava and powder snow fog.
 - The distance fog on land, in the Nether and in the End.
 
+Under Vibrant Visuals the distance fog stays. The carved pumpkin overlay and
+the spyglass frame cannot be hidden.
+
 ### Connected Textures
 
 Glass, glass panes, bookshelves and sandstone next to the same block draw as
@@ -108,6 +113,9 @@ Two child switches are off by default. "Edges at inside corners" keeps the
 border where glass block walls turn a corner, on the inside of the turn;
 "Edges at glass pane corners" adds an edge on the outside of an L-shaped
 pane. The flat-notch corner texel is kept whenever Connected Textures is on.
+
+Only these four kinds connect. Joined glass panes stretch their glass by one
+texel at the joins instead of keeping the texture's own scale.
 
 ## HUD
 
@@ -154,7 +162,9 @@ while you look across open ground.
 ### Player list
 
 While `Tab` is held: the players with their faces, platform, dimension,
-distance and permission marks.
+distance and permission marks. Where a player is is known only while they
+share your dimension: elsewhere the list shows the dimension they were last
+seen in, faded, without a distance.
 
 ### Debug View
 
@@ -224,6 +234,7 @@ and shulker boxes included. A list, opened from the
 settings row, shows the listed types with a count of those nearby, removes
 them, and adds any block type by searching its name or ID. Matching uses the
 block name only, so deepslate ores are their own types. With many blocks in view, only the nearest glow.
+Some servers may treat Through walls as unfair.
 
 ### Map (experimental)
 
@@ -259,13 +270,15 @@ Nearby players, mobs and dropped items on the minimap: mobs as faces drawn
 from the game's own models and players as their skins' heads, or as dots. "Shown on" also puts them on the world
 map, where mobs and items appear once zoomed in far enough. Dots: light blue
 players with their names, red hostile mobs, white passive and neutral mobs,
-yellow items; those 8 or more blocks above or below are fainter.
+yellow items; those 8 or more blocks above or below are fainter. Armor
+stands stay dots. Some servers may treat seeing mobs and players through
+walls as unfair.
 
 #### Slime chunks
 
 Slime chunks shaded green on the maps, in the Overworld (on the world map at
-first). On Bedrock they depend only on the chunk, so this works in every
-world and on servers. Slimes spawn there below Y 40 (on a block at Y 38 or
+first). On Bedrock they depend only on the chunk, so the same rule holds in
+every world and on servers. Slimes spawn there below Y 40 (on a block at Y 38 or
 lower) at any light level. The Info HUD's slime chunk line is its own setting.
 
 #### Waypoints
@@ -374,6 +387,10 @@ build them.
   with their saved data and entities as their models. The Files and Check
   tabs have a turnable 3D preview, the Check tab's turned and mirrored as
   placed; Shift + wheel slices it from the top, one level at a time.
+  Entities keep their rest pose (a wolf's tail, zombie arms) with the default
+  skin, sheep wool is not drawn, and an entity without a model shows as a
+  dashed frame. Entities are checked by type near their spot and saved only
+  by type, position and facing.
 - **Map:** placements show on the minimap and world map, and can be selected,
   shown or hidden there.
 - **Several at once:** Ctrl + click and Shift + click select several rows in
@@ -519,6 +536,9 @@ when the anvil closes (its enchantments stay under "Last choice"). An unfinished
 opens as it was left, whatever is in the main hand or the slot. The plan lasts for the
 session.
 
+The cost rules were read from the anvil of Minecraft 1.26.60; on another game version
+the planner says it is not checked and stays closed.
+
 ### Paste across book pages
 
 On by default. A paste into a book that does not fit the page starts at the caret
@@ -535,7 +555,8 @@ anvil), each creative entry apart: every enchanted book and rocket, and an
 add-on's items that share one id. Click an item for its recipes, right click for what it is used in;
 `R` and `U` do the same for the item under the pointer, also in the game's
 own slots. A search field at the bottom narrows the list, as does "Can be
-made". `A` keeps an item as a favorite, on the left. In creative the middle
+made". Items that differ only in their data (a filled map) are one item in
+the lists, and the search field takes no pasted text. `A` keeps an item as a favorite, on the left. In creative the middle
 button takes one of the item under the pointer, Shift + it a stack. The panels' layout is
 arranged in an editor over the inventory ("Panel layout" in the
 settings). Off by default;
@@ -578,6 +599,7 @@ Two groups: action helpers (the first five below) and hands and equipment.
 ### Block Restrictions
 
 Breaking modes anchored where you start breaking, including a height band.
+The breaking modes are to be redesigned.
 
 ### Permanent Sneak and Permanent Sprint
 
@@ -632,6 +654,8 @@ Fortune, also when the inventory holds a higher Fortune level.
 Tops up consumed items in the same hand slot from the inventory or hotbar,
 with a threshold and a source order. Swaps container remainders (bowls,
 bottles, empty buckets) and refills an offhand totem after it saves you.
+It does not refill tools (Tool Protection swaps a tool before it breaks).
+Server timing, very fast use or an unclear inventory change can skip a refill.
 
 ### Fake Offhand
 
@@ -655,7 +679,8 @@ blocks of where you died and ends at the next death, when you walk away after
 picking items up, or once you have spent 5 minutes in total within 48 blocks of
 the place (dropped items are gone by then; time away does not count). Items
 picked up since stay in the inventory and nothing is dropped; nothing happens
-when the inventory was kept.
+when the inventory was kept. On a server other players can keep the place
+loaded while you are away, so the items can be gone before the layout ends.
 
 ### Tool Protection
 
@@ -674,7 +699,8 @@ is on.
 
 ### Game language
 
-Changes Minecraft's display language without leaving the world.
+Changes Minecraft's display language without leaving the world, once per
+10 seconds in a world (many changes in a row froze the game once).
 
 ### Saved data
 

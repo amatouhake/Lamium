@@ -104,10 +104,12 @@ actions start unbound.
 
 ## Known issues
 
-Reports, questions and translation fixes are welcome as GitHub issues; see
+Problems a player can run into, with what helps. How each feature works and
+its limits are in [Features](docs/FEATURES.md); what has been checked in
+game, and where, is in [validation status](docs/VALIDATION.md). Reports,
+questions and translation fixes are welcome as GitHub issues; see
 [Contributing](CONTRIBUTING.md) for what helps in a report and how pull
-requests are handled. What has been checked in game, per feature, is in
-[validation status](docs/VALIDATION.md).
+requests are handled.
 
 **Minecraft 1.26.60.05**
 
@@ -117,164 +119,70 @@ requests are handled. What has been checked in game, per feature, is in
   LeviLamina before the first start should avoid it. To repair an instance: with
   the game closed, copy `Minecraft.Windows.exe.orig` over `Minecraft.Windows.exe`,
   run `PeEditor.exe -mb --exe Minecraft.Windows.exe --inplace` in the instance
-  folder, then start it from LeviLauncher. Keep a copy of the old file. Repairing
-  was checked on one instance.
+  folder, then start it from LeviLauncher. Keep a copy of the old file.
 - **Hide Offhand:** with a map in the off hand, the map is hidden but the arm
   that holds it stays drawn.
 - **Schematics:** the target card shows no instrument for a ghost note block, and
   the check does not compare a note block's instrument. Real note blocks show
   theirs, and the note is still compared.
 
-**View**
+**View and HUD**
 
-- **FreeCamera:** underground terrain drawing is checked in a local world and
-  on BDS; Hold/Toggle operation, menus, focus loss and dimension travel are
-  also checked. Other players still see the body, and it works on servers
-  (maintainer use). Controllers and broader graphics/resource configurations
-  remain untested. Started while your head is inside a block, the camera
-  keeps the inside-a-block view while it flies; step out of the block
-  first. Moving only the camera does not make the game generate new terrain.
-  Flown past the edge of the loaded area, the camera can show only the sky
-  (L-227). Large terrain gaps after dimension changes or teleports were
-  reported once and did not recur in A/B tests; walking near reloads them
-  (L-243).
-- **Hide effects:** cannot hide the carved pumpkin overlay or the spyglass
-  frame yet. Water, lava and powder snow fog hiding is checked with the
-  vanilla resources in Fancy graphics; other packs and graphics modes are
-  unverified. Under Vibrant Visuals the distance fog stays vanilla (in 0.1.8
-  hiding it turned the world magenta and flickering there). Night Vision
-  under Vibrant Visuals and with ray tracing is checked in a local Overworld
-  only; a shader mod that draws the world itself follows it through the
-  play screen's question for the effect, and the Darkness and Blindness
-  effects stay dark in every graphics mode.
-- **Connected Textures:** checked in local worlds with the vanilla resources
-  in Fancy graphics; Vibrant Visuals, resource packs (other border widths)
-  and servers are unverified. Only glass, glass panes, bookshelves and
-  sandstone connect. Joined glass panes stretch their glass by one texel at
-  the joins instead of keeping the texture's own scale (drawn that way,
-  panes shaded dark on one half).
-
-**HUD**
-
-- **Game HUD placement:** checked in a local world at the desktop GUI scale;
-  Pocket UI, other GUI scales and servers' own sidebars are untested. The
-  boss bars' default place does not follow the extra padding some layouts
-  add above them. A paper doll placed over another HUD element may not be
-  shown.
-
-- **Player list:** knows where other players are only while they share your
-  dimension: elsewhere it shows the dimension they were last seen in, faded,
-  without a distance. Checked locally, on BDS and in a LAN world.
+- **FreeCamera:** started while your head is inside a block, the camera keeps
+  the inside-a-block view while it flies; step out of the block first. Flown
+  past the edge of the loaded area, it can show only the sky. Large terrain
+  gaps after a dimension change or teleport were reported once; walking near
+  reloads them.
+- **Game HUD placement:** the boss bars' default place does not follow the
+  extra padding some layouts add above them. A paper doll placed over another
+  HUD element may not be shown; place it apart.
 - **Item icons:** enchanted shields show no glint in Lamium's item icons
-  (offhand slot, Shulker/Bundle previews, the inventory HUD); enchanted
-  golden apples and other flat icons do.
+  (offhand slot, Shulker/Bundle previews, the inventory HUD).
 
 **World**
 
-- **Block highlight:** checked in a local world in Fancy graphics; Vibrant
-  Visuals and servers are unverified. A block that is not a full cube glows
-  as its whole cell, not along its shape. The rainbow costs frame rate when
-  many blocks are listed (a single color is cheaper). Some servers may treat
-  "Through walls" as unfair.
-- Minimap, radar and world map have local and external BDS checks with a
-  large explored area. Waypoint storage per server, distant players on
-  dedicated servers, and the latest section-request/teleport changes on
-  servers remain unverified.
+- Some servers may treat seeing mobs and players through walls (Radar, Block
+  highlight's "Through walls") as unfair.
 - Map areas recorded before 0.7.0 keep their old colors for add-on blocks
   until they are scanned again.
-- Slime chunks are checked against the game's spawn rule in a local world;
-  servers are untested (the rule does not depend on the world).
-- Some servers may treat seeing mobs and players through walls as unfair.
-- **Saved data:** a server's map, waypoints and placements follow its
-  address and port; when a server is reached under another address, Saved
-  data gives it its earlier data. A friend's world over a rejoin and Realms
-  are untested.
-- Radar mob faces are drawn from the game's own models; armor stands stay
-  dots. Other resource packs' models and skins with custom head models are
-  untested. A saved setting from before keeps dots; switch "Players and
-  mobs as faces" on under Radar to see them.
+- Radar mob faces: a saved setting from before keeps dots; switch "Players
+  and mobs as faces" on under Radar to see them.
 
 **Schematics**
 
-- Checked in local worlds only; servers, other dimensions and very large
-  files are not verified.
 - Under Vibrant Visuals ghosts lose their light-blue tint and the honey
   ghost is black.
 - A ghost face next to real glass or a beacon can disappear from some angles,
-  leaving the shared plane empty (L-245).
-- Entity models stay in their rest pose (a wolf's tail, zombie arms) with the
-  default skin, sheep wool is not drawn, and entities without a model show
-  as a dashed frame. Entities are checked by type near their spot and saved
-  only by type, position and facing.
+  leaving the shared plane empty.
 - In the 3D previews parts behind some cut-out blocks (seagrass, a spawner)
   can be missing, and grass and leaves take the biome you stand in.
-- **Placement assist:** checked in a local world only; servers are untested.
-  A door's top or a bed's head is refused: aim at the half placed first. A
-  block only in your inventory sometimes goes back after placing,
-  or the first press places nothing. Flying in Creative with the button
-  held can skip a ghost whose neighbor is not placed yet.
+- **Placement assist:** a door's top or a bed's head is refused: aim at the
+  half placed first. A block only in your inventory sometimes goes back after
+  placing, or the first press places nothing; press again. Flying in Creative
+  with the button held can skip a ghost whose neighbor is not placed yet.
 
 **Items**
 
-- **All trader levels:** the locked trades are checked only in local worlds.
-- **Inventory transfer:** bulk and leave-one moves are checked in chest,
-  furnace, brewing stand and beacon screens, locally and on a test BDS.
-  The stonecutter, the furnace and the crafting table's sides are checked in a
-  local world. Other screen families, other servers and rejected moves on
-  laggy servers are untested. The held-stack Shift + click and drop gestures are checked in
-  a chest screen in a local world only.
 - **A slot that will not move:** when the game and the server fall out of
   step (fast play, lag), an item can refuse to move. Holding that item and
   using it in the air, or placing any block, brings the server's inventory
   back.
-- **Enchantment order:** checked in a local Creative world with swords, a pickaxe, a mace and
-  books. Survival (the 40-level refusal and the level warning), servers and other GUI scales are
-  untested. It plans with fresh books only and does not merge two books of one enchantment into a
-  higher level. The cost rules were read from the anvil of 1.26.60; on another game version the
-  planner says it is not checked and stays closed.
-- **Paste across book pages:** checked in a local world. Servers, replacing a
-  selection and the message when 50 pages are not enough are untested.
-- **Recipes, Plan, Stores and Mass Craft:** checked in local worlds and on a
-  local dedicated server; servers with real latency are untested, and a
-  server that refuses a craft may make "Make" count rounds that were not
-  made. Enchanted books, rockets and the ominous banner are listed one by
-  one; other items that differ only in their data (a filled map) are one
-  item in the lists. The search field takes no pasted text.
+- **Recipes and Mass Craft:** a server that refuses a craft may make "Make"
+  count rounds that were not made.
 
 **Player**
 
-- **Edge Guard:** checked in local worlds, on a test BDS (including server
-  position corrections) and in server use. It keeps you on the edge in
-  normal play; in rare cases, such as heavy lag or a very small edge margin,
-  you can still drop. Other servers' anti-cheat is untested.
-- **Block Restrictions:** the breaking modes will be redesigned.
-- **Sneak placement:** checked in a local world and on a test BDS with both
-  methods. Other servers are untested; if one pulls you back, choose
-  "Crouch briefly". A tool or food in hand opens the block. Whether a
-  repeater, door or sign fits where you click is not known, so they always
-  sneak (a repeater clicked on a repeater does not switch it).
-- **Auto Attack/Use:** whether several clicks per tick land on servers is not
-  verified.
-- **Hand Restock:** checked in local worlds and in everyday server use; server timing and very fast use
-  or ambiguous inventory changes may skip a refill. It does not refill tools
-  (Tool Protection swaps a tool before it breaks).
-- **Death layout restore:** checked in local worlds; with instant respawn the
-  inventory may be read as kept and nothing is restored. In use it sometimes
-  restored after a death you did not expect, or in a layout that looked
-  wrong; a layout now ends once the dropped items must be gone, and whether
-  that stops it is being watched. On a server other players can keep the
-  place loaded while you are away, so the items can be gone before the
-  layout ends. Servers with latency are untested.
+- **Sneak placement:** if a server pulls you back, choose "Crouch briefly".
+- **Death layout restore:** with instant respawn the inventory may be read as
+  kept and nothing is restored. In use it sometimes restored after a death you
+  did not expect, or in a layout that looked wrong; a layout now ends once the
+  dropped items must be gone, and whether that stops it is being watched.
 
 **General**
 
 - **Game language:** changing the game language inside a world many times in
   a row froze the game once (the title screen does not); Lamium allows one
   change per 10 seconds in a world. The cause is unknown.
-- **Skip server resource packs:** checked on a test BDS with a cosmetic pack.
-  Servers whose packs add blocks, items, entities or menus will show those
-  wrong. On a server that requires its packs, the game itself turns off your
-  global resource packs, so the look is vanilla, not your own packs.
 
 ## Development
 

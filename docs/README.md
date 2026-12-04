@@ -102,9 +102,11 @@ on 2026-11-14 name the commit that holds their earlier text.
   dated records. Replace superseded text instead of labeling it.
 - Record an in-game result at the top of VALIDATION-LOG, then update VALIDATION.
   Build/tests alone do not establish runtime behavior.
-- A feature added, renamed, made default on/off or out of Experimental is
-  changed in FEATURES.md, using the English names of the settings screen;
-  the settings list (`docs/settings/`) is regenerated, never edited.
+- A feature added, renamed, made default on/off or out of Experimental
+  regenerates the settings list (`docs/settings/`, never edited by hand);
+  FEATURES.md changes where its usage or limits do, using the English names
+  of the settings screen. A known problem with a workaround goes to the
+  README's Known issues, a limit to FEATURES.md, a coverage gap to VALIDATION.md.
 - `backlog/done/` and VALIDATION-LOG are the only records; keep them intact
   and search them by L-number or feature instead of reading them all.
 - Notion's idea inbox holds unchosen proposals. When importing selected
