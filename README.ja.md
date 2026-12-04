@@ -25,7 +25,15 @@
 
 ## 入れ方
 
-**LeviLauncher（おすすめ）**: Minecraft 1.26.60.05 に LeviLamina Client 26.60.8 以降を入れたインスタンスで、LeviLauncher の mod ブラウザから Lamium を探して入れます。更新と削除も同じ場所から行い、更新しても設定は残ります。LIP パッケージ名は `github.com/amatouhake/Lamium` です。LIP CLI はサーバー用のフォルダしか扱えない（lip 0.40 はクライアントのインスタンスを断る）ので、クライアントには LeviLauncher で入れます。
+**LeviLauncher（おすすめ）**:
+
+1. Minecraft 1.26.60.05 に LeviLamina Client 26.60.8 以降を入れたインスタンスを、現在のインスタンス（Current Instance）にします。
+2. LeviLauncher のホーム画面で、Content Download の **LeviMC Mods** を開きます。
+3. `Lamium` を検索して開きます。
+4. **Install** を押します。前のバージョンは Versions タブにあります。
+5. Minecraft を起動してワールドに入り、`L` で Lamium の設定画面を開きます。
+
+更新と削除も LeviLauncher で行い、更新しても設定は残ります。LIP パッケージ名は `github.com/amatouhake/Lamium` です。LIP CLI はサーバー用のフォルダしか扱えない（lip 0.40 はクライアントのインスタンスを断る）ので、クライアントには LeviLauncher で入れます。
 
 **LeviLamina を更新できないとき**: 入っている mod が `LeviLamina#client` を要求していて、LeviLauncher が LeviLamina を 26.60.7 より先に更新しない場合は、その mod を一度削除し（Lamium の設定は `mods/Lamium/config/` に残ります）、LeviLamina を更新してから入れ直します。
 

@@ -40,11 +40,17 @@ say which features are paused.
 
 ## Install
 
-**LeviLauncher (recommended).** In an instance with LeviLamina Client 26.60.8
-or later for Minecraft 1.26.60.05, find Lamium in LeviLauncher's mod browser
-and install it. Update and uninstall it the same way. Updates keep
-your settings. Start Minecraft, enter a world and press `L` to open Lamium
-Settings.
+**LeviLauncher (recommended).**
+
+1. Make an instance of Minecraft 1.26.60.05 with LeviLamina Client 26.60.8
+   or later the current instance.
+2. On LeviLauncher's home page, open **LeviMC Mods** under Content Download.
+3. Search for `Lamium` and open it.
+4. Press **Install**. The Versions tab lists earlier versions.
+5. Start Minecraft, enter a world and press `L` to open Lamium Settings.
+
+Updates and uninstalling also go through LeviLauncher; updates keep your
+settings.
 
 Lamium is the LIP package `github.com/amatouhake/Lamium`. The LIP CLI
 manages server folders only (lip 0.40 refuses a client instance), so a client

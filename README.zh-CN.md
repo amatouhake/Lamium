@@ -25,7 +25,15 @@
 
 ## 安装
 
-**LeviLauncher（推荐）**：在 Minecraft 1.26.60.05 并装有 LeviLamina Client 26.60.8 或更高的实例中，从 LeviLauncher 的模组浏览器找到 Lamium 并安装。更新和卸载也在同一处进行，更新会保留设置。LIP 包名为 `github.com/amatouhake/Lamium`。LIP CLI 只管理服务端文件夹（lip 0.40 会拒绝客户端实例），因此客户端请通过 LeviLauncher 安装。
+**LeviLauncher（推荐）**：
+
+1. 将 Minecraft 1.26.60.05 并装有 LeviLamina Client 26.60.8 或更高的实例设为当前实例（Current Instance）。
+2. 在 LeviLauncher 主页的 Content Download 中打开 **LeviMC Mods**。
+3. 搜索 `Lamium` 并打开。
+4. 点击 **Install**。旧版本在 Versions 标签页中。
+5. 启动 Minecraft，进入世界，按 `L` 打开 Lamium 设置。
+
+更新和卸载也通过 LeviLauncher 进行，更新会保留设置。LIP 包名为 `github.com/amatouhake/Lamium`。LIP CLI 只管理服务端文件夹（lip 0.40 会拒绝客户端实例），因此客户端请通过 LeviLauncher 安装。
 
 **无法更新 LeviLamina 时**：如果已安装的某个模组要求 `LeviLamina#client`，导致 LeviLauncher 无法把 LeviLamina 更新到 26.60.7 之后，请先卸载该模组（Lamium 的设置保留在 `mods/Lamium/config/`），更新 LeviLamina 后再重新安装。
 
