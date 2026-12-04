@@ -294,7 +294,7 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
 - `ItemKey.h`: an item's key: name, the aux where the table tells variants
   apart (`settled()`), and what makes a book, rocket or banner what it is
   (`identityTags`, L-363; for any other item with several creative entries
-  under one name and aux, the fewest tags those entries differ in that
+  under one name and aux, a few of the tags those entries differ in that
   tell them apart, `differingTags`), from a stack by `StackKey.cpp`, kept from a slot
   the list lacks; `findKey` drops it. A listed key draws as its creative
   entry (`listEntries`: a star's color), with its glint.

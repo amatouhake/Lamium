@@ -89,8 +89,9 @@ inline std::string identityData(std::string_view name, std::function<std::option
 // needs naming. `entries`: each entry's top-level tags as SNBT. A tag one entry lacks differs too; a tag whose
 // value somewhere was too long to keep (`longValue`) is left out, or it would empty every key it is in. Of those,
 // only as few as tell the entries apart as well as all of them do: a tag that merely starts differently (a gun's
-// ammo or fire mode beside its id) would change with use and part a carried stack from its entry. Picked by
-// how many entries each sets apart, a text value (an id) before a number on a tie. Sorted, so a key reads the
+// ammo or fire mode beside its id) would change with use and part a carried stack from its entry. Picked one at a
+// time by how many entries each sets apart, a text value (an id) before a number on a tie: few, not always the
+// fewest, which is enough for the one-id-tag case and cheap. Sorted, so a key reads the
 // same every time; none where the entries are alike or need more tags than a key holds.
 using StackTags = std::map<std::string, std::string, std::less<>>;
 inline constexpr size_t maxLearnedTags = 8;
@@ -152,8 +153,14 @@ inline std::vector<std::string> differingTags(std::span<StackTags const> entries
             }
         return true;
     };
+    auto valueIn = [&](StackTags const& entry, std::string const& tag) {
+        auto const found = entry.find(tag);
+        return found == entry.end() ? absent : std::string_view(found->second);
+    };
     size_t const goal = apart(out);
     std::vector<std::string> chosen;
+    std::vector<std::string> signs(entries.size()); // each entry's values of `chosen`, so a try adds one value
+    std::set<std::string> seen;
     for (size_t now = 1; now < goal;) {
         if (chosen.size() == maxLearnedTags) return {};
         std::string const* best = nullptr;
@@ -161,14 +168,15 @@ inline std::vector<std::string> differingTags(std::span<StackTags const> entries
         bool bestText = false;
         for (auto const& tag : out) {
             if (std::ranges::find(chosen, tag) != chosen.end()) continue;
-            chosen.push_back(tag);
-            size_t const n = apart(chosen);
-            chosen.pop_back();
+            seen.clear();
+            for (size_t i = 0; i < entries.size(); ++i) seen.insert(signs[i] + std::string(valueIn(entries[i], tag)));
+            size_t const n = seen.size();
             bool const isText = text(tag);
             if (n > bestApart || (n == bestApart && best && isText && !bestText)) best = &tag, bestApart = n, bestText = isText;
         }
         if (!best) return {}; // cannot be: a pair still alike under `chosen` differs in some tag of `out`
         chosen.push_back(*best);
+        for (size_t i = 0; i < entries.size(); ++i) (signs[i] += valueIn(entries[i], *best)) += '\0';
         now = bestApart;
     }
     std::ranges::sort(chosen);
