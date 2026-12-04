@@ -9,7 +9,8 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-Not decided yet (BACKLOG "Current execution order" 7).
+0.10.4: main as of its version bump (2026-12-04), a patch of fixes and
+small changes since 0.10.3.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
