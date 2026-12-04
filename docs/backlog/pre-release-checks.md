@@ -9,13 +9,14 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-0.10.4: main as of its version bump (2026-12-04), a patch of fixes and
-small changes since 0.10.3.
+Not decided yet (BACKLOG "Current execution order" 7).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
+Left from 0.10.4 (published 2026-12-04): the published ZIP itself, and
+levimc.org and LeviLauncher offering it.
 Left from 0.10.3 (published 2026-12-03): the published ZIP itself, and
 levimc.org and LeviLauncher offering it.
 Left from 0.10.2 (published 2026-12-01): the published ZIP itself, and
@@ -29,6 +30,13 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
+
+### Left from 0.10.4
+
+- Recipes: an add-on whose creative entries share one id (L-363's few
+  tags path is tests only), and how the game writes a string tag's SNBT.
+- Night Vision (L-444): a mod asking for the effect by itself, servers;
+  Vibrant Visuals and ray tracing outside a local Overworld.
 
 ### Left from 0.10.3
 

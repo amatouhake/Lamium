@@ -12,6 +12,35 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.10.4 tagged and published (2026-12-04)
+
+Tagged `v0.10.4` on `75fd2048`, the commit whose CI package passed the
+smoke below. The tag's run 47242459251 attached
+`Lamium-0.10.4-client-windows-x64.zip` (SHA-256
+`3def5c4fc248ee09ca287991e09429e2aee0fed1c04f8784c7ed300ae1fd68b4`) and
+the symbols ZIP (SHA-256
+`3d05fa7e3d6a6b8a65cba5fa12789f2a1e878a400987e3a90a40f55a4b7b15fc`), the
+same digests GitHub shows; published the same day. Not checked: the
+published ZIP in game, the levimc.org listing, LeviLauncher offering it.
+
+## 0.10.4 release smoke (2026-12-04)
+
+The commit's CI package of `75fd2048` (run 47238122012, DLL
+`0b6ab5fbf821899c6dd6c36c89229ee17156a9c1a733471ee685740e4e176611`,
+manifest 0.10.4), DLL, PDB and manifest copied into the 1.26.60.05 Dev
+instance, the maintainer, all four items of the checklist:
+- Seen: the game starts, a world loads, the Lamium settings open and show
+  version 0.10.4.
+- Seen: under Vibrant Visuals in a dark place Night Vision brightens the
+  view and off returns the dark.
+- Seen: in the item list bread shows the Food values icons; enchanted books
+  and rockets are listed one by one.
+- Seen: the target card's Distance reads 1.6 looking straight down from
+  the top of a block.
+- The log (read by the agent): no error and no warning.
+Not seen: the tag's own build (a fresh build of the same commit), an
+add-on whose items share one id, servers.
+
 ## Night Vision answers only the play screen's effect question (2026-12-04)
 
 L-444. `7efc353e` (DLL
