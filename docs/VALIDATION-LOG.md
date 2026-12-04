@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Night Vision's row renamed and identity tags cut to the fewest (2026-12-04)
+
+L-444, L-363. `a9a5cab4` (DLL
+`d3c9fd571fb5f4f50630ff11945f7f86e5e8b3e26a96230afcdde12e7f6e19e9`), a
+local world on 1.26.60.05 Dev. The row under Night Vision reads "Count as
+the Night Vision effect" with its new help, and the name fits in English,
+Japanese and Chinese. Switching it on and off under Fancy leaves the
+End's sky black and Night Vision as bright as before. The item list opens
+as before, enchanted books and rockets listed one by one, the favorites
+kept. Not seen: an add-on whose creative entries share an id (the fewest
+tags path is tests only), how the game writes a string tag's SNBT.
+
 ## Review fixes for Night Vision's vision slot and the item tip's Food values line (2026-12-04)
 
 `31f510aa` with the changes later committed as `25f4c4a4` and `2b43fc5a`
