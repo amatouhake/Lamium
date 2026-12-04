@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shorter settings footer help (L-451, 2026-12-04)
+
+Build `19274314` (default options), DLL SHA-256
+`589b4142fe9039e7046d154aae424d8d59722b14dcb4f54568911d13ac3db3a6`, deployed
+to the 1.26.60.05 Dev instance; checked by the maintainer. Seen: in Japanese,
+the Placement assist, Mass Craft, World map, Sneak placement and Block
+highlight rows' descriptions fit the footer's two lines without scrolling and
+read sensibly; the FreeCamera speed row (a number) shows its one help line and
+the range line without scrolling; in English and Simplified Chinese the same
+rows fit two lines; the rest of the settings screen unchanged. Not seen:
+Traditional Chinese, the other 45 shortened rows one by one, a narrow screen
+or small GUI scale where the table shrinks.
+
 ## 0.10.4 tagged and published (2026-12-04)
 
 Tagged `v0.10.4` on `75fd2048`, the commit whose CI package passed the

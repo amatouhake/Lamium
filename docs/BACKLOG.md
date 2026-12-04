@@ -234,7 +234,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design / Research): Open; asked for on Discord (2026-12-03), nothing looked at in game
 - [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Open, not started (asked for on Discord 2026-12-04; the maintainer takes it up)
 - [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): Open, not started; requested on Discord 2026-11-29; a player request (BACKLOG order 2)
-- [L-451](backlog/L-451.md) Player documents in the game's languages (Ready): Step 1 built (51 footer texts shortened, FEATURES.md took what left them), not seen in game; steps 2-4 open
+- [L-451](backlog/L-451.md) Player documents in the game's languages (Ready): Step 1 done and seen in game (2026-12-04, footer help shortened); steps 2-4 open
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 
 ## Later / parked
