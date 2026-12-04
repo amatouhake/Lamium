@@ -339,11 +339,11 @@ dark look. No control plays a sound.
   screen is open waits and starts when it closes; one older than 60 s is
   dropped. The screen's own results (its menus and prompts) and on/off
   toasts never wait (L-339).
-- **Footer**: always two description lines; longer text scrolls there (wheel
-  or its scrollbar). No "read more", expansion or help panel. White says
-  what a setting is (a number's help includes its range); faint says how to
-  operate it. A newly selected row starts at the top of its description; a
-  change in the same row's text keeps the place.
+- **Footer**: two description lines, scrolled by wheel or scrollbar; no "read more" or help panel. White says
+  what a setting does in one or two sentences meant to fit the two lines (a number's with its range; limits
+  and how it works go to the documents; a row its name explains has none, maintainer 2026-12-04); faint
+  says how to operate it. A newly selected row starts at the top of its description; a change in the same
+  row's text keeps the place.
 - **Experimental** features carry a small purple badge: the `experimental`
   flag in `SettingsRows.h`. When it comes off: BACKLOG "Release policy".
 - **Resets** need a second press and exist per category and for all, not per
