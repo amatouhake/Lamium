@@ -214,7 +214,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"enchantOrder.anvil.noPlan", "No plan yet", "計画がありません"},
     {"target.highlight", "Highlight", "ハイライト"},
     {"target.highlight.listed", "Listed", "指定中"},
-    {"help.hideEffects", "Hide the selected visual effects. Turning the main switch off restores all drawing and keeps your selections. Sound and gameplay stay unchanged..", "選んだ視覚効果を隠します。全体をオフにするとすべて通常表示に戻り、個別の選択は保持されます。音やゲームの状態は変わりません。"},
+    {"help.hideEffects", "Hide the selected visual effects. Turning the main switch off restores all drawing and keeps your selections. Sound and gameplay stay unchanged.", "選んだ視覚効果を隠します。全体をオフにするとすべて通常表示に戻り、個別の選択は保持されます。音やゲームの状態は変わりません。"},
     {"effectsPaused", "Main switch off", "全体OFF"},
     {"paused.full", "paused", "停止中"},
     {"paused.partly", "partly paused", "一部停止中"},
