@@ -149,8 +149,9 @@ from the file); never restate them here.
    dimensions, L-447 paper doll always visible, L-448 bundle contents,
    L-449 entity highlight and L-435 smooth camera turning. Agree open
    choices before building.
-3. **Material plan:** L-359 and its items run beside this list, at their
-   own pace; next L-370, L-362, L-368 and L-363.
+3. **Material plan** (Recipes and the plan) runs beside this list, at its
+   own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
+   recipe book, L-408 enchanted book search and L-450 review questions.
 4. **Other small and medium work** (before large features, maintainer
    2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
    transfer extensions and L-173 quick shapes wait for the maintainer to
@@ -189,12 +190,10 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Feature work and research
 
-- [L-359](backlog/L-359.md) Material plan across features, from the game's recipes (Design): Open; the viewer, search, favorites, the wanted items and placing are built behind the Recipes setting and were seen in game; so were the schematic hand-over and the counted places. The look was reviewed, and what was agreed is built and was seen in game (RECIPES.md "The look")
-- [L-413](backlog/L-413.md) The plan's held column as what is really held (Design): Open, not started
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
-- [L-363](backlog/L-363.md) The game's tooltip and item details for a listed item (Research): The tip is built and seen in game (2026-11-19); keys with data, rocket recipes by their stars and the tip colored by the game's font are built and seen in game (2026-11-24); add-on items told apart by what their creative entries differ in are built, not seen with an add-on; a food's hunger icons in the tip are built and seen (2026-12-03); a rocket the game's FireworksRecipe makes says so in the recipe view, seen (2026-12-03)
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Open, not started; the button's choice is agreed (maintainer 2026-11-20)
-- [L-370](backlog/L-370.md) What the plan is for and how it shows (Design): The Notes tables and the panel's columns seen in game 2026-11-22
+- [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
+- [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Open, not rechecked since the 2026-11-23 review (moved out of L-359, 2026-12-04)
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): Research partly done: the client reads the range (4 in a local world); two checks left before the presentation is agreed
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed

@@ -3,7 +3,7 @@
 Looking recipes up in the game, inside Lamium: an item list beside the
 inventory and the game's other item screens, a search field, a recipe view,
 favorites and placing a recipe into the grid. The design is
-agreed with mockups and built in steps ([L-359](backlog/L-359.md)); the
+agreed with mockups and built in steps ([L-359](backlog/done/L-359.md)); the
 plan of what to gather and the stores counted as held are in
 [PLAN.md](PLAN.md), features of their own that work with Recipes off
 (L-373). Built behind the Recipes switch (Inventory, experimental, off by
@@ -351,7 +351,7 @@ What the client's table holds and how it reads: [L-116](backlog/done/L-116.md)
 - Taking in creative: a server and a held item are unchecked.
 - Not built: held members first in a group's turn. Their own items: what a
   recipe gives back, a cake's buckets ([L-362](backlog/L-362.md)), a
-  listed item's own data ([L-363](backlog/L-363.md): no potion effect).
+  listed item's own data ([L-363](backlog/done/L-363.md): no potion effect).
 - A key with data has no recipes but a rocket's (`rocketData`: its stars;
   a rocket outside the table says the game puts it together, `noneText`);
   a bare one stands for its least variant. Materials counts without data.

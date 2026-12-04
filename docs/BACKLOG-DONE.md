@@ -3,6 +3,7 @@
 Finished, closed and parked items, one file each in [backlog/done/](backlog/done/), kept with
 their history. Search them by number (`git grep -n "L-166" docs/backlog/done`); do not read them
 all. Runtime status is in [VALIDATION.md](VALIDATION.md), evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
+Archived release and validation checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
 
 ## Bugs
 
@@ -271,6 +272,8 @@ all. Runtime status is in [VALIDATION.md](VALIDATION.md), evidence in [VALIDATIO
 
 ## Design
 
+- [L-413](backlog/done/L-413.md) The plan's held column as what is really held
+- [L-359](backlog/done/L-359.md) Material plan across features, from the game's recipes
 - [L-422](backlog/done/L-422.md) Schematic materials of a file before placing
 - [L-411](backlog/done/L-411.md) Radar faces that are hard to read
 - [L-384](backlog/done/L-384.md) HUD: a wider scale range and placement past the screen edge
@@ -341,6 +344,7 @@ all. Runtime status is in [VALIDATION.md](VALIDATION.md), evidence in [VALIDATIO
 
 ## Research
 
+- [L-363](backlog/done/L-363.md) The game's tooltip and item details for a listed item
 - [L-444](backlog/done/L-444.md) Night Vision under Vibrant Visuals
 - [L-440](backlog/done/L-440.md) Placement assist: switching items and placing feel slow
 - [L-426](backlog/done/L-426.md) Schematic ghosts: draw many sections at a lower cost
@@ -394,7 +398,3 @@ all. Runtime status is in [VALIDATION.md](VALIDATION.md), evidence in [VALIDATIO
 - [L-136](backlog/done/L-136.md) Split GhostRenderer.cpp by responsibility (with 0.2.0)
 - [L-134](backlog/done/L-134.md) Split SettingsScreen.cpp (with 0.2.0)
 - [L-73](backlog/done/L-73.md) Architecture review
-
-## Archived release and validation checkpoints
-
-[backlog/done/checkpoints.md](backlog/done/checkpoints.md)

@@ -93,7 +93,7 @@ Do not rewrite historical records (BACKLOG-DONE.md, VALIDATION-LOG.md).
   (README and COPYING.LESSER: LGPL-3.0-or-later, © LeviMC). Reference-only
   since 2026-11-17 (maintainer): both projects build item and recipe
   features, so Lamium's item rendering and recipe work
-  ([L-359](backlog/L-359.md)) are written from the game and the SDK headers
+  ([L-359](backlog/done/L-359.md)) are written from the game and the SDK headers
   without opening BEI's source, whatever the license allows. Opening it
   again takes a new maintainer decision recorded here.
   Before that: reference-only until 2026-11-14 (named on 2026-11-13 as a

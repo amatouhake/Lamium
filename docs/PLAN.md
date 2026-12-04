@@ -5,7 +5,7 @@ since L-373: the **Plan** traces what features and the player want down to
 what must be gathered and what to make; the **Stores** are the containers
 counted as held, for the plan and for Schematics. Both are in the Inventory
 section, experimental and off by default. The plan's design is
-[L-359](backlog/L-359.md) and [L-370](backlog/L-370.md); the rules of a
+[L-359](backlog/done/L-359.md) and [L-370](backlog/L-370.md); the rules of a
 plan's recipes are in [L-116](backlog/done/L-116.md).
 
 ## Behavior
