@@ -33,7 +33,7 @@ function Slugs([string]$path) {
 }
 $slugCache = @{}
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Filter '*.md' -File -Recurse | Where-Object { $_.FullName -notmatch '[\\/]demos[\\/]' })
-$sources += Get-Item -LiteralPath (Join-Path $root 'README.md'), (Join-Path $root 'AGENTS.md'), (Join-Path $root 'CONTRIBUTING.md')
+$sources += Get-Item -LiteralPath (Join-Path $root 'README.md'), (Join-Path $root 'README.ja.md'), (Join-Path $root 'README.zh-CN.md'), (Join-Path $root 'README.zh-TW.md'), (Join-Path $root 'AGENTS.md'), (Join-Path $root 'CONTRIBUTING.md')
 foreach ($source in $sources) {
     $text = Get-Content -LiteralPath $source.FullName -Raw -Encoding utf8
     $text = [regex]::Replace($text, '(?ms)^```.*?^```', '')

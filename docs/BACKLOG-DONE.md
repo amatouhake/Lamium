@@ -110,6 +110,7 @@ Archived release and validation checkpoints: [backlog/done/checkpoints.md](backl
 
 ## Ready
 
+- [L-451](backlog/done/L-451.md) Player documents in the game's languages
 - [L-437](backlog/done/L-437.md) Placement assist: finish a block's state in the placing press
 - [L-265](backlog/done/L-265.md) Schematic placement assist: place the ghost's block in its state
 - [L-443](backlog/done/L-443.md) Enchantment planner: the plan's item beside a different held item
@@ -391,7 +392,6 @@ Archived release and validation checkpoints: [backlog/done/checkpoints.md](backl
 - [L-346](backlog/done/L-346.md) One input behavior for steppers and buttons
 - [L-345](backlog/done/L-345.md) Shared tips and popup panels
 - [L-341](backlog/done/L-341.md) Shared widgets for repeated controls
-
 - [L-158](backlog/done/L-158.md) Prevent missing and inconsistent settings/action labels
 - [L-137](backlog/done/L-137.md) Game update readiness (with 0.2.0)
 - [L-138](backlog/done/L-138.md) Shared face drawing for cell overlays (0.2.0, L-111 A)

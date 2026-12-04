@@ -9,6 +9,8 @@
   No server plugin or companion protocol is required.
 </p>
 
+English · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+
 > [!NOTE]
 > Not an official LeviMC product. Not approved by LeviMC and not associated
 > with LeviMC. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR

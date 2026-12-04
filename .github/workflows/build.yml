@@ -67,6 +67,8 @@ jobs:
         run: |
           xmake run LamiumSettingsDocs
           git diff --exit-code -- docs/settings
+      - name: Check start pages
+        run: ./scripts/Check-StartPages.ps1
       - name: Check demos
         run: ./scripts/Check-Demos.ps1
       - name: Check package
