@@ -106,7 +106,7 @@ the package/SDK loader-policy alignment in CI.
 | FreeCamera terrain (native culler request) | `FreeCameraCulling.cpp` | underground terrain hidden as vanilla culls it | FreeCamera itself |
 | Connected Textures (chunk mesh vertices) | `ConnectedTexturesHooks.cpp`, `ConnectedSprites.cpp` | glass with borders | the setting (no effect) |
 | Block highlight (chunk section marks) | `BlockHighlightHooks.cpp` | no glow | the key, list and setting (no effect) |
-| Night Vision (light texture data, and the vision description under Vibrant Visuals) | `NightVision.cpp` | vanilla light | the key and setting (no effect) |
+| Night Vision (light texture data) | `NightVision.cpp` (also the vision description under Vibrant Visuals and the play screen's effect question) | vanilla light | the key and setting (no effect) |
 | Edge Guard (movement request) | `EdgeGuard.cpp` (movement request and move vector), `EdgeGuardHistory.cpp` (replay input capture) | vanilla movement and history capture | the setting (no effect) |
 | Edge Guard (replay capture) | `EdgeGuardHistory.cpp` | vanilla replay capture | ordinary movement guarding |
 | Repeated trades (trade row handlers) | `RepeatTrades.cpp` | vanilla single trading | the setting and key |
