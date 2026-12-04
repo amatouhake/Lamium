@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Night Vision answers only the play screen's effect question (2026-12-04)
+
+L-444. `7efc353e` (DLL
+`f637d513973ebf7547610c936d255602755255a749c7e57be81a285de13b51e9`),
+local worlds on 1.26.60.05 Dev and 1.26.60.05. The row under Night Vision
+is gone and the other rows are as before. Under Fancy with Night Vision on
+the End's sky stays black and the Nether's dark, with no effect icon. On
+1.26.60.05 with Arke Night Vision brightens the view and off returns the
+dark. Vibrant Visuals and ray tracing as before. Not seen: a mod asking
+for the effect by itself (now told the truth), a server.
+
 ## Night Vision's row renamed and identity tags cut to the fewest (2026-12-04)
 
 L-444, L-363. `a9a5cab4` (DLL
