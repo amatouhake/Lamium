@@ -255,8 +255,8 @@ requests are handled. What has been checked in game, per feature, is in
   hiding it turned the world magenta and flickering there). Night Vision
   under Vibrant Visuals and with ray tracing is checked in a local Overworld
   only; a shader mod that draws the world itself follows it through the
-  "Count as the Night Vision effect" option, and the Darkness and Blindness effects stay
-  dark in every graphics mode.
+  play screen's question for the effect, and the Darkness and Blindness
+  effects stay dark in every graphics mode.
 - **Connected Textures:** checked in local worlds with the vanilla resources
   in Fancy graphics; Vibrant Visuals, resource packs (other border widths)
   and servers are unverified. Only glass, glass panes, bookshelves and

@@ -21,7 +21,6 @@
 #include "mc/client/world/level/dimension/NetherLightTextureImageBuilder.h"
 #include <Windows.h>
 #include <cstring>
-#include <intrin.h>
 #include <functional>
 #include <variant>
 
@@ -187,25 +186,17 @@ void bindVision(FrameBuilder* builder) {
 
 // A mod that draws the world itself takes night vision from what the game
 // makes of the player's effect, which the renderer hooks above never reach
-// (L-444). While the option is on the question by id is answered for the
+// (L-444). While Night Vision is on the question by id is answered for the
 // local player; no effect is given and nothing is sent. The game asks in
 // three places, each twice: under the play screen's render (what such a mod
 // follows), under the fog setup (the Nether's and the End's sky under Fancy
 // changed with it) and for the light texture data. Only the first is
-// answered, and an asker outside the game's own code. The answer is made
-// once and never freed: it can be asked for from any thread.
+// answered; a mod asking by itself was never seen and is told the truth.
+// The answer is made once and never freed: it can be asked for from any
+// thread.
 bool effectInstalled = false; // Render thread, and stop().
 bool effectRefused = false;
 std::atomic<bool> effectLogged{false};
-bool inGameImage(void const* address) {
-    static auto const image = [] {
-        auto const* base = reinterpret_cast<std::uint8_t const*>(GetModuleHandleW(nullptr));
-        auto const* headers = reinterpret_cast<IMAGE_NT_HEADERS const*>(
-            base + reinterpret_cast<IMAGE_DOS_HEADER const*>(base)->e_lfanew);
-        return std::pair{base, base + headers->OptionalHeader.SizeOfImage};
-    }();
-    return address >= image.first && address < image.second;
-}
 thread_local int playScreenDepth = 0;
 LL_TYPE_INSTANCE_HOOK(EffectScreen, ll::memory::HookPriority::Normal, InGamePlayScreen,
     &InGamePlayScreen::$render, void, ScreenContext& context, FrameRenderObject const& frame) {
@@ -216,17 +207,16 @@ bool screenInstalled = false;
 LL_TYPE_INSTANCE_HOOK(EffectAnswer, ll::memory::HookPriority::Normal, Actor,
     static_cast<MobEffectInstance const* (Actor::*)(uint) const>(&Actor::getEffect),
     MobEffectInstance const*, uint id) {
-    void const* asker = _ReturnAddress();
     auto const* real = origin(id);
     try {
         if (!lighting::answersForEffect(real != nullptr, id, NightVision::instance().reports())
-            || (playScreenDepth == 0 && inGameImage(asker)) || !isLocalPlayer() || !versionSensitiveAllowed(capabilities::Id::NightVision))
+            || playScreenDepth == 0 || !isLocalPlayer() || !versionSensitiveAllowed(capabilities::Id::NightVision))
             return real;
         static MobEffectInstance const* const answer = [] {
             EffectDuration duration; duration.mValue = 20 * 60 * 60; // Long enough never to blink.
             return new MobEffectInstance(lighting::nightVisionEffect, duration);
         }();
-        if (!effectLogged.exchange(true)) visionLog("other mods are told the player has the effect");
+        if (!effectLogged.exchange(true)) visionLog("the play screen is told the player has the effect");
         return answer;
     } catch (...) { return real; }
 }
@@ -245,7 +235,7 @@ LL_TYPE_INSTANCE_HOOK(VisionPreRender, ll::memory::HookPriority::Normal, LevelRe
             if (!screenInstalled) screenInstalled = EffectScreen::hook() == 0;
             effectInstalled = screenInstalled && EffectAnswer::hook() == 0;
             if (!effectInstalled) effectRefused = true;
-            visionLog(effectInstalled ? "the effect question is hooked for other mods"
+            visionLog(effectInstalled ? "the effect question is hooked for the play screen"
                 : "the effect question could not be hooked; left vanilla");
         }
         // Bound the first time it is wanted; players without the setting,

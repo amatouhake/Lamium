@@ -248,8 +248,7 @@ Json encode(Settings const& settings) {
                     {"zoomWideAngle", settings.camera.zoomWideAngle},
                     {"zoomResetOnRelease", settings.camera.zoomResetOnRelease},
                     {"showMagnification", settings.camera.showMagnification}}},
-        {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven},
-            {"nightVisionReport", settings.lighting.nightVisionReport}}},
+        {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},
                         {"emptyShulkerPreviews", settings.inspection.emptyShulkerPreviews},
@@ -722,7 +721,6 @@ Settings decodeSettings(std::string_view text) {
     if (data.contains("lighting") && data.at("lighting").is_object()) {
         value.lighting.nightVision = settingsValue(data.at("lighting"), "nightVision", value.lighting.nightVision);
         value.lighting.nightVisionEven = settingsValue(data.at("lighting"), "nightVisionEven", value.lighting.nightVisionEven);
-        value.lighting.nightVisionReport = settingsValue(data.at("lighting"), "nightVisionReport", value.lighting.nightVisionReport);
     }
     if (data.contains("inspection") && data.at("inspection").is_object()) {
         value.inspection.containerPreviews = settingsValue(data.at("inspection"), "containerPreviews", value.inspection.containerPreviews);

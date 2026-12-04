@@ -74,7 +74,6 @@ struct Settings {
     struct Lighting {
         bool nightVision = false;
         bool nightVisionEven = true; // L-121: full Brightness while Night Vision is on.
-        bool nightVisionReport = true; // L-444: answer other mods that ask the player for the effect.
     } lighting;
     struct Inspection {
         bool containerPreviews = true;

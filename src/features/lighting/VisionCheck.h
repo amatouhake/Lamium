@@ -26,8 +26,8 @@ inline bool visionShaped(VisionValues const& v) {
 inline constexpr unsigned nightVisionEffect = 16;
 // Whether a question for an effect by id gets Lamium's answer: only night
 // vision, only when the player has none, so a real effect is never hidden.
-inline bool answersForEffect(bool hasReal, unsigned id, bool reports) {
-    return reports && !hasReal && id == nightVisionEffect;
+inline bool answersForEffect(bool hasReal, unsigned id, bool on) {
+    return on && !hasReal && id == nightVisionEffect;
 }
 
 // Counted per frame on the render thread. The vision arrives once a frame

@@ -782,18 +782,17 @@ one or two vision-shaped descriptions (`VisionCheck.h`). Check after a game upda
 "Night Vision under Vibrant Visuals: bound at virtual slot", then Night Vision
 in a dark place under Vibrant Visuals. Graphics modes Advanced and RayTraced
 are changed.
-Count as the Night Vision effect (L-444, on by default): `EffectAnswer` hooks
+The play screen's effect question (L-444): `EffectAnswer` hooks
 `Actor::getEffect(uint)`, installed from `VisionPreRender` the first time
-the option and Night Vision are both on. Meaning: effect id 16 is night
+Night Vision is on. Meaning: effect id 16 is night
 vision; a null answer means the actor has none. For the local player a kept
 `MobEffectInstance` of one hour is returned then; a real effect is passed on.
 The game asks in three places, each twice (is it there, then what it holds):
 under `InGamePlayScreen::render` (what a mod drawing the world itself
 follows), under the fog setup (the Nether's and the End's sky under Fancy
 follow it) and for the light texture data. Answered are the askers while
-`EffectScreen` (a hook on that render) is on the stack, and any asker whose
-return address lies outside the game's image; the rest get the real answer.
-Check after a game update: with the option on, a shader mod drawing the
+`EffectScreen` (a hook on that render) is on the stack; the rest get the
+real answer. Check after a game update: with Night Vision on, a shader mod drawing the
 world itself (it follows the play screen's question) brightens, the End's
 sky under Fancy stays black, and no effect icon appears.
 
