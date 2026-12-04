@@ -59,12 +59,17 @@ Fly the view freely while the player stays in place. Hold or toggle.
 
 - Toggle keeps its position through menus; death, dimension changes and
   leaving the world turn it off.
-- Adjustable speed with a sprint boost.
+- Adjustable speed in steps of 5; the game's sprint key while moving
+  forward doubles the horizontal speed until forward movement stops.
 - A player- or world-fixed position.
 - The camera's own position and facing in the Info HUD and Debug View.
 - Waypoints are added where the camera is.
 - Optionally leaves when your body is hit.
 - The hand, the hotbar or the whole HUD can be hidden while it flies.
+- Underground, the view keeps the cave drawing for a while after the camera
+  leaves terrain: switching redraws the view, slower at a large render
+  distance, while keeping it costs frame rate in open space. 0 s switches at
+  once (lightest); Always keeps it for the whole flight.
 
 ### Night Vision
 
@@ -135,8 +140,14 @@ units (one heart per 2 HP), armor and bars such as growth. "States and details" 
 the block's own states and a mob's further details; "Block entity data" adds
 what its block entity stores: a sign's text, a note block's pitch and
 instrument, a lectern's book and page, a banner's patterns. "Distance"
-adds how far the target is from your eye. Each of these rows has a key that
-switches it. The card looks for a target up to its Range,
+adds how far the target is from your eye; a field inside another reads
+"Field > Part", and a container's contents are never shown (the game keeps
+only the copy the world loaded with). Each of these rows has a key that
+switches it. A mob shows whether it is a baby and an adult animal whether
+feeding put it in love; a breeding cooldown cannot be told apart, and the
+time to grow up or breed again is not known to the client. "Liquids" shows
+the water or lava you aim at instead of looking through it; a schematic's
+water shows either way. The card looks for a target up to its Range,
 or as far as the game draws with "Up to the render distance", which costs more
 while you look across open ground.
 
@@ -150,7 +161,8 @@ distance and permission marks.
 A panel like Java Edition's F3 screen: game, world, look-at and PC details,
 entity counts by kind and the most common entity types. The game's own
 position line and paper doll are hidden while it is open, and where the Info
-HUD covers them. It says whether you stand in a slime chunk. What the client
+HUD covers them. Info HUD and Target keep their own settings; entity, chunk
+and particle counts are what the client sees. It says whether you stand in a slime chunk. What the client
 cannot know (server TPS, mob caps, local difficulty) is not shown.
 
 ### Durability HUD
@@ -172,8 +184,9 @@ bar.
 
 ### Saturation
 
-Gold outlines on the hunger bar as far as your saturation reaches. Holding
-food previews what eating it would add.
+Gold outlines on the hunger bar as far as your saturation reaches, from the
+values the game already has; nothing shows while the hunger bar is hidden.
+Holding food previews what eating it would add.
 
 ### Status effects HUD
 
@@ -187,7 +200,7 @@ effect icons are hidden while it shows.
 - Chunk Borders: Java-style chunk edges and 16-block layers (`F3+G`).
 - Hitboxes: nearby entity bounds with eye and look markers (`F3+B`).
 - Light Level Overlay: light level on nearby floors. Red: monsters can spawn
-  at any time; yellow: only at night.
+  at any time; yellow: only at night. A large range fills in over a moment.
 
 ### Shapes
 
@@ -219,7 +232,9 @@ point also show in the world while both maps are off.
 
 #### Minimap
 
-A HUD element colored from your block textures.
+A HUD element colored from your block textures, built from the chunks your
+game has loaded; areas not loaded yet stay dark and nothing is asked of the
+server.
 
 - Size, range, north or heading up, round or square.
 - Compass, coordinates and biome lines.
@@ -242,18 +257,23 @@ them from both maps; the world drawing is unchanged.
 
 Nearby players, mobs and dropped items on the minimap: mobs as faces drawn
 from the game's own models and players as their skins' heads, or as dots. "Shown on" also puts them on the world
-map, where mobs and items appear once zoomed in far enough.
+map, where mobs and items appear once zoomed in far enough. Dots: light blue
+players with their names, red hostile mobs, white passive and neutral mobs,
+yellow items; those 8 or more blocks above or below are fainter.
 
 #### Slime chunks
 
 Slime chunks shaded green on the maps, in the Overworld (on the world map at
 first). On Bedrock they depend only on the chunk, so this works in every
-world and on servers. Slimes spawn there below Y 40 at any light level.
+world and on servers. Slimes spawn there below Y 40 (on a block at Y 38 or
+lower) at any light level. The Info HUD's slime chunk line is its own setting.
 
 #### Waypoints
 
 Waypoints, with one added where you die, shown on the maps and in the world,
-edited in a Waypoints screen. With Waypoints off nothing is shown, no death point
+edited in a Waypoints screen. The key adds one where you stand: type a name,
+pick a color, Enter adds it. Saved per local world, or per server address and
+port. With Waypoints off nothing is shown, no death point
 is recorded and reached temporary waypoints stay; saved waypoints are kept. To hide
 only the markers, use "Show in the world" and the Map marks layer.
 
@@ -264,12 +284,16 @@ only the markers, use "Show in the world" and the Map marks layer.
   death adds its own.
 - Temporary waypoints (a switch in the add prompt, which remembers the
   last choice) are drawn hollow, disappear when you get within a set
-  distance (6 blocks by default) and are deleted with one click.
+  distance (6 blocks by default; 0 keeps them) and are deleted with one
+  click. One you are already near counts once you have moved away.
 
 #### World map
 
 A full-screen map (`M`) of the areas you have visited, recorded per world.
-It opens whether or not Record is on; off only stops recording.
+It opens whether or not Record is on; off only stops recording. While Record
+is on, the terrain around you is recorded even with the minimap hidden; the
+switch at the bottom of the map is the same setting. Saved per local world,
+or per server address and port.
 
 - Zooms out until everything explored fits on the screen.
 - A side panel lists waypoints, placed schematics and shapes, with a link
@@ -288,7 +312,12 @@ build them.
 
 - **Place:** move, turn and mirror placements; moves follow the way you
   look. Ghosts at the tint, size, opacity and outline width of your choice
-  (80% size and opacity by default).
+  (80% size and opacity by default). At 0% tint only the outline tells ghosts
+  apart. A smaller ghost is aimed at only where it is drawn, so you can aim
+  between ghosts at inner ones. Outlines of 1 px are a game line, one pixel at
+  any distance; a fraction is a bar that part of a block wide, thicker up
+  close and a little more costly with large placements; None leaves only
+  the mistakes' outlines. Outlines past a set distance are not drawn.
 - **Layers:** show one layer of a placement, or everything up to it from
   either side, cut along the schematic's own X, Y or Z, so turning or
   mirroring the placement keeps the cut on the same blocks. Moving the cut
@@ -298,7 +327,9 @@ build them.
   placed yet) with the expected block and what to change; a real block that
   differs says what is wrong first. Block entity data is compared too (a note
   block's note, a lectern's page, a flower pot's plant, a sign's text and more),
-  unless "Ignore block entities" is on. On Minecraft 1.26.60.05 a note block's
+  unless "Ignore block entities" is on; with it off, block entities are
+  compared for the selected placement only, the others by blocks and states.
+  A container's contents are never compared. On Minecraft 1.26.60.05 a note block's
   instrument is neither compared nor shown for a ghost. The Check list filters
   by kind (all, wrong block, wrong state, not placed).
 - **Ignore:** leave a place out of the counts (a key, the radial menu or the
@@ -310,8 +341,14 @@ build them.
   also on a ghost with only air behind it. The block comes into your hand
   first; when you do not carry it, a message says so. Where the state
   follows your facing, Lamium tells the server you look the needed way for
-  that one placement. Off by
-  default, with an optional key.
+  that one placement. Whatever you hold is put away for it; look off the
+  ghost to use a tool or food. With a smaller ghost size you reach inner
+  ghosts between others, and aiming beside a ghost places a block of your
+  own. The same press sets a repeater's delay, a comparator's mode and an
+  open door, trapdoor or gate, and places the other slab or more candles,
+  sea pickles, eggs or snow layers; a block already there is never
+  switched, and one short of items gets more. Off by default, with an
+  optional key.
 - **Materials:** a file's blocks show as slots in the Files tab before you
   place it. Count the materials left against what you carry, Shulker
   Boxes included, in chests and stacks. A switch shows them as raw materials
@@ -352,7 +389,8 @@ Inside the game's item tooltip. Container previews is a feature with its own swi
 details has a main switch and one switch per kind of line: Durability numbers, Work penalty,
 Suspicious stew effect, Food values, Property values, Show ID, Show tags and Show NBT. The
 first six are on by default. With the main switch off the tooltip is the game's own and the
-other switches keep their values. Every row has a toggle key (unbound).
+other switches keep their values; Container previews' "Hide shulker box contents text"
+still applies then. Every row has a toggle key (unbound).
 
 - Shulker Box and Bundle contents, in a box right above the game's tooltip (for a
   Bundle, its contents tooltip below the pointer). With the pointer on the left of a
@@ -396,8 +434,11 @@ missing responses or a changed screen stops the plan.
 
 Moves items between your inventory and every item screen: chests, furnaces,
 brewing stands, hoppers, beacons and more. The inventory screen and the
-crafting table move between the main inventory and the hotbar. Furnace,
-brewing and beacon slots get only what they accept.
+crafting table move between the main inventory and the hotbar (up is the
+main inventory, down the hotbar). Furnace, brewing and beacon slots get
+only what they accept; slot roles follow Minecraft. The wheel over a stack
+on the destination side fills that slot unless it is full. Moving
+everything keeps the hotbar. Each gesture has its own switch.
 
 | Gesture | Moves |
 | --- | --- |
@@ -504,7 +545,8 @@ details and what is still to come in [RECIPES.md](RECIPES.md).
 
 `W` puts the item under the pointer on the list of wanted items, on the
 left of item screens; the plan's window shows what to gather and what to
-make for them. Works with Recipes off. Off by default; details in
+make for them, also in the Notes window. Works with Recipes off; what counts
+as held is what you carry, and the stores while they are on. Off by default; details in
 [PLAN.md](PLAN.md).
 
 ### Stores (experimental)
@@ -512,7 +554,8 @@ make for them. Works with Recipes off. Off by default; details in
 Containers you mark as stores, and your ender chest, count as held with
 what they held when last opened: for the plan and for the schematic's
 materials and HUD. While a container is open its switch is on the left;
-optional outlines show the stores in the world. Off by default; details in
+optional outlines show the stores in the world. The Notes window lists them
+with what you carry and the ender chest. Off by default; details in
 [PLAN.md](PLAN.md).
 
 ### Mass Craft (experimental)
@@ -540,11 +583,13 @@ Breaking modes anchored where you start breaking, including a height band.
 
 Toggle sneaking or sprinting with a key. Permanent Sneak ends on death,
 a dimension change or leaving the world; Permanent Sprint stays on, also
-after a restart, until you switch it off.
+after a restart, until you switch it off. The game still decides when you
+can sprint (moving forward, enough food), and an open menu pauses it.
 
 ### Edge Guard
 
-Stops at block edges without sneaking, with an adjustable margin. Also works
+Stops at block edges without sneaking, slowing down or crouching, with an
+adjustable margin; drops up to about half a block stay walkable. Also works
 on servers. In rare cases, such as heavy lag or a very small margin, you can
 still drop.
 
@@ -557,13 +602,15 @@ a tool, food) still opens, as does a block that cannot go where you click
 (repeaters, doors and signs are not checked: their block is not known from
 the item), and an
 option turns it around so that sneaking opens. The default method only tells
-the server you sneak just before the use; "Crouch briefly" is for servers
-that object.
+the server you sneak just before the use, which delays it by about a
+twentieth of a second and may slow you for an instant while walking;
+"Crouch briefly" is for servers that pull you back or object.
 
 ### Auto Attack and Auto Use
 
 Clicks for you in Periodic, Hold or Fast click mode. Your own clicks take
-priority.
+priority and it resumes when you let go; menus pause it, and leaving the
+world switches it off. Servers may treat very fast input as cheating.
 
 ### Tool Switch and Weapon Switch
 
@@ -589,7 +636,11 @@ bottles, empty buckets) and refills an offhand totem after it saves you.
 ### Fake Offhand
 
 Uses a hotbar block or item as if it were in the offhand, also when the item
-in your hand has nothing to do where you aim. Under Sneak placement its key
+in your hand has nothing to do where you aim: places its blocks and switches
+back, and when the main hand cannot act, throws projectiles, uses buckets
+and launches fireworks (while gliding or at a block). Food, charged items
+and use on entities are not supported from the target slot; containers
+open as usual, and sneaking uses the item on them. Under Sneak placement its key
 places on chests and other interactive blocks too.
 
 ### Offhand swap
@@ -602,7 +653,9 @@ Picking up your dropped items puts the hotbar, armor and offhand, optionally
 the whole inventory, back the way they were when you died. It works within 32
 blocks of where you died and ends at the next death, when you walk away after
 picking items up, or once you have spent 5 minutes in total within 48 blocks of
-the place (dropped items are gone by then; time away does not count).
+the place (dropped items are gone by then; time away does not count). Items
+picked up since stay in the inventory and nothing is dropped; nothing happens
+when the inventory was kept.
 
 ### Tool Protection
 
@@ -637,7 +690,10 @@ too short for that notice and its editor leaves the notice out.
 ### Skip server resource packs
 
 A server's packs are accepted as it asks but not shown: the world looks
-vanilla. Local worlds keep their packs.
+vanilla. Your own global packs stay off there too, as the game turns them
+off for servers that require packs. Custom blocks, items or menus from the
+server may look wrong. Local worlds keep their packs. Applies from the next
+join.
 
 ### Calculator
 
