@@ -490,7 +490,8 @@ enough, nothing is pasted and the pages needed are shown when the book closes.
 ### Recipes (experimental)
 
 Lists every item beside the inventory and other item screens (not the
-anvil). Click an item for its recipes, right click for what it is used in;
+anvil), each creative entry apart: every enchanted book and rocket, and an
+add-on's items that share one id. Click an item for its recipes, right click for what it is used in;
 `R` and `U` do the same for the item under the pointer, also in the game's
 own slots. A search field at the bottom narrows the list, as does "Can be
 made". `A` keeps an item as a favorite, on the left. In creative the middle
