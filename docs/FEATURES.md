@@ -31,41 +31,18 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 - Clear unbinds an action and Reset restores its default.
 - The Settings action cannot be cleared, so the UI cannot be locked out.
 - New actions start unbound.
-- Default keys: `L` settings, `M` world map, `Tab` player list (hold), `C`
-  zoom (hold), `F` offhand swap, `F3` Debug View,
-  `F3+B` Hitboxes, `F3+G` Chunk Borders and right click for Fake Offhand's
-  use, and `Alt+Wheel` to move the schematic target away/closer.
 - Hotkeys warns where a binding takes one of the game's own keys there; the
   game's Ctrl + Alt and Alt keys (copy coordinates, command macros) still
   reach the game.
 
 ## View
 
-### Zoom
-
-Zoom up to 50x with a smooth wheel. Optional: a magnification readout, and a
-wide-angle view where the wheel goes below 1x, and a reset to the set
-magnification on every release. Hold or toggle.
-
-### Freelook
-
-Turn only the view while the body keeps its direction and movement. Rear
-third person by default; your previous view comes back afterwards. Hold or
-toggle.
-
 ### FreeCamera
 
-Fly the view freely while the player stays in place. Hold or toggle.
-
-- Toggle keeps its position through menus; death, dimension changes and
-  leaving the world turn it off.
-- Adjustable speed in steps of 5; the game's sprint key while moving
-  forward doubles the horizontal speed until forward movement stops.
-- A player- or world-fixed position.
-- The camera's own position and facing in the Info HUD and Debug View.
+- The speed keys change the speed in steps of 5; the game's sprint key while
+  moving forward doubles the horizontal speed until forward movement stops.
+- The camera's own position and facing show in the Info HUD and Debug View.
 - Waypoints are added where the camera is.
-- Optionally leaves when your body is hit.
-- The hand, the hotbar or the whole HUD can be hidden while it flies.
 - Underground, the view keeps the cave drawing for a while after the camera
   leaves terrain: switching redraws the view, slower at a large render
   distance, while keeping it costs frame rate in open space. 0 s switches at
@@ -74,9 +51,6 @@ Fly the view freely while the player stays in place. Hold or toggle.
   does not make the game load new terrain.
 
 ### Night Vision
-
-Brightens the view locally, without a status effect. Optionally lights
-everything evenly, with no dark rings by light sources.
 
 Works under Simple and Fancy graphics, Vibrant Visuals and ray tracing. The
 Darkness and Blindness effects stay dark. A mod that draws the world itself
@@ -87,59 +61,35 @@ brightens too. No effect is given and nothing is sent to a server.
 
 ### Hide Offhand Item
 
-Hides the first-person offhand drawing, shields included. Equipment and use
-are kept. On Minecraft 1.26.60.05 the arm that holds an offhand map stays drawn.
+Shields are hidden too. On Minecraft 1.26.60.05 the arm that holds an
+offhand map stays drawn.
 
 ### Hide effects
-
-Hides the selected visual effects; one main switch turns the selection on.
-Sound and gameplay stay unchanged.
-
-- Rain and snow, and particles.
-- The nausea color and the Nether portal's purple screen.
-- Underwater, lava and powder snow fog.
-- The distance fog on land, in the Nether and in the End.
 
 Under Vibrant Visuals the distance fog stays. The carved pumpkin overlay and
 the spyglass frame cannot be hidden.
 
 ### Connected Textures
 
-Glass, glass panes, bookshelves and sandstone next to the same block draw as
-one surface, without seams. Glass, bookshelves and sandstone keep the
-texture's own scale. Stained glass joins only the same color.
-
-Two child switches are off by default. "Edges at inside corners" keeps the
-border where glass block walls turn a corner, on the inside of the turn;
-"Edges at glass pane corners" adds an edge on the outside of an L-shaped
-pane. The flat-notch corner texel is kept whenever Connected Textures is on.
-
-Only these four kinds connect. Joined glass panes stretch their glass by one
-texel at the joins instead of keeping the texture's own scale.
+Only glass, glass panes, bookshelves and sandstone connect. Glass,
+bookshelves and sandstone keep the texture's own scale; joined glass panes
+stretch their glass by one texel at the joins. The flat-notch corner texel is
+kept whenever Connected Textures is on.
 
 ## HUD
 
-### HUD layout and toggle toasts
+### HUD layout
 
 A live HUD layout editor places and scales Lamium's HUD elements (25-400 %; Alt held while
 dragging lets an element go past the screen edge), switches them on or off from a check on their name tag (a switched-off element
-is drawn faint and hatched) and shows where the game's hotbar is. Toggle toasts give a short notice when a key turns a
-feature on or off.
+is drawn faint and hatched) and shows where the game's hotbar is.
 
 ### Game HUD placement
 
-Off by default. Lets the HUD layout editor move and resize four parts of
-the game's own HUD, each with its own switch: the chat (at the bottom left
-by default, as on Java Edition), the paper doll, the scoreboard and the boss bars. Each
-can also be hidden while placed. Their text, backgrounds and fading stay vanilla.
-Two more switches hide the game's position and days played lines, even where
-a server's world shows them.
-
-### Info HUD
-
-Ordered information lines, among them coordinates (also scaled), biome
-names and ids, difficulty, yaw/pitch, sprinting, horizontal and vertical
-speed, real time and whether you stand in a slime chunk. Their order and position are set in the HUD layout.
+The parts switched to placed are moved and resized in the HUD layout editor;
+the chat starts at the bottom left, as on Java Edition. Their text,
+backgrounds and fading stay vanilla. The position and days played lines are
+hidden even where a server's world shows them.
 
 ### Target Info
 
@@ -161,8 +111,7 @@ while you look across open ground.
 
 ### Player list
 
-While `Tab` is held: the players with their faces, platform, dimension,
-distance and permission marks. Where a player is is known only while they
+Where a player is is known only while they
 share your dimension: elsewhere the list shows the dimension they were last
 seen in, faded, without a distance.
 
@@ -177,20 +126,8 @@ cannot know (server TPS, mob caps, local difficulty) is not shown.
 
 ### Durability HUD
 
-Durability of the held item (its own switch, on by default), and
-optionally the offhand and armor. Arrows
-and fireworks are counted beside bow, crossbow and elytra durability. Items look as
-they do in a slot: a loaded crossbow shows its arrow or firework.
-
-### Inventory HUD and Used slots HUD
-
-Your inventory as a 9x3 grid during play, and a counter of used slots such
-as 13/36. Each works without the other.
-
-### Offhand slot
-
-The offhand item in a slot beside the hotbar, with its count and durability
-bar.
+Items look as they do in a slot: a loaded crossbow shows its arrow or
+firework.
 
 ### Saturation
 
@@ -200,24 +137,19 @@ Holding food previews what eating it would add.
 
 ### Status effects HUD
 
-Active effects with icons, numeric levels and remaining time. The game's own
-effect icons are hidden while it shows.
+The game's own effect icons are hidden while it shows.
 
 ## World
 
-### Chunk Borders, Hitboxes and Light Level Overlay
+### Light Level Overlay
 
-- Chunk Borders: Java-style chunk edges and 16-block layers (`F3+G`).
-- Hitboxes: nearby entity bounds with eye and look markers (`F3+B`).
-- Light Level Overlay: light level on nearby floors. Red: monsters can spawn
-  at any time; yellow: only at night. A large range fills in over a moment.
+Red: monsters can spawn at any time; yellow: only at night. A large range
+fills in over a moment.
 
 ### Shapes
 
-Boxes, cones, pyramids, ellipsoids, domes and more drawn in the world, saved
-per world and per server (under the same saved data as its waypoints).
-Create and edit them from Shapes in the sidebar.
-A shape can follow the player, to judge its size while moving.
+Shapes are saved per world and per server (under the same saved data as its
+waypoints). Create and edit them from Shapes in the sidebar.
 
 ### Block highlight
 
@@ -225,21 +157,19 @@ The block types you pick glow in rainbow colors flowing across the world, so
 they stand out far away and in the dark, up to the render distance. Aim at a
 block and press the key to add its type, or remove it if it is listed. Only
 faces open to the air (or water and other see-through blocks) glow, so a block
-buried on every side never shows. Through walls (off by default) also shows
-those faces behind terrain, fainter. Color picks the rainbow (default) or one
-still color (cyan, yellow, pink, white), which is also lighter to draw;
-Strength (default 50 %) sets how strongly the faces are colored, and at 0 %
-only the edges show. Blocks of any shape glow as their whole cell, chests
+buried on every side never shows. Through walls also shows
+those faces behind terrain, fainter. One still color is lighter to draw than
+the rainbow; at 0 % Strength only the edges show. Blocks of any shape glow as their whole cell, chests
 and shulker boxes included. A list, opened from the
 settings row, shows the listed types with a count of those nearby, removes
 them, and adds any block type by searching its name or ID. Matching uses the
 block name only, so deepslate ores are their own types. With many blocks in view, only the nearest glow.
 Some servers may treat Through walls as unfair.
 
-### Map (experimental)
+### Map
 
-The minimap and the world map are off by default. Waypoints and the death
-point also show in the world while both maps are off.
+Waypoints and the death point also show in the world while both maps are
+off.
 
 #### Minimap
 
@@ -247,9 +177,6 @@ A HUD element colored from your block textures, built from the chunks your
 game has loaded; areas not loaded yet stay dark and nothing is asked of the
 server.
 
-- Size, range, north or heading up, round or square.
-- Compass, coordinates and biome lines.
-- Hold a key to enlarge it.
 - While FreeCamera flies it follows the camera, with a green arrow showing
   where the camera looks.
 - Cave view: under a roof and in the Nether it shows the floors around your
@@ -259,10 +186,8 @@ server.
 
 #### Map marks
 
-Waypoints, schematic placements and shapes on the maps.
-Each has its own switch (the same as in the world map's top bar), and "Shown
-on" picks the minimap, the world map or both. Turning Map marks off hides
-them from both maps; the world drawing is unchanged.
+Each layer's switch is the same as in the world map's top bar. Turning Map
+marks off hides them from both maps; the world drawing is unchanged.
 
 #### Radar
 
@@ -297,7 +222,7 @@ only the markers, use "Show in the world" and the Map marks layer.
   death adds its own.
 - Temporary waypoints (a switch in the add prompt, which remembers the
   last choice) are drawn hollow, disappear when you get within a set
-  distance (6 blocks by default; 0 keeps them) and are deleted with one
+  distance (0 keeps them) and are deleted with one
   click. One you are already near counts once you have moved away.
 
 #### World map
@@ -318,14 +243,13 @@ or per server address and port.
   Settings.
 - Names show when the pointer is over a mark; an option shows them all.
 
-## Schematics (experimental, off by default)
+## Schematics
 
 Place `.mcstructure` files from `mods/Lamium/schematics/` as ghost blocks and
 build them.
 
 - **Place:** move, turn and mirror placements; moves follow the way you
-  look. Ghosts at the tint, size, opacity and outline width of your choice
-  (80% size and opacity by default). At 0% tint only the outline tells ghosts
+  look. At 0% tint only the outline tells ghosts
   apart. A smaller ghost is aimed at only where it is drawn, so you can aim
   between ghosts at inner ones. Outlines of 1 px are a game line, one pixel at
   any distance; a fraction is a bar that part of a block wide, thicker up
@@ -360,8 +284,7 @@ build them.
   own. The same press sets a repeater's delay, a comparator's mode and an
   open door, trapdoor or gate, and places the other slab or more candles,
   sea pickles, eggs or snow layers; a block already there is never
-  switched, and one short of items gets more. Off by default, with an
-  optional key.
+  switched, and one short of items gets more.
 - **Materials:** a file's blocks show as slots in the Files tab before you
   place it. Count the materials left against what you carry, Shulker
   Boxes included, in chests and stacks. A switch shows them as raw materials
@@ -376,7 +299,7 @@ build them.
   entries use the target-cycle key). The key settings use the menu's groups,
   and the menu shows the keys you bound. Only Alt + wheel (move the target
   away or closer) is bound by default. Another key repeats the last menu
-  adjustment with the wheel; "Repeat every menu step" (off by default) also
+  adjustment with the wheel; "Repeat every menu step" also
   covers the layer axis, mode and keep side. The menu opens small in the
   lower right by default.
 - **Missing files:** a placement whose file is missing or cannot be read is
@@ -402,19 +325,14 @@ build them.
 
 ### Container previews and Item details
 
-Inside the game's item tooltip. Container previews is a feature with its own switch. Item
-details has a main switch and one switch per kind of line: Durability numbers, Work penalty,
-Suspicious stew effect, Food values, Property values, Show ID, Show tags and Show NBT. The
-first six are on by default. With the main switch off the tooltip is the game's own and the
-other switches keep their values; Container previews' "Hide shulker box contents text"
-still applies then. Every row has a toggle key (unbound).
+Inside the game's item tooltip. With Item details off the tooltip is the game's own and
+its switches keep their values; Container previews' "Hide shulker box contents text"
+still applies then.
 
 - Shulker Box and Bundle contents, in a box right above the game's tooltip (for a
   Bundle, its contents tooltip below the pointer). With the pointer on the left of a
   Bundle's slot the box can cover part of that slot's icon; accepted by the maintainer
   2026-11-14.
-- Remaining durability.
-- What food restores: hunger and saturation as hunger-bar icons.
 - The anvil work penalty ("Work penalty: +3 (2 anvil uses)"): the levels the item adds
   to any anvil use and how many times it has been through an anvil. An item that has
   never been through one shows nothing; a surcharge that no number of anvil uses
@@ -425,7 +343,7 @@ still applies then. Every row has a toggle key (unbound).
 - Property values, the values of the item's kind that the game knows and does not print,
   each only where the item has one, under the food icons: enchantability; a stack limit below 64 (above 1); the cooldown and the time the
   item takes to use, in seconds; how many items it smelts as fuel.
-- Darker, its ID (with "#N" for a data value other than 0). Two more, off by default:
+- Darker, its ID (with "#N" for a data value other than 0). Two more:
   "Show tags" lists its item tags, and "Show NBT" its NBT, one line per
   top-level entry, a compound or list as its whole text on that line, cut at 60
   characters; past 24 entries the rest is
@@ -441,13 +359,11 @@ English names, on a game version Lamium was checked on.
 
 ### Inventory sorting
 
-Merges and sorts inventory or container slots (in a container; its key is
-unbound by default). Sorting
-uses ordinary game operations, waits for matching responses between
+Sorting uses ordinary game operations, waits for matching responses between
 operations and revalidates the affected region before continuing. Rejection,
 missing responses or a changed screen stops the plan.
 
-### Inventory transfer (experimental, off by default)
+### Inventory transfer
 
 Moves items between your inventory and every item screen: chests, furnaces,
 brewing stands, hoppers, beacons and more. The inventory screen and the
@@ -490,7 +406,7 @@ that side (the storage's, or your inventory's with the hotbar).
 - Repeated trades: Shift + right click on a trade row repeats it until it
   sells out, the inputs run out or the output no longer fits.
 
-### Enchantment order (experimental)
+### Enchantment order
 
 Opened from its Open button or an unbound key. Choose what to enchant: a kind of item
 (sword, pickaxe, ... or enchanted books to merge into one), or an item as it is: the
@@ -517,15 +433,14 @@ level. A plain book is not offered as an item to plan from, although the anvil d
 enchant one from an enchanted book: the result is that book again with one more anvil
 use on it, and the step list could not tell it from the other books afterwards.
 
-The same plan is shown right of the anvil screen ("List the steps beside the anvil",
-off until you turn it on), with the step whose two items lie in the slots highlighted and the
+The same plan is shown right of the anvil screen ("List the steps beside the anvil"), with the step whose two items lie in the slots highlighted and the
 last line speaking of that pair (it matches a step, the game's cost differs, an item
 is not part of the plan). The slots themselves are tinted: in the inventory the stack
 to put left in cyan and the one to put right in pink, with the same colors on the
 anvil's two slots while they wait; a slot holding the wrong thing in red; and the
 result slot green when the pair is a step at the planned cost, yellow when the game's
 cost differs, red when it is no step. Left of the anvil screen the same choices as in the
-planner are shown ("Choose enchantments beside the anvil", on by default), so a plan
+planner are shown ("Choose enchantments beside the anvil"), so a plan
 is made and changed with the anvil open: the kinds, the main-hand item's cell and
 after it a cell for the item in the anvil's left slot, the set buttons and the
 enchantment rows, with the wheel scrolling the rows; the goal is switched on the right
@@ -541,14 +456,14 @@ the planner says it is not checked and stays closed.
 
 ### Paste across book pages
 
-On by default. A paste into a book that does not fit the page starts at the caret
+A paste into a book that does not fit the page starts at the caret
 and continues on new pages inserted after it, instead of being cut off; later pages
 move back, and the text that followed the caret ends the last new page. The book
 stays on the pasted page, with the caret at the end of the part that landed there,
 so a second paste goes in before the rest of the first. If 50 pages would not be
 enough, nothing is pasted and the pages needed are shown when the book closes.
 
-### Recipes (experimental)
+### Recipes
 
 Lists every item beside the inventory and other item screens (not the
 anvil), each creative entry apart: every enchanted book and rocket, and an
@@ -559,37 +474,33 @@ made". Items that differ only in their data (a filled map) are one item in
 the lists, and the search field takes no pasted text. `A` keeps an item as a favorite, on the left. In creative the middle
 button takes one of the item under the pointer, Shift + it a stack. The panels' layout is
 arranged in an editor over the inventory ("Panel layout" in the
-settings). Off by default;
-details and what is still to come in [RECIPES.md](RECIPES.md).
+settings). Details and what is still to come in [RECIPES.md](RECIPES.md).
 
-### Plan (experimental)
+### Plan
 
 `W` puts the item under the pointer on the list of wanted items, on the
 left of item screens; the plan's window shows what to gather and what to
 make for them, also in the Notes window. Works with Recipes off; what counts
-as held is what you carry, and the stores while they are on. Off by default; details in
+as held is what you carry, and the stores while they are on. Details in
 [PLAN.md](PLAN.md).
 
-### Stores (experimental)
+### Stores
 
 Containers you mark as stores, and your ender chest, count as held with
 what they held when last opened: for the plan and for the schematic's
 materials and HUD. While a container is open its switch is on the left;
 optional outlines show the stores in the world. The Notes window lists them
-with what you carry and the ender chest. Off by default; details in
+with what you carry and the ender chest. Details in
 [PLAN.md](PLAN.md).
 
-### Mass Craft (experimental)
+### Mass Craft
 
-On the inventory and the crafting table, hold its key (unbound by default)
-with the pointer over an item, in Lamium's lists or a slot of the game:
+On the inventory and the crafting table, hold its key with the pointer over an item, in Lamium's lists or a slot of the game:
 that item's recipe is laid in as many times as divide evenly, crafted and
 the products thrown out, again and again for as long as the key is held.
-Over the output slot it is the recipe lying in the grid. The key acts
-after it was held for 0.3 s (0 to 1 s). When the
+Over the output slot it is the recipe lying in the grid. When the
 inventory is full and an ingredient is missing, stacks of the other
-ingredients beyond the recipe's share are thrown out too. Off by default;
-a server may limit how fast requests come. Details in
+ingredients beyond the recipe's share are thrown out too. A server may limit how fast requests come. Details in
 [RECIPES.md](RECIPES.md).
 
 ## Player
@@ -617,7 +528,7 @@ still drop.
 
 ### Sneak placement
 
-Off by default. Using a held item on a chest, furnace, door, lever or another
+Using a held item on a chest, furnace, door, lever or another
 interactive block acts as if you were sneaking: the item is placed or used
 instead of opening or toggling the block. A hand with nothing to place (empty,
 a tool, food) still opens, as does a block that cannot go where you click
@@ -636,10 +547,6 @@ world switches it off. Servers may treat very fast input as cheating.
 
 ### Tool Switch and Weapon Switch
 
-Picks the hotbar tool when mining, or the weapon that deals the most damage
-to what you hit. Optionally fetches one from the inventory, into the
-selected slot or a fixed one.
-
 A drop priority, cycled with a key, decides between tools where the
 enchantment changes what a block drops (read from the block's own drops):
 Speed (default), Fortune (the highest-level Fortune tool that harvests the
@@ -651,8 +558,7 @@ Fortune, also when the inventory holds a higher Fortune level.
 
 ### Hand Restock
 
-Tops up consumed items in the same hand slot from the inventory or hotbar,
-with a threshold and a source order. Swaps container remainders (bowls,
+Swaps container remainders (bowls,
 bottles, empty buckets) and refills an offhand totem after it saves you.
 It does not refill tools (Tool Protection swaps a tool before it breaks).
 Server timing, very fast use or an unclear inventory change can skip a refill.
@@ -667,11 +573,7 @@ and use on entities are not supported from the target slot; containers
 open as usual, and sneaking uses the item on them. Under Sneak placement its key
 places on chests and other interactive blocks too.
 
-### Offhand swap
-
-Swaps the held item with the offhand (`F`, as in Java Edition).
-
-### Death layout restore (experimental)
+### Death layout restore
 
 Picking up your dropped items puts the hotbar, armor and offhand, optionally
 the whole inventory, back the way they were when you died. It works within 32
@@ -684,7 +586,7 @@ loaded while you are away, so the items can be gone before the layout ends.
 
 ### Tool Protection
 
-On by default. At 1 durability a tool or worn elytra is swapped for a spare,
+At 1 durability a tool or worn elytra is swapped for a spare,
 or mining stops.
 
 ### Auto Elytra
@@ -699,8 +601,8 @@ is on.
 
 ### Game language
 
-Changes Minecraft's display language without leaving the world, once per
-10 seconds in a world (many changes in a row froze the game once).
+In a world the language changes at most once per 10 seconds (many changes in
+a row froze the game once).
 
 ### Saved data
 
@@ -723,8 +625,8 @@ join.
 
 ### Calculator
 
-A calculator over the game, with units for stacks, chests and shulker boxes,
-history and copy buttons. Nothing is sent to chat.
+Units for stacks, chests and shulker boxes, history and copy buttons.
+Nothing is sent to chat.
 
 Text fields in Lamium have a caret, paste and click placement.
 
