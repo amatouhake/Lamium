@@ -4,424 +4,967 @@
 
 English · [日本語](ja.md) · [简体中文](zh-CN.md) · [繁體中文](zh-TW.md)
 
-Every setting on the Lamium Settings screen (`L`), in the screen's order. In parentheses: the default key, if there is one, and the state after a fresh install. Generated from the game's own texts; how features are used and their limits are in [Features](../FEATURES.md).
+Every setting on the Lamium Settings screen (`L`), in the screen's order, with its default key and the state after a fresh install. Generated from the game's own texts; how features are used and their limits are in [Features](../FEATURES.md).
+
+Contents: [View](#view) · [HUD](#hud) · [World](#world) · [Schematics](#schematics) · [Items](#items) · [Player](#player) · [General](#general)
 
 ## View
 
 ### Camera
 
-- **Zoom** (`C` · Off): Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Active while the key is held.
-  - **Activation** (Hold): Hold: zooms while the key is held. Toggle: each press turns Zoom on or off.
-  - **Magnification** (3x): Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Range: 2 to 50
-  - **Wide-angle view** (Off): Allow the zoom wheel to go below 1x for a wider view.
-  - **Reset on release** (On): On: every press starts from the set magnification. Off: the wheel's magnification is kept for the next press.
-  - **Show magnification** (On): Show the current magnification while zooming; place it in the HUD layout.
-- **Freelook** (Off): Turn only the view while active; body direction and movement are kept.
-  - **Activation** (Hold): Hold: active while the key is held. Toggle: each press turns it on or off.
-  - **Starting view** (Third person (back)): Switch to this view when Freelook starts, then restore the previous view when it ends. F5 remains available while active.
-- **FreeCamera** (Off): Fly the view freely while the player stays in place. Toggle keeps its position through menus; death, dimension changes and leaving the world turn it off.
-  - **Activation** (Toggle): Hold: active while the key is held, ending on key release or input focus loss. Toggle: each press turns it on or off. A wheel binding always toggles.
-  - **Position reference** (Player): Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position.
-  - **Leave when the body is hit** (Off): Ends FreeCamera and returns to the body's view whenever the body is hit, even by a snowball that does no damage. Ongoing damage such as fire, poison or hunger ends it too.
-  - **Hide while flying** (Hand): What FreeCamera hides while it flies. The body cannot act meanwhile, so the hand and HUD only get in the way. Whole HUD hides everything F1 hides, Lamium's HUD included.
-  - **Keep underground view** (3 s): How long the underground view stays after the camera leaves terrain. 0 s is lightest; Always never redraws.
-  - **Flight speed** (20 blocks/s): Base flight speed. Sprint while moving forward for twice the horizontal speed. Range: 5 to 100
-  - **Increase speed**: Runs once per press.
-  - **Decrease speed**: Runs once per press.
+#### Zoom
+
+Key: `C` · State: Off
+
+Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Active while the key is held.
+
+| Setting | Default | Description |
+|---|---|---|
+| Activation | Hold | Hold: zooms while the key is held. Toggle: each press turns Zoom on or off. |
+| Magnification | 3x | Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Range: 2 to 50 |
+| Wide-angle view | Off | Allow the zoom wheel to go below 1x for a wider view. |
+| Reset on release | On | On: every press starts from the set magnification. Off: the wheel's magnification is kept for the next press. |
+| Show magnification | On | Show the current magnification while zooming; place it in the HUD layout. |
+
+#### Freelook
+
+State: Off
+
+Turn only the view while active; body direction and movement are kept.
+
+| Setting | Default | Description |
+|---|---|---|
+| Activation | Hold | Hold: active while the key is held. Toggle: each press turns it on or off. |
+| Starting view | Third person (back) | Switch to this view when Freelook starts, then restore the previous view when it ends. F5 remains available while active. |
+
+#### FreeCamera
+
+State: Off
+
+Fly the view freely while the player stays in place. Toggle keeps its position through menus; death, dimension changes and leaving the world turn it off.
+
+| Setting | Default | Description |
+|---|---|---|
+| Activation | Toggle | Hold: active while the key is held, ending on key release or input focus loss. Toggle: each press turns it on or off. A wheel binding always toggles. |
+| Position reference | Player | Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position. |
+| Leave when the body is hit | Off | Ends FreeCamera and returns to the body's view whenever the body is hit, even by a snowball that does no damage. Ongoing damage such as fire, poison or hunger ends it too. |
+| Hide while flying | Hand | What FreeCamera hides while it flies. The body cannot act meanwhile, so the hand and HUD only get in the way. Whole HUD hides everything F1 hides, Lamium's HUD included. |
+| Keep underground view | 3 s | How long the underground view stays after the camera leaves terrain. 0 s is lightest; Always never redraws. |
+| Flight speed | 20 blocks/s | Base flight speed. Sprint while moving forward for twice the horizontal speed. Range: 5 to 100 |
+| Increase speed | — | Runs once per press. |
+| Decrease speed | — | Runs once per press. |
 
 ### Look
 
-- **Night Vision** (Off): Brighten the view locally; no status effect.
-  - **Even brightness** (On): On: Night Vision lights everything as if the game's Brightness were at 100%, so the area around light sources no longer turns darker at low Brightness. Your Brightness setting is not changed. Off: the vanilla Night Vision look.
-- **Hide Offhand Item** (Off): Hide the first-person offhand drawing; keep equipment and use.
-- **Hide effects** (Off): Hide the selected visual effects. Turning the main switch off restores all drawing and keeps your selections. Sound and gameplay stay unchanged.
-  - **Nausea color effect** (On): Hide the green nausea overlay. Minecraft shows it instead of the warp when Settings > Accessibility > Screen distortion is set to 0 (that setting also affects Nether portals).
-  - **Rain and snow** (On): Hide falling rain, snow and rain splash particles. Rain sounds, weather and sky brightness stay unchanged; other water splashes remain visible.
-  - **Particles** (On): Hide particle drawing, including ambient spores and ash. Particles keep updating, so turning this off restores normal drawing.
-  - **Underwater fog** (On): See underwater as far as on land. Breathing, swimming and water itself are unchanged.
-  - **Lava fog** (On): See while inside lava, with or without Fire Resistance. Burning and damage are unchanged.
-  - **Powder snow view** (On): Hide the fog and frost frame inside powder snow. Freezing and its damage are unchanged.
-  - **Distance fog** (On): Remove the fog at the edge of the view on land, in the Nether and in the End. Render distance is unchanged, so the edge of the loaded world shows.
-  - **Nether portal screen** (On): Remove the purple screen while standing in a Nether portal. The portal still takes you to the other dimension as usual.
-- **Connected Textures** (Off): Glass, panes, bookshelves and sandstone next to the same block draw as one surface, without borders or seams. Stained glass joins only its own color.
-  - **Edges at inside corners** (Off): Where glass block walls turn a corner, keep the border on both walls at the inside of the turn, so the corner reads as a corner instead of one continuous sheet. Straight walls and the outside of the corner do not change.
-  - **Edges at glass pane corners** (Off): Draw a border on the outside of L-shaped glass pane corners. Inside corners (L, T, cross) get one only with "Edges at inside corners" on as well.
+#### Night Vision
+
+State: Off
+
+Brighten the view locally; no status effect.
+
+| Setting | Default | Description |
+|---|---|---|
+| Even brightness | On | On: Night Vision lights everything as if the game's Brightness were at 100%, so the area around light sources no longer turns darker at low Brightness. Your Brightness setting is not changed. Off: the vanilla Night Vision look. |
+
+#### Hide Offhand Item
+
+State: Off
+
+Hide the first-person offhand drawing; keep equipment and use.
+
+#### Hide effects
+
+State: Off
+
+Hide the selected visual effects. Turning the main switch off restores all drawing and keeps your selections. Sound and gameplay stay unchanged.
+
+| Setting | Default | Description |
+|---|---|---|
+| Nausea color effect | On | Hide the green nausea overlay. Minecraft shows it instead of the warp when Settings > Accessibility > Screen distortion is set to 0 (that setting also affects Nether portals). |
+| Rain and snow | On | Hide falling rain, snow and rain splash particles. Rain sounds, weather and sky brightness stay unchanged; other water splashes remain visible. |
+| Particles | On | Hide particle drawing, including ambient spores and ash. Particles keep updating, so turning this off restores normal drawing. |
+| Underwater fog | On | See underwater as far as on land. Breathing, swimming and water itself are unchanged. |
+| Lava fog | On | See while inside lava, with or without Fire Resistance. Burning and damage are unchanged. |
+| Powder snow view | On | Hide the fog and frost frame inside powder snow. Freezing and its damage are unchanged. |
+| Distance fog | On | Remove the fog at the edge of the view on land, in the Nether and in the End. Render distance is unchanged, so the edge of the loaded world shows. |
+| Nether portal screen | On | Remove the purple screen while standing in a Nether portal. The portal still takes you to the other dimension as usual. |
+
+#### Connected Textures
+
+State: Off
+
+Glass, panes, bookshelves and sandstone next to the same block draw as one surface, without borders or seams. Stained glass joins only its own color.
+
+| Setting | Default | Description |
+|---|---|---|
+| Edges at inside corners | Off | Where glass block walls turn a corner, keep the border on both walls at the inside of the turn, so the corner reads as a corner instead of one continuous sheet. Straight walls and the outside of the corner do not change. |
+| Edges at glass pane corners | Off | Draw a border on the outside of L-shaped glass pane corners. Inside corners (L, T, cross) get one only with "Edges at inside corners" on as well. |
 
 ## HUD
 
 ### Whole HUD
 
-- **HUD text**: Line height of the Info HUD, the status lines and the Debug View, and the darkness of HUD backgrounds.
-  - **HUD line height** (12): Line height in the Info HUD, the status lines and the Debug View; 9 matches Java's debug screen. Range: 9 to 16
-  - **Background opacity** (60%): How dark the card and per-line backgrounds of HUD elements are. Range: 0 to 100
-- **Toggle toasts**: A short notice when a key turns a feature on or off. Messages about what an action did (a waypoint added, a schematic saved) show either way.
-  - **Toggle toasts** (On): A short notice when a key turns a feature on or off. Messages about what an action did (a waypoint added, a schematic saved) show either way.
-- **Game HUD placement** (Off): Lets HUD layout move, resize and hide the game's chat, paper doll, scoreboard and boss bars. Off restores their places and keeps your choices.
-  - **Chat** (Standard): Placed: moves ordinary chat messages; with the default layout they go to the bottom left. Hidden: the HUD shows no chat messages. Text, backgrounds and fading stay vanilla; the chat input screen stays as it is.
-  - **Scoreboard** (Placed): Placed: moves the scoreboard that some worlds and servers show at the right of the screen. Hidden: it is not drawn. Its text and background stay vanilla.
-  - **Paper doll** (Placed): Placed: moves the game's paper doll, the small player model on the HUD. Hidden: it is not drawn. Its look and when it shows stay vanilla.
-  - **Boss bars** (Placed): Placed: moves the boss bars shown at the top of the screen; more bars stack from the side the layout anchors them to. Hidden: the bars and names are not drawn; the boss state is unchanged. Their look stays vanilla.
-  - **Hide the game's position line** (Off): The game's own position line (Show Coordinates) is not drawn, also where the world turns it on. The world's options are not changed; the Info HUD can show the position where you want.
-  - **Hide the game's days played line** (Off): The game's own days played line (Show Days Played) is not drawn, also where the world turns it on. The world's options are not changed.
-- **Automation status** (On): Show active automatic inputs and the block restriction mode at the upper right. Hiding this does not turn them off.
+#### HUD text
+
+Line height of the Info HUD, the status lines and the Debug View, and the darkness of HUD backgrounds.
+
+| Setting | Default | Description |
+|---|---|---|
+| HUD line height | 12 | Line height in the Info HUD, the status lines and the Debug View; 9 matches Java's debug screen. Range: 9 to 16 |
+| Background opacity | 60% | How dark the card and per-line backgrounds of HUD elements are. Range: 0 to 100 |
+
+#### Toggle toasts
+
+A short notice when a key turns a feature on or off. Messages about what an action did (a waypoint added, a schematic saved) show either way.
+
+| Setting | Default | Description |
+|---|---|---|
+| Toggle toasts | On | A short notice when a key turns a feature on or off. Messages about what an action did (a waypoint added, a schematic saved) show either way. |
+
+#### Game HUD placement
+
+State: Off
+
+Lets HUD layout move, resize and hide the game's chat, paper doll, scoreboard and boss bars. Off restores their places and keeps your choices.
+
+| Setting | Default | Description |
+|---|---|---|
+| Chat | Standard | Placed: moves ordinary chat messages; with the default layout they go to the bottom left. Hidden: the HUD shows no chat messages. Text, backgrounds and fading stay vanilla; the chat input screen stays as it is. |
+| Scoreboard | Placed | Placed: moves the scoreboard that some worlds and servers show at the right of the screen. Hidden: it is not drawn. Its text and background stay vanilla. |
+| Paper doll | Placed | Placed: moves the game's paper doll, the small player model on the HUD. Hidden: it is not drawn. Its look and when it shows stay vanilla. |
+| Boss bars | Placed | Placed: moves the boss bars shown at the top of the screen; more bars stack from the side the layout anchors them to. Hidden: the bars and names are not drawn; the boss state is unchanged. Their look stays vanilla. |
+| Hide the game's position line | Off | The game's own position line (Show Coordinates) is not drawn, also where the world turns it on. The world's options are not changed; the Info HUD can show the position where you want. |
+| Hide the game's days played line | Off | The game's own days played line (Show Days Played) is not drawn, also where the world turns it on. The world's options are not changed. |
+
+#### Automation status
+
+State: On
+
+Show active automatic inputs and the block restriction mode at the upper right. Hiding this does not turn them off.
 
 ### Information
 
-- **Info HUD** (Off): Choose information lines. Order and position: HUD layout.
-  - **Exact position** (On): Your exact position (your feet) to one decimal place. During FreeCamera, the camera's position.
-  - **Position** (Off): The block you stand in, in whole numbers: your position rounded down, the same line the game shows with Show Coordinates. During FreeCamera, the camera's block.
-  - **Target block** (Off): The coordinates of the block under the crosshair, without turning on Target Info. It looks as far as Target Info's Range setting; with nothing aimed at, the line is hidden.
-  - **Scaled coordinates** (Off): Your position on the other side of a Nether portal: X and Z divided by 8 in the Overworld, multiplied by 8 in the Nether; Y is unchanged. Not available in the End.
-  - **Chunk** (Off): The chunk you are in (chunk X, Z) and your place inside it (0 to 15).
-  - **Slime chunk** (Off): Whether the chunk you are in is a slime chunk (Overworld only; the camera's chunk during FreeCamera). Slimes spawn there below Y 40 at any light level.
-  - **Dimension** (Off): The dimension you are in.
-  - **Biome** (On): The biome at your position (the camera's during FreeCamera). Biome display chooses how it is named.
-  - **Biome display** (Name): How the Biome line names the biome: its translated name, the name with its ID (minecraft:plains), or the ID alone.
-  - **Facing** (On): The compass direction you look toward and the axis that grows that way, for example South (+Z).
-  - **Rotation** (Off): Yaw and pitch on one line (yaw / pitch).
-  - **Yaw** (Off): The horizontal view angle in degrees, as the game counts it: 0 is south, 90 west, 180 north, -90 east.
-  - **Pitch** (Off): The vertical view angle in degrees: -90 looks straight up, 0 level, 90 straight down.
-  - **Speed** (Off): How fast you move, in blocks per second, averaged over half a second. Teleports are left out.
-  - **Horizontal speed** (Off): Your speed along the ground (X and Z only), in blocks per second.
-  - **Vertical speed** (Off): Your speed up or down (Y only), in blocks per second.
-  - **Sprinting** (Off): A line that appears only while you sprint.
-  - **Light at feet** (Off): The light levels in the block at your feet: sky light and block light (0 to 15), as stored, not dimmed at night.
-  - **Weather** (Off): Clear or Rain at your position. Where it is cold, rain falls as snow.
-  - **Day** (Off): The world's day number and time of day on a 24-hour clock; 06:00 is sunrise.
-  - **Moon** (Off): Tonight's moon phase, from the day number (an 8-day cycle).
-  - **Difficulty** (Off): The world's difficulty.
-  - **Client FPS** (On): How many frames per second the game draws.
-  - **Frame interval** (Off): The time between frames in milliseconds. A steady value means smooth play; jumps show stutter.
-  - **Ping** (Off): The round-trip time to the server in milliseconds, as the connection reports it.
-  - **Real time** (Off): Your computer's clock. Real-time display can add the date.
-  - **Real-time display** (Time only): The time alone, or the date and time (YYYY-MM-DD HH:MM).
-- **Target Info** (Off): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **Range** (6 blocks): How far from the viewpoint (the player, or the camera during Freelook and FreeCamera) the card looks for a target. Range: 2 to 64
-  - **Up to the render distance** (Off): Look for a target as far as the game draws, instead of the range above. For measuring far away; it costs more while you look across open ground.
-  - **Show schematic information** (On): Show the ghost under the crosshair as the target, and what differs from the selected schematic in the block you look at.
-  - **Target water and lava** (Off): Show the water or lava under the crosshair, source or flow, instead of looking through it. Real liquid in front of a ghost is then shown over the ghost.
-  - **Icon** (On): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **Identifier** (On): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **Health** (Hearts): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **Armor** (Icons): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **Growth** (Bar): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **States and details** (Off): Off leaves the schematic rows, health, growth and the position. On adds the block's own states and a mob's further details, such as whether it is in love.
-  - **Block entity data** (On): What the block entity stores: a sign's text, a note block's pitch, a lectern's page, a banner's patterns. A container's contents are never shown.
-  - **Position** (Off): Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
-  - **Distance** (Off): How far the aimed block or mob is, from your eye to the surface you look at. During FreeCamera or Freelook, from the camera.
-- **Player list** (`Tab`): While the key is held, list the server's players with platform, dimension and distance. Active while the key is held.
-  - **Platform** (On): While the key is held, list the server's players with platform, dimension and distance.
-  - **Dimension** (On): While the key is held, list the server's players with platform, dimension and distance.
-  - **Distance** (On): While the key is held, list the server's players with platform, dimension and distance.
-  - **Member marks** (Off): While the key is held, list the server's players with platform, dimension and distance.
-- **Debug View** (`F3` · Off): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. Each press turns it on or off.
-  - **Row name style** (Game standard): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
-  - **Hide Info HUD while open** (On): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
-  - **Hide Target while open** (On): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
-  - **Text shadow** (On): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
-  - **Background** (Per line): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
-  - **Entity breakdown** (On): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
-  - **Entities by type** (Top 5): A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown.
+#### Info HUD
+
+State: Off
+
+Choose information lines. Order and position: HUD layout.
+
+| Setting | Default | Description |
+|---|---|---|
+| Exact position | On | Your exact position (your feet) to one decimal place. During FreeCamera, the camera's position. |
+| Position | Off | The block you stand in, in whole numbers: your position rounded down, the same line the game shows with Show Coordinates. During FreeCamera, the camera's block. |
+| Target block | Off | The coordinates of the block under the crosshair, without turning on Target Info. It looks as far as Target Info's Range setting; with nothing aimed at, the line is hidden. |
+| Scaled coordinates | Off | Your position on the other side of a Nether portal: X and Z divided by 8 in the Overworld, multiplied by 8 in the Nether; Y is unchanged. Not available in the End. |
+| Chunk | Off | The chunk you are in (chunk X, Z) and your place inside it (0 to 15). |
+| Slime chunk | Off | Whether the chunk you are in is a slime chunk (Overworld only; the camera's chunk during FreeCamera). Slimes spawn there below Y 40 at any light level. |
+| Dimension | Off | The dimension you are in. |
+| Biome | On | The biome at your position (the camera's during FreeCamera). Biome display chooses how it is named. |
+| Biome display | Name | How the Biome line names the biome: its translated name, the name with its ID (minecraft:plains), or the ID alone. |
+| Facing | On | The compass direction you look toward and the axis that grows that way, for example South (+Z). |
+| Rotation | Off | Yaw and pitch on one line (yaw / pitch). |
+| Yaw | Off | The horizontal view angle in degrees, as the game counts it: 0 is south, 90 west, 180 north, -90 east. |
+| Pitch | Off | The vertical view angle in degrees: -90 looks straight up, 0 level, 90 straight down. |
+| Speed | Off | How fast you move, in blocks per second, averaged over half a second. Teleports are left out. |
+| Horizontal speed | Off | Your speed along the ground (X and Z only), in blocks per second. |
+| Vertical speed | Off | Your speed up or down (Y only), in blocks per second. |
+| Sprinting | Off | A line that appears only while you sprint. |
+| Light at feet | Off | The light levels in the block at your feet: sky light and block light (0 to 15), as stored, not dimmed at night. |
+| Weather | Off | Clear or Rain at your position. Where it is cold, rain falls as snow. |
+| Day | Off | The world's day number and time of day on a 24-hour clock; 06:00 is sunrise. |
+| Moon | Off | Tonight's moon phase, from the day number (an 8-day cycle). |
+| Difficulty | Off | The world's difficulty. |
+| Client FPS | On | How many frames per second the game draws. |
+| Frame interval | Off | The time between frames in milliseconds. A steady value means smooth play; jumps show stutter. |
+| Ping | Off | The round-trip time to the server in milliseconds, as the connection reports it. |
+| Real time | Off | Your computer's clock. Real-time display can add the date. |
+| Real-time display | Time only | The time alone, or the date and time (YYYY-MM-DD HH:MM). |
+
+#### Target Info
+
+State: Off
+
+Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love.
+
+| Setting | Default | Description |
+|---|---|---|
+| Range | 6 blocks | How far from the viewpoint (the player, or the camera during Freelook and FreeCamera) the card looks for a target. Range: 2 to 64 |
+| Up to the render distance | Off | Look for a target as far as the game draws, instead of the range above. For measuring far away; it costs more while you look across open ground. |
+| Show schematic information | On | Show the ghost under the crosshair as the target, and what differs from the selected schematic in the block you look at. |
+| Target water and lava | Off | Show the water or lava under the crosshair, source or flow, instead of looking through it. Real liquid in front of a ghost is then shown over the ghost. |
+| Icon | On | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| Identifier | On | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| Health | Hearts | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| Armor | Icons | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| Growth | Bar | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| States and details | Off | Off leaves the schematic rows, health, growth and the position. On adds the block's own states and a mob's further details, such as whether it is in love. |
+| Block entity data | On | What the block entity stores: a sign's text, a note block's pitch, a lectern's page, a banner's patterns. A container's contents are never shown. |
+| Position | Off | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| Distance | Off | How far the aimed block or mob is, from your eye to the surface you look at. During FreeCamera or Freelook, from the camera. |
+
+#### Player list
+
+Key: `Tab`
+
+While the key is held, list the server's players with platform, dimension and distance. Active while the key is held.
+
+| Setting | Default | Description |
+|---|---|---|
+| Platform | On | While the key is held, list the server's players with platform, dimension and distance. |
+| Dimension | On | While the key is held, list the server's players with platform, dimension and distance. |
+| Distance | On | While the key is held, list the server's players with platform, dimension and distance. |
+| Member marks | Off | While the key is held, list the server's players with platform, dimension and distance. |
+
+#### Debug View
+
+Key: `F3` · State: Off
+
+A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. Each press turns it on or off.
+
+| Setting | Default | Description |
+|---|---|---|
+| Row name style | Game standard | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Hide Info HUD while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Hide Target while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Background | Per line | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Entity breakdown | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Entities by type | Top 5 | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 
 ### Hand and status
 
-- **Durability HUD** (Off): Show the durability of the held item, and optionally the offhand and armor.
-  - **Look** (Bar and number): Bar shows the number only once a quarter or less remains.
-  - **Main hand** (On): Show the durability of the held item, and optionally the offhand and armor.
-  - **Offhand** (On): Show the durability of the held item, and optionally the offhand and armor.
-  - **Armor** (On): Helmet, chestplate, leggings and boots.
-  - **Elytra** (On): While an elytra is worn, show its row and fireworks.
-  - **Show ammo** (On): Arrows beside a bow, arrows and fireworks beside a crossbow, fireworks beside an elytra. Counts the whole inventory.
-- **Inventory HUD** (Off): Show the inventory as a grid during play, with stack counts and durability.
-  - **Include the hotbar** (Off): Show the inventory as a grid during play, with stack counts and durability.
-- **Used slots HUD** (Off): Show how many inventory slots are in use, such as 13/36. Works without the inventory HUD.
-  - **Include the hotbar** (On): Show how many inventory slots are in use, such as 13/36. Works without the inventory HUD.
-- **Offhand slot** (Off): Show the offhand item in a slot left of the hotbar, with its count and durability bar. Hidden while the offhand is empty.
-  - **Show when empty** (Off): Keep the empty slot frame while the offhand holds nothing.
-- **Saturation** (On): Outline the hunger icons in gold as far as your saturation reaches, so you see how long before hunger starts to drop.
-  - **Held food gain** (On): While you hold food, show what eating it would add: the hunger it restores as faint icons and the saturation as pale gold outlines.
-- **Status effects HUD** (Off): Shows active effects with their level and remaining time. Placement, size and background are set in HUD layout.
-  - **Show names** (On): Off leaves the icon, level and time.
-  - **Color effects running out** (On): Colors the time under 10 seconds. Beacon effects are left out: they are renewed every few seconds.
-  - **Hide the vanilla effect icons** (On): While this HUD is on, the game's own effect icons on the right are not drawn.
+#### Durability HUD
+
+State: Off
+
+Show the durability of the held item, and optionally the offhand and armor.
+
+| Setting | Default | Description |
+|---|---|---|
+| Look | Bar and number | Bar shows the number only once a quarter or less remains. |
+| Main hand | On | Show the durability of the held item, and optionally the offhand and armor. |
+| Offhand | On | Show the durability of the held item, and optionally the offhand and armor. |
+| Armor | On | Helmet, chestplate, leggings and boots. |
+| Elytra | On | While an elytra is worn, show its row and fireworks. |
+| Show ammo | On | Arrows beside a bow, arrows and fireworks beside a crossbow, fireworks beside an elytra. Counts the whole inventory. |
+
+#### Inventory HUD
+
+State: Off
+
+Show the inventory as a grid during play, with stack counts and durability.
+
+| Setting | Default | Description |
+|---|---|---|
+| Include the hotbar | Off | Show the inventory as a grid during play, with stack counts and durability. |
+
+#### Used slots HUD
+
+State: Off
+
+Show how many inventory slots are in use, such as 13/36. Works without the inventory HUD.
+
+| Setting | Default | Description |
+|---|---|---|
+| Include the hotbar | On | Show how many inventory slots are in use, such as 13/36. Works without the inventory HUD. |
+
+#### Offhand slot
+
+State: Off
+
+Show the offhand item in a slot left of the hotbar, with its count and durability bar. Hidden while the offhand is empty.
+
+| Setting | Default | Description |
+|---|---|---|
+| Show when empty | Off | Keep the empty slot frame while the offhand holds nothing. |
+
+#### Saturation
+
+State: On
+
+Outline the hunger icons in gold as far as your saturation reaches, so you see how long before hunger starts to drop.
+
+| Setting | Default | Description |
+|---|---|---|
+| Held food gain | On | While you hold food, show what eating it would add: the hunger it restores as faint icons and the saturation as pale gold outlines. |
+
+#### Status effects HUD
+
+State: Off
+
+Shows active effects with their level and remaining time. Placement, size and background are set in HUD layout.
+
+| Setting | Default | Description |
+|---|---|---|
+| Show names | On | Off leaves the icon, level and time. |
+| Color effects running out | On | Colors the time under 10 seconds. Beacon effects are left out: they are renewed every few seconds. |
+| Hide the vanilla effect icons | On | While this HUD is on, the game's own effect icons on the right are not drawn. |
 
 ## World
 
 ### In the world
 
-- **Chunk Borders** (`F3+G` · Off): Show current chunk edges and 16-block layers. Each press turns it on or off.
-- **Hitboxes** (`F3+B` · Off): Show nearby client-known entity bounds in this dimension. Each press turns it on or off.
-  - **Display distance** (64 blocks): Show nearby client-known entity bounds in this dimension. Range: 8 to 128
-- **Light Level Overlay** (Off): Light level on nearby solid floors, turned toward you. Red: monsters can spawn at any time. Yellow: only at night. Based on stored light; blocks such as slabs are not judged.
-  - **Numbers** (Block light): Which light the numbers show. Both puts block light above sky light (blue).
-  - **Range** (16 blocks): How many blocks around you (sideways and up/down) get markers. Lower it if the game slows down. Range: 4 to 64
-  - **Number direction** (Follow the view): Following the view turns the numbers as you look around; far ones catch up over a few frames. A fixed direction never redraws them when you turn, which is lighter with large ranges.
-- **Shape rendering** (On): Show or hide every shape. Create and edit shapes from Shapes in the sidebar.
-  - **Open shapes**: Runs once per press.
-- **Block highlight** (Off): Make the block types you pick glow in rainbow colors or one color, so they stand out far away and in the dark. Aim at a block and press the key to add or remove its type.
-  - **Through walls** (Off): Also show the glowing faces behind walls, fainter. Only faces you could see with FreeCamera count: a face touching air, water or another see-through block. Blocks buried on every side still never show.
-  - **Color** (Rainbow): Rainbow flows across the world and pulses. A single color stays still and costs less: its glow is not rebuilt every frame.
-  - **Strength** (50%): How strongly the glowing faces are colored. 50% is the standard look; at 0% only the edges show. Range: 0 to 100
-  - **Highlight the aimed block type (again to remove)**: Runs once per press.
-  - **Open the block highlight list**: Runs once per press.
+#### Chunk Borders
+
+Key: `F3+G` · State: Off
+
+Show current chunk edges and 16-block layers. Each press turns it on or off.
+
+#### Hitboxes
+
+Key: `F3+B` · State: Off
+
+Show nearby client-known entity bounds in this dimension. Each press turns it on or off.
+
+| Setting | Default | Description |
+|---|---|---|
+| Display distance | 64 blocks | Show nearby client-known entity bounds in this dimension. Range: 8 to 128 |
+
+#### Light Level Overlay
+
+State: Off
+
+Light level on nearby solid floors, turned toward you. Red: monsters can spawn at any time. Yellow: only at night. Based on stored light; blocks such as slabs are not judged.
+
+| Setting | Default | Description |
+|---|---|---|
+| Numbers | Block light | Which light the numbers show. Both puts block light above sky light (blue). |
+| Range | 16 blocks | How many blocks around you (sideways and up/down) get markers. Lower it if the game slows down. Range: 4 to 64 |
+| Number direction | Follow the view | Following the view turns the numbers as you look around; far ones catch up over a few frames. A fixed direction never redraws them when you turn, which is lighter with large ranges. |
+
+#### Shape rendering
+
+State: On
+
+Show or hide every shape. Create and edit shapes from Shapes in the sidebar.
+
+| Setting | Default | Description |
+|---|---|---|
+| Open shapes | — | Runs once per press. |
+
+#### Block highlight
+
+State: Off
+
+Make the block types you pick glow in rainbow colors or one color, so they stand out far away and in the dark. Aim at a block and press the key to add or remove its type.
+
+| Setting | Default | Description |
+|---|---|---|
+| Through walls | Off | Also show the glowing faces behind walls, fainter. Only faces you could see with FreeCamera count: a face touching air, water or another see-through block. Blocks buried on every side still never show. |
+| Color | Rainbow | Rainbow flows across the world and pulses. A single color stays still and costs less: its glow is not rebuilt every frame. |
+| Strength | 50% | How strongly the glowing faces are colored. 50% is the standard look; at 0% only the edges show. Range: 0 to 100 |
+| Highlight the aimed block type (again to remove) | — | Runs once per press. |
+| Open the block highlight list | — | Runs once per press. |
 
 ### Map
 
-- **Minimap** *Exp.* (Off): A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera.
-  - **Range** (128 blocks): How many blocks the map shows across. The zoom keys change it too.
-  - **Turn with view** (Off): Keep the direction you face at the top. Off: north stays at the top and the arrow turns.
-  - **Round** (Off): A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera.
-  - **Cave view** (Automatic): Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until changed. The world map opens in it too.
-  - **Nether view** (Same as others): The view used in the Nether. Same as others: the Cave view row applies there too. This row has its own key; the Cave view row's key does not change it.
-  - **Hide the minimap while Debug View is open** (On): While Lamium's Debug View is open, the minimap is not drawn. Off: the minimap stays on screen with it.
-  - **Zoom the minimap in**: Runs once per press.
-  - **Zoom the minimap out**: Runs once per press.
-  - **Enlarge the minimap while held**: Active while the key is held.
-- **Map text**: The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-  - **Compass letters** (Off): The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-  - **Coordinates below the map** (Off): The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-  - **Scaled coordinates below the map** (Off): The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-  - **Chunk below the map** (Off): The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-  - **Biome below the map** (Off): The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-- **Map marks** *Exp.* (On): Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged.
-  - **Waypoints** (On): Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged.
-  - **Schematics** (On): Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged.
-  - **Shapes** (On): Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged.
-  - **Shown on** (Both): Which maps show the marks: the minimap, the world map, or both.
-- **Radar** *Exp.* (On): Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
-  - **Shown on** (Both): Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom.
-  - **Players and mobs as faces** (On): Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held.
-  - **Players** (On): Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
-  - **Hostile mobs** (On): Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
-  - **Passive and neutral mobs** (On): Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
-  - **Dropped items** (Off): Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
-  - **Invisible ones too** (Off): Also show players and mobs that are invisible, for example from a Potion of Invisibility. Some servers may treat this as unfair.
-- **Slime chunks** (Off): Shade slime chunks green on the maps, in the Overworld. They depend only on the chunk, not the seed, so this works in every world and on servers.
-  - **Shown on** (World map): Which maps show slime chunks: the minimap, the world map, or both. The world map at first: a wash always on the minimap is busy.
-- **Waypoints** *Exp.* (On): Mark places and see them on the maps and in the world. The key adds one where you stand; dying adds one where you died. Saved per world or server.
-  - **Show in the world** (Always): A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. Always: the key hides them while held. While the key is held: they show only then. Off: the key does nothing.
-  - **Distance** (3D): How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance.
-  - **Show up to** (0 blocks): World markers farther than this are hidden. 0 shows them at any distance. Range: 0 to 10000
-  - **Record the death point** (On): Mark places and see them on the maps and in the world. The key adds one where you stand; dying adds one where you died. Saved per world or server.
-  - **Temporary death point** (On): The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards.
-  - **Show Nether and Overworld ones converted** (Off): In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times.
-  - **Remove temporary ones within** (6 blocks): A temporary waypoint is removed when you come this close, height included. 0 keeps it until you delete it. Range: 0 to 32
-  - **Add a waypoint here**: Runs once per press.
-  - **Open the Waypoints screen**: Runs once per press.
-- **World map** *Exp.* (`M`): A full-screen map of the places you have been, saved per world or server; drag, zoom with the wheel, right-click for waypoints. Record adds the terrain around you. Runs once per press.
-  - **Record** (Off): A full-screen map of the places you have been, saved per world or server; drag, zoom with the wheel, right-click for waypoints. Record adds the terrain around you.
-  - **Always show names** (Off): On: the world map always shows the names of waypoints, placed schematics and shapes. Off: a name shows while the pointer is over its mark, and for the selected one.
-  - **Seed map link and seed copy** (On): Adds to the world map's right-click menu: open ChunkBase's seed map at that place, or copy the seed. ChunkBase is an outside site. Some servers may treat using the seed as unfair.
+#### Minimap *Exp.*
+
+State: Off
+
+A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera.
+
+| Setting | Default | Description |
+|---|---|---|
+| Range | 128 blocks | How many blocks the map shows across. The zoom keys change it too. |
+| Turn with view | Off | Keep the direction you face at the top. Off: north stays at the top and the arrow turns. |
+| Round | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
+| Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until changed. The world map opens in it too. |
+| Nether view | Same as others | The view used in the Nether. Same as others: the Cave view row applies there too. This row has its own key; the Cave view row's key does not change it. |
+| Hide the minimap while Debug View is open | On | While Lamium's Debug View is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
+| Zoom the minimap in | — | Runs once per press. |
+| Zoom the minimap out | — | Runs once per press. |
+| Enlarge the minimap while held | — | Active while the key is held. |
+
+#### Map text
+
+The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
+
+| Setting | Default | Description |
+|---|---|---|
+| Compass letters | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
+| Coordinates below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
+| Scaled coordinates below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
+| Chunk below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
+| Biome below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
+
+#### Map marks *Exp.*
+
+State: On
+
+Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged.
+
+| Setting | Default | Description |
+|---|---|---|
+| Waypoints | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged. |
+| Schematics | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged. |
+| Shapes | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged. |
+| Shown on | Both | Which maps show the marks: the minimap, the world map, or both. |
+
+#### Radar *Exp.*
+
+State: On
+
+Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
+
+| Setting | Default | Description |
+|---|---|---|
+| Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
+| Players and mobs as faces | On | Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held. |
+| Players | On | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
+| Hostile mobs | On | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
+| Passive and neutral mobs | On | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
+| Dropped items | Off | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
+| Invisible ones too | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. Some servers may treat this as unfair. |
+
+#### Slime chunks
+
+State: Off
+
+Shade slime chunks green on the maps, in the Overworld. They depend only on the chunk, not the seed, so this works in every world and on servers.
+
+| Setting | Default | Description |
+|---|---|---|
+| Shown on | World map | Which maps show slime chunks: the minimap, the world map, or both. The world map at first: a wash always on the minimap is busy. |
+
+#### Waypoints *Exp.*
+
+State: On
+
+Mark places and see them on the maps and in the world. The key adds one where you stand; dying adds one where you died. Saved per world or server.
+
+| Setting | Default | Description |
+|---|---|---|
+| Show in the world | Always | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. Always: the key hides them while held. While the key is held: they show only then. Off: the key does nothing. |
+| Distance | 3D | How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance. |
+| Show up to | 0 blocks | World markers farther than this are hidden. 0 shows them at any distance. Range: 0 to 10000 |
+| Record the death point | On | Mark places and see them on the maps and in the world. The key adds one where you stand; dying adds one where you died. Saved per world or server. |
+| Temporary death point | On | The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards. |
+| Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
+| Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. 0 keeps it until you delete it. Range: 0 to 32 |
+| Add a waypoint here | — | Runs once per press. |
+| Open the Waypoints screen | — | Runs once per press. |
+
+#### World map *Exp.*
+
+Key: `M`
+
+A full-screen map of the places you have been, saved per world or server; drag, zoom with the wheel, right-click for waypoints. Record adds the terrain around you. Runs once per press.
+
+| Setting | Default | Description |
+|---|---|---|
+| Record | Off | A full-screen map of the places you have been, saved per world or server; drag, zoom with the wheel, right-click for waypoints. Record adds the terrain around you. |
+| Always show names | Off | On: the world map always shows the names of waypoints, placed schematics and shapes. Off: a name shows while the pointer is over its mark, and for the selected one. |
+| Seed map link and seed copy | On | Adds to the world map's right-click menu: open ChunkBase's seed map at that place, or copy the seed. ChunkBase is an outside site. Some servers may treat using the seed as unfair. |
 
 ## Schematics
 
-- **Schematics** *Exp.* (Off): Place .mcstructure files from mods/Lamium/schematics in the world as ghost blocks and compare them with what is built. Saved per world or server.
-  - **Open the Schematics screen**: Opens the Schematics screen on the tab used last. Runs once per press.
-- **Schematic menu**: One key opens a menu for placements, layers, the save area and checks while you play. The single-purpose keys below are optional.
-  - **Menu background** (Light): How much the schematic menu darkens the world behind it.
-  - **Small menu in the lower right** (On): Shows the schematic menu smaller in the lower right, so the view around the crosshair stays free.
-  - **Reopen where it was closed** (Off): Off: the menu opens at its category list. On: it opens at the level shown when it was closed.
-- **Repeat the last menu adjustment**: Hold and turn the wheel: repeats the adjustment last used in the schematic menu (move, rotate, mirror, layer...). Key actions do not replace it.
-  - **Repeat every menu step** (Off): When on, Repeat also covers the layer axis, mode and keep side. Movement, rotation, mirror and the cut are always repeatable.
-- **Ghost look**: How ghost blocks are drawn: tint, size, opacity and outlines.
-  - **Ghost tint** (70%): How strongly ghosts are tinted light blue. Lower keeps pink, red and blue blocks recognizable. Range: 0 to 100
-  - **Ghost size** (80%): Draw ghosts smaller than their cell; you aim only at what is drawn, so you can aim between ghosts. Range: 50 to 100
-  - **Ghost opacity** (80%): Below 100% ghost faces let what lies behind them show, as glass does: each ghost shows the faces turned toward you. Range: 10 to 100
-  - **Ghost outline width** (1/64): How thick light-blue ghost outlines are; a fraction is part of a block. None draws none (mistakes keep theirs).
-  - **Ghost outlines up to** (48 blocks): Light-blue ghost outlines farther than this are not drawn, which saves time. 0 draws them all. Range: 0 to 192
-- **Check**: What the check counts as a mistake and how mistakes show in the world.
-  - **Show mistake marks** (On): Red and yellow boxes on wrong, extra and wrong-state blocks in the world. Off hides them; the Check list, the HUD counts and the materials stay the same.
-  - **Lit and inverted forms as a wrong state** (Off): A lit, powered or inverted block in the other form than the schematic counts as a wrong state (yellow), not a wrong block (red): lamps, repeaters, comparators, torches, furnaces, redstone ore, daylight detectors.
-  - **Ignore redstone signal** (Off): Signal strength and powered, pressed or triggered states that the circuit sets are not compared, so a circuit that is on or off still counts as correct.
-  - **Ignore plant growth** (Off): How far crops, saplings, sugar cane, cactus, bamboo, kelp, vines and similar plants have grown is not compared.
-  - **Ignore block entities** (Off): Do not compare block entity data (a sign's text, a note block's note, a banner and the like); block states are still compared. A container's contents are never compared.
-  - **Ignore sign text** (Off): A sign's text, text color and glow are not compared. The other block entities are still compared (see "Ignore block entities").
-- **Placement assist** *Exp.* (Off): While on, pressing use on a ghost places its block in the ghost's state, whatever you hold; the block is brought into your hand first. Look off the ghost to use a tool or food.
-- **Schematic HUD** *Exp.* (Off): A HUD box for the selected placement: check counts in the shown layers and the materials still to place. Move it and change its look in the HUD layout.
-  - **Show check counts** (On): Show correct, not placed, wrong or extra and wrong-state counts, and the distance to the nearest mistake.
-  - **Show materials left** (On): List the materials with the most left to place (up to five), yellow when you carry too few.
-- **Move**: Keys that move the move target (the placement, a corner or the area) and choose what it is.
-  - **Move the target 1 block away** (`Alt+Wheel up`): Moves the current move target one block away from you, along the way you face. Looking steeply up or down moves it on Y instead. Runs once per press.
-  - **Move the target 1 block closer** (`Alt+Wheel down`): Moves the current move target one block toward you. Looking steeply up or down moves it on Y instead. Runs once per press.
-  - **Move the target 1 block left**: Moves the current move target one block to your left. Runs once per press.
-  - **Move the target 1 block right**: Moves the current move target one block to your right. Runs once per press.
-  - **Move the target 1 block up**: Moves the current move target one block up. Follows the view: looking steeply up or down makes this the horizontal step instead. Runs once per press.
-  - **Move the target 1 block down**: Moves the current move target one block down. Follows the view: looking steeply up or down makes this the horizontal step instead. Runs once per press.
-  - **Move the target to your feet**: Moves the current move target to your feet; in Freelook or FreeCamera, to the camera's feet. Runs once per press.
-  - **Select the next move target**: Selects the next valid move target: placement, corner 1, corner 2 or the save area. Runs once per press.
-  - **Select the move target you look at**: Selects the move target in your line of sight: a corner cell (even in the air), a placement, or the save area. Glass and plants do not hide them. Runs once per press.
-- **Placement**: Keys that select a placement and turn or mirror the selected one.
-  - **Select the next placement**: Selects the next placement in the list. Runs once per press.
-  - **Select the previous placement**: Selects the previous placement in the list. Runs once per press.
-  - **Show or hide the placement**: Shows or hides the selected placement. Runs once per press.
-  - **Turn the placement 90° right**: Turns the selected placement 90° to the right, blocks included. Runs once per press.
-  - **Turn the placement 90° left**: Turns the selected placement 90° to the left, blocks included. Runs once per press.
-  - **Change the placement's mirror**: Changes the mirror: none, east-west, north-south. Runs once per press.
-  - **Reset the placement's turn**: Sets the selected placement's rotation to 0° and its mirror to none. Runs once per press.
-- **Layers**: Keys that move the cut plane of the selected placement and change which side of it shows.
-  - **Cycle the cut axis**: Cycles the cut plane through the structure's Y, X and Z axes. The cut position stays. Runs once per press.
-  - **Move the cut higher**: Moves the cut toward higher coordinates along the current axis. From "All" it first shows one layer. Runs once per press.
-  - **Move the cut lower**: Moves the cut toward lower coordinates along the current axis. Runs once per press.
-  - **Cycle the layer mode**: Cycles the layer display: all, only, up to. Runs once per press.
-  - **Switch the kept side**: Switches the side kept by "up to": low or high. Runs once per press.
-  - **Cut at your feet**: Cuts at the view's layer along the current axis; All switches to Only. In Freelook or FreeCamera, the camera's virtual feet. Runs once per press.
-- **Show and check**: Keys that switch what is drawn and point at the nearest mistake.
-  - **Ignore the looked-at place**: Ignores the looked-at place of the selected placement in the check, or stops ignoring it: an ignored place is not counted. Differences on every such block are ignored in the Check tab. Runs once per press.
-  - **Show or hide the placement's entities**: Shows or hides the entities of the selected placement. Runs once per press.
-  - **Switch extra-block checking**: Switches whether the selected placement's check counts extra blocks. Runs once per press.
-  - **Show the nearest mistake**: Marks the nearest wrong, extra or wrong-state block with a box and a beam. Runs once per press.
-- **Area**: Choose an area with two corner blocks and save it as a schematic in mods/Lamium/schematics.
-  - **Set corner 1 at the block you look at**: Makes the block in the crosshair the first corner of the area to save. In Freelook or FreeCamera, the camera's block. Runs once per press.
-  - **Set corner 2 at the block you look at**: Makes the block in the crosshair the second corner of the area to save. In Freelook or FreeCamera, the camera's block. Runs once per press.
-  - **Save the area as a schematic**: Opens the save prompt for the chosen area. The area stays after saving; "Clear area" there removes it. Runs once per press.
-  - **Clear the area**: Removes both corners of the save area. Runs once per press.
-- **Screen**: Keys that open the Schematics screen on a tab, or these key settings.
-  - **Open the Files tab**: Opens the Schematics screen on its Files tab. Runs once per press.
-  - **Open the Placed tab**: Opens the Schematics screen on its Placed tab. Runs once per press.
-  - **Open the Check tab**: Opens the Schematics screen on its Check tab. Runs once per press.
-  - **Open the Materials tab**: Opens the Schematics screen on its Materials tab. Runs once per press.
-  - **Open the schematic key settings**: Opens the settings at the Schematics keys. Runs once per press.
+#### Schematics *Exp.*
+
+State: Off
+
+Place .mcstructure files from mods/Lamium/schematics in the world as ghost blocks and compare them with what is built. Saved per world or server.
+
+| Setting | Default | Description |
+|---|---|---|
+| Open the Schematics screen | — | Opens the Schematics screen on the tab used last. Runs once per press. |
+
+#### Schematic menu
+
+One key opens a menu for placements, layers, the save area and checks while you play. The single-purpose keys below are optional.
+
+| Setting | Default | Description |
+|---|---|---|
+| Menu background | Light | How much the schematic menu darkens the world behind it. |
+| Small menu in the lower right | On | Shows the schematic menu smaller in the lower right, so the view around the crosshair stays free. |
+| Reopen where it was closed | Off | Off: the menu opens at its category list. On: it opens at the level shown when it was closed. |
+
+#### Repeat the last menu adjustment
+
+Hold and turn the wheel: repeats the adjustment last used in the schematic menu (move, rotate, mirror, layer...). Key actions do not replace it.
+
+| Setting | Default | Description |
+|---|---|---|
+| Repeat every menu step | Off | When on, Repeat also covers the layer axis, mode and keep side. Movement, rotation, mirror and the cut are always repeatable. |
+
+#### Ghost look
+
+How ghost blocks are drawn: tint, size, opacity and outlines.
+
+| Setting | Default | Description |
+|---|---|---|
+| Ghost tint | 70% | How strongly ghosts are tinted light blue. Lower keeps pink, red and blue blocks recognizable. Range: 0 to 100 |
+| Ghost size | 80% | Draw ghosts smaller than their cell; you aim only at what is drawn, so you can aim between ghosts. Range: 50 to 100 |
+| Ghost opacity | 80% | Below 100% ghost faces let what lies behind them show, as glass does: each ghost shows the faces turned toward you. Range: 10 to 100 |
+| Ghost outline width | 1/64 | How thick light-blue ghost outlines are; a fraction is part of a block. None draws none (mistakes keep theirs). |
+| Ghost outlines up to | 48 blocks | Light-blue ghost outlines farther than this are not drawn, which saves time. 0 draws them all. Range: 0 to 192 |
+
+#### Check
+
+What the check counts as a mistake and how mistakes show in the world.
+
+| Setting | Default | Description |
+|---|---|---|
+| Show mistake marks | On | Red and yellow boxes on wrong, extra and wrong-state blocks in the world. Off hides them; the Check list, the HUD counts and the materials stay the same. |
+| Lit and inverted forms as a wrong state | Off | A lit, powered or inverted block in the other form than the schematic counts as a wrong state (yellow), not a wrong block (red): lamps, repeaters, comparators, torches, furnaces, redstone ore, daylight detectors. |
+| Ignore redstone signal | Off | Signal strength and powered, pressed or triggered states that the circuit sets are not compared, so a circuit that is on or off still counts as correct. |
+| Ignore plant growth | Off | How far crops, saplings, sugar cane, cactus, bamboo, kelp, vines and similar plants have grown is not compared. |
+| Ignore block entities | Off | Do not compare block entity data (a sign's text, a note block's note, a banner and the like); block states are still compared. A container's contents are never compared. |
+| Ignore sign text | Off | A sign's text, text color and glow are not compared. The other block entities are still compared (see "Ignore block entities"). |
+
+#### Placement assist *Exp.*
+
+State: Off
+
+While on, pressing use on a ghost places its block in the ghost's state, whatever you hold; the block is brought into your hand first. Look off the ghost to use a tool or food.
+
+#### Schematic HUD *Exp.*
+
+State: Off
+
+A HUD box for the selected placement: check counts in the shown layers and the materials still to place. Move it and change its look in the HUD layout.
+
+| Setting | Default | Description |
+|---|---|---|
+| Show check counts | On | Show correct, not placed, wrong or extra and wrong-state counts, and the distance to the nearest mistake. |
+| Show materials left | On | List the materials with the most left to place (up to five), yellow when you carry too few. |
+
+#### Move
+
+Keys that move the move target (the placement, a corner or the area) and choose what it is.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Move the target 1 block away | — | `Alt+Wheel up` | Moves the current move target one block away from you, along the way you face. Looking steeply up or down moves it on Y instead. Runs once per press. |
+| Move the target 1 block closer | — | `Alt+Wheel down` | Moves the current move target one block toward you. Looking steeply up or down moves it on Y instead. Runs once per press. |
+| Move the target 1 block left | — | — | Moves the current move target one block to your left. Runs once per press. |
+| Move the target 1 block right | — | — | Moves the current move target one block to your right. Runs once per press. |
+| Move the target 1 block up | — | — | Moves the current move target one block up. Follows the view: looking steeply up or down makes this the horizontal step instead. Runs once per press. |
+| Move the target 1 block down | — | — | Moves the current move target one block down. Follows the view: looking steeply up or down makes this the horizontal step instead. Runs once per press. |
+| Move the target to your feet | — | — | Moves the current move target to your feet; in Freelook or FreeCamera, to the camera's feet. Runs once per press. |
+| Select the next move target | — | — | Selects the next valid move target: placement, corner 1, corner 2 or the save area. Runs once per press. |
+| Select the move target you look at | — | — | Selects the move target in your line of sight: a corner cell (even in the air), a placement, or the save area. Glass and plants do not hide them. Runs once per press. |
+
+#### Placement
+
+Keys that select a placement and turn or mirror the selected one.
+
+| Setting | Default | Description |
+|---|---|---|
+| Select the next placement | — | Selects the next placement in the list. Runs once per press. |
+| Select the previous placement | — | Selects the previous placement in the list. Runs once per press. |
+| Show or hide the placement | — | Shows or hides the selected placement. Runs once per press. |
+| Turn the placement 90° right | — | Turns the selected placement 90° to the right, blocks included. Runs once per press. |
+| Turn the placement 90° left | — | Turns the selected placement 90° to the left, blocks included. Runs once per press. |
+| Change the placement's mirror | — | Changes the mirror: none, east-west, north-south. Runs once per press. |
+| Reset the placement's turn | — | Sets the selected placement's rotation to 0° and its mirror to none. Runs once per press. |
+
+#### Layers
+
+Keys that move the cut plane of the selected placement and change which side of it shows.
+
+| Setting | Default | Description |
+|---|---|---|
+| Cycle the cut axis | — | Cycles the cut plane through the structure's Y, X and Z axes. The cut position stays. Runs once per press. |
+| Move the cut higher | — | Moves the cut toward higher coordinates along the current axis. From "All" it first shows one layer. Runs once per press. |
+| Move the cut lower | — | Moves the cut toward lower coordinates along the current axis. Runs once per press. |
+| Cycle the layer mode | — | Cycles the layer display: all, only, up to. Runs once per press. |
+| Switch the kept side | — | Switches the side kept by "up to": low or high. Runs once per press. |
+| Cut at your feet | — | Cuts at the view's layer along the current axis; All switches to Only. In Freelook or FreeCamera, the camera's virtual feet. Runs once per press. |
+
+#### Show and check
+
+Keys that switch what is drawn and point at the nearest mistake.
+
+| Setting | Default | Description |
+|---|---|---|
+| Ignore the looked-at place | — | Ignores the looked-at place of the selected placement in the check, or stops ignoring it: an ignored place is not counted. Differences on every such block are ignored in the Check tab. Runs once per press. |
+| Show or hide the placement's entities | — | Shows or hides the entities of the selected placement. Runs once per press. |
+| Switch extra-block checking | — | Switches whether the selected placement's check counts extra blocks. Runs once per press. |
+| Show the nearest mistake | — | Marks the nearest wrong, extra or wrong-state block with a box and a beam. Runs once per press. |
+
+#### Area
+
+Choose an area with two corner blocks and save it as a schematic in mods/Lamium/schematics.
+
+| Setting | Default | Description |
+|---|---|---|
+| Set corner 1 at the block you look at | — | Makes the block in the crosshair the first corner of the area to save. In Freelook or FreeCamera, the camera's block. Runs once per press. |
+| Set corner 2 at the block you look at | — | Makes the block in the crosshair the second corner of the area to save. In Freelook or FreeCamera, the camera's block. Runs once per press. |
+| Save the area as a schematic | — | Opens the save prompt for the chosen area. The area stays after saving; "Clear area" there removes it. Runs once per press. |
+| Clear the area | — | Removes both corners of the save area. Runs once per press. |
+
+#### Screen
+
+Keys that open the Schematics screen on a tab, or these key settings.
+
+| Setting | Default | Description |
+|---|---|---|
+| Open the Files tab | — | Opens the Schematics screen on its Files tab. Runs once per press. |
+| Open the Placed tab | — | Opens the Schematics screen on its Placed tab. Runs once per press. |
+| Open the Check tab | — | Opens the Schematics screen on its Check tab. Runs once per press. |
+| Open the Materials tab | — | Opens the Schematics screen on its Materials tab. Runs once per press. |
+| Open the schematic key settings | — | Opens the settings at the Schematics keys. Runs once per press. |
 
 ## Items
 
 ### Item screens
 
-- **Container previews** (On): Inspect shulker box or bundle contents on hover.
-  - **Shulker box previews** (On): Show shulker box contents when container previews are enabled.
-  - **Show empty shulker boxes** (On): Show the preview even when the shulker box is empty; requires Shulker box previews.
-  - **Hide shulker box contents text** (On): Hide vanilla contents text only while Shulker box previews are enabled.
-  - **Bundle previews** (On): Show Bundle contents when container previews are enabled.
-  - **Show empty Bundles** (On): Show the preview even when the Bundle is empty; requires Bundle previews.
-- **Item details** (On): Lines Lamium adds to item tooltips, each kind with its own switch. Off shows the game's own tooltip; the switches below keep their settings.
-  - **Durability numbers** (On): Show remaining durability in item tooltips.
-  - **Work penalty** (On): Item tooltips show the anvil work penalty: the levels the item adds to any anvil use, and how many times it has been through an anvil. Items that have never been through one show nothing.
-  - **Suspicious stew effect** (On): Show a suspicious stew's effect outside Creative too, where the game hides it.
-  - **Food values** (On): Hovering food in an inventory shows what it restores: hunger as drumsticks and saturation as gold outlines, like the hunger bar. Effects are not shown.
-  - **Property values** (On): Values of the item's kind the game does not show: enchantability, small stack sizes, cooldown, use time and items smelted as fuel. Missing values are left out.
-  - **Show ID** (On): Show the item's ID in the tooltip, with its data value when that is not 0.
-  - **Show tags** (Off): List the item's tags in the tooltip.
-  - **Show NBT** (Off): Show the item's NBT in the tooltip, one line per top-level entry; long values are cut.
-- **Search English names too** (On): Recipe and creative search also find items by English name or ID.
-- **Inventory sorting** (On): Merge and sort inventory or container slots.
-  - **Sort now**: Runs once per press.
-  - **Sort storage containers** (On): Merge and sort inventory or container slots.
-- **Inventory transfer** *Exp.* (Off): Wheel up moves items into storage, down into the inventory; modified clicks and drags move them to the other side. Each row below sets one gesture.
-  - **Move one item** (`Wheel` · On): Move one item per wheel step. Off leaves wheel input to Minecraft.
-  - **Move one stack** (`Shift+Wheel` · On): Move one matching stack per Shift + wheel step, high slots first and the hovered source last. Off leaves this input to Minecraft.
-  - **Move matching items** (`Ctrl+Wheel` · On): Move every matching stack up into storage or down into inventory. Off leaves this input to Minecraft.
-  - **Move everything** (`Ctrl+Shift+Wheel` · On): Move everything up into storage or down into inventory. Transfers from player inventory leave the hotbar. Off leaves this input to Minecraft.
-  - **Move matching items from the clicked side** (`Alt+Left click` · On): Move every matching stack from the clicked side to the other side. Off leaves this input to Minecraft.
-  - **Move everything from the clicked side** (`Shift+Alt+Left click` · On): Move everything from the clicked side to the other side, leaving the player's hotbar. Off leaves this input to Minecraft.
-  - **Gather the held kind into an empty slot** (`Shift+Left click` · On): Put the held stack into the clicked empty slot, then move every matching item from the other side to that side. Off leaves this input to Minecraft.
-  - **Drop the held kind outside the window** (`Shift+Left click` · On): Drop the held stack and every matching item on the side it was taken from: storage, or the player inventory with the hotbar. Off drops only the held stack, as Minecraft does.
-  - **Move stacks from traced slots** (`Shift+Left drag` · On): Move every passed stack with Shift + left drag. Off leaves this input to Minecraft.
-  - **Move one from each traced slot** (`Ctrl+Left drag` · On): Move one item from every passed slot with Ctrl + left drag. Off leaves this input to Minecraft.
-  - **Move all but one from traced slots** (`Shift+Right drag` · On): Move each passed stack to the other side but leave one item in its slot. Off restores Minecraft's Shift + right drag.
-  - **Drop stacks from traced slots** (`Shift+Drop key+Left drag` · On): Hold the drop key and Shift + left drag to drop every passed stack. Off leaves this input to Minecraft.
-  - **Drop one from each traced slot** (`Ctrl+Drop key+Left drag` · On): Hold the drop key and Ctrl + left drag to drop one item from every passed slot. Off leaves this input to Minecraft.
-  - **Drop all but one from traced slots** (`Shift+Drop key+Right drag` · On): Hold the drop key and Shift + right drag to drop every passed stack but one item. Off leaves this input to Minecraft.
-  - **Drop the hovered kind** (`Ctrl+Shift+Drop key` · On): Ctrl + Shift + the drop key over an item drops every matching item on its side: from storage over storage, from the player inventory (hotbar included) over the inventory. Off leaves this input to Minecraft.
-- **All trader levels** (On): The trade screen lists the trades of every level, not only up to the next one. Levels the trader has not reached keep the game's locked look and cannot be traded.
-- **Repeated trades** (On): Shift + right-click a trade row to repeat it until sold out, inputs run out or the output no longer fits. Left click and plain right click keep their usual behavior. Closing the screen or losing focus stops it.
-- **Enchantment order** *Exp.*: Plan the cheapest order of anvil uses for the enchantments you want on an item: choose the item and enchantments to see the steps and their level costs.
-  - **List the steps beside the anvil** (Off): The plan's steps are listed beside the anvil screen (with the setting below, the enchantments are chosen there too). Off: the anvil screen stays as the game draws it; the planner still works.
-  - **Choose enchantments beside the anvil** (On): Show the planner's item and enchantment choices left of the anvil screen, to make or change a plan there. Off, or without room: only the steps and a Change button.
-  - **Tint the slots to use next** (On): At the anvil, the stacks the next step uses are tinted in the inventory (cyan goes left, pink goes right), and the anvil's own slots show by color whether what lies in them is right. Works while the steps are listed beside the anvil.
-- **Paste across book pages** (On): A long paste that does not fit the page continues on new pages inserted after it, instead of being cut off; later pages move back, never overwritten.
+#### Container previews
+
+State: On
+
+Inspect shulker box or bundle contents on hover.
+
+| Setting | Default | Description |
+|---|---|---|
+| Shulker box previews | On | Show shulker box contents when container previews are enabled. |
+| Show empty shulker boxes | On | Show the preview even when the shulker box is empty; requires Shulker box previews. |
+| Hide shulker box contents text | On | Hide vanilla contents text only while Shulker box previews are enabled. |
+| Bundle previews | On | Show Bundle contents when container previews are enabled. |
+| Show empty Bundles | On | Show the preview even when the Bundle is empty; requires Bundle previews. |
+
+#### Item details
+
+State: On
+
+Lines Lamium adds to item tooltips, each kind with its own switch. Off shows the game's own tooltip; the switches below keep their settings.
+
+| Setting | Default | Description |
+|---|---|---|
+| Durability numbers | On | Show remaining durability in item tooltips. |
+| Work penalty | On | Item tooltips show the anvil work penalty: the levels the item adds to any anvil use, and how many times it has been through an anvil. Items that have never been through one show nothing. |
+| Suspicious stew effect | On | Show a suspicious stew's effect outside Creative too, where the game hides it. |
+| Food values | On | Hovering food in an inventory shows what it restores: hunger as drumsticks and saturation as gold outlines, like the hunger bar. Effects are not shown. |
+| Property values | On | Values of the item's kind the game does not show: enchantability, small stack sizes, cooldown, use time and items smelted as fuel. Missing values are left out. |
+| Show ID | On | Show the item's ID in the tooltip, with its data value when that is not 0. |
+| Show tags | Off | List the item's tags in the tooltip. |
+| Show NBT | Off | Show the item's NBT in the tooltip, one line per top-level entry; long values are cut. |
+
+#### Search English names too
+
+State: On
+
+Recipe and creative search also find items by English name or ID.
+
+#### Inventory sorting
+
+State: On
+
+Merge and sort inventory or container slots.
+
+| Setting | Default | Description |
+|---|---|---|
+| Sort now | — | Runs once per press. |
+| Sort storage containers | On | Merge and sort inventory or container slots. |
+
+#### Inventory transfer *Exp.*
+
+State: Off
+
+Wheel up moves items into storage, down into the inventory; modified clicks and drags move them to the other side. Each row below sets one gesture.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Move one item | On | `Wheel` | Move one item per wheel step. Off leaves wheel input to Minecraft. |
+| Move one stack | On | `Shift+Wheel` | Move one matching stack per Shift + wheel step, high slots first and the hovered source last. Off leaves this input to Minecraft. |
+| Move matching items | On | `Ctrl+Wheel` | Move every matching stack up into storage or down into inventory. Off leaves this input to Minecraft. |
+| Move everything | On | `Ctrl+Shift+Wheel` | Move everything up into storage or down into inventory. Transfers from player inventory leave the hotbar. Off leaves this input to Minecraft. |
+| Move matching items from the clicked side | On | `Alt+Left click` | Move every matching stack from the clicked side to the other side. Off leaves this input to Minecraft. |
+| Move everything from the clicked side | On | `Shift+Alt+Left click` | Move everything from the clicked side to the other side, leaving the player's hotbar. Off leaves this input to Minecraft. |
+| Gather the held kind into an empty slot | On | `Shift+Left click` | Put the held stack into the clicked empty slot, then move every matching item from the other side to that side. Off leaves this input to Minecraft. |
+| Drop the held kind outside the window | On | `Shift+Left click` | Drop the held stack and every matching item on the side it was taken from: storage, or the player inventory with the hotbar. Off drops only the held stack, as Minecraft does. |
+| Move stacks from traced slots | On | `Shift+Left drag` | Move every passed stack with Shift + left drag. Off leaves this input to Minecraft. |
+| Move one from each traced slot | On | `Ctrl+Left drag` | Move one item from every passed slot with Ctrl + left drag. Off leaves this input to Minecraft. |
+| Move all but one from traced slots | On | `Shift+Right drag` | Move each passed stack to the other side but leave one item in its slot. Off restores Minecraft's Shift + right drag. |
+| Drop stacks from traced slots | On | `Shift+Drop key+Left drag` | Hold the drop key and Shift + left drag to drop every passed stack. Off leaves this input to Minecraft. |
+| Drop one from each traced slot | On | `Ctrl+Drop key+Left drag` | Hold the drop key and Ctrl + left drag to drop one item from every passed slot. Off leaves this input to Minecraft. |
+| Drop all but one from traced slots | On | `Shift+Drop key+Right drag` | Hold the drop key and Shift + right drag to drop every passed stack but one item. Off leaves this input to Minecraft. |
+| Drop the hovered kind | On | `Ctrl+Shift+Drop key` | Ctrl + Shift + the drop key over an item drops every matching item on its side: from storage over storage, from the player inventory (hotbar included) over the inventory. Off leaves this input to Minecraft. |
+
+#### All trader levels
+
+State: On
+
+The trade screen lists the trades of every level, not only up to the next one. Levels the trader has not reached keep the game's locked look and cannot be traded.
+
+#### Repeated trades
+
+State: On
+
+Shift + right-click a trade row to repeat it until sold out, inputs run out or the output no longer fits. Left click and plain right click keep their usual behavior. Closing the screen or losing focus stops it.
+
+#### Enchantment order *Exp.*
+
+Plan the cheapest order of anvil uses for the enchantments you want on an item: choose the item and enchantments to see the steps and their level costs.
+
+| Setting | Default | Description |
+|---|---|---|
+| List the steps beside the anvil | Off | The plan's steps are listed beside the anvil screen (with the setting below, the enchantments are chosen there too). Off: the anvil screen stays as the game draws it; the planner still works. |
+| Choose enchantments beside the anvil | On | Show the planner's item and enchantment choices left of the anvil screen, to make or change a plan there. Off, or without room: only the steps and a Change button. |
+| Tint the slots to use next | On | At the anvil, the stacks the next step uses are tinted in the inventory (cyan goes left, pink goes right), and the anvil's own slots show by color whether what lies in them is right. Works while the steps are listed beside the anvil. |
+
+#### Paste across book pages
+
+State: On
+
+A long paste that does not fit the page continues on new pages inserted after it, instead of being cut off; later pages move back, never overwritten.
 
 ### Recipes and plan
 
-- **Recipes** *Exp.* (Off): Lists every item beside the inventory and other item screens. Click an item for its recipes, right click for what it is used in; the keys do the same for the item under the pointer, also in the inventory.
-  - **Favorites** (On): Items kept as favorites, in the panel left of the game's window, and the key that keeps the item under the pointer as one.
-  - **Highlight search matches in the inventory** (Off): While the search field holds text, the slots of the open screen whose items do not match are darkened. The button beside the field switches it too.
-  - **Recipes of the item under the pointer** (`R`): Runs once per press.
-  - **Uses of the item under the pointer** (`U`): Runs once per press.
-  - **Back to the recipe shown before** (`Backspace`): Runs once per press.
-  - **Favorite the item under the pointer, or take it out** (`A`): Runs once per press.
-  - **Put the cursor in the search field** (`Ctrl+F`): Runs once per press.
-  - **Take one of the item under the pointer (creative)** (`Middle click`): Runs once per press.
-  - **Take a stack of the item under the pointer (creative)** (`Shift+Middle click`): Runs once per press.
-  - **Show the recipes** (`Left click`)
-  - **Show the uses** (`Right click`)
-  - **Place as many as divide evenly** (`Shift+Left click`)
-  - **Craft onto the pointer** (`Ctrl+Left click`)
-  - **Turn pages** (`Wheel`)
-  - **Close the window** (`Esc`)
-  - **Close the window** (`Inventory key`)
-- **Plan** *Exp.* (Off): The items you want, with what to gather and make for them, beside the game's window and in Notes. The wanted key adds or removes the item under the pointer.
-  - **Materials left in the plan** (Off): Put the materials still to place for the checked placement among the wanted items, traced to what to gather and make. They follow the schematic and cannot be edited there.
-  - **Want the item under the pointer, or take it out** (`W`): Runs once per press.
-- **Stores** *Exp.* (Off): Containers you make stores count as held, as they were when last opened, for the plan and the schematic's materials. A button on an open container's title line switches it.
-  - **Outline stores in the world** (On): Draws an outline around the containers made stores, so they can be told from the others. Within 48 blocks.
-- **Mass Craft** *Exp.* (Off): Hold its key over an item to craft its recipe again and again on the inventory or crafting table, throwing out each product. Unbound by default; a server may limit the speed.
-  - **Hold before it starts** (0.3 s): How long the key is held before a mass craft starts, so a brush of the key does nothing. 0 starts at once. Range: 0 to 1
-  - **Mass Craft the item under the pointer while held**: Active while the key is held.
+#### Recipes *Exp.*
+
+State: Off
+
+Lists every item beside the inventory and other item screens. Click an item for its recipes, right click for what it is used in; the keys do the same for the item under the pointer, also in the inventory.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Favorites | On | — | Items kept as favorites, in the panel left of the game's window, and the key that keeps the item under the pointer as one. |
+| Highlight search matches in the inventory | Off | — | While the search field holds text, the slots of the open screen whose items do not match are darkened. The button beside the field switches it too. |
+| Recipes of the item under the pointer | — | `R` | Runs once per press. |
+| Uses of the item under the pointer | — | `U` | Runs once per press. |
+| Back to the recipe shown before | — | `Backspace` | Runs once per press. |
+| Favorite the item under the pointer, or take it out | — | `A` | Runs once per press. |
+| Put the cursor in the search field | — | `Ctrl+F` | Runs once per press. |
+| Take one of the item under the pointer (creative) | — | `Middle click` | Runs once per press. |
+| Take a stack of the item under the pointer (creative) | — | `Shift+Middle click` | Runs once per press. |
+| Show the recipes | — | `Left click` |  |
+| Show the uses | — | `Right click` |  |
+| Place as many as divide evenly | — | `Shift+Left click` |  |
+| Craft onto the pointer | — | `Ctrl+Left click` |  |
+| Turn pages | — | `Wheel` |  |
+| Close the window | — | `Esc` |  |
+| Close the window | — | `Inventory key` |  |
+
+#### Plan *Exp.*
+
+State: Off
+
+The items you want, with what to gather and make for them, beside the game's window and in Notes. The wanted key adds or removes the item under the pointer.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Materials left in the plan | Off | — | Put the materials still to place for the checked placement among the wanted items, traced to what to gather and make. They follow the schematic and cannot be edited there. |
+| Want the item under the pointer, or take it out | — | `W` | Runs once per press. |
+
+#### Stores *Exp.*
+
+State: Off
+
+Containers you make stores count as held, as they were when last opened, for the plan and the schematic's materials. A button on an open container's title line switches it.
+
+| Setting | Default | Description |
+|---|---|---|
+| Outline stores in the world | On | Draws an outline around the containers made stores, so they can be told from the others. Within 48 blocks. |
+
+#### Mass Craft *Exp.*
+
+State: Off
+
+Hold its key over an item to craft its recipe again and again on the inventory or crafting table, throwing out each product. Unbound by default; a server may limit the speed.
+
+| Setting | Default | Description |
+|---|---|---|
+| Hold before it starts | 0.3 s | How long the key is held before a mass craft starts, so a brush of the key does nothing. 0 starts at once. Range: 0 to 1 |
+| Mass Craft the item under the pointer while held | — | Active while the key is held. |
 
 ## Player
 
 ### Action helpers
 
-- **Block Restrictions**: Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet.
-  - **Breaking restriction** (Off): Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet.
-  - **Breaking mode** (Plane (face normal)): Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet.
-  - **Height band** (2 blocks): Height band mode: the rows from your feet up, fixed when you press the button. 2 digs a walking tunnel. Range: 1 to 16
-- **Permanent Sneak** (Off): Toggle sneak with a hotkey. It pauses while a menu is open; death, dimension changes and leaving the world stop it.
-- **Permanent Sprint** (Off): Toggle sprint with a key; the game still decides when you can sprint. It stays on through death, dimension changes and restarts until you switch it off.
-- **Edge Guard** (Off): Stop at block edges like sneaking, without slowing down or crouching; drops up to half a block stay walkable. Heavy lag or a tiny margin can still let you fall.
-  - **Stop inside the edge by** (0.10 blocks): Stop at block edges like sneaking, without slowing down or crouching; drops up to half a block stay walkable. Heavy lag or a tiny margin can still let you fall. Range: 0.02 to 0.3
-- **Sneak placement** (Off): While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay.
-  - **Open while sneaking** (Off): While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay.
-  - **Method** (Send only (recommended)): While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay.
-- **Auto Attack** (Off): Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it. Servers may treat very fast input as cheating.
-  - **Mode** (Periodic): Periodic clicks every few ticks. Hold keeps the button pressed. Fast click clicks several times per tick (always, or only while you hold the button).
-  - **Periodic interval** (10 tick (0.50s)): Ticks between Periodic clicks (1 tick = 0.05 s). Range: 1 to 1200
-  - **Fast click** (1/tick (20/s)): Clicks per tick while Fast click is on and the button is held. Servers may treat very fast input as cheating. Range: 1 to 10
-  - **Fast click only while the button is held** (Off): On: Fast click clicks only while you hold the button. Off: it clicks all the time while switched on, like the other modes.
-- **Auto Use** (Off): Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it. Servers may treat very fast input as cheating.
-  - **Mode** (Periodic): Periodic clicks every few ticks. Hold keeps the button pressed. Fast click clicks several times per tick (always, or only while you hold the button).
-  - **Periodic interval** (10 tick (0.50s)): Ticks between Periodic clicks (1 tick = 0.05 s). Range: 1 to 1200
-  - **Fast click** (1/tick (20/s)): Clicks per tick while Fast click is on and the button is held. Servers may treat very fast input as cheating. Range: 1 to 10
-  - **Fast click only while the button is held** (Off): On: Fast click clicks only while you hold the button. Off: it clicks all the time while switched on, like the other modes.
+#### Block Restrictions
+
+Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet.
+
+| Setting | Default | Description |
+|---|---|---|
+| Breaking restriction | Off | Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet. |
+| Breaking mode | Plane (face normal) | Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet. |
+| Height band | 2 blocks | Height band mode: the rows from your feet up, fixed when you press the button. 2 digs a walking tunnel. Range: 1 to 16 |
+
+#### Permanent Sneak
+
+State: Off
+
+Toggle sneak with a hotkey. It pauses while a menu is open; death, dimension changes and leaving the world stop it.
+
+#### Permanent Sprint
+
+State: Off
+
+Toggle sprint with a key; the game still decides when you can sprint. It stays on through death, dimension changes and restarts until you switch it off.
+
+#### Edge Guard
+
+State: Off
+
+Stop at block edges like sneaking, without slowing down or crouching; drops up to half a block stay walkable. Heavy lag or a tiny margin can still let you fall.
+
+| Setting | Default | Description |
+|---|---|---|
+| Stop inside the edge by | 0.10 blocks | Stop at block edges like sneaking, without slowing down or crouching; drops up to half a block stay walkable. Heavy lag or a tiny margin can still let you fall. Range: 0.02 to 0.3 |
+
+#### Sneak placement
+
+State: Off
+
+While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay.
+
+| Setting | Default | Description |
+|---|---|---|
+| Open while sneaking | Off | While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay. |
+| Method | Send only (recommended) | While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay. |
+
+#### Auto Attack
+
+State: Off
+
+Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it. Servers may treat very fast input as cheating.
+
+| Setting | Default | Description |
+|---|---|---|
+| Mode | Periodic | Periodic clicks every few ticks. Hold keeps the button pressed. Fast click clicks several times per tick (always, or only while you hold the button). |
+| Periodic interval | 10 tick (0.50s) | Ticks between Periodic clicks (1 tick = 0.05 s). Range: 1 to 1200 |
+| Fast click | 1/tick (20/s) | Clicks per tick while Fast click is on and the button is held. Servers may treat very fast input as cheating. Range: 1 to 10 |
+| Fast click only while the button is held | Off | On: Fast click clicks only while you hold the button. Off: it clicks all the time while switched on, like the other modes. |
+
+#### Auto Use
+
+State: Off
+
+Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it. Servers may treat very fast input as cheating.
+
+| Setting | Default | Description |
+|---|---|---|
+| Mode | Periodic | Periodic clicks every few ticks. Hold keeps the button pressed. Fast click clicks several times per tick (always, or only while you hold the button). |
+| Periodic interval | 10 tick (0.50s) | Ticks between Periodic clicks (1 tick = 0.05 s). Range: 1 to 1200 |
+| Fast click | 1/tick (20/s) | Clicks per tick while Fast click is on and the button is held. Servers may treat very fast input as cheating. Range: 1 to 10 |
+| Fast click only while the button is held | Off | On: Fast click clicks only while you hold the button. Off: it clicks all the time while switched on, like the other modes. |
 
 ### Hands and equipment
 
-- **Tool Switch** (Off): Choose a hotbar tool when mining; keep an effective held tool. Blocks that drop nothing without Silk Touch (glass, ice) take a Silk Touch tool.
-  - **Fetch from inventory** (Off): When the hotbar has no suitable tool, bring one from the inventory into the selected slot.
-  - **Fetch into** (Selected slot): Where a tool from the inventory goes. A fixed hotbar slot keeps the rest of the hotbar in place and is selected; Fake Offhand's slot is never used (the selected slot is).
-  - **Drop priority** (Speed): Speed takes the fastest tool. Fortune and Silk Touch take a tool with that enchantment where it changes the drop, even when slower. Among equal tools, the last used.
-- **Weapon Switch** (Off): When you hit a creature, choose the hotbar weapon that deals the most damage to it.
-  - **Fetch from inventory** (Off): When the hotbar has no weapon, bring the strongest one from the inventory into the selected slot.
-  - **Fetch into** (Selected slot): Where a weapon from the inventory goes. A fixed hotbar slot keeps the rest of the hotbar in place and is selected; Fake Offhand's slot is never used (the selected slot is).
-- **Hand Restock** (Off): Refills the held slot from a matching inventory stack when it runs low. Bowls, bottles and empty buckets swap with a reserve. Tools are not refilled.
-  - **Restock from hotbar** (On): When the inventory has no reserve, also refill from other hotbar slots.
-  - **Restock offhand totems** (On): Also refill a totem in the offhand after it saves you.
-  - **Restock shulker boxes** (On): Refill a placed or used shulker box when it runs low. Off leaves shulker boxes alone; other items and remainders are unaffected.
-  - **Restock buckets** (On): Exchange an emptied water, lava, milk or powder snow bucket with a reserve. Off keeps the empty bucket. Filling a bucket from a source is unaffected.
-  - **Refill at or below** (6): Refill when the held stack has this many items or fewer after a use. 0 refills only when it runs out. Range: 0 to 63
-  - **Take from** (Smallest stack): Which matching stack to take from first. Smallest first uses up partial stacks and frees slots. The inventory still comes before the hotbar.
-- **Fake Offhand** (Off): Places blocks from the target slot, then switches back. When the main hand cannot act, it also throws projectiles, uses buckets and launches fireworks.
-  - **Fake Offhand activation** (`Right click`): Active while the key is held.
-  - **Target slot** (9): Hotbar slot used for placement and supported instant item use (1-9).
-- **Offhand swap** (On): Swaps the held item with the offhand. Items the offhand cannot hold swap with Fake Offhand's slot while Fake Offhand is on. With an empty hand, takes the offhand item back.
-  - **Swap now** (`F`): Runs once per press.
-  - **Fireworks to Fake Offhand** (On): While Fake Offhand is on, fireworks swap with its slot instead of the offhand, so they can be launched. Off: they go to the offhand, where crossbows load them.
-- **Death layout restore** *Exp.* (Off): After you pick up the items you dropped on death, puts them back in the slots they were in, armor and offhand included. Nothing is dropped. Works near where you died.
-  - **Also restore the inventory** (Off): Off: only the hotbar, armor and offhand go back, which is quick. On: the rest of the inventory is sorted back too, which takes a while.
-- **Tool Protection** (On): At 1 durability, swap in the same item from the inventory; without one, stop mining. Covers a worn elytra.
-  - **Never let it break** (On): On: a tool at 1 durability never mines, even when pressed again. Off: pressing again mines on and breaks it.
-- **Auto Elytra** (Off): Press its key, or jump holding fireworks, to put on an elytra from the inventory; a chestplate goes back on a few seconds after landing.
-  - **Jump with fireworks** (On): Put the elytra on when you jump holding firework rockets; with Fake Offhand on, rockets in its slot count too. Off: only its key does.
-  - **Riptide launch** (On): Put the elytra on when a Riptide trident launches you, once you are in the air out of the water. Jump in the air to glide; it comes off the set time after landing.
-  - **Chestplate back after landing** (3 s): Seconds after landing (hops and water included) before a chestplate goes back on. 0 swaps on landing. Range: 0 to 10
-  - **Put on / take off the elytra**: Runs once per press.
+#### Tool Switch
+
+State: Off
+
+Choose a hotbar tool when mining; keep an effective held tool. Blocks that drop nothing without Silk Touch (glass, ice) take a Silk Touch tool.
+
+| Setting | Default | Description |
+|---|---|---|
+| Fetch from inventory | Off | When the hotbar has no suitable tool, bring one from the inventory into the selected slot. |
+| Fetch into | Selected slot | Where a tool from the inventory goes. A fixed hotbar slot keeps the rest of the hotbar in place and is selected; Fake Offhand's slot is never used (the selected slot is). |
+| Drop priority | Speed | Speed takes the fastest tool. Fortune and Silk Touch take a tool with that enchantment where it changes the drop, even when slower. Among equal tools, the last used. |
+
+#### Weapon Switch
+
+State: Off
+
+When you hit a creature, choose the hotbar weapon that deals the most damage to it.
+
+| Setting | Default | Description |
+|---|---|---|
+| Fetch from inventory | Off | When the hotbar has no weapon, bring the strongest one from the inventory into the selected slot. |
+| Fetch into | Selected slot | Where a weapon from the inventory goes. A fixed hotbar slot keeps the rest of the hotbar in place and is selected; Fake Offhand's slot is never used (the selected slot is). |
+
+#### Hand Restock
+
+State: Off
+
+Refills the held slot from a matching inventory stack when it runs low. Bowls, bottles and empty buckets swap with a reserve. Tools are not refilled.
+
+| Setting | Default | Description |
+|---|---|---|
+| Restock from hotbar | On | When the inventory has no reserve, also refill from other hotbar slots. |
+| Restock offhand totems | On | Also refill a totem in the offhand after it saves you. |
+| Restock shulker boxes | On | Refill a placed or used shulker box when it runs low. Off leaves shulker boxes alone; other items and remainders are unaffected. |
+| Restock buckets | On | Exchange an emptied water, lava, milk or powder snow bucket with a reserve. Off keeps the empty bucket. Filling a bucket from a source is unaffected. |
+| Refill at or below | 6 | Refill when the held stack has this many items or fewer after a use. 0 refills only when it runs out. Range: 0 to 63 |
+| Take from | Smallest stack | Which matching stack to take from first. Smallest first uses up partial stacks and frees slots. The inventory still comes before the hotbar. |
+
+#### Fake Offhand
+
+State: Off
+
+Places blocks from the target slot, then switches back. When the main hand cannot act, it also throws projectiles, uses buckets and launches fireworks.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Fake Offhand activation | — | `Right click` | Active while the key is held. |
+| Target slot | 9 | — | Hotbar slot used for placement and supported instant item use (1-9). |
+
+#### Offhand swap
+
+State: On
+
+Swaps the held item with the offhand. Items the offhand cannot hold swap with Fake Offhand's slot while Fake Offhand is on. With an empty hand, takes the offhand item back.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Swap now | — | `F` | Runs once per press. |
+| Fireworks to Fake Offhand | On | — | While Fake Offhand is on, fireworks swap with its slot instead of the offhand, so they can be launched. Off: they go to the offhand, where crossbows load them. |
+
+#### Death layout restore *Exp.*
+
+State: Off
+
+After you pick up the items you dropped on death, puts them back in the slots they were in, armor and offhand included. Nothing is dropped. Works near where you died.
+
+| Setting | Default | Description |
+|---|---|---|
+| Also restore the inventory | Off | Off: only the hotbar, armor and offhand go back, which is quick. On: the rest of the inventory is sorted back too, which takes a while. |
+
+#### Tool Protection
+
+State: On
+
+At 1 durability, swap in the same item from the inventory; without one, stop mining. Covers a worn elytra.
+
+| Setting | Default | Description |
+|---|---|---|
+| Never let it break | On | On: a tool at 1 durability never mines, even when pressed again. Off: pressing again mines on and breaks it. |
+
+#### Auto Elytra
+
+State: Off
+
+Press its key, or jump holding fireworks, to put on an elytra from the inventory; a chestplate goes back on a few seconds after landing.
+
+| Setting | Default | Description |
+|---|---|---|
+| Jump with fireworks | On | Put the elytra on when you jump holding firework rockets; with Fake Offhand on, rockets in its slot count too. Off: only its key does. |
+| Riptide launch | On | Put the elytra on when a Riptide trident launches you, once you are in the air out of the water. Jump in the air to glide; it comes off the set time after landing. |
+| Chestplate back after landing | 3 s | Seconds after landing (hops and water included) before a chestplate goes back on. 0 swaps on landing. Range: 0 to 10 |
+| Put on / take off the elytra | — | Runs once per press. |
 
 ## General
 
-- **Settings screen** (`L`): Choose the key that opens this screen. Runs once per press.
-  - **Animations** (Follow Minecraft): Lamium's own motion, such as the target card easing between targets. Follow Minecraft uses Video > Screen Animations.
-  - **Open hotkeys**: Runs once per press.
-  - **Open HUD layout**: Runs once per press.
-- **Game language**: Change Minecraft's display language without leaving the world. This is the game's own setting; Minecraft saves it.
-- **Saved data**: What Lamium keeps for each world and server: waypoints, schematic placements, the map and the death layout. See their size, or pick another name's data after an address change.
-- **Skip server resource packs** (Off): On a server, accept its resource packs but do not show them: the world looks vanilla, and server-made blocks or menus may look wrong. Applies from the next join.
-- **Calculator**: Opens a small calculator over the game. Nothing typed is sent to chat or the server. Units: st (64), ch or sb (a chest or shulker box, 27 stacks), lc (a large chest).
+#### Settings screen
+
+Key: `L`
+
+Choose the key that opens this screen. Runs once per press.
+
+| Setting | Default | Description |
+|---|---|---|
+| Animations | Follow Minecraft | Lamium's own motion, such as the target card easing between targets. Follow Minecraft uses Video > Screen Animations. |
+| Open hotkeys | — | Runs once per press. |
+| Open HUD layout | — | Runs once per press. |
+
+#### Game language
+
+Change Minecraft's display language without leaving the world. This is the game's own setting; Minecraft saves it.
+
+#### Saved data
+
+What Lamium keeps for each world and server: waypoints, schematic placements, the map and the death layout. See their size, or pick another name's data after an address change.
+
+#### Skip server resource packs
+
+State: Off
+
+On a server, accept its resource packs but do not show them: the world looks vanilla, and server-made blocks or menus may look wrong. Applies from the next join.
+
+#### Calculator
+
+Opens a small calculator over the game. Nothing typed is sent to chat or the server. Units: st (64), ch or sb (a chest or shulker box, 27 stacks), lc (a large chest).
