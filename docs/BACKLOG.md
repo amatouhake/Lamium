@@ -146,8 +146,7 @@ from the file); never restate them here.
    condition. What waits for more game symbols is collected in L-315.
    L-257 FreeCamera culler reads is next (maintainer 2026-12-04).
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
-   two of L-436 target card ignore list, L-445 world map custom
-   dimensions, L-447 paper doll always visible, L-448 bundle contents,
+   two of L-436 target card ignore list, L-447 paper doll always visible, L-448 bundle contents,
    L-449 entity highlight and L-435 smooth camera turning. Agree open
    choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
@@ -199,7 +198,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): Research partly done: the client reads the range (4 in a local world); two checks left before the presentation is agreed
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working
-- [L-445](backlog/L-445.md) World map: switch to custom dimensions (Design): Checked in game (74cac321); GitHub issues #88, #93 not answered yet (GitHub issues #88, #93; 2026-12-06)
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)

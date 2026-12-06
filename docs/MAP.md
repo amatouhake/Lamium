@@ -173,7 +173,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Top bar: short dimension names (the player's own marked), a drawn close
   cross, the terrain button, the layer switches, "Center on me", "List"; a
   second row only when too narrow.
-- Custom dimensions (id 3+, [L-445](backlog/L-445.md) "Decided"): tabs in id order while the bar
+- Custom dimensions (id 3+, [L-445](backlog/done/L-445.md) "Decided"): tabs in id order while the bar
   keeps its shape, the rest under "+N ▾"; named from the identifier ("example:sky_islands"
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.

@@ -1,9 +1,8 @@
 # Lamium backlog: done and closed
 
-Finished, closed and parked items, one file each in [backlog/done/](backlog/done/), kept with
-their history. Search them by number (`git grep -n "L-166" docs/backlog/done`); do not read them
-all. Runtime status is in [VALIDATION.md](VALIDATION.md), evidence in [VALIDATION-LOG.md](VALIDATION-LOG.md).
-Archived release and validation checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
+Finished, closed and parked items, one file each in [backlog/done/](backlog/done/); search them by number
+(`git grep -n "L-166" docs/backlog/done`), do not read them all. Runtime status: [VALIDATION.md](VALIDATION.md),
+evidence: [VALIDATION-LOG.md](VALIDATION-LOG.md), old checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
 
 ## Bugs
 
@@ -273,6 +272,7 @@ Archived release and validation checkpoints: [backlog/done/checkpoints.md](backl
 
 ## Design
 
+- [L-445](backlog/done/L-445.md) World map: switch to custom dimensions
 - [L-413](backlog/done/L-413.md) The plan's held column as what is really held
 - [L-359](backlog/done/L-359.md) Material plan across features, from the game's recipes
 - [L-422](backlog/done/L-422.md) Schematic materials of a file before placing
