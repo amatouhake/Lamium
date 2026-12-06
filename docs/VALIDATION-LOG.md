@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Add-on dimensions (L-445, GitHub issues #88 and #93, 2026-12-06)
+
+Build `c386d605` (default options), DLL SHA-256
+`6018663b63c653ecafa2b6b42419ef1f0edb2d5930b339da473db8a07838982e`, deployed
+to the 1.26.60.05 Dev instance with the test pack LamiumDimensionTest (three
+add-on dimensions: script-only, JSON y 0..255, JSON y -256..255 with a roofed
+room); checked by the maintainer. Seen: a schematic placement drawn in an
+add-on dimension and kept after rejoining; a waypoint added there named by its
+dimension in the prompt and the list, kept after rejoining; the world map's
+fourth tab with the dimension's name, the "Other" list reached from the
+Overworld, cave view and height in the roofed room; in a world without add-on
+dimensions three tabs as before. The Info HUD dimension line reads
+`lamiumtest:workshop`, `lamiumtest:sky_islands`, `lamiumtest:deep_caves`.
+Found wanting (maintainer's note): the tab read "* Sky Islands" while the
+player was in Deep Caves (the mark means "the player is in an add-on
+dimension", the name is the one shown); showing a vanilla dimension folds the
+tab back to "Other", so reopening the last add-on one takes the list again;
+little that puts the player's own add-on dimension first; whether the
+identifier should show at all once a name is known (world map list and Info
+HUD); the chevron sits close to the name. The top bar is to be designed
+again with mockups. Not seen: Holobuild, a server, Night Vision there.
+
 ## Shorter settings footer help (L-451, 2026-12-04)
 
 Build `19274314` (default options), DLL SHA-256
