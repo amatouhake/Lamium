@@ -60,8 +60,8 @@
 #include <limits>
 
 namespace lamium::map {
-std::vector<Dot> collectDots(IClientInstance& client, double centerX, double centerZ, double reach, double playerY,
-                             bool invisible, bool withFaces);
+std::vector<Dot> collectDots(IClientInstance& client, double centerX, double centerZ, double reach, double playerReach,
+                             double playerY, bool invisible, bool withFaces);
 }
 namespace lamium::map::world {
 namespace {
@@ -1274,7 +1274,7 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
     if (settings.radar && onWorldMap(settings.radarShownOn) && spot && spot->dimension == state.dimension) {
         faces::frame();
         RadarSwitches kinds{settings.radarPlayers, settings.radarHostile, settings.radarPassive, settings.radarItems};
-        auto dots = collectDots(context.mClient, spot->x, spot->z, 3.0e7, spot->y, settings.radarInvisible, settings.radarFaces);
+        auto dots = collectDots(context.mClient, spot->x, spot->z, 3.0e7, 3.0e7, spot->y, settings.radarInvisible, settings.radarFaces);
         // Riders over their mounts, as on the minimap (placeDots).
         std::stable_sort(dots.begin(), dots.end(), [](Dot const& a, Dot const& b) { return std::pair(a.kind, a.riding) < std::pair(b.kind, b.riding); });
         for (auto const& dot : dots) {

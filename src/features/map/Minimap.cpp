@@ -794,9 +794,10 @@ void distantPlayers(LocalPlayer& self, std::vector<ActorUniqueID> const& loaded,
 }
 void setEnlarged(bool held) { enlargeHeld = held; }
 void setFacesHeld(bool held) { facesHeld = held; }
-// Owned dots for this frame from the client's actors near the map center.
-std::vector<Dot> collectDots(IClientInstance& client, double centerX, double centerZ, double reach, double playerY,
-                             bool invisible, bool withFaces) {
+// Owned dots for this frame from the client's actors near the map center;
+// players within `playerReach`, which the minimap widens for its edge (L-453).
+std::vector<Dot> collectDots(IClientInstance& client, double centerX, double centerZ, double reach, double playerReach,
+                             double playerY, bool invisible, bool withFaces) {
     std::vector<Dot> dots;
     auto* player = client.getLocalPlayer();
     if (!player) return dots;
@@ -810,14 +811,15 @@ std::vector<Dot> collectDots(IClientInstance& client, double centerX, double cen
                              actor->hasType(ActorType::Monster), actor->hasType(ActorType::Mob));
         if (!kind) continue;
         auto p = drawnFeet(*actor);
-        if (!std::isfinite(p.x) || std::abs(p.x - centerX) > reach || std::abs(p.z - centerZ) > reach) continue;
+        double within = *kind == DotKind::Player ? playerReach : reach;
+        if (!std::isfinite(p.x) || std::abs(p.x - centerX) > within || std::abs(p.z - centerZ) > within) continue;
         int face = -1;
         if (withFaces && *kind == DotKind::Player) face = faces::headOf(*actor);
         else if (withFaces && *kind != DotKind::Item) face = faces::faceOf(client, *actor);
         dots.push_back({*kind, p.x, p.z, p.y - playerY, *kind == DotKind::Player ? actor->getNameTag() : std::string{}, face, false,
                         actor->getVehicle() != nullptr});
     }
-    distantPlayers(*player, loadedPlayers, dots, centerX, centerZ, reach, playerY, withFaces);
+    distantPlayers(*player, loadedPlayers, dots, centerX, centerZ, playerReach, playerY, withFaces);
     return dots;
 }
 ViewMode automaticView() { return playerView.load(); }
@@ -929,11 +931,14 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             RadarSwitches switches{settings.radarPlayers, settings.radarHostile, settings.radarPassive, settings.radarItems};
             faces::frame();
             bool withFaces = settings.radarFaces != facesHeld.load();
-            auto dots = collectDots(client, centerX, centerZ, blocks * .75, view->playerY, settings.radarInvisible, withFaces);
+            bool edge = settings.radarEdge && settings.radarPlayers;
+            // Players at any distance for the edge, as the world map has them.
+            auto dots = collectDots(client, centerX, centerZ, blocks * .75, edge ? 3.0e7 : blocks * .75, view->playerY,
+                                    settings.radarInvisible, withFaces);
             // A face is wider than a dot: keep it off the frame.
             double dotMargin = withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3;
             // Players beyond the map on its edge (L-453), under the ones in range.
-            if (settings.radarEdge && settings.radarPlayers)
+            if (edge)
                 overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin);
             auto inRange = placeDots(std::move(dots), switches, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin);
             overlay.dots.insert(overlay.dots.end(), std::make_move_iterator(inRange.begin()), std::make_move_iterator(inRange.end()));

@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Minimap edge players and Player names (L-453, 2026-12-06)
+
+Build `cc8956fc` (default options), DLL SHA-256
+`5465e2f56dca53eda7badab2f534e6603c74ef6deb371d42fea2f9bda61e52ff`, deployed
+to the 1.26.60.05 Dev instance; checked by the maintainer with another
+player. Seen: names off by default; "Player names" on shows them on both
+maps, off the world map names a head under the pointer; the edge switch
+off removes edge heads; while enlarged a far player's name and distance
+show. Failed: players not near were not on the edge at all - the minimap
+collected players only within 0.75 of its width from the center. Not
+seen: an edge head of a nearer player. Remarks: a player coming into
+range shows as a light-blue dot for a moment; players are much harder to
+see than waypoints; the Radar settings are hard to follow.
+
 ## One custom dimension tab kept, renamed (L-445, 2026-12-06)
 
 Build `74cac321` (default options), DLL SHA-256
