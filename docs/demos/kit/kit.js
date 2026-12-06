@@ -1096,6 +1096,9 @@
   //   faceTexelPixels). Proposal options (players harder to see than waypoints): o.headScale (1),
   //   o.headFrame: a token for a one-texel frame outside the black outline; o.headOutline: a token for the
   //   outline itself; o.enlargedNames: in-range names and distance while enlarged; o.terrain: 'bright'.
+  //   Proposal options (head look round 2): o.namePlace: 'right' (today) | 'below'; o.waypointNames: name
+  //   and distance of waypoints ({name} on each) while enlarged; o.distantLook: 'alpha' (today, 70 %) |
+  //   'frame' (the head stays opaque, its frame and name go grey; needs o.headFrame).
   const rgbOf = (name) => { const n = parseInt(hexOf(name).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   L.labelScaled = (p, x, y, w, text, scale, opts = {}) => { // ui::labelScaled
     const e = L.label(p, x, y, w / scale, text, opts);
@@ -1149,7 +1152,7 @@
       g.beginPath(); g.moveTo(tx, ty); g.lineTo(bx - uy * w, by + ux * w); g.lineTo(bx + uy * w, by - ux * w); g.closePath();
       g.fillStyle = L.color(color); g.lineWidth = 1.5 * marker; g.strokeStyle = ink; g.stroke(); g.fill();
     };
-    const pointed = (o.edge === 'pointer');
+    const pointed = (o.edge === 'pointer'), wayPlaced = [];
     for (const w of o.waypoints || []) {
       const extra = pointed && o.edgeWaypoints ? 5 * marker : 0;
       const at = edgeAt(w.x, w.z, 6 * marker + extra), r = 6 * marker, color = 'map.waypoint' + Math.max(0, Math.min(11, w.color));
@@ -1157,6 +1160,7 @@
       const diamond = (radius, fill) => { g.beginPath(); g.moveTo(at.x, at.y - radius); g.lineTo(at.x + radius, at.y); g.lineTo(at.x, at.y + radius); g.lineTo(at.x - radius, at.y); g.closePath(); g.fillStyle = fill; g.fill(); };
       diamond(r, ink); diamond(r * .72, L.color(color));
       if (w.temporary) diamond(r * .36, ink);
+      wayPlaced.push({ ...w, at, dist: Math.hypot(w.x - cx, w.z - cz) });
     }
     // The player's arrow (MapImage.h arrowShape), black outline 1.5 mockup pixels.
     const shape = [[0, -9], [6.5, 7], [0, 3.5], [-6.5, 7]], a = o.angle || 0, c0 = Math.cos(a), s0 = Math.sin(a);
@@ -1174,11 +1178,11 @@
     // Player heads: 8 mockup pixels shrinking with range, a one-texel black outline (MapFaces.h faceOutline).
     const guiScale = o.guiScale || 4, target = 8 * dotScale(zoomBlocks) * base / 216 * (o.headScale || 1) * guiScale;
     const texelPx = Math.max(1, Math.round(target / 8)), head = 8 * texelPx / guiScale / toGui, faceMargin = 6 * unit;
-    const face = (hx, hy, size, skin, alpha, ringColor) => {
+    const face = (hx, hy, size, skin, alpha, ringColor, frameColor = o.headFrame) => {
       const t = size / 8, x0 = hx - size / 2, y0 = hy - size / 2;
       g.globalAlpha = alpha;
       if (ringColor) { g.fillStyle = L.color(ringColor); g.fillRect(x0 - 2.2 * t, y0 - 2.2 * t, size + 4.4 * t, size + 4.4 * t); }
-      if (o.headFrame) { g.fillStyle = L.color(o.headFrame); g.fillRect(x0 - 2 * t, y0 - 2 * t, size + 4 * t, size + 4 * t); }
+      if (frameColor) { g.fillStyle = L.color(frameColor); g.fillRect(x0 - 2 * t, y0 - 2 * t, size + 4 * t, size + 4 * t); }
       g.fillStyle = o.headOutline ? L.color(o.headOutline) : L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
       g.fillStyle = L.color(skin); g.fillRect(x0, y0, size, size);
       g.fillStyle = L.color('shade', .75); g.fillRect(x0, y0, size, 2 * t); g.fillRect(x0, y0 + 2 * t, t, t); g.fillRect(x0 + 7 * t, y0 + 2 * t, t, t);
@@ -1187,6 +1191,8 @@
       g.fillStyle = L.color('shade', .35); g.fillRect(x0 + 3 * t, y0 + 6 * t, 2 * t, t);
       g.globalAlpha = 1;
     };
+    const byFrame = o.distantLook === 'frame' && o.headFrame;
+    const fade = (d) => (d.distant && !byFrame ? .7 : 1), frameOf = (d) => (d.distant && byFrame ? 'faint' : o.headFrame);
     const placed = [];
     for (const pl of o.players || []) {
       const dist = Math.hypot(pl.x - cx, pl.z - cz), q = toMap(pl.x, pl.z);
@@ -1201,35 +1207,53 @@
     const onEdge = placed.filter((d) => d.edge).sort((u, v) => v.dist - u.dist);
     for (const d of onEdge) {
       if (o.edge === 'pointer') { g.globalAlpha = d.distant ? .7 : 1; pointer(d.at, d.size, 'map.radarPlayer'); g.globalAlpha = 1; }
-      face(d.at.x, d.at.y, d.size, d.skin, d.distant ? .7 : 1, o.edge === 'ring' ? 'map.radarPlayer' : null);
+      face(d.at.x, d.at.y, d.size, d.skin, fade(d), o.edge === 'ring' ? 'map.radarPlayer' : null, frameOf(d));
     }
-    for (const d of inRange) face(d.at.x, d.at.y, d.size, d.skin, d.distant ? .7 : 1);
-    // Names beside their heads, flipped left near the right edge; edge ones inward.
-    const right = mapX + side;
+    for (const d of inRange) face(d.at.x, d.at.y, d.size, d.skin, fade(d), null, frameOf(d));
+    // Names beside their heads, flipped left near the right edge (or centered below); edge ones inward.
+    // The gap from the mark's center is Minimap.cpp's 6 x headScale mockup pixels, one texel more with a frame.
+    const right = mapX + side, unitGui = unit * toGui, lh = 9 * nameScale;
+    const besideMark = (at, gap, lines) => {
+      const gx = mapX + (at.x + .5) * toGui, gy = mapY + (at.y + .5) * toGui;
+      lines.forEach((l, i) => {
+        const w = L.textWidth(l.text) * nameScale;
+        let lx, ly;
+        if (o.namePlace === 'below') { lx = gx - w / 2; ly = gy + gap + i * lh; }
+        else { lx = gx + gap + Math.max(...lines.map((m) => L.textWidth(m.text) * nameScale)) <= right ? gx + gap : gx - gap - w; ly = gy - lines.length * lh / 2 + i * lh; }
+        lx = Math.max(mapX + 1, Math.min(right - w - 1, lx));
+        L.labelScaled(p, lx, ly, w + 2, l.text, nameScale, { color: l.color });
+      });
+    };
+    const headGap = (d) => (6 * (d.size / head) * (o.headScale || 1) + (o.headFrame ? 1 : 0)) * unitGui;
+    const nameColor = (d) => (d.distant ? 'dim' : 'text');
     for (const d of inRange) {
       if (!d.name) continue;
       if (enlarged && o.enlargedNames) {
-        const gx = mapX + (d.at.x + .5) * toGui, gy = mapY + (d.at.y + .5) * toGui, gap = d.size * toGui / 2 + 2;
-        const text = [d.name, L.t('waypoint.meters', Math.round(d.dist))];
-        text.forEach((t, i) => { const w = L.textWidth(t) * nameScale, lx = gx + gap + w <= right ? gx + gap : gx - gap - w;
-          L.labelScaled(p, lx, gy - 9 * nameScale + i * 9 * nameScale, w + 2, t, nameScale, { color: i ? 'dim' : 'text' }); });
+        besideMark(d.at, headGap(d), [{ text: d.name, color: nameColor(d) }, { text: L.t('waypoint.meters', Math.round(d.dist)), color: 'dim' }]);
         continue;
       }
       if (o.names === false) continue;
-      const w = L.textWidth(d.name) * nameScale, gx = mapX + (d.at.x + .5) * toGui, gy = mapY + (d.at.y + .5) * toGui;
-      const gap = 6 * dotScale(zoomBlocks) * base / 216, lx = gx + gap + w <= right ? gx + gap : gx - gap - w;
-      L.labelScaled(p, lx, gy - 4 * nameScale, w + 2, d.name, nameScale, { color: d.distant ? 'dim' : 'text' });
+      besideMark(d.at, headGap(d), [{ text: d.name, color: nameColor(d) }]);
+    }
+    if (enlarged && o.waypointNames) for (const w of wayPlaced) {
+      if (!w.name) continue;
+      const lines = [{ text: w.name, color: 'text' }, { text: L.t('waypoint.meters', Math.round(w.dist)), color: 'dim' }];
+      if (w.at.inside) besideMark(w.at, 8 * unitGui, lines);
+      else edgeLabel({ at: w.at, size: 12 * marker }, lines);
     }
     const mode = o.edgeText || 'none';
     for (const d of onEdge.slice().reverse()) {
       const lines = [];
       const showName = mode === 'enlarged' ? enlarged : (mode === 'name' || mode === 'nameDistance') && o.names !== false;
       const showDistance = mode === 'enlarged' ? enlarged : mode === 'nameDistance';
-      if (showName && d.name) lines.push({ text: d.name, color: d.distant ? 'dim' : 'text' });
+      if (showName && d.name) lines.push({ text: d.name, color: nameColor(d) });
       if (showDistance) lines.push({ text: L.t('waypoint.meters', Math.round(d.dist)), color: 'dim' });
       if (!lines.length) continue;
+      edgeLabel(d, lines);
+    }
+    function edgeLabel(d, lines) {
       const gx = mapX + d.at.x * toGui, gy = mapY + d.at.y * toGui, gap = d.size * toGui / 2 + 2;
-      const lh = 9 * nameScale, wide = Math.max(...lines.map((l) => L.textWidth(l.text) * nameScale));
+      const wide = Math.max(...lines.map((l) => L.textWidth(l.text) * nameScale));
       const sideways = Math.abs(d.at.dx) >= Math.abs(d.at.dy);
       let lx = sideways ? (d.at.dx > 0 ? gx - gap - wide : gx + gap) : gx - wide / 2;
       let ly = sideways ? gy - lines.length * lh / 2 : (d.at.dy > 0 ? gy - gap - lines.length * lh : gy + gap);
