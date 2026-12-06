@@ -234,7 +234,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Open, not started (asked for on Discord 2026-12-04; the maintainer takes it up)
 - [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): Open, not started; requested on Discord 2026-11-29; a player request (BACKLOG order 2)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
-- [L-453](backlog/L-453.md) Players off the minimap point their way from its edge (Design): Head look decided (fourth round), building
+- [L-453](backlog/L-453.md) Players off the minimap point their way from its edge (Design): Head look, names and row names built, not checked in game
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
 
