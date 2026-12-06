@@ -1099,7 +1099,9 @@
   //   Proposal options (head look round 2): o.namePlace: 'right' (today) | 'below' (centered under every
   //   mark, above where the map ends below, a name that would overlap one already placed left out: players
   //   nearest first, then waypoints); o.waypointNames: name and distance of waypoints ({name} on each) while
-  //   enlarged; o.distantLook: 'alpha' (today, 70 %) | 'grey' (opaque, the frame or black rim grey);
+  //   enlarged; o.distantLook: 'alpha' (today, 70 %) | 'grey' (opaque, the frame or black rim grey) |
+  //   'muted' (opaque, the light blue of the frame, rim or dot's middle toned: o.distantTone 'dark' toward
+  //   the shade, 'grey' toward the faint grey);
   //   o.faces: false draws every player as a dot (a player without o.players[].skin is one anyway).
   const rgbOf = (name) => { const n = parseInt(hexOf(name).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   L.labelScaled = (p, x, y, w, text, scale, opts = {}) => { // ui::labelScaled
@@ -1184,8 +1186,8 @@
       const t = size / 8, x0 = hx - size / 2, y0 = hy - size / 2;
       g.globalAlpha = alpha;
       if (ringColor) { g.fillStyle = L.color(ringColor); g.fillRect(x0 - 2.2 * t, y0 - 2.2 * t, size + 4.4 * t, size + 4.4 * t); }
-      if (frameColor) { g.fillStyle = L.color(frameColor); g.fillRect(x0 - 2 * t, y0 - 2 * t, size + 4 * t, size + 4 * t); }
-      g.fillStyle = rimColor ? L.color(rimColor) : o.headOutline ? L.color(o.headOutline) : L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
+      if (frameColor) { g.fillStyle = paint(frameColor); g.fillRect(x0 - 2 * t, y0 - 2 * t, size + 4 * t, size + 4 * t); }
+      g.fillStyle = rimColor ? paint(rimColor) : o.headOutline ? L.color(o.headOutline) : L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
       g.fillStyle = L.color(skin); g.fillRect(x0, y0, size, size);
       g.fillStyle = L.color('shade', .75); g.fillRect(x0, y0, size, 2 * t); g.fillRect(x0, y0 + 2 * t, t, t); g.fillRect(x0 + 7 * t, y0 + 2 * t, t, t);
       g.fillStyle = L.color('white'); g.fillRect(x0 + t, y0 + 4 * t, t, t); g.fillRect(x0 + 6 * t, y0 + 4 * t, t, t);
@@ -1194,18 +1196,22 @@
       g.globalAlpha = 1;
     };
     // MapRadar.h drawDot: radius 3, ring 2 (mockup pixels x dot scale).
-    const grey = o.distantLook === 'grey', asDot = (d) => o.faces === false || !d.skin;
-    const fade = (d) => (d.distant && !grey ? .7 : 1);
+    const grey = o.distantLook === 'grey', muted = o.distantLook === 'muted', asDot = (d) => o.faces === false || !d.skin;
+    const fade = (d) => (d.distant && !grey && !muted ? .7 : 1);
+    // A proposal color between two tokens (no new token yet): the radar's light blue toned down.
+    const mix = (a, b, t) => { const u = rgbOf(a), v = rgbOf(b); return `rgb(${u.map((c, k) => Math.round(c * (1 - t) + v[k] * t)).join(',')})`; };
+    const mutedBlue = o.distantTone === 'grey' ? mix('map.radarPlayer', 'faint', .6) : mix('map.radarPlayer', 'shade', .4);
+    const paint = (c) => (String(c).startsWith('rgb') ? c : L.color(c));
     const dot = (d) => {
       g.globalAlpha = fade(d);
       g.beginPath(); g.arc(d.at.x + .5, d.at.y + .5, 5 * unit, 0, Math.PI * 2); g.fillStyle = d.distant && grey ? L.color('faint') : ink; g.fill();
-      g.beginPath(); g.arc(d.at.x + .5, d.at.y + .5, 3 * unit, 0, Math.PI * 2); g.fillStyle = L.color('map.radarPlayer'); g.fill();
+      g.beginPath(); g.arc(d.at.x + .5, d.at.y + .5, 3 * unit, 0, Math.PI * 2); g.fillStyle = d.distant && muted ? mutedBlue : L.color('map.radarPlayer'); g.fill();
       g.globalAlpha = 1;
     };
     const mark = (d, ringColor = null) => {
       if (asDot(d)) return dot(d);
-      const greyed = d.distant && grey;
-      face(d.at.x, d.at.y, d.size, d.skin, fade(d), ringColor, greyed && o.headFrame ? 'faint' : o.headFrame, greyed && !o.headFrame ? 'faint' : null);
+      const toned = d.distant && (grey || muted) ? (grey ? 'faint' : mutedBlue) : null;
+      face(d.at.x, d.at.y, d.size, d.skin, fade(d), ringColor, toned && o.headFrame ? toned : o.headFrame, toned && !o.headFrame ? toned : null);
     };
     const placed = [];
     for (const pl of o.players || []) {
