@@ -73,7 +73,6 @@ void normalize(PlacementSet& set) {
     for (auto& p : set.placements) {
         if (p.name.size() > maxPlacementName) p.name.resize(maxPlacementName);
         p.placement.rotation = quarterTurns(p.placement.rotation);
-        p.dimension = std::clamp(p.dimension, 0, 2);
         auto& o = p.placement.origin;
         o.x = std::clamp(o.x, -coordinateLimit, coordinateLimit);
         o.y = std::clamp(o.y, -4096, 4096);

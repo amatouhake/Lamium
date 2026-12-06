@@ -34,7 +34,7 @@ struct Waypoint {
     std::string name;
     int color = 0;
     int x = 0, y = 0, z = 0;
-    int dimension = 0; // 0 Overworld, 1 Nether, 2 End.
+    int dimension = 0; // 0 Overworld, 1 Nether, 2 End, an add-on's 3 and up (GitHub issue #93).
     bool visible = true;
     bool temporary = false; // removed on arrival, deleted without confirmation (L-261)
     std::uint64_t id = 0; // session id (app/SessionIds.h, L-139); not saved

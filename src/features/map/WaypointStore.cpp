@@ -53,7 +53,7 @@ WaypointSet decodeWaypoints(std::string_view text) {
             w.x = integer(entry.value("x", Json()), 0);
             w.y = integer(entry.value("y", Json()), 0);
             w.z = integer(entry.value("z", Json()), 0);
-            w.dimension = std::clamp(integer(entry.value("dimension", Json()), 0), 0, 2);
+            w.dimension = integer(entry.value("dimension", Json()), 0);
             auto visible = entry.value("visible", Json());
             w.visible = !visible.is_boolean() || visible.get<bool>();
             auto temporary = entry.value("temporary", Json());
@@ -65,7 +65,7 @@ WaypointSet decodeWaypoints(std::string_view text) {
     if (auto found = root.find("death"); found != root.end() && found->is_object())
         set.death = DeathPoint{integer(found->value("x", Json()), 0), integer(found->value("y", Json()), 0),
                                integer(found->value("z", Json()), 0),
-                               std::clamp(integer(found->value("dimension", Json()), 0), 0, 2)};
+                               integer(found->value("dimension", Json()), 0)};
     return set;
 }
 WaypointSet readWaypoints(std::filesystem::path const& path) {

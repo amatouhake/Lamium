@@ -331,9 +331,9 @@ void storage() {
           "waypoints, temporary ones, an older file's death point and the last color and kind round-trip");
     auto partial = decodeWaypoints(R"({"version":1,"waypoints":[{"name":"a","x":1},{"x":2},{"name":"b","color":99,"dimension":7}]})");
     check(partial.waypoints.size() == 2 && partial.waypoints[0].visible && partial.waypoints[0].x == 1
-          && partial.waypoints[1].color == 11 && partial.waypoints[1].dimension == 2 && !partial.death
+          && partial.waypoints[1].color == 11 && partial.waypoints[1].dimension == 7 && !partial.death
           && !partial.waypoints[0].temporary && !partial.lastTemporary,
-          "missing fields take defaults, entries without a name are dropped, values are clamped");
+          "missing fields take defaults, entries without a name are dropped, colors are clamped, an add-on dimension is kept");
     bool rejected = false;
     try { decodeWaypoints(R"({"version":2})"); } catch (...) { rejected = true; }
     check(rejected, "another version is rejected");

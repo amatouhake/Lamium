@@ -1316,6 +1316,11 @@ void placementDocuments() {
           && p.placement.origin == Point{124, 64, -38} && p.placement.rotation == 3 && p.placement.mirror == Mirror::Z
           && p.layers == hut.layers && !p.visible && !p.countExtras && p.entities,
           "placements round-trip");
+    auto addOn = set;
+    addOn.placements[0].dimension = 5;
+    normalize(addOn);
+    check(addOn.placements[0].dimension == 5 && decodePlacements(encodePlacements(addOn)).placements.at(0).dimension == 5,
+          "a placement in an add-on dimension keeps its dimension (GitHub issue #93)");
     auto remembered = set;
     remembered.placements[0].layers.lastShown = LayerMode::UpTo;
     check(encodePlacements(remembered) == encodePlacements(set), "mode memory is not written to the placement document");
