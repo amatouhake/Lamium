@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Radar marks baked at screen pixels (L-458, 2026-12-06)
+
+Build `5fa99c87` (default options), DLL SHA-256
+`85dcf4fe0a5eaa6ebd84c154466241cd6aed9168d9999befacb6fe5c07721351`, 1.26.60.05
+Dev, looked at by the agent through computer use in a local Creative
+world, 1920x1080, Mark size 100 %, outline switch off. Seen in one
+capture of the minimap: sheep, cow and bee faces about 12 px a side in a
+black ring, one beside another overlapping in draw order, the terrain and
+the player's arrow as before. The capture was JPEG, so the ring's width
+was not counted. Not seen: other Mark sizes, the outline switch, dots
+(faces off, items), player heads, edge players, names under marks, the
+enlarged minimap, other GUI scales and resolutions, the world map and the
+player list, which keep the old faces.
+
 ## Faces and rims on whole GUI units (L-456, 2026-12-06)
 
 Build `6e9b91d5` (default options), DLL SHA-256
