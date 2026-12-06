@@ -1,0 +1,11 @@
+{
+  "format_version": "1.26.50",
+  "minecraft:dimension": {
+    "description": { "identifier": "lamiumtest:sky_islands" },
+    "components": {
+      "minecraft:dimension_height": { "min_y": 0, "height_range": 256 },
+      "minecraft:generation": { "generator_type": "void" },
+      "minecraft:default_biome": { "biome": "minecraft:cherry_grove" }
+    }
+  }
+}

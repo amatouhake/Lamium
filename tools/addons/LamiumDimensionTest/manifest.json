@@ -1,0 +1,19 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Lamium dimension test",
+    "description": "Three add-on dimensions for checking Lamium. Sneak and use a compass to travel.",
+    "uuid": "5d339a22-fd54-41af-bb72-e32955aedc23",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "data", "uuid": "ae8cd263-19b2-4d43-878b-e6c7c3e08ed2", "version": [1, 0, 0] },
+    { "type": "script", "language": "javascript", "uuid": "c1bdd6d5-9619-4a53-bcda-e9272499c922",
+      "entry": "scripts/main.js", "version": [1, 0, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.8.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" }
+  ]
+}
