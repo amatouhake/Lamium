@@ -1103,6 +1103,10 @@
   //   'muted' (opaque, the light blue of the frame, rim or dot's middle toned: o.distantTone 'dark' toward
   //   the shade, 'grey' toward the faint grey);
   //   o.faces: false draws every player as a dot (a player without o.players[].skin is one anyway).
+  //   Proposal option (head look round 3): o.headRim draws player heads on their own canvas at screen
+  //   pixels (o.guiScale per GUI unit), as the game does: 'frame' (black texel outline and a light-blue
+  //   texel frame, built in 2b732ffa) | 'none' | 'black1' (a one-pixel black rim) | 'blue1' (a one-pixel
+  //   light-blue rim). Distant players' light blue is the muted one.
   const rgbOf = (name) => { const n = parseInt(hexOf(name).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   L.labelScaled = (p, x, y, w, text, scale, opts = {}) => { // ui::labelScaled
     const e = L.label(p, x, y, w / scale, text, opts);
@@ -1208,18 +1212,24 @@
       g.beginPath(); g.arc(d.at.x + .5, d.at.y + .5, 3 * unit, 0, Math.PI * 2); g.fillStyle = d.distant && muted ? mutedBlue : L.color('map.radarPlayer'); g.fill();
       g.globalAlpha = 1;
     };
+    // Heads at screen pixels (o.headRim): face texels and rims are whole pixels, placed on the pixel grid.
+    const R = Math.round(side * (o.guiScale || 4)), k = R / n, pixelHeads = [];
+    const rimPx = (texel) => ({ frame: 2 * texel, none: 0, black1: 1, blue1: 1 })[o.headRim] ?? texel;
     const mark = (d, ringColor = null) => {
       if (asDot(d)) return dot(d);
+      if (o.headRim) { pixelHeads.push(d); return; }
       const toned = d.distant && (grey || muted) ? (grey ? 'faint' : mutedBlue) : null;
       face(d.at.x, d.at.y, d.size, d.skin, fade(d), ringColor, toned && o.headFrame ? toned : o.headFrame, toned && !o.headFrame ? toned : null);
     };
+    // Screen-pixel heads keep their whole size (and a mockup pixel) off the frame, as Minimap.cpp's playerMargin.
+    const headMargin = o.headRim ? Math.max(faceMargin, (4 * texelPx + rimPx(texelPx)) / k + unit) : faceMargin;
     const placed = [];
     for (const pl of o.players || []) {
       const dist = Math.hypot(pl.x - cx, pl.z - cz), q = toMap(pl.x, pl.z);
-      const inside = inShape(q.x, q.y, faceMargin) && q.x >= faceMargin && q.y >= faceMargin && q.x <= n - faceMargin && q.y <= n - faceMargin;
+      const inside = inShape(q.x, q.y, headMargin) && q.x >= headMargin && q.y >= headMargin && q.x <= n - headMargin && q.y <= n - headMargin;
       if (inside) { placed.push({ ...pl, at: { x: Math.round(q.x), y: Math.round(q.y) }, dist, edge: false, size: head }); continue; }
       if (!o.edge) continue; // today: a player beyond the map is not drawn
-      const size = o.edge === 'pointer' ? head * .75 : head, inset = faceMargin + (o.edge === 'pointer' ? head * .5 : o.edge === 'ring' ? head * .25 : 0);
+      const size = o.edge === 'pointer' ? head * .75 : head, inset = headMargin + (o.edge === 'pointer' ? head * .5 : o.edge === 'ring' ? head * .25 : 0);
       placed.push({ ...pl, at: edgeAt(pl.x, pl.z, inset), dist, edge: true, size });
     }
     // In range as today (nearer first, so the farther is drawn over); edge heads nearest on top.
@@ -1244,7 +1254,28 @@
         L.labelScaled(p, lx, ly, w + 2, l.text, nameScale, { color: l.color });
       });
     };
-    const headGap = (d) => (asDot(d) ? 6 : 6 * (d.size / head) * (o.headScale || 1) + (o.headFrame ? 1 : 0)) * unitGui;
+    const headGap = (d) => (asDot(d) ? 6 * unitGui : o.headRim ? (4 * texelPx + rimPx(texelPx)) / (o.guiScale || 4) + unitGui
+      : (6 * (d.size / head) * (o.headScale || 1) + (o.headFrame ? 1 : 0)) * unitGui);
+    if (pixelHeads.length) {
+      const hc = document.createElement('canvas');
+      hc.width = hc.height = R;
+      Object.assign(hc.style, { position: 'absolute', left: mapX + 'px', top: mapY + 'px', width: side + 'px', height: side + 'px', imageRendering: 'pixelated' });
+      p.append(hc);
+      const h = hc.getContext('2d'), t = texelPx, F = 8 * t;
+      const box = (x, y, w, hh, c) => { h.fillStyle = c; h.fillRect(x, y, w, hh); };
+      for (const d of pixelHeads) {
+        const x0 = Math.round((d.at.x + .5) * k - F / 2), y0 = Math.round((d.at.y + .5) * k - F / 2);
+        const blue = d.distant ? mutedBlue : L.color('map.radarPlayer');
+        if (o.headRim === 'frame') { box(x0 - 2 * t, y0 - 2 * t, F + 4 * t, F + 4 * t, blue); box(x0 - t, y0 - t, F + 2 * t, F + 2 * t, ink); }
+        if (o.headRim === 'black1') box(x0 - 1, y0 - 1, F + 2, F + 2, ink);
+        if (o.headRim === 'blue1') box(x0 - 1, y0 - 1, F + 2, F + 2, blue);
+        box(x0, y0, F, F, L.color(d.skin));
+        box(x0, y0, F, 2 * t, L.color('shade', .75)); box(x0, y0 + 2 * t, t, t, L.color('shade', .75)); box(x0 + 7 * t, y0 + 2 * t, t, t, L.color('shade', .75));
+        box(x0 + t, y0 + 4 * t, t, t, L.color('white')); box(x0 + 6 * t, y0 + 4 * t, t, t, L.color('white'));
+        box(x0 + 2 * t, y0 + 4 * t, t, t, L.color('panel')); box(x0 + 5 * t, y0 + 4 * t, t, t, L.color('panel'));
+        box(x0 + 3 * t, y0 + 6 * t, 2 * t, t, L.color('shade', .35));
+      }
+    }
     const nameColor = (d) => (d.distant ? 'dim' : 'text');
     const below = o.namePlace === 'below', taken = [];
     const underMark = (at, gap, lines) => {

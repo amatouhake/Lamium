@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimap Head Rim</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ミニマップ: プレイヤーの頭を 2 倍にして縁を細く</h1>
+    <p class="lk-lede">左が今（2b732ffa: 1 倍の顔に黒い縁と水色の枠、1080p で 12 px）、右が顔 2 倍（16 px）の 3 案です。頭はゲームと同じく画面のピクセル単位で描いています（GUI 4 倍）。「表示」で、ピクセルが見える拡大と、モニターでの実寸を切り替えられます。地形と頭の絵は仮のものです。</p>
+    <p class="lk-meta">L-453 · 2026-12-06 · 決めること: 頭の大きさと縁</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="maps"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>今の見づらさ:</b> 顔が 8 px で小さい。ゲームでは水色の枠の幅が揺れ、四辺で違う（枠を塗りつぶしで描いていて、顔の画像とピクセルのそろえ方が違うのが原因とみている）。このモックの「今」は揺れていない状態で描いています。</li>
+      <li><b>案 1（縁なし、16 px）:</b> いちばん小さく済む。髪や肌の色が地形に溶けやすく、遠い人は名前の色でしか分からない。</li>
+      <li><b>案 2（黒 1 px、18 px）:</b> 輪郭がはっきりする。プレイヤーとモブの顔は色では分からない（モブの顔は 1 倍で黒い縁 1 テクセル）。</li>
+      <li><b>案 3（水色 1 px、18 px）:</b> 縁の色でプレイヤーと分かり、遠い人はくすんだ水色の縁。明るい地形では縁が目立ちにくい。</li>
+      <li>どの案も縁は顔と同じ描き方にして、幅が揺れないようにする。名前は印の下（決定どおり）。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { view: 'zoom', enlarged: false, terrain: 'grass', screen: 270 };
+const LOOKS = [
+  ['none', '案 1: 2 倍、縁なし（16 px）', { headScale: 2, headRim: 'none' }, '顔だけを 2 倍で描きます。前の 2 倍（20 px）から黒い縁 2 px ずつを除いた大きさです。'],
+  ['black1', '案 2: 2 倍、黒い縁 1 px（18 px）', { headScale: 2, headRim: 'black1' }, '縁を 1 テクセル（2 px）から画面の 1 px に細くします。'],
+  ['blue1', '案 3: 2 倍、水色の縁 1 px（18 px）', { headScale: 2, headRim: 'blue1' }, '黒い縁の代わりに、レーダーのプレイヤーの水色で 1 px の縁。遠い人はくすんだ水色の縁です。'],
+];
+const players = [
+  { name: 'Alice', x: -12, z: 22, skin: 'map.waypoint1' },
+  { name: 'Rin', x: 30, z: -18, skin: 'map.waypoint8' },
+  { name: 'Haru', x: -40, z: 50, skin: 'map.waypoint2', distant: true },
+  { name: 'Sora', x: 230, z: -500, skin: 'map.waypoint5' },
+  { name: 'Mio', x: -380, z: -700, skin: 'map.waypoint10', distant: true },
+];
+const waypoints = [{ name: 'Home', x: -20, z: 30, color: 0 }, { name: 'Mine', x: 45, z: 20, color: 2 }, { name: 'Portal', x: 400, z: 120, color: 7 }];
+
+function side() { return Math.round(state.screen * .2); }
+function stageSize() { const box = (state.enlarged ? side() * 2 : side()) + 10; return { width: box + 8, height: box + 8 }; }
+function drawMap(stage, look) {
+  Lamium.minimap(stage, 4, 4, {
+    side: side(), screenHeight: state.screen, guiScale: 4, enlarged: state.enlarged, angle: .5, players, waypoints,
+    edge: 'same', edgeText: 'enlarged', enlargedNames: true, names: false, namePlace: 'below', waypointNames: true,
+    distantLook: 'muted', terrain: state.terrain, ...look,
+  });
+}
+// 実寸: one GUI unit is four screen pixels, so the stage is shown at 4 / devicePixelRatio CSS pixels per unit.
+function actualSize() {
+  if (state.view !== 'actual') return;
+  const scale = 4 / (window.devicePixelRatio || 1);
+  document.querySelectorAll('#maps .lk-stage').forEach((stage) => {
+    stage.style.transform = `scale(${scale})`;
+    stage.parentElement.style.height = Math.ceil(stage.size.height * scale) + 'px';
+  });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '表示', [['zoom', 'ピクセルが見える拡大'], ['actual', '実寸（1080p 相当）']], state.view, (v) => { state.view = v; draw(); });
+  Lamium.page.choice(c, '拡大キー', [[false, '通常'], [true, '押している間']], state.enlarged, (v) => { state.enlarged = v; draw(); });
+  Lamium.page.choice(c, '地形', [['grass', '草地'], ['bright', '明るい（砂・石）']], state.terrain, (v) => { state.terrain = v; draw(); });
+  Lamium.page.choice(c, '画面', [[270, '1920×1080'], [360, '2560×1440']], state.screen, (v) => { state.screen = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const { width, height } = stageSize();
+  Lamium.page.compare(document.getElementById('maps'), [
+    { kind: 'today', title: '今: 1 倍＋黒い縁と水色の枠（12 px）', width, height, draw: (s) => drawMap(s, { headScale: 1, headRim: 'frame' }),
+      note: '2b732ffa の形。ゲームでは枠の幅が揺れますが、ここでは揃えて描いています。Haru と Mio は遠い人（くすんだ水色の枠）。' },
+    ...LOOKS.map(([, title, look, note]) => ({ kind: 'proposal', title, width, height, draw: (s) => drawMap(s, look), note })),
+  ]);
+  requestAnimationFrame(() => requestAnimationFrame(actualSize));
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
