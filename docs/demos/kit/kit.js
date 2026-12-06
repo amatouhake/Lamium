@@ -1092,6 +1092,10 @@
   //   Proposal options (L-453, players beyond the map on its edge): o.edge: null (today: left out) |
   //   'same' | 'pointer' (smaller head and a triangle outward) | 'ring'; o.edgeWaypoints: the pointer on
   //   edge waypoints too; o.edgeText: 'none' | 'name' | 'nameDistance' | 'enlarged'.
+  //   o.guiScale: screen pixels per GUI unit (4); heads snap to whole screen pixels per texel (MapFaces.h
+  //   faceTexelPixels). Proposal options (players harder to see than waypoints): o.headScale (1),
+  //   o.headFrame: a token for a one-texel frame outside the black outline; o.headOutline: a token for the
+  //   outline itself; o.enlargedNames: in-range names and distance while enlarged; o.terrain: 'bright'.
   const rgbOf = (name) => { const n = parseInt(hexOf(name).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   L.labelScaled = (p, x, y, w, text, scale, opts = {}) => { // ui::labelScaled
     const e = L.label(p, x, y, w / scale, text, opts);
@@ -1115,12 +1119,16 @@
     const g = canvas.getContext('2d');
     const inShape = (px, py, inset = 0) => (round ? Math.hypot(px - half, py - half) <= half - inset : px >= inset && py >= inset && px <= n - inset && py <= n - inset);
     // Terrain (placeholder): the minimap's ground colors are the world's, here two map colors over the ground token.
-    const img = g.createImageData(n, n), ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6');
+    const img = g.createImageData(n, n), ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6'),
+      sand = rgbOf('map.waypoint2'), stone = rgbOf('map.waypoint10');
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       if (!inShape(i + .5, j + .5)) continue;
       const wx = cx + (i + .5 - half) / n * blocks, wz = cz + (j + .5 - half) / n * blocks;
       const h = field(wx, wz), shade = (field(wx - 1, wz - 1) - h) * 6;
-      const c = h < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55) : grass.map((v, k) => v * (.38 + h * .12) + ground[k] * (.62 - h * .12));
+      const land = o.terrain === 'bright' ? (h + Math.sin(wx * .09 + wz * .05) * .25 > .15 ? sand : stone) : null;
+      const c = h < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55)
+        : land ? land.map((v, k) => v * .8 + ground[k] * .2)
+        : grass.map((v, k) => v * (.38 + h * .12) + ground[k] * (.62 - h * .12));
       const o4 = (j * n + i) * 4;
       for (let k = 0; k < 3; k++) img.data[o4 + k] = Math.max(0, Math.min(255, c[k] * (1 - shade)));
       img.data[o4 + 3] = 255;
@@ -1164,12 +1172,14 @@
     };
     ring(0, 'white', .35); ring(fw, 'shade', .9);
     // Player heads: 8 mockup pixels shrinking with range, a one-texel black outline (MapFaces.h faceOutline).
-    const head = 8 * dotScale(zoomBlocks) * base / 216 / toGui, faceMargin = 6 * unit;
+    const guiScale = o.guiScale || 4, target = 8 * dotScale(zoomBlocks) * base / 216 * (o.headScale || 1) * guiScale;
+    const texelPx = Math.max(1, Math.round(target / 8)), head = 8 * texelPx / guiScale / toGui, faceMargin = 6 * unit;
     const face = (hx, hy, size, skin, alpha, ringColor) => {
       const t = size / 8, x0 = hx - size / 2, y0 = hy - size / 2;
       g.globalAlpha = alpha;
       if (ringColor) { g.fillStyle = L.color(ringColor); g.fillRect(x0 - 2.2 * t, y0 - 2.2 * t, size + 4.4 * t, size + 4.4 * t); }
-      g.fillStyle = L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
+      if (o.headFrame) { g.fillStyle = L.color(o.headFrame); g.fillRect(x0 - 2 * t, y0 - 2 * t, size + 4 * t, size + 4 * t); }
+      g.fillStyle = o.headOutline ? L.color(o.headOutline) : L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
       g.fillStyle = L.color(skin); g.fillRect(x0, y0, size, size);
       g.fillStyle = L.color('shade', .75); g.fillRect(x0, y0, size, 2 * t); g.fillRect(x0, y0 + 2 * t, t, t); g.fillRect(x0 + 7 * t, y0 + 2 * t, t, t);
       g.fillStyle = L.color('white'); g.fillRect(x0 + t, y0 + 4 * t, t, t); g.fillRect(x0 + 6 * t, y0 + 4 * t, t, t);
@@ -1197,7 +1207,15 @@
     // Names beside their heads, flipped left near the right edge; edge ones inward.
     const right = mapX + side;
     for (const d of inRange) {
-      if (o.names === false || !d.name) continue;
+      if (!d.name) continue;
+      if (enlarged && o.enlargedNames) {
+        const gx = mapX + (d.at.x + .5) * toGui, gy = mapY + (d.at.y + .5) * toGui, gap = d.size * toGui / 2 + 2;
+        const text = [d.name, L.t('waypoint.meters', Math.round(d.dist))];
+        text.forEach((t, i) => { const w = L.textWidth(t) * nameScale, lx = gx + gap + w <= right ? gx + gap : gx - gap - w;
+          L.labelScaled(p, lx, gy - 9 * nameScale + i * 9 * nameScale, w + 2, t, nameScale, { color: i ? 'dim' : 'text' }); });
+        continue;
+      }
+      if (o.names === false) continue;
       const w = L.textWidth(d.name) * nameScale, gx = mapX + (d.at.x + .5) * toGui, gy = mapY + (d.at.y + .5) * toGui;
       const gap = 6 * dotScale(zoomBlocks) * base / 216, lx = gx + gap + w <= right ? gx + gap : gx - gap - w;
       L.labelScaled(p, lx, gy - 4 * nameScale, w + 2, d.name, nameScale, { color: d.distant ? 'dim' : 'text' });

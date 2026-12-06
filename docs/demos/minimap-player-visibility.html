@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimap Player Visibility</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ミニマップ: プレイヤーの頭をウェイポイントのように見やすく</h1>
+    <p class="lk-lede">左が今（Minimap.cpp と RadarFaces.cpp の大きさのまま）、右が 3 案です。頭は 1 テクセルを画面の整数ピクセルで描くので（MapFaces.h faceTexelPixels）、1080p・GUI 4 倍では顔 8 px と黒い縁で 10 px です。ウェイポイントのひし形は 12 px あり、色もはっきりしています。地形と頭の絵は仮のものです。</p>
+    <p class="lk-meta">L-453 · 2026-12-06 · 決めること: 頭の見せ方、拡大中の範囲内の名前</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="maps"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>頭の見せ方:</b> A（黒い縁の外に水色の枠、12 px でウェイポイントと同じ大きさ）、B（2 倍、20 px）、C（縁を水色に、10 px のまま）のどれにするか。頭は整数ピクセルでしか大きくならないので、少しだけ大きくする案は作れません（1.5 倍でも 2 倍になります）。</li>
+      <li><b>モブの顔:</b> どの案もプレイヤーの頭だけを変えます。モブの顔は今のまま（水色はプレイヤーの色）。</li>
+      <li><b>ワールドマップ:</b> 頭は約 10 単位で小さくないので、今のままにするか、ミニマップと同じ見せ方に揃えるか。</li>
+      <li><b>拡大中の範囲内の名前:</b> 今は「プレイヤー名」がオフだと、拡大中も範囲内の人には何も出ません（端の人には名前と距離が出る）。拡大中は範囲内の人にも名前と距離を出すか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { terrain: 'grass', enlarged: false, enlargedNames: false, screen: 270 };
+const LOOKS = [
+  ['frame', '案 A: 黒い縁の外に水色の枠', { headFrame: 'map.radarPlayer' }, '黒い縁の外に、レーダーのプレイヤーの色（水色）で 1 テクセルの枠を付けます。全体で 12 px になり、ウェイポイントと同じ大きさです。'],
+  ['double', '案 B: 頭を 2 倍に', { headScale: 2 }, '1 テクセルを 2 px で描きます（20 px）。いちばん目立ちますが、地形を多く隠し、端では内側に寄ります。'],
+  ['outline', '案 C: 縁を水色に', { headOutline: 'map.radarPlayer' }, '大きさは今のまま（10 px）で、黒い縁を水色に変えます。明るい地形では縁が溶けやすくなります。'],
+];
+const players = [
+  { name: 'Alex', x: 22, z: 14, skin: 'map.waypoint1' },
+  { name: 'Rin', x: 90, z: 55, skin: 'map.waypoint8' },
+  { name: 'Sora', x: 230, z: -500, skin: 'map.waypoint5' },
+  { name: 'Kiri', x: 300, z: 40, skin: 'map.waypoint9' },
+  { name: 'Mio', x: -380, z: -700, skin: 'map.waypoint10', distant: true },
+];
+const waypoints = [{ x: 90, z: -400, color: 0 }, { x: -20, z: 30, color: 2 }];
+
+function side() { return Math.round(state.screen * .2); }
+function stageSize() { const box = (state.enlarged ? side() * 2 : side()) + 10; return { width: box + 60, height: box + 8 }; }
+function drawMap(stage, look) {
+  const { width } = stageSize(), box = (state.enlarged ? side() * 2 : side()) + 10;
+  Lamium.minimap(stage, width - 4 - box, 4, {
+    side: side(), screenHeight: state.screen, guiScale: 4, enlarged: state.enlarged, angle: .5, players, waypoints,
+    names: false, edge: 'same', edgeText: 'enlarged', terrain: state.terrain, enlargedNames: state.enlargedNames, ...look,
+  });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '地形', [['grass', '草地'], ['bright', '明るい（砂・石）']], state.terrain, (v) => { state.terrain = v; draw(); });
+  Lamium.page.choice(c, '画面', [[270, '1920×1080'], [360, '2560×1440']], state.screen, (v) => { state.screen = v; draw(); });
+  Lamium.page.choice(c, '拡大キー', [[false, '通常'], [true, '押している間']], state.enlarged, (v) => { state.enlarged = v; draw(); });
+  Lamium.page.choice(c, '拡大中の範囲内の人', [[false, '何も出さない（今）'], [true, '名前と距離']], state.enlargedNames, (v) => { state.enlargedNames = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const { width, height } = stageSize();
+  Lamium.page.compare(document.getElementById('maps'), [
+    { kind: 'today', title: '今: 黒い縁の頭（10 px）', width, height, draw: (s) => drawMap(s, {}),
+      note: 'ウェイポイント（赤と黄のひし形）は 12 px で色が強く、頭は肌や髪の色なので地形に紛れます。北東寄りの端に赤いウェイポイントと Sora が並んでいます。' },
+    ...LOOKS.map(([, title, look, note]) => ({ kind: 'proposal', title, width, height, draw: (s) => drawMap(s, look), note })),
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
