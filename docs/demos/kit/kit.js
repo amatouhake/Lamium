@@ -706,8 +706,7 @@
       if (selected) selectedRow = r;
       L.rowBackground(g, x0, y, rowWidth, T.rowHeight, selected, false);
       if (r.changed) L.fill(g, x0 - 1, y, 2, T.rowHeight, 'info'); // what the proposal changed, for the review only
-      // r.paused: a proposal's row dimmed on its own (today only a whole feature's options dim).
-      const dimmed = (opts.paused || r.paused) && r.kind === 'option';
+      const dimmed = opts.paused && r.kind === 'option';
       const row = dimmed ? L.group(g) : g;
       if (dimmed) row.style.opacity = .45;
       const keys = r.keys ? L.keyNames(r.keys) : null;
