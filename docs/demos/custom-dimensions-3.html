@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add-on dimensions on the world map, third round</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>アドオンのディメンション: バーの決まりと ID の見せ方</h1>
+    <p class="lk-lede">上がワールドマップの上部バー、下が Info HUD です。どちらも左が今の作り（3713b9b8）、右が案で、推奨には印を付けています。「表示中」を切り替えると、今の作りではタブの数とレイヤースイッチの形が変わるのが見られます。プレイヤーは Deep Caves にいて、前に Sky Islands を見たことにしています。地形は描いていません。</p>
+    <p class="lk-meta">L-445 · 2026-12-06 · 3713b9b8 の確認で出た指摘（表示がよく変わる、Info HUD に正確な ID、タブやバニラの ID が見られない）への案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <h2>ワールドマップの上部バー</h2>
+  <div id="bar"></div>
+  <h2>Info HUD</h2>
+  <div class="lk-controls" id="hudControls"></div>
+  <div id="hud"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>バーの決まり: 案 A（推奨）か案 B か。</b>A は地形ボタンにいちばん広い幅を取っておくので、ディメンションを切り替えてもタブの数は変わりません。変わるのは画面や UI の大きさを変えたときだけです。アドオンのタブのためにレイヤースイッチを記号にすることもしません。B は大きさに関係なく、アドオンのタブを 1 つに決めます。</li>
+      <li><b>A で 1 つも入らないとき</b>は「+3 ▾」だけにします（推奨）。表示中のものもその一覧の中で選ばれた色になります。</li>
+      <li><b>タブにマウスを乗せたときの ID（推奨: 出す）。</b>地上・ネザー・エンドを含め、下のバーに名前と ID を出します。地上などの ID は、コマンドで使う minecraft:overworld / minecraft:the_nether / minecraft:the_end にします（ゲームの内部名 Overworld / Nether / TheEnd ではなく）。</li>
+      <li><b>Info HUD: 案 H1（推奨）か案 H2 か。</b>H1 は今の「バイオーム表示」を「名前の表示」にして、バイオームとディメンションの両方に効かせます。設定は増えません。H2 は「ディメンション表示」を新しく足し、別々に選べるようにします。保存される設定の値は、どちらでも今のバイオーム表示のものを引き継ぎます。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { shown: 'overworld', width: 640, count: 3, hover: 'none', hud: 'nameAndId' };
+const ALL = [
+  { key: 'workshop', name: 'Workshop' },
+  { key: 'sky_islands', name: 'Sky Islands' },
+  { key: 'deep_caves', name: 'Deep Caves' },
+  { key: 'frozen_wastes', name: 'Frozen Wastes' },
+  { key: 'old_ruins', name: 'Old Ruins' },
+  { key: 'moon_base', name: 'Moon Base' },
+];
+const VANILLA = ['overworld', 'nether', 'end'];
+const COMMAND_ID = { overworld: 'minecraft:overworld', nether: 'minecraft:the_nether', end: 'minecraft:the_end' };
+const PLAYER = 'deep_caves', LAST = 'sky_islands';
+const addons = () => ALL.slice(0, state.count).map((a) => a.key);
+const isAddOn = (k) => !VANILLA.includes(k);
+const nameOf = (k) => (isAddOn(k) ? ALL.find((a) => a.key === k).name : Lamium.t('worldMap.' + k));
+const idOf = (k) => (isAddOn(k) ? 'lamiumtest:' + k : COMMAND_ID[k]);
+const HEADING = Lamium.text(['Add-on dimensions', 'アドオンのディメンション', '附加包维度', '附加包維度']);
+// The terrain button as each dimension shows it; the End has none.
+const terrainOf = (k) => (k === 'end' ? null : k === 'nether'
+  ? Lamium.t('worldMap.caveState', Lamium.t('worldMap.cave'), Lamium.t('worldMap.broadShort'), 0) : Lamium.t('worldMap.surface'));
+// The widest it gets, which proposal A keeps room for whatever is shown.
+const widestTerrain = () => Lamium.t('worldMap.caveState', Lamium.t('worldMap.cave'), Lamium.t('worldMap.broadShort'), -64);
+const tab = (k) => ({ text: nameOf(k), selected: state.shown === k, player: PLAYER === k });
+const vanillaTabs = () => VANILLA.map(tab);
+const plus = (n) => (n ? [{ text: '+' + n, chevron: true, gap: 2 }] : []);
+
+// Keeps ids in id order; picks by priority (shown, player's, last) until `fits` fails; `atLeastOne` is today's rule.
+function choose(fits, atLeastOne) {
+  const keys = addons();
+  if (fits(keys, 0)) return keys;
+  const order = [state.shown, PLAYER, LAST, ...keys].filter((k, i, all) => isAddOn(k) && keys.includes(k) && all.indexOf(k) === i);
+  for (let n = order.length - 1; n >= 1; n--) {
+    const tabs = keys.filter((k) => order.slice(0, n).includes(k));
+    if (fits(tabs, keys.length - n)) return tabs;
+  }
+  return atLeastOne ? keys.filter((k) => k === order[0]) : [];
+}
+function measure(stage, tabs, more, terrain) {
+  return Lamium.worldMapBar(stage, state.width, { measure: true, dims: vanillaTabs().concat(tabs.map(tab)), afterTabs: plus(more), terrain });
+}
+const shapeOf = (m) => (m.namedFits ? 2 : m.iconFits ? 1 : 0);
+
+// The list under "+N": the rest, the shown one chosen, the first row hovered when asked.
+function list(stage, x, top, keys) {
+  const rowH = 14, w = 110, left = Math.min(x, state.width - w - 3), h = 14 + rowH * keys.length + 2;
+  Lamium.panel(stage, left, top, w, h, { floating: true, frame: true });
+  Lamium.label(stage, left + 5, top + 4, w - 10, Lamium.pick(HEADING), { color: 'faint' });
+  keys.forEach((k, i) => {
+    const y = top + 14 + i * rowH, chosen = state.shown === k;
+    Lamium.rowBackground(stage, left + 2, y, w - 4, rowH - 1, chosen, false);
+    Lamium.label(stage, left + 6, y + 3, w - 12, (PLAYER === k ? '* ' : '') + nameOf(k), { color: chosen ? 'text' : 'dim' });
+  });
+}
+function bottom(stage, text) {
+  const top = stage.size.height - 13;
+  Lamium.fill(stage, 0, top, state.width, 13, 'panel', .85);
+  Lamium.fill(stage, 0, top, state.width, 1, 'white', .14);
+  if (text) Lamium.label(stage, 4, top + 3, state.width - 8, text, { color: 'dim' });
+}
+// What the pointer is over: a tab when the reader asks for one; drawn as a faint fill on that tab.
+function hoverTab(stage, bar, tabs, withId) {
+  const key = state.hover === 'addon' ? (tabs.includes(LAST) ? LAST : null) : state.hover === 'vanilla' ? 'overworld' : null;
+  if (!key) return bottom(stage, '');
+  const i = isAddOn(key) ? 3 + tabs.indexOf(key) : VANILLA.indexOf(key);
+  Lamium.fill(stage, bar.dimX[i], 2, bar.dimW[i], 11, 'white', .07);
+  bottom(stage, withId ? `${nameOf(key)}  ${idOf(key)}` : '');
+}
+function drawBar(stage, tabs, terrain, withId) {
+  const rest = addons().filter((k) => !tabs.includes(k));
+  const bar = Lamium.worldMapBar(stage, state.width, { dims: vanillaTabs().concat(tabs.map(tab)), afterTabs: plus(rest.length), terrain });
+  hoverTab(stage, bar, tabs, withId);
+  if (rest.length && rest.includes(state.shown)) list(stage, bar.afterX[0], bar.top + 1, rest);
+  return bar;
+}
+// Today: fits with the shown dimension's own terrain button, never worse than without add-on tabs, at least one tab.
+function drawToday(stage) {
+  const terrain = terrainOf(state.shown);
+  const bare = shapeOf(measure(stage, [], 0, terrain));
+  drawBar(stage, choose((t, m) => shapeOf(measure(stage, t, m, terrain)) >= bare, true), terrain, false);
+}
+// A: the same rule measured with the widest terrain button and no forced tab, so switching dimensions changes nothing.
+function drawA(stage) {
+  const wide = widestTerrain();
+  const bare = shapeOf(measure(stage, [], 0, wide));
+  drawBar(stage, choose((t, m) => shapeOf(measure(stage, t, m, wide)) >= bare, false), terrainOf(state.shown), true);
+}
+// B: one add-on tab whatever the size: the shown one, else the player's, else the last.
+function drawB(stage) {
+  const one = [state.shown, PLAYER, LAST].find((k) => isAddOn(k) && addons().includes(k));
+  drawBar(stage, [one], terrainOf(state.shown), true);
+}
+
+// Info HUD: the two lines the setting governs.
+const DISPLAY = { name: 'biomeDisplay.name', nameAndId: 'biomeDisplay.nameAndId', id: 'biomeDisplay.id' };
+function value(name, id, display) { return display === 'id' ? id : display === 'nameAndId' ? `${name} (${id})` : name; }
+function hudLines(stage, dimensionDisplay, biomeDisplay) {
+  const lines = [
+    Lamium.t('hudDimensionValue', value(nameOf(PLAYER), idOf(PLAYER), dimensionDisplay)),
+    Lamium.t('hudBiome', value(Lamium.t('biome.plains.name'), 'minecraft:plains', biomeDisplay)),
+  ];
+  Lamium.panel(stage, 4, 4, 230, 26);
+  lines.forEach((t, i) => Lamium.label(stage, 8, 8 + i * 10, 222, t));
+}
+// The Info HUD rows with only the Info HUD open, scrolled to the Dimension row.
+function firstRow(rows) {
+  let n = 0, open = false;
+  for (const r of rows) {
+    if (!r.child) open = r.id === 'infoHud';
+    if (r.id === 'information.dimension') return Math.max(0, n - 4);
+    if (!r.child || open) n++;
+  }
+  return 0;
+}
+const NAMES_ROW = { name: Lamium.text(['Name display', '名前の表示', '名称显示', '名稱顯示']) };
+const DIMENSION_ROW = { kind: 'option', id: 'information.dimensionDisplay', child: true,
+  name: Lamium.text(['Dimension display', 'ディメンション表示', '维度显示', '維度顯示']),
+  control: { type: 'stepper', value: ['Name', '名前', '名称', '名稱'] } };
+function rowsH1() { return Lamium.rows.change(Lamium.rows('section.hud'), 'information.biomeDisplay', NAMES_ROW); }
+function rowsH2() { return Lamium.rows.insertAfter(Lamium.rows('section.hud'), 'information.dimension', { ...DIMENSION_ROW }); }
+function settings(stage, rows, selected) {
+  Lamium.settings(stage, { nav: 'section.hud', rows, open: ['infoHud'], selected, first: firstRow(rows) });
+}
+
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '表示中', [['overworld', '地上'], ['nether', 'ネザー（洞窟）'], ['end', 'エンド'], ['sky_islands', 'Sky Islands']], state.shown, (v) => { state.shown = v; draw(); });
+  Lamium.page.choice(c, '画面幅', [[640, '640'], [580, '580'], [520, '520']], state.width, (v) => { state.width = v; draw(); });
+  Lamium.page.choice(c, 'アドオンの数', [[3, '3'], [6, '6']], state.count, (v) => { state.count = v; draw(); });
+  Lamium.page.choice(c, 'マウス', [['none', 'なし'], ['addon', 'Sky Islands のタブ'], ['vanilla', '地上のタブ']], state.hover, (v) => { state.hover = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+  const h = document.getElementById('hudControls');
+  h.replaceChildren();
+  Lamium.page.choice(h, '名前の表示', [['name', Lamium.t('biomeDisplay.name')], ['nameAndId', Lamium.t('biomeDisplay.nameAndId')], ['id', Lamium.t('biomeDisplay.id')]], state.hud, (v) => { state.hud = v; draw(); });
+}
+function draw() {
+  const w = state.width, h = 90;
+  Lamium.page.compare(document.getElementById('bar'), [
+    { kind: 'today', title: '今: 表示中の地形ボタンで測る（3713b9b8）', width: w, height: h, draw: drawToday,
+      note: '地形ボタンの幅がディメンションごとに違うので、表示中を切り替えるとタブの数が変わります。ネザーではタブを 1 つ残すためにレイヤースイッチが記号になることがあります。ID はタブでは出ません。' },
+    { kind: 'proposal', title: '案 A（推奨）: いちばん広い地形ボタンで測る', width: w, height: h, draw: drawA,
+      note: 'どのディメンションを表示していても同じ幅で測るので、タブの数は画面や UI の大きさを変えたときしか変わりません。タブのためにスイッチを記号にしません。入らなければ「+N ▾」だけになります。タブに乗せると下のバーに ID が出ます。' },
+    { kind: 'proposal', title: '案 B: アドオンのタブは 1 つだけ', width: w, height: h, draw: drawB,
+      note: '大きさに関係なく、表示中・今いる所・最後に見たもののどれか 1 つだけをタブにします。変わることはいちばん少ないですが、広い画面でも行き来には一覧を使います。' },
+  ]);
+  Lamium.page.compare(document.getElementById('hud'), [
+    { kind: 'today', title: '今: ディメンションは名前だけ', width: 240, height: 34, draw: (s) => hudLines(s, 'name', state.hud) },
+    { kind: 'proposal', title: '案 H1（推奨）/ H2 の行', width: 240, height: 34, draw: (s) => hudLines(s, state.hud, state.hud),
+      note: '上の「名前の表示」を切り替えると行が変わります。H2 ではディメンションとバイオームを別々に選べます。' },
+  ]);
+  const sw = 640, sh = 240;
+  const hudSettings = document.createElement('div');
+  document.getElementById('hud').appendChild(hudSettings);
+  Lamium.page.compare(hudSettings, [
+    { kind: 'today', title: '今の設定: バイオーム表示', width: sw, height: sh, draw: (s) => settings(s, Lamium.rows('section.hud'), 'information.biomeDisplay') },
+    { kind: 'proposal', title: '案 H1（推奨）: 「名前の表示」にまとめる', width: sw, height: sh, draw: (s) => settings(s, rowsH1(), 'information.biomeDisplay') },
+    { kind: 'proposal', title: '案 H2: 「ディメンション表示」を足す', width: sw, height: sh, draw: (s) => settings(s, rowsH2(), 'information.dimensionDisplay') },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
