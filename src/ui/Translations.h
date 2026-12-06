@@ -1232,7 +1232,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"help.radar", "Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.", "近くのプレイヤーやモブを地図に点で表示します（プレイヤー水色、敵対モブ赤、ほか白、アイテム黄）。壁越しに見えることを不公平とみなすサーバーもあります。"},
     {"mapRadarPlayers", "Players: {}", "プレイヤー: {}"},
     {"mapRadarNames", "Player names: {}", "プレイヤー名: {}"},
-    {"help.map.radarNames", "Show players' names beside them on the minimap and the world map. Off: no names on the minimap; on the world map a player's name shows while the pointer is over them.", "ミニマップとワールドマップで、プレイヤーの横に名前を表示します。オフ: ミニマップには出さず、ワールドマップではポインターを重ねている間だけ表示します。"},
+    {"help.map.radarNames", "Show players' names beside them on the minimap and the world map. Off: on the minimap only while the enlarge key is held, with their distance; on the world map while the pointer is over them.", "ミニマップとワールドマップで、プレイヤーの横に名前を表示します。オフ: ミニマップでは拡大キーを押している間だけ距離と一緒に表示し、ワールドマップではポインターを重ねている間だけ表示します。"},
     {"mapRadarEdge", "Players beyond the minimap at its edge: {}", "範囲外のプレイヤーを端に表示: {}"},
     {"help.map.radarEdge", "Show a player beyond the minimap's range on its edge, on the side they are. While the enlarge key is held, their name and distance show beside them.", "ミニマップの範囲外にいるプレイヤーを、その方向の枠の端に表示します。拡大キーを押している間は、名前と距離も表示します。"},
     {"mapRadarHostile", "Hostile mobs: {}", "敵対モブ: {}"},

@@ -52,6 +52,8 @@ inline float dotAlpha(double dy) { return std::abs(dy) >= faintHeight ? .4f : 1.
 // A player out of entity range, at the last position vanilla's locator
 // state received (L-89, docs/demos/distant-players.html option 2).
 inline constexpr float distantAlpha = .7f;
+// Player heads on the minimap are twice a mob face (L-453), easier to see.
+inline constexpr double playerHeadScale = 2;
 
 struct Dot {
     DotKind kind;
@@ -81,7 +83,7 @@ struct PlacedDot {
 // feet are not above its mount's (seen 2026-11-26 and 27).
 inline std::vector<PlacedDot> placeDots(std::vector<Dot> dots, RadarSwitches const& switches, ViewTransform const& view,
                                         double centerX, double centerZ, double blocks, int pixels, bool round,
-                                        double margin, size_t limit = 256) {
+                                        double margin, size_t limit = 256, double playerMargin = -1) {
     std::erase_if(dots, [&](Dot const& d) { return !shown(d.kind, switches); });
     std::sort(dots.begin(), dots.end(), [&](Dot const& a, Dot const& b) {
         return std::hypot(a.x - centerX, a.z - centerZ) < std::hypot(b.x - centerX, b.z - centerZ);
@@ -90,14 +92,17 @@ inline std::vector<PlacedDot> placeDots(std::vector<Dot> dots, RadarSwitches con
     std::vector<Kept> kept;
     for (auto const& d : dots) {
         if (kept.size() >= limit) break;
-        auto p = worldToPixel(view, centerX, centerZ, d.x, d.z, blocks, pixels, margin);
+        double const inset = d.kind == DotKind::Player && playerMargin >= 0 ? playerMargin : margin;
+        auto p = worldToPixel(view, centerX, centerZ, d.x, d.z, blocks, pixels, inset);
         if (!p.inside) continue;
-        if (round && std::hypot(p.x - pixels / 2.0, p.y - pixels / 2.0) > pixels / 2.0 - margin) continue;
+        if (round && std::hypot(p.x - pixels / 2.0, p.y - pixels / 2.0) > pixels / 2.0 - inset) continue;
         // Whole pixels: a mob shuffling within a pixel does not redraw the map.
         // Players never fade with height: for them faint means out of range (L-89).
         float alpha = d.kind != DotKind::Player ? dotAlpha(d.dy) : d.distant ? distantAlpha : 1.f;
         double const px = std::round(p.x), py = std::round(p.y);
-        kept.push_back({{d.kind, px, py, alpha, d.kind == DotKind::Player ? d.name : "", d.face, d.distant},
+        bool const player = d.kind == DotKind::Player;
+        kept.push_back({{d.kind, px, py, alpha, player ? d.name : "", d.face, d.distant, false,
+                         player ? static_cast<int>(std::lround(std::hypot(d.x - centerX, d.z - centerZ))) : 0},
                         std::hypot(px - pixels / 2.0, py - pixels / 2.0), d.riding});
     }
     std::stable_sort(kept.begin(), kept.end(), [](Kept const& a, Kept const& b) {

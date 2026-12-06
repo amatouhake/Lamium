@@ -554,6 +554,11 @@ void radar() {
                              defaults, ViewTransform::northUp(), 0, 0, 128, 256, false, 4);
     check(distant.size() == 2 && distant[0].distant && distant[0].alpha == distantAlpha && distant[1].alpha == distantAlpha,
           "a distant player is drawn at the distant opacity, whatever its height");
+    auto margins = placeDots({{DotKind::Player, 60, 0, 0, "P"}, {DotKind::Hostile, 60, 0, 0, ""}}, defaults,
+                             ViewTransform::northUp(), 0, 0, 128, 256, false, 4, 256, 12);
+    check(margins.size() == 1 && margins[0].kind == DotKind::Hostile,
+          "a player keeps the wider margin of its larger head; a mob at the same place stays");
+    check(placed[1].meters == 10 && placed[0].meters == 0, "an in-range player carries its distance, a mob none");
     // L-453: players beyond the map on its edge, the nearest drawn last.
     auto edge = edgePlayers({{DotKind::Player, 10, 0, 0, "In"}, {DotKind::Player, 300, 0, 0, "East"},
                              {DotKind::Player, 0, -200, 0, "North", -1, true}, {DotKind::Hostile, 400, 0, 0, ""}},

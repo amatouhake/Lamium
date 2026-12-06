@@ -1223,7 +1223,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"help.radar", "在地图上以圆点显示附近的玩家和生物：玩家浅蓝、敌对生物红、其他白、掉落物黄。部分服务器可能认为这不公平。"},
     {"mapRadarPlayers", "玩家: {}"},
     {"mapRadarNames", "玩家名称: {}"},
-    {"help.map.radarNames", "在小地图和世界地图上，于玩家旁边显示名称。关闭：小地图上不显示；世界地图上仅在指针停在玩家上时显示。"},
+    {"help.map.radarNames", "在小地图和世界地图上，于玩家旁边显示名称。关闭：小地图上仅在按住放大键时与距离一起显示；世界地图上仅在指针停在玩家上时显示。"},
     {"mapRadarEdge", "在边缘显示小地图范围外的玩家: {}"},
     {"help.map.radarEdge", "将小地图范围外的玩家显示在其所在方向的边缘。按住放大键时，还会在旁边显示名称和距离。"},
     {"mapRadarHostile", "敌对生物: {}"},

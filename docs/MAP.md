@@ -106,11 +106,11 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   means out of range; distant players use vanilla locator state (L-89).
   Mob faces by default (L-330) and player heads (L-85, L-87). Dot size up
   to 128 blocks across, then shrinking to half at 512; nearest first, 256.
-- L-453: "Player names" (off) names players on both maps (flipped left at
-  the right edge); off, the world map names one under the pointer. "Players
-  beyond the minimap at its edge" (on) pulls them onto it in their direction,
-  as waypoints, no other look, nearest on top; while enlarged their name and
-  distance from the map's center ("320 m") show inward.
+- L-453: player heads on the minimap are twice a mob face. "Player names"
+  (off) names players on both maps; off, the world map names one under the
+  pointer. "Players beyond the minimap at its edge" (on) pulls them onto it
+  in their direction, as waypoints, nearest on top. While enlarged every
+  player shows name and distance from the map's center ("320 m").
 
 ### Waypoints
 

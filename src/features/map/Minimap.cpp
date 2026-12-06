@@ -937,10 +937,12 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                     settings.radarInvisible, withFaces);
             // A face is wider than a dot: keep it off the frame.
             double dotMargin = withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3;
+            double playerMargin = withFaces ? dotMargin * playerHeadScale : dotMargin; // Larger heads (L-453).
             // Players beyond the map on its edge (L-453), under the ones in range.
             if (edge)
-                overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin);
-            auto inRange = placeDots(std::move(dots), switches, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin);
+                overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, playerMargin);
+            auto inRange = placeDots(std::move(dots), switches, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin,
+                                     256, playerMargin);
             overlay.dots.insert(overlay.dots.end(), std::make_move_iterator(inRange.begin()), std::make_move_iterator(inRange.end()));
         }
         // Map marks, radar and slime chunks each choose their maps (L-297).
@@ -1090,47 +1092,41 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             }
         }
         // Mob faces and player heads (docs/demos/radar-icons.html, B): about 8 mockup pixels,
-        // shrinking with range like the dots. A face that cannot be drawn
-        // this frame is skipped; its dot returns once faces are off.
-        // One draw for the faces of a frame (L-427), not one each.
+        // shrinking with range like the dots; player heads twice that (L-453). A
+        // face that cannot be drawn this frame is skipped; its dot returns once
+        // faces are off. One draw for the faces of a frame (L-427), not one each.
+        double const unitGui = dotScale(blocksAcross(zoom)) * baseSize / 216; // A mockup pixel, in GUI units.
+        auto headScale = [](PlacedDot const& dot) { return dot.face >= 0 && dot.kind == DotKind::Player ? playerHeadScale : 1.0; };
         std::vector<faces::Placed> shownFaces;
         for (auto const& dot : state.shown.dots) {
             if (dot.face < 0) continue;
             float fx = mapX + static_cast<float>(dot.px + .5) * size / pixels, fy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * dotScale(blocksAcross(zoom))) * baseSize / 216, dot.alpha});
+            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * headScale(dot) * unitGui), dot.alpha});
         }
         faces::draw(context, shownFaces);
-        // Player names beside their dots, inside the map where they fit, when
-        // the names switch is on; an edge player's name and distance while
-        // the map is enlarged, inward from the edge (L-453).
+        // Player names: beside the dot when the names switch is on; while the
+        // map is enlarged, name and distance for every player, inward from an
+        // edge head (L-453).
         for (auto const& dot : state.shown.dots) {
-            if (dot.name.empty()) continue;
-            float scale = layout.nameScale;
-            if (dot.edge) {
-                if (!enlarged) continue;
-                std::array<std::string, 2> lines{dot.name, ui::translated("waypoint.meters", dot.meters)};
-                float widths[2]{ui::textWidthScaled(context, lines[0], scale), ui::textWidthScaled(context, lines[1], scale)};
-                float lineH = 10 * scale;
-                float hx = mapX + static_cast<float>(dot.px + .5) * size / pixels, hy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-                float dx = static_cast<float>(dot.px - pixels / 2.0), dy = static_cast<float>(dot.py - pixels / 2.0);
-                float gap = static_cast<float>(6 * dotScale(blocksAcross(zoom))) * baseSize / 216;
-                bool sideways = std::abs(dx) >= std::abs(dy);
-                float top = sideways ? hy - lineH : dy > 0 ? hy - gap - 2 * lineH : hy + gap;
-                for (size_t i = 0; i < lines.size(); ++i) {
-                    float x = sideways ? (dx > 0 ? hx - gap - widths[i] : hx + gap) : hx - widths[i] / 2;
-                    x = std::clamp(x, mapX + 1, std::max(mapX + 1, mapX + size - widths[i] - 1));
-                    ui::labelScaled(context, x, top + i * lineH, widths[i] + 2, lines[i], scale,
-                                    i == 0 && !dot.distant ? ui::palette::text : ui::palette::dim, ui::Align::Left, true);
-                }
-                continue;
+            if (dot.name.empty() || (!enlarged && (dot.edge || !settings.radarNames))) continue;
+            float scale = layout.nameScale, lineH = 10 * scale;
+            std::vector<std::string> lines{dot.name};
+            if (enlarged) lines.push_back(ui::translated("waypoint.meters", dot.meters));
+            float hx = mapX + static_cast<float>(dot.px + .5) * size / pixels, hy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
+            float gap = static_cast<float>(6 * headScale(dot) * unitGui);
+            float dx = static_cast<float>(dot.px - pixels / 2.0), dy = static_cast<float>(dot.py - pixels / 2.0);
+            bool sideways = !dot.edge || std::abs(dx) >= std::abs(dy);
+            float height = lines.size() * lineH;
+            float top = !dot.edge ? hy - 4 * scale - (lines.size() - 1) * lineH / 2
+                : sideways ? hy - height / 2 : dy > 0 ? hy - gap - height : hy + gap;
+            for (size_t i = 0; i < lines.size(); ++i) {
+                float w = ui::textWidthScaled(context, lines[i], scale);
+                float x = !dot.edge ? (hx + gap + w <= mapX + size ? hx + gap : hx - gap - w)
+                    : sideways ? (dx > 0 ? hx - gap - w : hx + gap) : hx - w / 2;
+                x = std::clamp(x, mapX + 1, std::max(mapX + 1, mapX + size - w - 1));
+                ui::labelScaled(context, x, top + i * lineH, w + 2, lines[i], scale,
+                                i == 0 && !dot.distant ? ui::palette::text : ui::palette::dim, ui::Align::Left, true);
             }
-            if (!settings.radarNames) continue;
-            float w = ui::textWidthScaled(context, dot.name, scale);
-            float dx = mapX + static_cast<float>(dot.px + .5) * size / pixels, dy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            float gap = static_cast<float>(6 * dotScale(blocksAcross(zoom))) * baseSize / 216;
-            float x = dx + gap + w <= mapX + size ? dx + gap : dx - gap - w;
-            ui::labelScaled(context, x, dy - 4 * scale, w + 2, dot.name, scale, dot.distant ? ui::palette::dim : ui::palette::text,
-                            ui::Align::Left, true);
         }
         float center = mapX + size / 2;
         std::vector<inspection::render::IconAt> icons;
