@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Radar rows, twice-size player heads (L-453, 2026-12-06)
+
+Build `dcbac829` (default options, includes `349fd8e0` and `67aca4aa`), DLL
+SHA-256 `304f791ead3a97f3a3c8ba678bd1e8302c1aa994e467d85dd236362f9e654dc6`,
+deployed to the 1.26.60.05 Dev instance; checked by the maintainer with
+another player. Seen: the new Radar row names and order; each kind row
+has its own help; player heads twice the size, easier to find than
+waypoints; in-range players show name and distance while enlarged; a
+player coming into range stays a head (no light-blue dot); nothing else
+changed. Remarks: twice the size is too large after all; the kind help
+says "in red" while the mark is a dot or a face; the maintainer asked
+again what makes a player fainter (out of entity range, locator state).
+
 ## Minimap edge players at any distance (L-453, 2026-12-06)
 
 Build `fb3e1a81` (default options), DLL SHA-256
