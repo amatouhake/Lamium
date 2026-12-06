@@ -26,6 +26,7 @@ void dimensionTests() {
           "every add-on dimension gets a tab while they fit");
     check(tabsThatFit({3, 4, 5, 6, 7, 8}, {7, 4, 4}, roomFor(3)) == std::vector<int>{4, 7},
           "when they do not fit, the shown, the player's and the last one stay, in id order");
-    check(tabsThatFit({3, 4, 5, 6}, {9, 6}, roomFor(0)) == std::vector<int>{6},
-          "one tab stays even with no room, and priorities not offered are skipped");
+    check(tabsThatFit({3, 4, 5, 6}, {9, 6}, roomFor(2)) == std::vector<int>{6} && tabsThatFit({3, 4, 5, 6}, {9, 6}, roomFor(1)).empty(),
+          "priorities not offered are skipped, and with no room for one tab all go under +N");
+    check(vanillaIdentifier(1) == "minecraft:the_nether" && vanillaIdentifier(4).empty(), "vanilla dimensions by their command identifiers");
 }

@@ -24,6 +24,7 @@ struct PlayerInfo {
     std::optional<Position> position, bodyPosition;
     std::optional<float> bodyYaw, bodyPitch;
     std::optional<std::string> dimension, biome;
+    std::optional<std::string> dimensionIdentifier; // As a command names it (L-445).
     std::optional<int> dimensionId, difficulty;
     std::optional<float> yaw, pitch;
     std::optional<bool> sprinting;

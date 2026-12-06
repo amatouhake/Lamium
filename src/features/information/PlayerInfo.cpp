@@ -30,8 +30,10 @@ PlayerInfo collectPlayerInfo(IClientInstance& client, PlayerInfoRequest request,
     // The world map's names (L-445): translated for vanilla, an add-on's identifier in words, read now.
     if (request.dimension) {
         int id = static_cast<int>(player->getDimensionId());
-        auto name = map::dimensions::addOn(id) ? map::dimensions::displayName(player->getDimension().mName.get()) : std::string{};
+        std::string identifier = map::dimensions::addOn(id) ? player->getDimension().mName.get() : std::string(map::dimensions::vanillaIdentifier(id));
+        auto name = map::dimensions::addOn(id) ? map::dimensions::displayName(identifier) : std::string{};
         result.dimension = name.empty() ? map::dimensions::label(id) : name;
+        if (!identifier.empty()) result.dimensionIdentifier = identifier;
     }
     if (request.dimension || request.coordinates) result.dimensionId = static_cast<int>(player->getDimensionId());
     auto const rotation = player->getRotation();

@@ -50,10 +50,10 @@ inline bool remember(std::vector<Info>& known, Info const& info) {
     return true;
 }
 // The add-on dimensions that get a tab of their own on the world map
-// (docs/demos/custom-dimensions-2.html, 4): all of `ids` while
+// (custom-dimensions-2.html 4, custom-dimensions-3.html A): all of `ids` while
 // `fits(tabs, more)` holds, `more` being how many go under "+N". Otherwise the
 // most `priority` (then id order) allows, kept in id order so tabs do not
-// trade places; at least one.
+// trade places; none when not even one fits.
 template <class Fits>
 std::vector<int> tabsThatFit(std::vector<int> const& ids, std::vector<int> const& priority, Fits&& fits) {
     if (ids.empty() || fits(ids, size_t{0})) return ids;
@@ -63,14 +63,18 @@ std::vector<int> tabsThatFit(std::vector<int> const& ids, std::vector<int> const
         if (has(ids, id) && !has(order, id)) order.push_back(id);
     for (int id : ids)
         if (!has(order, id)) order.push_back(id);
-    std::vector<int> tabs;
     for (size_t n = order.size() - 1; n >= 1; --n) {
-        tabs.clear();
+        std::vector<int> tabs;
         for (int id : ids)
             if (std::find(order.begin(), order.begin() + n, id) != order.begin() + n) tabs.push_back(id);
-        if (n == 1 || fits(tabs, ids.size() - n)) break;
+        if (fits(tabs, ids.size() - n)) return tabs;
     }
-    return tabs;
+    return {};
+}
+// The identifier a command names a dimension by: vanilla ones fixed, an
+// add-on's as the game reports it (empty when not seen).
+inline std::string_view vanillaIdentifier(int id) {
+    return id == 0 ? "minecraft:overworld" : id == 1 ? "minecraft:the_nether" : id == 2 ? "minecraft:the_end" : "";
 }
 // The document beside the map: add-on dimensions only, unknown keys and
 // out-of-range values dropped.

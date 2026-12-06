@@ -1464,10 +1464,18 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     constexpr float iconW = 15, infoIconW = iconW + 7;
     namedW += 3 + infoNamedW;
     float const iconsW = 1 + 3 * (iconW - 1) + 3 + infoIconW;
-    auto fitsWith = [&](float extra, float width) { return 4 + brandW + dimsW + extra + terrainW + 8 + width + 8 + rightW + 4 <= size.x; };
+    // Add-on tabs are measured against the widest terrain button any shown
+    // dimension can have, so switching dimensions never changes how many fit
+    // (custom-dimensions-3.html A).
+    int lowest = -64;
+    for (int id : others) lowest = std::min(lowest, dimensions::info(id).minY);
+    float reserveW = std::max({widthOf(ui::translated("worldMap.surface")),
+        widthOf(ui::translated("worldMap.caveState", ui::translated("worldMap.cave"), ui::translated("worldMap.broadShort"), lowest)),
+        widthOf(ui::translated("worldMap.caveState", ui::translated("worldMap.cave"), ui::translated("worldMap.layerShort"), lowest))});
     // 2: one row with named switches, 1: one row of symbols, 0: switches on a second row.
     auto shape = [&](float extra) {
-        return fitsWith(extra, namedW) ? 2 : fitsWith(extra, iconsW) ? 1 : 4 + brandW + dimsW + extra + terrainW + 8 + rightW + 4 <= size.x ? 0 : -1;
+        auto fit = [&](float width) { return 4 + brandW + dimsW + extra + reserveW + 8 + width + 8 + rightW + 4 <= size.x; };
+        return fit(namedW) ? 2 : fit(iconsW) ? 1 : fit(-8) ? 0 : -1;
     };
     auto addOnW = [&](std::vector<int> const& tabs, size_t more) {
         float w = 0;
@@ -1480,7 +1488,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         [&](std::vector<int> const& tabs, size_t more) { return shape(addOnW(tabs, more)) >= bare; });
     size_t const more = others.size() - state.otherTabs.size();
     dimsW += addOnW(state.otherTabs, more);
-    auto fits = [&](float width) { return fitsWith(0, width); };
+    auto fits = [&](float width) { return 4 + brandW + dimsW + terrainW + 8 + width + 8 + rightW + 4 <= size.x; };
     bool const namedFits = fits(namedW), iconFits = fits(iconsW);
     bool compact = !namedFits;
     bool oneRow = namedFits || iconFits;
@@ -1498,16 +1506,21 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     ui::label(context, x, y + inset, brandW, "Lamium");
     x += brandW;
     // One of several: tabs, as DESIGN "Controls" has them on a dark panel.
+    std::optional<int> overTab;
     for (size_t d = 0; d < 3; ++d) {
         float bw = widthOf(dimTexts[d]);
-        ui::drawTab(context, x, y, bw, dimTexts[d], state.dimension == static_cast<int>(d), hovering(x, y, bw, buttonHeight), d == 0);
+        bool over = hovering(x, y, bw, buttonHeight);
+        if (over) overTab = static_cast<int>(d);
+        ui::drawTab(context, x, y, bw, dimTexts[d], state.dimension == static_cast<int>(d), over, d == 0);
         state.hits.push_back({x, y, bw, buttonHeight, dims[d]});
         x += bw;
     }
     for (int id : state.otherTabs) {
         auto text = addOnText(id);
         float bw = widthOf(text);
-        ui::drawTab(context, x, y, bw, text, state.dimension == id, hovering(x, y, bw, buttonHeight), false);
+        bool over = hovering(x, y, bw, buttonHeight);
+        if (over) overTab = id;
+        ui::drawTab(context, x, y, bw, text, state.dimension == id, over, false);
         state.hits.push_back({x, y, bw, buttonHeight, Target::OtherDimension, id});
         x += bw;
     }
@@ -1595,9 +1608,9 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     std::string where;
     if (auto row = infoRowAt(state.pointer.x, state.pointer.y)) {
         where = infoRowText(*row);
-    } else if (auto id = otherRowAt(state.pointer.x, state.pointer.y)) {
-        // The identifier only here, where the pointer asks for it.
-        auto identifier = dimensions::info(*id).identifier;
+    } else if (auto id = overTab ? overTab : otherRowAt(state.pointer.x, state.pointer.y)) {
+        // Identifiers only here, where the pointer asks for them.
+        auto identifier = dimensions::addOn(*id) ? dimensions::info(*id).identifier : std::string(dimensions::vanillaIdentifier(*id));
         where = identifier.empty() ? dimensions::label(*id, true) : dimensions::label(*id, true) + "  " + identifier;
     } else if (state.pointer.y > state.top && state.pointer.y < top) {
         int wx = blockFloor(state.view.worldX(state.pointer.x)), wz = blockFloor(state.view.worldZ(state.pointer.y));

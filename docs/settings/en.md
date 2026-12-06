@@ -158,9 +158,9 @@ Choose information lines. Order and position: HUD layout.
 | Scaled coordinates | Off | Your position on the other side of a Nether portal: X and Z divided by 8 in the Overworld, multiplied by 8 in the Nether; Y is unchanged. Not available in the End. |
 | Chunk | Off | The chunk you are in (chunk X, Z) and your place inside it (0 to 15). |
 | Slime chunk | Off | Whether the chunk you are in is a slime chunk (Overworld only; the camera's chunk during FreeCamera). Slimes spawn there below Y 40 at any light level. |
-| Dimension | Off | The dimension you are in. |
-| Biome | On | The biome at your position (the camera's during FreeCamera). Biome display chooses how it is named. |
-| Biome display | Name | How the Biome line names the biome: its translated name, the name with its ID (minecraft:plains), or the ID alone. |
+| Dimension | Off | The dimension you are in. Name display chooses how it is named. |
+| Biome | On | The biome at your position (the camera's during FreeCamera). Name display chooses how it is named. |
+| Name display | Name | How the Dimension and Biome lines name what they show: the translated name, the name with its ID (minecraft:plains), or the ID alone. |
 | Facing | On | The compass direction you look toward and the axis that grows that way, for example South (+Z). |
 | Rotation | Off | Yaw and pitch on one line (yaw / pitch). |
 | Yaw | Off | The horizontal view angle in degrees, as the game counts it: 0 is south, 90 west, 180 north, -90 east. |

@@ -1203,8 +1203,11 @@ std::optional<std::string> infoLineText(std::string_view id, PlayerInfo const& i
         }
         return ui::translated("hudScaledCoordinatesRow", ui::translated("unavailable"));
     }
-    if (id == "dimension")
-        return ui::translated("hudDimensionValue", info.dimension.value_or(ui::translated("unavailable")));
+    if (id == "dimension") {
+        // Name display (L-445) names the dimension as it does the biome.
+        if (!info.dimension) return ui::translated("hudDimensionValue", ui::translated("unavailable"));
+        return ui::translated("hudDimensionValue", info.dimensionIdentifier ? formatBiomeValue(*info.dimension, *info.dimensionIdentifier, biomeStyle) : *info.dimension);
+    }
     if (id == "biome") {
         if (!info.biome) return ui::translated("hudBiome", ui::translated("unavailable"));
         return ui::translated("hudBiome", formatBiomeValue(localizedBiomeName(*info.biome), *info.biome, biomeStyle));
