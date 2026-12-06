@@ -413,11 +413,11 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 | Faces instead of dots | On | Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held. |
 | Include invisible ones | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. Some servers may treat this as unfair. |
 | Players | On | Show other players: a light-blue dot, or their skin's head when drawn as faces. |
-| Always label with names | Off | Show players' names beside them on both maps at all times. Off, names still show on the minimap while the enlarge key is held (with the distance) and on the world map while the pointer is over a player. |
-| Pull ones off the minimap to its edge | On | Show players beyond the minimap's range on its edge, on the side they are. While the enlarge key is held, their name and distance show too. |
-| Hostile mobs | On | Show hostile mobs in red. |
-| Passive and neutral mobs | On | Show passive and neutral mobs in white. |
-| Dropped items | Off | Show dropped items in yellow. |
+| Always label players with names | Off | Show players' names beside them on both maps at all times. Off, names still show on the minimap while the enlarge key is held (with the distance) and on the world map while the pointer is over a player. |
+| Pull players off the minimap to its edge | On | Show players beyond the minimap's range on its edge, on the side they are. While the enlarge key is held, their name and distance show too. |
+| Hostile mobs | On | Show hostile mobs: a red dot, or the mob's face when drawn as faces. |
+| Passive and neutral mobs | On | Show passive and neutral mobs: a white dot, or the mob's face when drawn as faces. |
+| Dropped items | Off | Show dropped items as yellow dots. |
 
 #### Slime chunks
 
