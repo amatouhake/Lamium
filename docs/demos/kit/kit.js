@@ -43,7 +43,7 @@
   // ---- Colors (palette tokens only) ----
   const pal = D.palette.lamium, van = D.palette.vanilla;
   function hexOf(name) {
-    const v = name.startsWith('vanilla.') ? van[name.slice(8)] : pal[name];
+    const v = name.startsWith('vanilla.') ? van[name.slice(8)] : name.startsWith('map.') ? (D.palette.map || {})[name.slice(4)] : pal[name];
     if (!v) { report(`色トークンがありません: ${name}`); return '#ff00ff'; }
     return v;
   }
@@ -1080,6 +1080,151 @@
   L.pointer = (stage, event) => {
     const rect = stage.getBoundingClientRect(), scale = rect.width / stage.size.width;
     return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+  };
+
+  // ---- Minimap: Minimap.cpp drawMinimap, MinimapLayout.h, MapImage.h, MapRadar.h, Waypoints.h (north up) ----
+  // Terrain is placeholder art and player heads are placeholder faces: no game art in the repository.
+  // minimap(p, x, y, o) -> {mapX, mapY, side}
+  //   o.side: the map's side in GUI units (screen height x .2 at 100 %); o.screenHeight (for enlarging);
+  //   o.blocks (128), o.round, o.compass (true), o.textScale (1), o.enlarged, o.angle (player heading, 0 = up);
+  //   o.players: [{name, x, z, skin: 'map.waypointN', distant}], o.waypoints: [{x, z, color: 0-11, temporary}];
+  //   o.names (player names, today always on), o.nameScale (x textScale, today .75).
+  //   Proposal options (L-453, players beyond the map on its edge): o.edge: null (today: left out) |
+  //   'same' | 'pointer' (smaller head and a triangle outward) | 'ring'; o.edgeWaypoints: the pointer on
+  //   edge waypoints too; o.edgeText: 'none' | 'name' | 'nameDistance' | 'enlarged'.
+  const rgbOf = (name) => { const n = parseInt(hexOf(name).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  L.labelScaled = (p, x, y, w, text, scale, opts = {}) => { // ui::labelScaled
+    const e = L.label(p, x, y, w / scale, text, opts);
+    Object.assign(e.style, { transformOrigin: '0 0', transform: `scale(${scale})`, overflow: 'visible', textOverflow: 'clip' });
+    return e;
+  };
+  const dotScale = (blocks) => Math.min(1, Math.max(.5, Math.sqrt(128 / blocks)));
+  // A smooth placeholder field: water, lowland, hills.
+  const field = (x, z) => Math.sin(x * .021 + Math.sin(z * .013) * 2) * .6 + Math.sin(z * .017 - x * .007) * .5 + Math.sin((x + z) * .05) * .15;
+  L.minimap = (p, x, y, o = {}) => {
+    const textScale = o.textScale ?? 1, base = o.side, enlarged = !!o.enlarged, zoomBlocks = o.blocks ?? 128;
+    const side = enlarged ? Math.max(base, Math.min(base * 2, Math.round((o.screenHeight || base * 5) * .85))) : base;
+    const n = enlarged ? 512 : 256, blocks = zoomBlocks * (enlarged ? 2 : 1), half = n / 2;
+    const marker = n / 216 * base / side, unit = marker * dotScale(zoomBlocks), round = !!o.round;
+    const compass = o.compass !== false, margin = compass ? 5 * textScale : 0, nameScale = (o.nameScale ?? .75) * textScale;
+    const mapX = x + margin, mapY = y + margin, toGui = side / n, cx = o.centerX ?? 0, cz = o.centerZ ?? 0;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = n;
+    Object.assign(canvas.style, { position: 'absolute', left: mapX + 'px', top: mapY + 'px', width: side + 'px', height: side + 'px' });
+    p.append(canvas);
+    const g = canvas.getContext('2d');
+    const inShape = (px, py, inset = 0) => (round ? Math.hypot(px - half, py - half) <= half - inset : px >= inset && py >= inset && px <= n - inset && py <= n - inset);
+    // Terrain (placeholder): the minimap's ground colors are the world's, here two map colors over the ground token.
+    const img = g.createImageData(n, n), ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6');
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (!inShape(i + .5, j + .5)) continue;
+      const wx = cx + (i + .5 - half) / n * blocks, wz = cz + (j + .5 - half) / n * blocks;
+      const h = field(wx, wz), shade = (field(wx - 1, wz - 1) - h) * 6;
+      const c = h < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55) : grass.map((v, k) => v * (.38 + h * .12) + ground[k] * (.62 - h * .12));
+      const o4 = (j * n + i) * 4;
+      for (let k = 0; k < 3; k++) img.data[o4 + k] = Math.max(0, Math.min(255, c[k] * (1 - shade)));
+      img.data[o4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const toMap = (wx, wz) => ({ x: (wx - cx) / blocks * n + half, y: (wz - cz) / blocks * n + half });
+    // Waypoints.h mapMarker: inside, or pulled onto the edge `inset` pixels in, in its direction.
+    const edgeAt = (wx, wz, inset) => {
+      const q = toMap(wx, wz), dx = q.x - half, dy = q.y - half, reach = half - inset;
+      const m = round ? Math.hypot(dx, dy) : Math.max(Math.abs(dx), Math.abs(dy));
+      if (m <= reach) return { x: q.x, y: q.y, inside: true, dx, dy };
+      return { x: half + dx / m * reach, y: half + dy / m * reach, inside: false, dx, dy };
+    };
+    const ink = L.color('shade');
+    const pointer = (at, size, color) => { // proposal: a triangle between the mark and the frame, pointing out
+      const d = Math.hypot(at.dx, at.dy) || 1, ux = at.dx / d, uy = at.dy / d, tip = size * .95, back = size * .5, w = size * .42;
+      const bx = at.x + ux * back, by = at.y + uy * back, tx = at.x + ux * tip, ty = at.y + uy * tip;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(bx - uy * w, by + ux * w); g.lineTo(bx + uy * w, by - ux * w); g.closePath();
+      g.fillStyle = L.color(color); g.lineWidth = 1.5 * marker; g.strokeStyle = ink; g.stroke(); g.fill();
+    };
+    const pointed = (o.edge === 'pointer');
+    for (const w of o.waypoints || []) {
+      const extra = pointed && o.edgeWaypoints ? 5 * marker : 0;
+      const at = edgeAt(w.x, w.z, 6 * marker + extra), r = 6 * marker, color = 'map.waypoint' + Math.max(0, Math.min(11, w.color));
+      if (!at.inside && extra) pointer(at, r + extra, color);
+      const diamond = (radius, fill) => { g.beginPath(); g.moveTo(at.x, at.y - radius); g.lineTo(at.x + radius, at.y); g.lineTo(at.x, at.y + radius); g.lineTo(at.x - radius, at.y); g.closePath(); g.fillStyle = fill; g.fill(); };
+      diamond(r, ink); diamond(r * .72, L.color(color));
+      if (w.temporary) diamond(r * .36, ink);
+    }
+    // The player's arrow (MapImage.h arrowShape), black outline 1.5 mockup pixels.
+    const shape = [[0, -9], [6.5, 7], [0, 3.5], [-6.5, 7]], a = o.angle || 0, c0 = Math.cos(a), s0 = Math.sin(a);
+    g.beginPath();
+    shape.forEach(([px, py], i) => { const X = half + (px * c0 - py * s0) * marker, Y = half + (px * s0 + py * c0) * marker; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    g.closePath(); g.lineWidth = 1.5 * marker; g.strokeStyle = ink; g.stroke(); g.fillStyle = L.color('white'); g.fill();
+    // drawFrame: a faint light line outside a dark one.
+    const fw = Math.max(1, n / Math.max(16, side));
+    const ring = (inset, color, alpha) => {
+      g.lineWidth = fw; g.strokeStyle = L.color(color, alpha);
+      if (round) { g.beginPath(); g.arc(half, half, half - inset - fw / 2, 0, Math.PI * 2); g.stroke(); }
+      else g.strokeRect(inset + fw / 2, inset + fw / 2, n - 2 * inset - fw, n - 2 * inset - fw);
+    };
+    ring(0, 'white', .35); ring(fw, 'shade', .9);
+    // Player heads: 8 mockup pixels shrinking with range, a one-texel black outline (MapFaces.h faceOutline).
+    const head = 8 * dotScale(zoomBlocks) * base / 216 / toGui, faceMargin = 6 * unit;
+    const face = (hx, hy, size, skin, alpha, ringColor) => {
+      const t = size / 8, x0 = hx - size / 2, y0 = hy - size / 2;
+      g.globalAlpha = alpha;
+      if (ringColor) { g.fillStyle = L.color(ringColor); g.fillRect(x0 - 2.2 * t, y0 - 2.2 * t, size + 4.4 * t, size + 4.4 * t); }
+      g.fillStyle = L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
+      g.fillStyle = L.color(skin); g.fillRect(x0, y0, size, size);
+      g.fillStyle = L.color('shade', .75); g.fillRect(x0, y0, size, 2 * t); g.fillRect(x0, y0 + 2 * t, t, t); g.fillRect(x0 + 7 * t, y0 + 2 * t, t, t);
+      g.fillStyle = L.color('white'); g.fillRect(x0 + t, y0 + 4 * t, t, t); g.fillRect(x0 + 6 * t, y0 + 4 * t, t, t);
+      g.fillStyle = L.color('panel'); g.fillRect(x0 + 2 * t, y0 + 4 * t, t, t); g.fillRect(x0 + 5 * t, y0 + 4 * t, t, t);
+      g.fillStyle = L.color('shade', .35); g.fillRect(x0 + 3 * t, y0 + 6 * t, 2 * t, t);
+      g.globalAlpha = 1;
+    };
+    const placed = [];
+    for (const pl of o.players || []) {
+      const dist = Math.hypot(pl.x - cx, pl.z - cz), q = toMap(pl.x, pl.z);
+      const inside = inShape(q.x, q.y, faceMargin) && q.x >= faceMargin && q.y >= faceMargin && q.x <= n - faceMargin && q.y <= n - faceMargin;
+      if (inside) { placed.push({ ...pl, at: { x: Math.round(q.x), y: Math.round(q.y) }, dist, edge: false, size: head }); continue; }
+      if (!o.edge) continue; // today: a player beyond the map is not drawn
+      const size = o.edge === 'pointer' ? head * .75 : head, inset = faceMargin + (o.edge === 'pointer' ? head * .5 : o.edge === 'ring' ? head * .25 : 0);
+      placed.push({ ...pl, at: edgeAt(pl.x, pl.z, inset), dist, edge: true, size });
+    }
+    // In range as today (nearer first, so the farther is drawn over); edge heads nearest on top.
+    const inRange = placed.filter((d) => !d.edge).sort((u, v) => u.dist - v.dist);
+    const onEdge = placed.filter((d) => d.edge).sort((u, v) => v.dist - u.dist);
+    for (const d of onEdge) {
+      if (o.edge === 'pointer') { g.globalAlpha = d.distant ? .7 : 1; pointer(d.at, d.size, 'map.radarPlayer'); g.globalAlpha = 1; }
+      face(d.at.x, d.at.y, d.size, d.skin, d.distant ? .7 : 1, o.edge === 'ring' ? 'map.radarPlayer' : null);
+    }
+    for (const d of inRange) face(d.at.x, d.at.y, d.size, d.skin, d.distant ? .7 : 1);
+    // Names beside their heads, flipped left near the right edge; edge ones inward.
+    const right = mapX + side;
+    for (const d of inRange) {
+      if (o.names === false || !d.name) continue;
+      const w = L.textWidth(d.name) * nameScale, gx = mapX + (d.at.x + .5) * toGui, gy = mapY + (d.at.y + .5) * toGui;
+      const gap = 6 * dotScale(zoomBlocks) * base / 216, lx = gx + gap + w <= right ? gx + gap : gx - gap - w;
+      L.labelScaled(p, lx, gy - 4 * nameScale, w + 2, d.name, nameScale, { color: d.distant ? 'dim' : 'text' });
+    }
+    const mode = o.edgeText || 'none';
+    for (const d of onEdge.slice().reverse()) {
+      const lines = [];
+      const showName = mode === 'enlarged' ? enlarged : (mode === 'name' || mode === 'nameDistance') && o.names !== false;
+      const showDistance = mode === 'enlarged' ? enlarged : mode === 'nameDistance';
+      if (showName && d.name) lines.push({ text: d.name, color: d.distant ? 'dim' : 'text' });
+      if (showDistance) lines.push({ text: L.t('waypoint.meters', Math.round(d.dist)), color: 'dim' });
+      if (!lines.length) continue;
+      const gx = mapX + d.at.x * toGui, gy = mapY + d.at.y * toGui, gap = d.size * toGui / 2 + 2;
+      const lh = 9 * nameScale, wide = Math.max(...lines.map((l) => L.textWidth(l.text) * nameScale));
+      const sideways = Math.abs(d.at.dx) >= Math.abs(d.at.dy);
+      let lx = sideways ? (d.at.dx > 0 ? gx - gap - wide : gx + gap) : gx - wide / 2;
+      let ly = sideways ? gy - lines.length * lh / 2 : (d.at.dy > 0 ? gy - gap - lines.length * lh : gy + gap);
+      lx = Math.max(mapX + 1, Math.min(right - wide - 1, lx));
+      lines.forEach((l, i) => L.labelScaled(p, sideways && d.at.dx > 0 ? lx + wide - L.textWidth(l.text) * nameScale : sideways ? lx : gx - L.textWidth(l.text) * nameScale / 2,
+        ly + i * lh, L.textWidth(l.text) * nameScale + 2, l.text, nameScale, { color: l.color }));
+    }
+    if (compass) {
+      const cw = 20 * textScale;
+      [['N', half, 0], ['E', n, half], ['S', half, n], ['W', 0, half]].forEach(([letter, px, py]) =>
+        L.labelScaled(p, mapX + px * toGui - cw / 2, mapY + py * toGui - 4.5 * textScale, cw, letter, textScale, { align: 'center' }));
+    }
+    return { mapX, mapY, side };
   };
 
   // ---- The page around the stages ----

@@ -2,6 +2,8 @@
 // same headers the game build uses (palette, sizes, the settings screen's rows, every string),
 // so a mockup cannot drift from the real screen. CI regenerates it and fails on a difference.
 // Usage: LamiumDemoData [output path]  (default docs/demos/kit/lamium-data.js, run from the repository)
+#include "features/map/MapRadar.h"
+#include "features/map/Waypoints.h"
 #include "features/schematic/MenuModel.h"
 #include "input/Actions.h"
 #include "input/Binding.h"
@@ -65,7 +67,12 @@ json palette() {
         TOKEN(brewingFuelLight), TOKEN(windowSunk), TOKEN(closeHover), TOKEN(closeMark), TOKEN(slot), TOKEN(slotDark),
         TOKEN(slotLight), TOKEN(slotMissing)};
 #undef TOKEN
-    return {{"lamium", lamium}, {"vanilla", game}};
+    // The map's own colors (radar dots, waypoints), packed RGBA in src/features/map.
+    auto packed = [](std::uint32_t c) { return std::format("#{:02x}{:02x}{:02x}", map::channel(c, 0), map::channel(c, 1), map::channel(c, 2)); };
+    json mapColors = {{"radarPlayer", packed(map::dotColor(map::DotKind::Player))}, {"radarHostile", packed(map::dotColor(map::DotKind::Hostile))},
+        {"radarPassive", packed(map::dotColor(map::DotKind::Passive))}, {"radarItem", packed(map::dotColor(map::DotKind::Item))}};
+    for (size_t i = 0; i < map::waypointColors.size(); ++i) mapColors[std::format("waypoint{}", i)] = packed(map::waypointColors[i]);
+    return {{"lamium", lamium}, {"vanilla", game}, {"map", mapColors}};
 }
 json sizes() {
     using T = ui::SettingsTable;

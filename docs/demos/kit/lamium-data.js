@@ -78,6 +78,24 @@ window.LAMIUM_DATA = {
   "slotDark": "#373737",
   "slotLight": "#ffffff",
   "slotMissing": "#d94d4d"
+ },
+ "map": {
+  "radarPlayer": "#62d0ff",
+  "radarHostile": "#ff4f3f",
+  "radarPassive": "#ffffff",
+  "radarItem": "#f2c94c",
+  "waypoint0": "#e04a3c",
+  "waypoint1": "#f09a3e",
+  "waypoint2": "#f2cc3d",
+  "waypoint3": "#7fd65a",
+  "waypoint4": "#3fbf7f",
+  "waypoint5": "#3fd0e0",
+  "waypoint6": "#4a8df0",
+  "waypoint7": "#7a6cf0",
+  "waypoint8": "#b77cf0",
+  "waypoint9": "#ef7fc0",
+  "waypoint10": "#f2f2f2",
+  "waypoint11": "#8a8f94"
  }
 },
 "sizes": {
