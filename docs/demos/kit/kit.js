@@ -318,8 +318,10 @@
   };
 
   // ---- World map top bar: WorldMap.cpp drawBars (rowHeight 15, buttonHeight 11) ----
-  // opts: {dims: [{text, selected, player}], terrain: text or null, switches: [names], info, center, list, extra(g, x, y)}
-  // Returns {dimX: [x...], dimW: [w...], top, oneRow}. The layer switches' symbols are drawn as plain spots.
+  // opts: {dims: [{text, selected, player, chevron}], afterTabs: [{text, chevron, kind, gap}], terrain: text or null,
+  //        switches: [names], info, center, list}
+  // A dim's chevron is drawn inside its tab (room for it is added); afterTabs are buttons right after the tabs.
+  // Returns {dimX: [x...], dimW: [w...], afterX: [x...], afterW: [w...], top, oneRow}. Layer switch symbols are plain spots.
   L.worldMapTab = (p, x, y, w, h, text, selected) => { // Widgets.cpp drawTab with a height
     if (selected) { L.fill(p, x, y, w, h, 'accent', .18); L.fill(p, x, y + h - 1, w, 1, 'accent'); }
     L.label(p, x, y + (h - W.tabHeight) / 2 + 2, w, text, { color: selected ? 'text' : 'dim', align: 'center' });
@@ -328,7 +330,11 @@
     const rowH = 15, bh = 11, wOf = (t) => L.textWidth(t) + 8;
     const dims = opts.dims || [];
     const dimTexts = dims.map((d) => (d.player ? '* ' : '') + d.text);
-    const dimsW = 8 + dimTexts.reduce((a, t) => a + wOf(t), 0);
+    const tabW = (i) => wOf(dimTexts[i]) + (dims[i].chevron ? 9 : 0);
+    const after = opts.afterTabs || [];
+    const afterW = after.map((b) => (b.text ? wOf(b.text) : 5) + (b.chevron ? (b.text ? 9 : 8) : 0));
+    const afterGap = (i) => after[i].gap ?? 2;
+    const dimsW = 8 + dims.reduce((a, d, i) => a + tabW(i), 0) + afterW.reduce((a, w, i) => a + w + afterGap(i), 0);
     const center = opts.center ?? L.t('worldMap.center'), list = opts.list ?? L.t('worldMap.list');
     const closeW = 13, rightW = wOf(center) + 3 + wOf(list) + 3 + closeW + 3;
     const terrainW = opts.terrain ? wOf(opts.terrain) : 0;
@@ -352,8 +358,23 @@
     L.label(p, x, y + 2, brandW, 'Lamium');
     x += brandW;
     const dimX = [], dimW = [];
-    dimTexts.forEach((t) => { dimX.push(x); dimW.push(wOf(t)); x += wOf(t); });
-    dims.forEach((d, i) => L.worldMapTab(p, dimX[i], y, dimW[i], bh, dimTexts[i], !!d.selected));
+    dimTexts.forEach((t, i) => { dimX.push(x); dimW.push(tabW(i)); x += tabW(i); });
+    dims.forEach((d, i) => {
+      if (!d.chevron) { L.worldMapTab(p, dimX[i], y, dimW[i], bh, dimTexts[i], !!d.selected); return; }
+      L.worldMapTab(p, dimX[i], y, dimW[i] - 9, bh, dimTexts[i], false);
+      if (d.selected) { L.fill(p, dimX[i], y, dimW[i], bh, 'accent', .18); L.fill(p, dimX[i], y + bh - 1, dimW[i], 1, 'accent'); }
+      L.chevron(p, dimX[i] + dimW[i] - 11, y + 3, true, d.selected ? 'text' : 'dim');
+    });
+    const afterX = [];
+    after.forEach((b, i) => {
+      x += afterGap(i);
+      afterX.push(x);
+      const w = afterW[i];
+      L.button(p, x, y, w, bh, '', { kind: b.kind || 'plain' });
+      if (b.text) L.label(p, x, y + 2, w - (b.chevron ? 9 : 0), b.text, { align: 'center' });
+      if (b.chevron) L.chevron(p, x + w - (b.text ? 9 : 7), y + 3, true, 'text');
+      x += w;
+    });
     x += 8;
     if (opts.terrain) { L.button(p, x, y, terrainW, bh, opts.terrain); x += terrainW; }
     let right = width - 4 - closeW;
@@ -373,7 +394,7 @@
     L.fill(p, ibx + 4, y + 4, 3, 3, 'text');
     if (!compact) L.label(p, ibx + 12, y + 2, ibw - 19, info, { align: 'center' });
     L.chevron(p, ibx + ibw - 8, y + 3, true, 'text');
-    return { dimX, dimW, top, oneRow };
+    return { dimX, dimW, afterX, afterW, top, oneRow };
   };
   // ---- Stage: a GUI-unit canvas scaled to its column ----
   // stage(container, {width, height, world}) -> the element to draw on (1 px = 1 GUI unit).

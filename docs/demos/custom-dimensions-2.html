@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add-on dimensions on the world map, second round</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>アドオンのディメンション: 上部バーの作り直し</h1>
+    <p class="lk-lede">左上が今の作り（c386d605 の「その他 ▾」）、残りが案です。上の「状況」で、プレイヤーのいる場所と表示中の地図を切り替えられます。名前はテスト用パックのものです。地形は描いていません。レイヤースイッチの記号は点で代用しています。</p>
+    <p class="lk-meta">L-445 · 2026-12-06 · 前回の確認で出た指摘（* の取り違え、「その他」に戻る、今いる所が優先されない、ID、▾ が近い）への案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>案 1・2・3 のどれにするか</b>（組み合わせも可）。案 1 は今の形を直したもの、案 2 は全部を 1 つの選択ボタンにまとめたもの、案 3 は入るだけタブにして残りを ▾ に回すものです。</li>
+      <li><b>「*」の付け方。</b>どの案でも、プレイヤーが実際にいるディメンションの名前にだけ付けます。表示中かどうかは、タブの選択の色で示します。</li>
+      <li><b>前に見たアドオンのディメンションを覚えておくか</b>（案 1・3）。地図を開き直したときやワールドに入り直したときにも残すか。それとも、その画面を開いている間だけにするか。</li>
+      <li><b>ID の見せ方。</b>一覧には名前だけを出し、行にマウスを乗せたときだけ下のバーに ID を出す（案では一覧の 2 行目に乗せた状態を描いています）。名前の付かない ID（「ディメンション 7」）も同じです。</li>
+      <li><b>Info HUD の「ディメンション」行。</b>今はゲームの内部名がそのまま出ます（アドオンでは「lamiumtest:sky_islands」。地上などは翻訳されない内部名）。Lamium の名前（「オーバーワールド」「Sky Islands」）にするか。バイオームの行のように「名前 / 名前と ID / ID」を選べるようにするか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { situation: 'away', width: 640, open: true };
+const ADDONS = [
+  { key: 'workshop', name: 'Workshop' },
+  { key: 'sky_islands', name: 'Sky Islands' },
+  { key: 'deep_caves', name: 'Deep Caves' },
+];
+const VANILLA = ['overworld', 'nether', 'end'];
+// Where the player is, what the map shows, which add-on dimension was shown last.
+const SITUATIONS = {
+  away: { player: 'deep_caves', shown: 'sky_islands', last: 'sky_islands', label: 'Deep Caves にいて Sky Islands を表示' },
+  home: { player: 'deep_caves', shown: 'deep_caves', last: 'deep_caves', label: 'Deep Caves にいて Deep Caves を表示' },
+  overworld: { player: 'overworld', shown: 'overworld', last: 'sky_islands', label: '地上にいて地上を表示（前に Sky Islands を見た）' },
+};
+const S = () => SITUATIONS[state.situation];
+const isAddOn = (k) => !VANILLA.includes(k);
+const nameOf = (k) => (isAddOn(k) ? ADDONS.find((a) => a.key === k).name : Lamium.t('worldMap.' + k));
+const mark = (k) => (S().player === k ? '* ' : '');
+const OTHER = Lamium.text(['Other', 'その他', '其他', '其他']);
+const HEADING = Lamium.text(['Add-on dimensions', 'アドオンのディメンション', '附加包维度', '附加包維度']);
+const vanillaTabs = () => VANILLA.map((k) => ({ text: nameOf(k), selected: S().shown === k, player: S().player === k }));
+const terrain = () => Lamium.t('worldMap.surface');
+
+// The list panel under a control: optional vanilla rows, then the add-on rows; row 2 hovered.
+function list(stage, x, top, keys, { heading = true, hoverIndex = 1 } = {}) {
+  const rowH = 14, w = 130;
+  const rows = keys.map((k) => (k === '-' ? null : k));
+  const h = (heading ? 14 : 4) + rows.reduce((a, k) => a + (k ? rowH : 5), 0) + 2;
+  const left = Math.min(x, state.width - w - 3);
+  Lamium.panel(stage, left, top, w, h, { floating: true, frame: true });
+  let y = top + (heading ? 14 : 4);
+  if (heading) Lamium.label(stage, left + 5, top + 4, w - 10, Lamium.pick(HEADING), { color: 'faint' });
+  let hovered = null;
+  rows.forEach((k, i) => {
+    if (!k) { Lamium.rule(stage, left + 5, y + 2, w - 10); y += 5; return; }
+    const chosen = S().shown === k, over = i === hoverIndex;
+    Lamium.rowBackground(stage, left + 2, y, w - 4, rowH - 1, chosen, false);
+    if (over && !chosen) Lamium.fill(stage, left + 2, y, w - 4, rowH - 1, 'white', .07);
+    Lamium.label(stage, left + 6, y + 3, w - 12, mark(k) + nameOf(k), { color: chosen ? 'text' : 'dim' });
+    if (over) hovered = k;
+    y += rowH;
+  });
+  return hovered;
+}
+// The bottom bar: what the pointer is over, here the hovered row's identifier.
+function bottom(stage, hovered) {
+  const h = stage.size.height, top = h - 13;
+  Lamium.fill(stage, 0, top, state.width, 13, 'panel', .85);
+  Lamium.fill(stage, 0, top, state.width, 1, 'white', .14);
+  if (hovered && isAddOn(hovered)) Lamium.label(stage, 4, top + 3, state.width - 8, `${nameOf(hovered)}  lamiumtest:${hovered}`, { color: 'dim' });
+}
+
+function drawToday(stage) {
+  const s = S(), inAddOn = isAddOn(s.player), showing = isAddOn(s.shown);
+  const dims = vanillaTabs().concat([{ text: (inAddOn ? '* ' : '') + (showing ? nameOf(s.shown) : Lamium.pick(OTHER)) + '   ', selected: showing }]);
+  const bar = Lamium.worldMapBar(stage, state.width, { dims, terrain: terrain() });
+  Lamium.chevron(stage, bar.dimX[3] + bar.dimW[3] - 9, 6, true, showing ? 'text' : 'dim');
+  if (!state.open) return bottom(stage);
+  // Today's list: name and identifier side by side.
+  const rowH = 14, w = 170, px = Math.min(bar.dimX[3], state.width - w - 3), py = bar.top + 1;
+  Lamium.panel(stage, px, py, w, 14 + rowH * 3 + 2, { floating: true, frame: true });
+  Lamium.label(stage, px + 5, py + 4, w - 10, Lamium.pick(HEADING), { color: 'faint' });
+  ADDONS.forEach((a, i) => {
+    const y = py + 14 + i * rowH, chosen = s.shown === a.key;
+    Lamium.rowBackground(stage, px + 2, y, w - 4, rowH - 1, chosen, false);
+    Lamium.label(stage, px + 6, y + 3, w - 12, (inAddOn && i === 2 ? '* ' : '') + a.name, { color: chosen ? 'text' : 'dim' });
+    Lamium.label(stage, px + 6, y + 3, w - 12, `lamiumtest:${a.key}`, { color: 'faint', align: 'right' });
+  });
+  bottom(stage);
+}
+// 1: the fourth tab keeps the last add-on dimension shown (the player's when the map opens there);
+// ▾ is a button of its own beside it.
+function drawOne(stage) {
+  const s = S(), k = isAddOn(s.shown) ? s.shown : s.last;
+  const dims = vanillaTabs().concat([{ text: nameOf(k), selected: s.shown === k, player: s.player === k }]);
+  const bar = Lamium.worldMapBar(stage, state.width, { dims, afterTabs: [{ chevron: true, gap: 2 }], terrain: terrain() });
+  const hovered = state.open ? list(stage, bar.afterX[0], bar.top + 1, ADDONS.map((a) => a.key)) : null;
+  bottom(stage, hovered);
+}
+// 2: one selector for every dimension, the vanilla three first.
+function drawTwo(stage) {
+  const s = S();
+  const bar = Lamium.worldMapBar(stage, state.width, { dims: [], afterTabs: [{ text: mark(s.shown) + nameOf(s.shown), chevron: true, gap: 0 }], terrain: terrain() });
+  const hovered = state.open ? list(stage, bar.afterX[0], bar.top + 1, [...VANILLA, '-', ...ADDONS.map((a) => a.key)], { heading: false, hoverIndex: 5 }) : null;
+  bottom(stage, hovered);
+}
+// 3: as many add-on tabs as fit, the player's first, then the shown and the last one; the rest under "+N ▾".
+function drawThree(stage) {
+  const s = S();
+  const room = state.width >= 600 ? 2 : 1;
+  const order = [s.player, s.shown, s.last, ...ADDONS.map((a) => a.key)].filter((k, i, all) => isAddOn(k) && all.indexOf(k) === i);
+  const tabs = order.slice(0, room), rest = ADDONS.map((a) => a.key).filter((k) => !tabs.includes(k));
+  const dims = vanillaTabs().concat(tabs.map((k) => ({ text: nameOf(k), selected: s.shown === k, player: s.player === k })));
+  const bar = Lamium.worldMapBar(stage, state.width, { dims, afterTabs: rest.length ? [{ text: '+' + rest.length, chevron: true, gap: 2 }] : [], terrain: terrain() });
+  const hovered = state.open && rest.length ? list(stage, bar.afterX[0], bar.top + 1, rest, { hoverIndex: 0 }) : null;
+  bottom(stage, hovered);
+}
+
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '状況', Object.entries(SITUATIONS).map(([k, v]) => [k, v.label]), state.situation, (v) => { state.situation = v; draw(); });
+  Lamium.page.choice(c, '画面幅', [[640, '640（1080p・UI 100%）'], [520, '520（狭い）']], state.width, (v) => { state.width = v; draw(); });
+  Lamium.page.choice(c, '一覧', [[true, '開いている'], [false, '閉じている']], state.open, (v) => { state.open = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const h = 140, w = state.width;
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title: '今: その他 ▾（c386d605）', width: w, height: h, draw: drawToday,
+      note: '「*」は「どれかのアドオンにいる」、名前は「表示中」なので、Deep Caves にいて Sky Islands を見ると「* Sky Islands」になります。地上を見ると「その他」に戻ります。' },
+    { kind: 'proposal', title: '案 1: 前に見たものをタブに残し、▾ は別ボタン', width: w, height: h, draw: drawOne,
+      note: '4 つ目のタブは、最後に見たアドオンのディメンションのまま残ります。押せば 1 回で戻れます。地図をアドオンのディメンションで開くと、そこが入ります。ほかへは ▾ の一覧から。タブは 4 つのままです。' },
+    { kind: 'proposal', title: '案 2: ディメンションを 1 つの選択ボタンに', width: w, height: h, draw: drawTwo,
+      note: '地上・ネザー・エンドも同じ一覧から選びます。バーはいちばん短くなりますが、地上とネザーの行き来も 2 回押すことになります。' },
+    { kind: 'proposal', title: '案 3: 入るだけタブ、残りは「+N ▾」', width: w, height: h, draw: drawThree,
+      note: '今いる所、表示中、最後に見たものの順にタブにします。幅 640 で 2 つ、520 で 1 つの想定です。入らない分は「+N ▾」の一覧に入ります。どれがタブになるかは状況で変わります。' },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
