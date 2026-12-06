@@ -100,15 +100,15 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 
 - Dots by kind, each a setting: players (light blue), hostile (red),
   passive/neutral (white) on, items (yellow) off; a thick black ring on
-  each. Invisible and dead actors only with "Invisible ones too" (off).
+  each. Invisible and dead actors only with "Include invisible ones" (off).
   Help text notes servers may treat radar as unfair.
 - Dots 8+ blocks above or below are fainter, except players, for whom faint
   means out of range; distant players use vanilla locator state (L-89).
   Mob faces by default (L-330) and player heads (L-85, L-87). Dot size up
   to 128 blocks across, then shrinking to half at 512; nearest first, 256.
-- L-453: player heads on the minimap are twice a mob face. "Player names"
-  (off) names players on both maps; off, the world map names one under the
-  pointer. "Players beyond the minimap at its edge" (on) pulls them onto it
+- L-453: player heads on the minimap are twice a mob face. "Always label with
+  names" (off) names players on both maps; off, the world map names one under the
+  pointer. "Pull ones off the minimap to its edge" (on) pulls them onto it
   in their direction, as waypoints, nearest on top. While enlarged every
   player shows name and distance from the map's center ("320 m").
 

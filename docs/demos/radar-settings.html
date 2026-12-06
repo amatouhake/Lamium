@@ -14,17 +14,17 @@
   <div>
     <h1>レーダーの設定行を分かりやすく</h1>
     <p class="lk-lede">左が今の行（src/ から生成）、右が 2 案です。どちらも行の名前とヘルプを変え、案 2 は全体に効く行を 1 つ前に移します。案で変えた行には左端に水色の印が付きます。下の欄には選んだ行のヘルプが出ます。</p>
-    <p class="lk-meta">L-453 · 2026-12-06 · 決めること: 行の名前とヘルプ、並びを変えるか</p>
+    <p class="lk-meta">L-453 · 2026-12-06 · 決定: 案 2、顔の行は「点の代わりに顔で描く」</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
   <section class="lk-box">
-    <h2>確認したいこと</h2>
+    <h2>決定事項（2026-12-06）</h2>
     <ul>
+      <li><b>案 2:</b> 名前とヘルプを変え、全体に効く「透明なものも含める」だけを顔の行の下に移す。顔の行は点と顔の切り替えだと分かるよう「点の代わりに顔で描く」。</li>
       <li><b>今の分かりづらさ（コードを見て）:</b> 「プレイヤー」「アイテム」「透明なものも」だけでは何のスイッチか分からない。「プレイヤー名」は、オフでも拡大中やワールドマップのポインターで名前が出るのに、出す・出さないのスイッチに見える。「範囲外」がどの地図の範囲か書いていない。種類の行のヘルプがレーダー全体と同じ文。</li>
       <li><b>名前:</b> 「〜を表示」は種類の 4 行（プレイヤー・敵対モブ・友好・中立モブ・落ちているアイテム）だけに使う。プレイヤーの見せ方は「常に名前を付ける」「ミニマップ外は端に寄せる」で、すぐ上の「プレイヤーを表示」に付く行として読めるようにする。全体に効く行は「透明なものも含める」。英語と中国語も同じ方針。保存される値は変わらない。</li>
       <li><b>ヘルプ:</b> 種類の行はそれぞれの色と見え方、「常に名前を付ける」はオフのときに名前が出る場面を書く。</li>
-      <li><b>並び:</b> 今の並びのまま（案 1）か、全体に効く「透明なものも含める」だけを前に出すか（案 2）。</li>
     </ul>
   </section>
 </main>
@@ -33,6 +33,7 @@
 const state = { selected: 'map.radarPlayers' };
 // New names and help, [en, ja, zh_CN, zh_TW]; names keep the "Name: {}" shape of the real strings.
 const NAMES = {
+  'map.radarFaces': ['Faces instead of dots', '点の代わりに顔で描く', '以头像代替圆点', '以頭像代替圓點'],
   'map.radarPlayers': ['Players', 'プレイヤーを表示', '显示玩家', '顯示玩家'],
   'map.radarHostile': ['Hostile mobs', '敵対モブを表示', '显示敌对生物', '顯示敵對生物'],
   'map.radarPassive': ['Passive and neutral mobs', '友好・中立モブを表示', '显示被动和中立生物', '顯示被動和中立生物'],
@@ -42,7 +43,7 @@ const NAMES = {
   'map.radarEdge': ['Pull ones off the minimap to its edge', 'ミニマップ外は端に寄せる', '小地图外的拉到边缘', '小地圖外的拉到邊緣'],
 };
 const HELP = {
-  'map.radarPlayers': ['Show other players: a light-blue dot, or their skin\'s head with faces on.', 'ほかのプレイヤーを表示します（水色の点、顔で表示ならスキンの頭）。', '显示其他玩家：浅蓝色圆点，开启头像时显示皮肤的头部。', '顯示其他玩家：淺藍色圓點，開啟頭像時顯示外觀的頭部。'],
+  'map.radarPlayers': ['Show other players: a light-blue dot, or their skin\'s head when drawn as faces.', 'ほかのプレイヤーを表示します（水色の点、顔で描くならスキンの頭）。', '显示其他玩家：浅蓝色圆点，以头像绘制时显示皮肤的头部。', '顯示其他玩家：淺藍色圓點，以頭像繪製時顯示外觀的頭部。'],
   'map.radarHostile': ['Show hostile mobs in red.', '敵対モブを赤で表示します。', '以红色显示敌对生物。', '以紅色顯示敵對生物。'],
   'map.radarPassive': ['Show passive and neutral mobs in white.', '友好・中立モブを白で表示します。', '以白色显示被动和中立生物。', '以白色顯示被動和中立生物。'],
   'map.radarItems': ['Show dropped items in yellow.', '落ちているアイテムを黄色で表示します。', '以黄色显示掉落物。', '以黃色顯示掉落物。'],

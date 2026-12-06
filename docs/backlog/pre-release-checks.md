@@ -12,7 +12,7 @@ Do not infer game success from a build or unit-test result.
 Not decided yet (BACKLOG "Current execution order" 8).
 
 Release notes: player names on the maps are off by default from L-453;
-existing installs lose them until "Player names" is switched on.
+existing installs lose them until "Always label with names" is switched on.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
