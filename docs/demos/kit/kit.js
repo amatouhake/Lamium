@@ -322,6 +322,7 @@
   //        switches: [names], info, center, list}
   // A dim's chevron is drawn inside its tab (room for it is added); afterTabs are buttons right after the tabs.
   // Returns {dimX: [x...], dimW: [w...], afterX: [x...], afterW: [w...], top, oneRow}. Layer switch symbols are plain spots.
+  // opts.measure: draw nothing, return {namedFits, iconFits} (the switches fit in one row with names, as icons).
   L.worldMapTab = (p, x, y, w, h, text, selected) => { // Widgets.cpp drawTab with a height
     if (selected) { L.fill(p, x, y, w, h, 'accent', .18); L.fill(p, x, y + h - 1, w, 1, 'accent'); }
     L.label(p, x, y + (h - W.tabHeight) / 2 + 2, w, text, { color: selected ? 'text' : 'dim', align: 'center' });
@@ -347,6 +348,7 @@
     const iconsW = 1 + 3 * (iconW - 1) + 3 + infoIconW;
     const fits = (w) => 4 + brandW + dimsW + terrainW + 8 + w + 8 + rightW + 4 <= width;
     const namedFits = fits(namedW), iconFits = fits(iconsW);
+    if (opts.measure) return { namedFits, iconFits };
     let compact = !namedFits;
     const oneRow = namedFits || iconFits;
     let switchesW = namedFits ? namedW : iconsW;

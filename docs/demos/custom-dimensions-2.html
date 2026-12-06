@@ -21,21 +21,26 @@
   <section class="lk-box">
     <h2>確認したいこと</h2>
     <ul>
-      <li><b>案 1・2・3 のどれにするか</b>（組み合わせも可）。案 1 は今の形を直したもの、案 2 は全部を 1 つの選択ボタンにまとめたもの、案 3 は入るだけタブにして残りを ▾ に回すものです。</li>
+      <li><b>案 1〜4 のどれにするか</b>（組み合わせも可）。案 1 は今の形を直したもの、案 2 は全部を 1 つの選択ボタンにまとめたもの、案 3 は決まった数だけタブにして残りを ▾ に回すもの、案 4 は収まる間は全部タブにしてあふれた分だけ ▾ に回すものです。「アドオンの数」を 6 にすると、あふれたときの形が見られます。</li>
       <li><b>「*」の付け方。</b>どの案でも、プレイヤーが実際にいるディメンションの名前にだけ付けます。表示中かどうかは、タブの選択の色で示します。</li>
-      <li><b>前に見たアドオンのディメンションを覚えておくか</b>（案 1・3）。地図を開き直したときやワールドに入り直したときにも残すか。それとも、その画面を開いている間だけにするか。</li>
+      <li><b>前に見たアドオンのディメンションを覚えておくか</b>（案 1・3、案 4 であふれたとき）。地図を開き直したときやワールドに入り直したときにも残すか。それとも、その画面を開いている間だけにするか。</li>
       <li><b>ID の見せ方。</b>一覧には名前だけを出し、行にマウスを乗せたときだけ下のバーに ID を出す（案では一覧の 2 行目に乗せた状態を描いています）。名前の付かない ID（「ディメンション 7」）も同じです。</li>
       <li><b>Info HUD の「ディメンション」行。</b>今はゲームの内部名がそのまま出ます（アドオンでは「lamiumtest:sky_islands」。地上などは翻訳されない内部名）。Lamium の名前（「オーバーワールド」「Sky Islands」）にするか。バイオームの行のように「名前 / 名前と ID / ID」を選べるようにするか。</li>
     </ul>
   </section>
 </main>
 <script>
-const state = { situation: 'away', width: 640, open: true };
-const ADDONS = [
+const state = { situation: 'away', width: 640, open: true, count: 3 };
+// The test pack's three, then three made up to show a world with more.
+const ALL = [
   { key: 'workshop', name: 'Workshop' },
   { key: 'sky_islands', name: 'Sky Islands' },
   { key: 'deep_caves', name: 'Deep Caves' },
+  { key: 'frozen_wastes', name: 'Frozen Wastes' },
+  { key: 'old_ruins', name: 'Old Ruins' },
+  { key: 'moon_base', name: 'Moon Base' },
 ];
+let ADDONS = ALL.slice(0, 3);
 const VANILLA = ['overworld', 'nether', 'end'];
 // Where the player is, what the map shows, which add-on dimension was shown last.
 const SITUATIONS = {
@@ -45,7 +50,7 @@ const SITUATIONS = {
 };
 const S = () => SITUATIONS[state.situation];
 const isAddOn = (k) => !VANILLA.includes(k);
-const nameOf = (k) => (isAddOn(k) ? ADDONS.find((a) => a.key === k).name : Lamium.t('worldMap.' + k));
+const nameOf = (k) => (isAddOn(k) ? ALL.find((a) => a.key === k).name : Lamium.t('worldMap.' + k));
 const mark = (k) => (S().player === k ? '* ' : '');
 const OTHER = Lamium.text(['Other', 'その他', '其他', '其他']);
 const HEADING = Lamium.text(['Add-on dimensions', 'アドオンのディメンション', '附加包维度', '附加包維度']);
@@ -89,12 +94,12 @@ function drawToday(stage) {
   if (!state.open) return bottom(stage);
   // Today's list: name and identifier side by side.
   const rowH = 14, w = 170, px = Math.min(bar.dimX[3], state.width - w - 3), py = bar.top + 1;
-  Lamium.panel(stage, px, py, w, 14 + rowH * 3 + 2, { floating: true, frame: true });
+  Lamium.panel(stage, px, py, w, 14 + rowH * ADDONS.length + 2, { floating: true, frame: true });
   Lamium.label(stage, px + 5, py + 4, w - 10, Lamium.pick(HEADING), { color: 'faint' });
   ADDONS.forEach((a, i) => {
     const y = py + 14 + i * rowH, chosen = s.shown === a.key;
     Lamium.rowBackground(stage, px + 2, y, w - 4, rowH - 1, chosen, false);
-    Lamium.label(stage, px + 6, y + 3, w - 12, (inAddOn && i === 2 ? '* ' : '') + a.name, { color: chosen ? 'text' : 'dim' });
+    Lamium.label(stage, px + 6, y + 3, w - 12, (s.player === a.key ? '* ' : '') + a.name, { color: chosen ? 'text' : 'dim' });
     Lamium.label(stage, px + 6, y + 3, w - 12, `lamiumtest:${a.key}`, { color: 'faint', align: 'right' });
   });
   bottom(stage);
@@ -126,12 +131,35 @@ function drawThree(stage) {
   const hovered = state.open && rest.length ? list(stage, bar.afterX[0], bar.top + 1, rest, { hoverIndex: 0 }) : null;
   bottom(stage, hovered);
 }
+// 4: every add-on tab in id order while the bar keeps the shape it has without them;
+// when they do not fit, the shown, the player's and the last one stay as tabs (still in id order) and the rest go under "+N ▾".
+function drawFour(stage) {
+  const s = S(), keys = ADDONS.map((a) => a.key);
+  const tab = (k) => ({ text: nameOf(k), selected: s.shown === k, player: s.player === k });
+  const measure = (tabs, more) => Lamium.worldMapBar(stage, state.width, { measure: true, dims: vanillaTabs().concat(tabs.map(tab)),
+    afterTabs: more ? [{ text: '+' + more, chevron: true, gap: 2 }] : [], terrain: terrain() });
+  // The tabs may not make the bar worse than it is without them: named switches stay named, one row stays one row.
+  const named = measure([], 0).namedFits, fits = (tabs, more) => (named ? measure(tabs, more).namedFits : measure(tabs, more).iconFits);
+  let tabs = keys;
+  if (!fits(keys, 0)) {
+    const order = [s.shown, s.player, s.last, ...keys].filter((k, i, all) => isAddOn(k) && all.indexOf(k) === i);
+    let n = order.length;
+    while (n > 1 && !fits(keys.filter((k) => order.slice(0, n).includes(k)), keys.length - n)) n--;
+    tabs = keys.filter((k) => order.slice(0, n).includes(k));
+  }
+  const rest = keys.filter((k) => !tabs.includes(k));
+  const bar = Lamium.worldMapBar(stage, state.width, { dims: vanillaTabs().concat(tabs.map(tab)),
+    afterTabs: rest.length ? [{ text: '+' + rest.length, chevron: true, gap: 2 }] : [], terrain: terrain() });
+  const hovered = state.open && rest.length ? list(stage, bar.afterX[0], bar.top + 1, rest, { hoverIndex: 0 }) : null;
+  bottom(stage, hovered);
+}
 
 function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
   Lamium.page.choice(c, '状況', Object.entries(SITUATIONS).map(([k, v]) => [k, v.label]), state.situation, (v) => { state.situation = v; draw(); });
   Lamium.page.choice(c, '画面幅', [[640, '640（1080p・UI 100%）'], [520, '520（狭い）']], state.width, (v) => { state.width = v; draw(); });
+  Lamium.page.choice(c, 'アドオンの数', [[3, '3（テスト用パック）'], [6, '6']], state.count, (v) => { state.count = v; ADDONS = ALL.slice(0, v); draw(); });
   Lamium.page.choice(c, '一覧', [[true, '開いている'], [false, '閉じている']], state.open, (v) => { state.open = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
@@ -146,6 +174,8 @@ function draw() {
       note: '地上・ネザー・エンドも同じ一覧から選びます。バーはいちばん短くなりますが、地上とネザーの行き来も 2 回押すことになります。' },
     { kind: 'proposal', title: '案 3: 入るだけタブ、残りは「+N ▾」', width: w, height: h, draw: drawThree,
       note: '今いる所、表示中、最後に見たものの順にタブにします。幅 640 で 2 つ、520 で 1 つの想定です。入らない分は「+N ▾」の一覧に入ります。どれがタブになるかは状況で変わります。' },
+    { kind: 'proposal', title: '案 4: 収まる間は全部タブ、あふれたら「+N ▾」', width: w, height: h, draw: drawFour,
+      note: 'バーの形を変えずに（レイヤースイッチの名前を消さず、2 行にもせずに）収まる間は、全部を番号順にタブで並べます。収まらないときだけ、表示中・今いる所・最後に見たものの順にタブに残し（並びは番号順のまま）、残りを「+N ▾」に入れます。今いる所へは「自分に戻る」でも戻れます。数が少ない世界では一覧を開くことがありません。' },
   ]);
 }
 Lamium.ready(() => { controls(); draw(); });
