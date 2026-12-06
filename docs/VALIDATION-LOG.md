@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Pixel test pattern at GUI scale 3 (2026-12-06)
+
+Probe build on `2883d11a` (uncommitted, not kept), DLL SHA-256
+`55e31931ec343ded4ece2075fc2759988e4c790fa760f761010bfa37296002e8`, 1.26.60.05
+Dev, GUI scale 3 (logged 2.9999999), one lossless screenshot counted by
+script. A one-pixel checker from a runtime texture, drawn 1:1 on whole
+pixels at x and y of every remainder of 3: 24x24 px and 26x26 px both
+exact, no column lost or doubled. A sprite with a one-pixel rim baked in,
+in a cell padded to 27 px: the rim is one pixel on all four sides. Eight
+texels stretched to 16, 32 and 24 px: even texels of 2, 4 and 3 px. A
+26 px quad moved and widened by 0.2 px drew 27 columns with one doubled,
+so edges are not placed by pixel centers alone. Not seen: the uneven rim
+itself; the control (a white 26 px `ui::fills` square under a 24 px image,
+on a black `ui::fill` backdrop) showed no white at all, so the cause of
+the uneven rim is still open. GUI scale 4 not taken.
+
 ## Minimap edge players final pass (L-453, 2026-12-06)
 
 Build `9e858af2` (default options), DLL SHA-256
