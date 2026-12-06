@@ -484,14 +484,22 @@ inline std::optional<Face> playerHead(std::uint8_t const* rgba, int width, int h
 
 // Faces share one runtime texture: a grid of cells, each a face with a
 // one-texel black outline around its visible pixels (look B). The outline
-// is part of the image, so it moves with the face exactly.
-inline constexpr int faceCellSide = widestFaceSide + 2;
-inline constexpr int faceAtlasSide = 512, faceAtlasCells = faceAtlasSide / faceCellSide;
-inline constexpr int faceAtlasCapacity = faceAtlasCells * faceAtlasCells;
-inline constexpr std::uint32_t faceOutline = packColor(0, 0, 0, 230);
+// is part of the image, so it moves with the face exactly. Clear texels
+// lie between the cells and before the first: a face's rectangle reaches
+// into them when it is widened to whole GUI units (alignedImage). The cell
+// after the last face holds one black texel for one-pixel rims.
+inline constexpr int faceCellSide = widestFaceSide + 2, faceCellGap = 3, faceCellPitch = faceCellSide + faceCellGap;
+inline constexpr int faceAtlasSide = 512, faceAtlasCells = (faceAtlasSide - faceCellGap) / faceCellPitch;
+inline constexpr int faceAtlasCapacity = faceAtlasCells * faceAtlasCells - 1;
+inline constexpr std::uint32_t faceOutline = packColor(0, 0, 0, 230), faceSolid = faceOutline | (0xFFu << 24);
 struct AtlasCell { int x, y; };
 inline AtlasCell faceAtlasCell(int index) {
-    return {(index % faceAtlasCells) * faceCellSide, (index / faceAtlasCells) * faceCellSide};
+    return {faceCellGap + (index % faceAtlasCells) * faceCellPitch, faceCellGap + (index / faceAtlasCells) * faceCellPitch};
+}
+// The black texel, clear on every side.
+inline AtlasCell faceSolidTexel() {
+    auto cell = faceAtlasCell(faceAtlasCapacity);
+    return {cell.x + 1, cell.y + 1};
 }
 // The face's outlined image size inside its cell.
 inline int outlinedWidth(Face const& face) { return face.width + 2; }
@@ -499,6 +507,8 @@ inline int outlinedHeight(Face const& face) { return face.height + 2; }
 inline void writeFace(std::vector<std::uint32_t>& atlas, int index, Face const& face) {
     if (index < 0 || index >= faceAtlasCapacity) return;
     atlas.resize(static_cast<size_t>(faceAtlasSide) * faceAtlasSide, 0);
+    auto solid = faceSolidTexel();
+    atlas[static_cast<size_t>(solid.y) * faceAtlasSide + solid.x] = faceSolid;
     auto cell = faceAtlasCell(index);
     auto opaque = [&](int x, int y) {
         return x >= 0 && y >= 0 && x < face.width && y < face.height
@@ -513,6 +523,20 @@ inline void writeFace(std::vector<std::uint32_t>& atlas, int index, Face const& 
                     for (int dx = -1; dx <= 1 && !c; ++dx)
                         if (opaque(x + dx, y + dy)) c = faceOutline;
             atlas[static_cast<size_t>(cell.y + y + 1) * faceAtlasSide + cell.x + x + 1] = c;
+        }
+}
+// The face alone in an atlas cell, where its outlined image has it and
+// with clear texels in the outline's place: a head inside a one-pixel rim
+// is widened over those, not over its outline.
+inline void writeBareFace(std::vector<std::uint32_t>& atlas, int slot, Face const& face) {
+    if (slot < 0 || slot >= faceAtlasCapacity) return;
+    atlas.resize(static_cast<size_t>(faceAtlasSide) * faceAtlasSide, 0);
+    auto cell = faceAtlasCell(slot);
+    for (int y = 0; y < faceCellSide; ++y)
+        for (int x = 0; x < faceCellSide; ++x) {
+            bool inside = x >= 1 && y >= 1 && x <= face.width && y <= face.height;
+            atlas[static_cast<size_t>(cell.y + y) * faceAtlasSide + cell.x + x] =
+                inside ? face.pixels[static_cast<size_t>((y - 1) * face.width + x - 1)] : 0;
         }
 }
 // Screen pixels per face texel, always whole so the texture's pixels stay
@@ -532,5 +556,35 @@ inline std::vector<std::pair<std::size_t, std::size_t>> opacityRuns(std::vector<
 inline int faceTexelPixels(int longerSide, double target) {
     if (longerSide <= 0 || !(target > 0)) return 1;
     return std::max(1, static_cast<int>(std::lround(target / 8)));
+}
+// A rectangle whose edges are whole GUI units (multiples of `step` screen
+// pixels), with the texels it shows: the game draws an edge between GUI
+// units a pixel off at some places (seen at GUI scale 3, 2026-12-06,
+// L-456), an edge on a whole unit where it is sent. x, y, w, h in screen
+// pixels; u, v and the spans in texels.
+struct PixelQuad { int x, y, w, h; double u, v, uSpan, vSpan; };
+inline int alignDown(int value, int step) { return value - ((value % step) + step) % step; }
+inline int alignUp(int value, int step) { return alignDown(value + step - 1, step); }
+// An image of cols x rows texels at (u, v), each `texel` pixels, its corner
+// at (left, top): widened to whole units over the clear texels around it.
+// Nothing when those are fewer than `gap` texels allow.
+inline std::optional<PixelQuad> alignedImage(int left, int top, int texel, int cols, int rows, int u, int v, int step, int gap) {
+    if (step < 1 || texel < 1 || cols < 1 || rows < 1) return std::nullopt;
+    int x0 = alignDown(left, step), y0 = alignDown(top, step);
+    int x1 = alignUp(left + cols * texel, step), y1 = alignUp(top + rows * texel, step);
+    int most = std::max({left - x0, top - y0, x1 - (left + cols * texel), y1 - (top + rows * texel)});
+    if ((most + texel - 1) / texel > gap) return std::nullopt;
+    return PixelQuad{x0, y0, x1 - x0, y1 - y0, u - double(left - x0) / texel, v - double(top - y0) / texel,
+                     double(x1 - x0) / texel, double(y1 - y0) / texel};
+}
+// A filled w x h pixel rectangle at (left, top) from one texel at (u, v)
+// with clear texels around it: the texel is stretched over the rectangle
+// and its neighbors over the rest of the widened one.
+inline std::optional<PixelQuad> alignedSolid(int left, int top, int w, int h, int u, int v, int step) {
+    if (step < 1 || w < 1 || h < 1) return std::nullopt;
+    int x0 = alignDown(left, step), y0 = alignDown(top, step), x1 = alignUp(left + w, step), y1 = alignUp(top + h, step);
+    if (left - x0 > w || x1 - (left + w) > w || top - y0 > h || y1 - (top + h) > h) return std::nullopt;
+    return PixelQuad{x0, y0, x1 - x0, y1 - y0, u - double(left - x0) / w, v - double(top - y0) / h, double(x1 - x0) / w,
+                     double(y1 - y0) / h};
 }
 }

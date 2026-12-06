@@ -236,6 +236,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
+- [L-456](backlog/L-456.md) Map faces and rims drawn on whole GUI units (Ready): Built, not checked in game
 
 ## Later / parked
 
