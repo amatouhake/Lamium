@@ -166,19 +166,22 @@ void images() {
               && !layerOfFolder("nether/y-16") && !layerOfFolder("nether/y128")
               && layerOfFolder("overworld/y-64") == MapLayer{0, -4, true} && layerOfFolder("end") == MapLayer{2, 0, false}
               && layerOfFolder("dimension5") == MapLayer{5, 0, false} && !layerOfFolder("nether/y7") && !layerOfFolder("nether")
-              && !layerOfFolder("dimension5/y0") && !layerOfFolder("") && !layerOfFolder("overworld/old")
+              && layerOfFolder("dimension5/y-32") == MapLayer{5, -2, true} && layerFolder(caveLayer(5, -20)) == "dimension5/y-32"
+              && !layerOfFolder("dimension5/y7") && !layerOfFolder("dimension5/x0") && !layerOfFolder("dimension2/y0")
+              && !layerOfFolder("") && !layerOfFolder("overworld/old")
               && !layerOfFolder("overworld/y7"),
           "surface and cave layer folders read back");
     check(caveHeightAllowed(0, -64) && caveHeightAllowed(0, 319) && !caveHeightAllowed(0, -65)
               && !caveHeightAllowed(0, 320) && caveHeightAllowed(1, 0) && caveHeightAllowed(1, 127)
-              && !caveHeightAllowed(1, -1) && !caveHeightAllowed(1, 128) && !caveHeightAllowed(2, 64),
-          "cave recording stays inside each dimension's build range and never records End caves");
+              && !caveHeightAllowed(1, -1) && !caveHeightAllowed(1, 128) && !caveHeightAllowed(2, 64)
+              && caveHeightAllowed(3, -500) && caveHeightAllowed(7, 1000) && !caveHeightAllowed(3, addOnMaxY + 1),
+          "cave recording stays inside each dimension's build range, add-on ones within the store's bound, and never records End caves");
     check(layerOfFolder("overworld/y304") == MapLayer{0, 19, true} && !layerOfFolder("overworld/y-80")
               && !layerOfFolder("overworld/y320") && !layerOfFolder("nether/y2147483632")
               && layerAllowed({0, -4, true}) && layerAllowed({1, 7, true})
               && !layerAllowed({0, 20, true}) && !layerAllowed({1, -1, true}) && !layerAllowed({2, 0, true})
-              && !layerAllowed({5, 0, true}),
-          "listing and store guards reject out-of-range cave bands");
+              && layerAllowed({5, 0, true}) && layerAllowed({5, -128, true}) && !layerAllowed({5, 128, true}),
+          "listing and store guards reject out-of-range cave bands; add-on dimensions keep caves (L-445)");
     auto opened = stableLayer(63, 64, false);
     check(layerFolder(caveLayer(0, opened)) == "overworld/y48" && layerFolder(caveLayer(0, 64)) == "overworld/y64",
           "a boundary step opens the band the recorder keeps");

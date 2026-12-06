@@ -173,6 +173,11 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Top bar: short dimension names (the player's own marked), a drawn close
   cross, the terrain button, the layer switches, "Center on me", "List"; a
   second row only when too narrow.
+- Add-on dimensions (id 3+, L-445, [demo](demos/custom-dimensions.html) B): a
+  fourth tab "Other ▾" (or the shown one's name) lists those with map data, a
+  remembered name or the player; named from the identifier ("example:sky_islands"
+  -> "Sky Islands", else "Dimension N") everywhere; no seed link; caves as the
+  Overworld's, within their own height range.
 - Right-click: on empty ground "Add here" (Y is the recorded surface, else
   the player's), teleport items gated by permissions and available commands
   (the ordinary command; server acceptance not assumed, L-104) and the seed
@@ -293,7 +298,8 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
   for the next due chunk. A 30 s diagnostics line counts the range by state.
 - Unloaded chunks are filled from saved regions; incomplete chunks keep
   saved colors; missing sections are requested (L-104).
-- Storage per dimension (`overworld`, `nether/y<N>`, `end`, `overworld/y<Y>`):
+- Storage per dimension (`overworld`, `nether/y<N>`, `end`, `overworld/y<Y>`,
+  `dimension<N>[/y<Y>]` with add-on names and heights in `dimensions.json`):
   a local world's `lamium/map/` and `lamium/waypoints.json`; others under a
   key in Lamium's config folder (`map/<key>/`, `waypoints/<key>.json`, ...):
   a server's address (L-343), a Realm's id (`realm_<id>`, L-358), a friend's
@@ -390,11 +396,5 @@ Under `src/features/map/` unless stated; pure parts tested in
   experimental", "World map, experimental", "Waypoints, experimental" and the
   map layer rows; [pre-release checks](backlog/pre-release-checks.md).
 - Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md);
-  [L-317 Forcing the Surface view leaves the minimap nearly useless in the Nether](backlog/done/L-317.md);
-  [L-324 Map: custom blocks are drawn in a dirt-like brown](backlog/done/L-324.md);
-  [L-337 Minimap: one size setting instead of two](backlog/done/L-337.md);
-  [L-343 A server's map, waypoints and placements are lost when its address changes](backlog/done/L-343.md);
-  [L-243 Large terrain gaps that only reload when the player comes near](backlog/done/L-243.md);
-  [L-249 Show the chunks within simulation distance](backlog/L-249.md);
-  map findings in [L-339 Smaller bugs found by the 2026-11-14 code review](backlog/done/L-339.md)
-  and [L-342 Lower findings of the 2026-11-14 review, kept for later](backlog/done/L-342.md).
+  [L-249 Show the chunks within simulation distance](backlog/L-249.md).
+- Whether an add-on dimension keeps its number when the add-ons change: unknown.

@@ -57,6 +57,8 @@ size_t pending();
 // saved folder is listed or when nothing is recorded.
 std::optional<ExploredIndex::Bounds> exploredBounds(MapLayer layer);
 
+// Add-on dimensions (id 3 and up) with saved or recorded regions, in id order.
+std::vector<int> addOnDimensions();
 // Bytes saved for this world, once counted; none outside a world or for a
 // world kept only for the session.
 std::optional<std::uint64_t> usage();

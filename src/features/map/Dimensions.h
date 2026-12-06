@@ -1,0 +1,55 @@
+#pragma once
+#include <cctype>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace lamium::map::dimensions {
+// An add-on dimension (id 3 and up, L-445): saved data keeps its number, and
+// the game's identifier and height range are remembered beside the world's
+// map (`dimensions.json`) to name it and to bound its cave layers.
+struct Info {
+    int id = 0;
+    std::string identifier; // As the game names it, e.g. "example:sky_islands"; empty when not seen yet.
+    int minY = -64, maxY = 319;
+    bool operator==(Info const&) const = default;
+};
+inline constexpr bool addOn(int id) { return id >= 3; }
+// The words of the identifier after its namespace, each capitalized:
+// "example:sky_islands" -> "Sky Islands". Empty when there are none.
+inline std::string displayName(std::string_view identifier) {
+    if (auto colon = identifier.rfind(':'); colon != std::string_view::npos) identifier.remove_prefix(colon + 1);
+    std::string out;
+    bool start = true;
+    for (char c : identifier) {
+        if (c == '_' || c == '-' || c == ' ' || c == '.') {
+            if (!out.empty() && out.back() != ' ') out += ' ';
+            start = true;
+            continue;
+        }
+        out += start ? static_cast<char>(std::toupper(static_cast<unsigned char>(c))) : c;
+        start = false;
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+// Vanilla heights, and what an add-on dimension is taken to span until seen.
+inline constexpr int heightMin(int id) { return id == 1 || id == 2 ? 0 : -64; }
+inline constexpr int heightMax(int id) { return id == 1 ? 127 : id == 2 ? 255 : 319; }
+// Adds or replaces `info` by id, kept in id order; true when anything changed.
+inline bool remember(std::vector<Info>& known, Info const& info) {
+    auto at = known.begin();
+    while (at != known.end() && at->id < info.id) ++at;
+    if (at != known.end() && at->id == info.id) {
+        if (*at == info) return false;
+        *at = info;
+        return true;
+    }
+    known.insert(at, info);
+    return true;
+}
+// The document beside the map: add-on dimensions only, unknown keys and
+// out-of-range values dropped.
+std::string encode(std::vector<Info> const&);
+std::vector<Info> decode(std::string_view);
+}

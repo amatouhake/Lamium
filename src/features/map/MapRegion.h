@@ -267,11 +267,16 @@ struct MapLayer {
 inline constexpr int bandHeight = 16;
 // Overworld cave bands cover the current world range -64..319.
 inline constexpr int overworldCaveMinBand = -4, overworldCaveBands = 24;
+// An add-on dimension (id 3 and up, L-445) has its own range, remembered
+// apart; saved cave layers are only kept within this bound.
+inline constexpr int addOnMinY = -2048, addOnMaxY = 2047;
 inline constexpr bool caveHeightAllowed(int dimension, int y) {
+    if (dimension >= 3) return y >= addOnMinY && y <= addOnMaxY;
     return dimension == 0 ? y >= -64 && y <= 319 : dimension == 1 && y >= 0 && y <= 127;
 }
 inline constexpr bool layerAllowed(MapLayer layer) {
     if (!layer.cave) return layer.dimension != 1;
+    if (layer.dimension >= 3) return layer.band >= addOnMinY / 16 && layer.band <= addOnMaxY / 16;
     return layer.dimension == 0 ? layer.band >= -4 && layer.band < 20
         : layer.dimension == 1 && layer.band >= 0 && layer.band < 8;
 }
@@ -334,9 +339,16 @@ inline std::optional<MapLayer> layerOfFolder(std::string_view folder) {
         return caveLayer(1, *y);
     }
     if (folder.starts_with("dimension")) {
-        auto d = detail::parseInt(folder.substr(9));
+        auto rest = folder.substr(9);
+        auto slash = rest.find('/');
+        auto d = detail::parseInt(rest.substr(0, slash));
         if (!d || *d < 3) return std::nullopt;
-        return surfaceLayer(*d);
+        if (slash == std::string_view::npos) return surfaceLayer(*d);
+        auto cave = rest.substr(slash + 1);
+        if (!cave.starts_with("y")) return std::nullopt;
+        auto y = detail::parseInt(cave.substr(1));
+        if (!y || floorMod(*y, bandHeight) || !caveHeightAllowed(*d, *y)) return std::nullopt;
+        return caveLayer(*d, *y);
     }
     return std::nullopt;
 }

@@ -193,6 +193,8 @@ int main() try {
     mapTests();
     extern void waypointTests();
     waypointTests();
+    extern void dimensionTests();
+    dimensionTests();
     extern void dataMergeTests();
     dataMergeTests();
     extern void rowSelectionTests();

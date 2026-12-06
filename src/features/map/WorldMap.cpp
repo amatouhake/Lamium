@@ -5,6 +5,7 @@
 #include "features/map/RadarFaces.h"
 #include "features/map/Minimap.h"
 #include "features/map/WaypointSession.h"
+#include "features/map/DimensionSession.h"
 #include "app/SessionIds.h"
 #include "features/map/MapLayers.h"
 #include "features/map/WorldMapView.h"
@@ -127,6 +128,7 @@ void unload(IClientInstance& client, ResourceLocation const& location) {
 
 enum class Target {
     None, Overworld, Nether, End,
+    OtherDimensions, OtherPanel, OtherDimension, // The add-on dimensions' tab, its panel and rows (L-445).
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
     Center, Recording, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
@@ -181,6 +183,9 @@ struct State {
     // The Information button, its panel and the panel's rows (L-297).
     bool infoPanel = false;
     Rect infoButton;
+    // The add-on dimensions' tab and its panel (L-445).
+    bool otherPanel = false;
+    Rect otherButton;
     std::array<Rect, 2> infoRows{};
     struct Drag {
         float x, y;
@@ -276,12 +281,13 @@ void center() {
         state.view.centerZ = at->second;
     }
 }
-int heightMin(int dimension) { return dimension == 1 ? 0 : -64; }
-int heightMax(int dimension) { return dimension == 1 ? 127 : 319; }
+// An add-on dimension's range is the one remembered when the player was there (L-445).
+int heightMin(int dimension) { return dimensions::addOn(dimension) ? dimensions::info(dimension).minY : dimensions::heightMin(dimension); }
+int heightMax(int dimension) { return dimensions::addOn(dimension) ? dimensions::info(dimension).maxY : dimensions::heightMax(dimension); }
 int clampHeight(int dimension, int y) { return std::clamp(y, heightMin(dimension), heightMax(dimension)); }
 bool playerCave(PlayerSpot const& spot) {
     if (spot.dimension == 1) return true;
-    if (spot.dimension != 0) return false;
+    if (spot.dimension == 2) return false; // An add-on dimension is read as the Overworld is (L-445).
     // The minimap's decision when it is about this reference (L-434).
     if (state.cameraReference || !map::automaticViewAtCamera()) return map::automaticView() == ViewMode::Cave;
     return state.client && map::bodyCave(*state.client);
@@ -289,7 +295,7 @@ bool playerCave(PlayerSpot const& spot) {
 // How the map opens on the player: the Nether has only cave bands, the
 // Overworld follows the Cave view row (L-434).
 bool opensCave(PlayerSpot const& spot) {
-    if (spot.dimension != 0) return playerCave(spot);
+    if (spot.dimension == 1 || spot.dimension == 2) return playerCave(spot);
     // Read now, not kept from the last render: the map opens before its first
     // draw, so a kept value lagged one opening behind a changed row.
     auto settings = Runtime::instance().snapshot();
@@ -316,7 +322,7 @@ void syncFollowing() {
 }
 MapLayer shownLayer() {
     if (state.dimension == 1) return caveLayer(1, state.height);
-    if (state.dimension == 0 && state.cave) return caveLayer(0, state.height);
+    if ((state.dimension == 0 || dimensions::addOn(state.dimension)) && state.cave) return caveLayer(state.dimension, state.height);
     return surfaceLayer(state.dimension);
 }
 std::optional<int> focusHeight() {
@@ -390,7 +396,7 @@ void showDimension(int dimension) {
     center();
 }
 // The terrain and info panels open where the notice of fuller data lies, and cover it.
-bool noticeShown() { return !state.cavePanel && !state.infoPanel; }
+bool noticeShown() { return !state.cavePanel && !state.infoPanel && !state.otherPanel; }
 // The side list is not drawn: its bar takes no press and a drag of it ends.
 void dropList() {
     state.listRows = state.listVisible = 0;
@@ -419,14 +425,19 @@ void act(Target target) {
     case Target::Overworld: showDimension(0); break;
     case Target::Nether: showDimension(1); break;
     case Target::End: showDimension(2); break;
+    case Target::OtherDimensions:
+        state.otherPanel = !state.otherPanel;
+        state.cavePanel = state.infoPanel = false;
+        state.kindMenu = false;
+        break;
     case Target::CaveButton:
         state.cavePanel = !state.cavePanel;
-        state.infoPanel = false;
+        state.infoPanel = state.otherPanel = false;
         state.kindMenu = false;
         break;
     case Target::InfoButton:
         state.infoPanel = !state.infoPanel;
-        state.cavePanel = false;
+        state.cavePanel = state.otherPanel = false;
         state.kindMenu = false;
         break;
     case Target::InfoSlime:
@@ -699,7 +710,8 @@ std::optional<std::uint64_t> worldSeed() {
     if (!seed) return std::nullopt;
     return seed;
 }
-bool seedLinks() { return Runtime::instance().snapshot()->map.seedLink; }
+// The seed map knows the three vanilla dimensions only.
+bool seedLinks() { return Runtime::instance().snapshot()->map.seedLink && !dimensions::addOn(state.dimension); }
 void openSeedMap(int x, int z) {
     auto seed = worldSeed();
     if (!seed) { say(ui::translated("worldMap.noSeed")); return; }
@@ -1388,19 +1400,27 @@ std::string infoRowText(Target target) {
     if (slime && on && !slimeDrawable()) text += "  " + ui::translated("worldMap.slimeZoomIn");
     return text;
 }
+std::vector<int> otherDimensions();
 void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending, bool recording) {
     auto spot = playerSpot();
     float inset = ui::boxTextInset();
     auto widthOf = [&](std::string const& text) { return ui::textWidth(context, text) + 8; };
     // Top bar (docs/demos/worldmap-review.html, B): one row; the Nether layer
     // moves to a second row only on a screen too narrow for it.
-    constexpr std::array<std::pair<Target, std::string_view>, 3> dims{{
-        {Target::Overworld, "worldMap.overworld"}, {Target::Nether, "worldMap.nether"}, {Target::End, "worldMap.end"}}};
-    std::array<std::string, 3> dimTexts;
+    // Add-on dimensions share one more tab that opens their list (L-445,
+    // docs/demos/custom-dimensions.html B), shown once the world has one.
+    constexpr std::array<Target, 4> dims{Target::Overworld, Target::Nether, Target::End, Target::OtherDimensions};
+    bool const others = !otherDimensions().empty();
+    size_t const tabs = others ? 4 : 3;
+    std::array<std::string, 4> dimTexts;
     float dimsW = 8;
-    for (int d = 0; d < 3; ++d) {
-        dimTexts[static_cast<size_t>(d)] = (spot && spot->dimension == d ? "* " : "") + ui::translated(dims[static_cast<size_t>(d)].second);
-        dimsW += widthOf(dimTexts[static_cast<size_t>(d)]);
+    for (size_t d = 0; d < tabs; ++d) {
+        bool here = d < 3 ? spot && spot->dimension == static_cast<int>(d) : spot && dimensions::addOn(spot->dimension);
+        auto name = d < 3 ? dimensions::label(static_cast<int>(d), true)
+            : dimensions::addOn(state.dimension) ? dimensions::label(state.dimension, true) : ui::translated("worldMap.other");
+        // The add-on tab's chevron stands after its name.
+        dimTexts[d] = (here ? "* " : "") + name + (d == 3 ? "   " : "");
+        dimsW += widthOf(dimTexts[d]);
     }
     auto centerText = ui::translated("worldMap.center"), waypointsText = ui::translated("worldMap.list");
     float closeW = 13, rightW = widthOf(centerText) + 3 + widthOf(waypointsText) + 3 + closeW + 3;
@@ -1443,17 +1463,23 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     ui::label(context, x, y + inset, brandW, "Lamium");
     x += brandW;
     // Neighbours share a border column, so the selected one is drawn last to keep its accent frame whole.
-    std::array<float, 3> dimX{};
-    for (int d = 0; d < 3; ++d) {
-        dimX[static_cast<size_t>(d)] = x;
-        x += widthOf(dimTexts[static_cast<size_t>(d)]);
+    std::array<float, 4> dimX{};
+    for (size_t d = 0; d < tabs; ++d) {
+        dimX[d] = x;
+        x += widthOf(dimTexts[d]);
     }
     // One of several: tabs, as DESIGN "Controls" has them on a dark panel.
-    for (int d = 0; d < 3; ++d) {
-        auto const& text = dimTexts[static_cast<size_t>(d)];
-        float bx = dimX[static_cast<size_t>(d)], bw = widthOf(text);
-        ui::drawTab(context, bx, y, bw, text, state.dimension == d, hovering(bx, y, bw, buttonHeight), d == 0);
-        state.hits.push_back({bx, y, bw, buttonHeight, dims[static_cast<size_t>(d)].first});
+    state.otherButton = {};
+    for (size_t d = 0; d < tabs; ++d) {
+        auto const& text = dimTexts[d];
+        float bx = dimX[d], bw = widthOf(text);
+        bool selected = d < 3 ? state.dimension == static_cast<int>(d) : dimensions::addOn(state.dimension);
+        ui::drawTab(context, bx, y, bw, text, selected, hovering(bx, y, bw, buttonHeight), d == 0);
+        if (d == 3) {
+            ui::chevron(context, bx + bw - 10, y + 3, true, selected ? ui::palette::text : ui::palette::dim);
+            state.otherButton = {bx, y, bw, buttonHeight};
+        }
+        state.hits.push_back({bx, y, bw, buttonHeight, dims[d]});
     }
     x += 8;
     if (state.dimension != 2) {
@@ -1582,6 +1608,56 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
 // The Information panel (L-297), opened under its button like the terrain
 // panel: slime chunks and the radar, each with its switch, or the reason the
 // world map cannot change it here.
+// The add-on dimensions to offer: those with saved map data or a remembered
+// name, and the one the player is in (L-445).
+std::vector<int> otherDimensions() {
+    std::vector<int> ids = store::addOnDimensions();
+    for (auto const& d : dimensions::known()) ids.push_back(d.id);
+    if (auto spot = playerSpot(); spot && dimensions::addOn(spot->dimension)) ids.push_back(spot->dimension);
+    if (dimensions::addOn(state.dimension)) ids.push_back(state.dimension);
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    return ids;
+}
+void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
+    if (!state.otherPanel || state.otherButton.w <= 0) return;
+    auto const ids = otherDimensions();
+    if (ids.empty()) { state.otherPanel = false; return; }
+    constexpr float rowH = 14;
+    auto spot = playerSpot();
+    struct Row { int id; std::string name, identifier; };
+    std::vector<Row> rows;
+    float nameW = 0, idW = 0;
+    for (int id : ids) {
+        auto info = dimensions::info(id);
+        Row row{id, (spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true), info.identifier};
+        nameW = std::max(nameW, ui::textWidth(context, row.name));
+        idW = std::max(idW, ui::textWidth(context, row.identifier));
+        rows.push_back(std::move(row));
+    }
+    auto heading = ui::translated("worldMap.addOnDimensions");
+    float w = std::max({140.f, ui::textWidth(context, heading) + 10, nameW + idW + 22});
+    w = std::min(w, size.x - 6);
+    float h = 14 + rowH * static_cast<float>(rows.size()) + 2;
+    float available = size.x - state.panelWidth - 3;
+    float left = std::clamp(state.otherButton.x, 3.f, std::max(3.f, available - w));
+    float top = std::max(state.otherButton.y + state.otherButton.h + 1, state.top + 1);
+    ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
+    ui::frame(context, left, top, w, h, ui::palette::white, .14f);
+    state.hits.push_back({left, top, w, h, Target::OtherPanel});
+    float inset = ui::boxTextInset();
+    ui::label(context, left + 5, top + 4, w - 10, heading, ui::palette::faint);
+    for (size_t i = 0; i < rows.size(); ++i) {
+        auto const& row = rows[i];
+        float y = top + 14 + static_cast<float>(i) * rowH;
+        bool chosen = row.id == state.dimension, over = hovering(left + 2, y, w - 4, rowH - 1);
+        ui::rowBackground(context, left + 2, y, w - 4, rowH - 1, chosen, over);
+        ui::label(context, left + 6, y + 2 + inset, w - 12, row.name, chosen ? ui::palette::text : ui::palette::dim);
+        if (!row.identifier.empty())
+            ui::label(context, left + 6, y + 2 + inset, w - 12, row.identifier, ui::palette::faint, ui::Align::Right);
+        state.hits.push_back({left + 2, y, w - 4, rowH - 1, Target::OtherDimension, row.id});
+    }
+}
 void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     state.infoRows = {};
     if (!state.infoPanel) return;
@@ -1936,7 +2012,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     state.namePosition = {x + 4, y};
     y += 14;
     std::string info = std::format("{}, {}, {}", p.x, p.y, p.z);
-    if (p.dimension != state.dimension) info += "  " + ui::translated(p.dimension == 1 ? "worldMap.nether" : p.dimension == 2 ? "worldMap.end" : "worldMap.overworld");
+    if (p.dimension != state.dimension) info += "  " + dimensions::label(p.dimension, true);
     ui::labelScaled(context, x, y, inner, info, .75f, ui::palette::dim);
     y += 9;
     constexpr std::array<std::string_view, 3> axes{"X", "Y", "Z"};
@@ -2062,6 +2138,7 @@ void open(IClientInstance& client, bool resume) {
     state.editingHeight = false;
     state.cavePanel = false;
     state.infoPanel = false;
+    state.otherPanel = false;
     state.openedAt = now();
     dropList(); // Until the panel is drawn again.
     ui::data_notice::hide();
@@ -2145,6 +2222,15 @@ Request press(float x, float y, bool right) {
         || (hit->target == Target::Coordinate && hit->item == state.editingAxis));
     if ((state.editingHeight || state.editingName || state.editingAxis >= 0) && !heightField && !sameSideField) commitName();
     // The cave panel sits above the map; its controls consume the press.
+    if (hit && (hit->target == Target::OtherDimension)) {
+        if (!right) showDimension(hit->item);
+        state.otherPanel = false;
+        return request;
+    }
+    if (hit && (hit->target == Target::OtherDimensions || hit->target == Target::OtherPanel)) {
+        if (!right && hit->target == Target::OtherDimensions) act(hit->target);
+        return request;
+    }
     if (hit && (hit->target == Target::CaveButton || cavePanelTarget(hit->target) || infoPanelTarget(hit->target))) {
         // A right click steps the height down and presses nothing else.
         if (!right) act(hit->target);
@@ -2152,9 +2238,10 @@ Request press(float x, float y, bool right) {
             act(Target::HeightDown);
         return request;
     }
-    if (state.cavePanel || state.infoPanel) {
+    if (state.cavePanel || state.infoPanel || state.otherPanel) {
         state.cavePanel = false;
         state.infoPanel = false;
+        state.otherPanel = false;
         // A map press only closes the panel; a bar or side-panel press goes on.
         if (!hit || hit->target == Target::None) return request;
     }
@@ -2279,7 +2366,7 @@ Request key(int key, bool openKey) {
         return request;
     }
     if (key == 0x1b) {
-        if (state.cavePanel || state.infoPanel) state.cavePanel = state.infoPanel = false;
+        if (state.cavePanel || state.infoPanel || state.otherPanel) state.cavePanel = state.infoPanel = state.otherPanel = false;
         else if (state.menu) state.menu.reset();
         else if (panelOpen() && state.rows.clearSeveral()) { state.selected.reset(); state.bulk.disarm(); }
         else request.kind = Request::Kind::Close;
@@ -2344,6 +2431,7 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     drawCavePanel(context, size);
     context.flushText(0, std::nullopt);
     drawInfoPanel(context, size);
+    drawOtherPanel(context, size);
     context.flushText(0, std::nullopt);
     drawKindMenu(context);
     context.flushText(0, std::nullopt);

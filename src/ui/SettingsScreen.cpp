@@ -31,6 +31,7 @@
 #include "ui/Animations.h"
 #include "ui/Toast.h"
 #include "features/map/WaypointSession.h"
+#include "features/map/DimensionSession.h"
 #include "app/SessionIds.h"
 #include "features/schematic/SchematicSession.h"
 #include "features/schematic/Preview.h"
@@ -533,9 +534,7 @@ std::optional<Place> standingPlace() {
     return Place{static_cast<int>(std::floor(feet.x)), static_cast<int>(std::floor(feet.y)),
                  static_cast<int>(std::floor(feet.z)), playerDimension()};
 }
-std::string dimensionName(int dimension) {
-    return translated(dimension == 1 ? "dimension.nether" : dimension == 2 ? "dimension.end" : "dimension.overworld");
-}
+std::string dimensionName(int dimension) { return map::dimensions::label(dimension); }
 bool waypointsHorizontal() { return Runtime::instance().snapshot()->map.waypointMeasure == 1; }
 int distanceTo(int x, int y, int z) {
     auto* player = client ? client->getLocalPlayer() : nullptr;
@@ -600,8 +599,7 @@ void renderPrompt(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 p
     float x = l.left + L::pad;
     label(context, x, l.titleY(), l.inner(), translated("waypoint.add"));
     auto const& d = prompt->draft;
-    std::string_view dimension = d.dimension == 1 ? "dimension.nether" : d.dimension == 2 ? "dimension.end" : "dimension.overworld";
-    label(context, x, l.whereY(), l.inner(), std::format("{}, {}, {}  {}", d.x, d.y, d.z, translated(dimension)), palette::dim);
+    label(context, x, l.whereY(), l.inner(), std::format("{}, {}, {}  {}", d.x, d.y, d.z, dimensionName(d.dimension)), palette::dim);
     drawTextField(context, x, l.fieldY(), l.inner(), L::fieldHeight, true, &prompt->name, {});
     for (int i = 0; i < L::swatches; ++i) {
         auto c = map::waypointColors[static_cast<size_t>(i)];

@@ -711,6 +711,13 @@ std::optional<ExploredIndex::Bounds> exploredBounds(MapLayer layer) {
     auto found = explored.find(keyOf(layer));
     return found == explored.end() ? std::nullopt : found->second.bounds();
 }
+std::vector<int> addOnDimensions() {
+    std::lock_guard lock(mutex);
+    std::vector<int> out;
+    for (auto const& [key, index] : explored)
+        if (int d = std::get<0>(key); d >= 3 && (out.empty() || out.back() != d)) out.push_back(d);
+    return out;
+}
 unsigned epoch() {
     std::lock_guard lock(mutex);
     return epochs;
