@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Minimap edge players final pass (L-453, 2026-12-06)
+
+Build `9e858af2` (default options), DLL SHA-256
+`8b3ad6cd8589c70e0c13479e4669aa41ead8ac37c659767396439e1df0b4f50e`, 1.26.60.05
+Dev, checked by the maintainer. Seen: players off the minimap on its edge
+as twice-size heads in the thin black rim; names under marks, above only
+where they do not fit, never jumping sideways; name and distance for
+players and waypoints while the enlarge key is held; mob faces outlined;
+nothing else changed. Not seen: a distant (locator) player on the edge.
+
 ## Head look comparison builds (L-453, 2026-12-06)
 
 Probe builds on `cf6f0bdd` (uncommitted, not kept), DLL SHA-256
