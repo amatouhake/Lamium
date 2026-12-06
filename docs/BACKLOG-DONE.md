@@ -1,10 +1,10 @@
 # Lamium backlog: done and closed
 
-Finished, closed and parked items, one file each in [backlog/done/](backlog/done/); search them by number (`git grep -n "L-166" docs/backlog/done`),
-do not read them all. Status: [VALIDATION.md](VALIDATION.md), evidence: [VALIDATION-LOG.md](VALIDATION-LOG.md), checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
+Finished, closed and parked items, one file each in [backlog/done/](backlog/done/); search them by number (`git grep -n "L-166" docs/backlog/done`), do not read them all. Status: [VALIDATION.md](VALIDATION.md), evidence: [VALIDATION-LOG.md](VALIDATION-LOG.md), checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
 
 ## Bugs
 
+- [L-456](backlog/done/L-456.md) Map faces and rims drawn on whole GUI units
 - [L-446](backlog/done/L-446.md) The player's eye position is 0.1 off the game's pick ray
 - [L-430](backlog/done/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera
 - [L-419](backlog/done/L-419.md) Enchantment Order: planner and anvil panel slips

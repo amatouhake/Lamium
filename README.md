@@ -157,10 +157,6 @@ requests are handled.
   until they are scanned again.
 - Radar mob faces: a saved setting from before keeps dots; switch "Faces
   instead of dots" on under Radar to see them.
-- Minimap player heads: at an odd GUI scale (UI zoom 75 % at 1080p, for
-  example) their thin black rim, and the outline of mob faces, can be a
-  pixel wider on one side than another or move as heads move. At 100 %
-  they are even.
 
 **Schematics**
 

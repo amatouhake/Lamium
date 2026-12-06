@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Faces and rims on whole GUI units (L-456, 2026-12-06)
+
+Build `6e9b91d5` (default options), DLL SHA-256
+`bffcb0ff4918d9110ad3ec37ba7ef493419257b63c95d8b6943397a13e2e1ad8`, 1.26.60.05
+Dev, checked by the maintainer at UI zoom 75 % and 100 %, with other
+players on a server. Seen: head rims one pixel on all four sides and
+unchanged as heads move; mob faces as before on the minimap, the world
+map and the Info HUD; 100 % as before. Counted in two lossless minimap
+shots: a 10 px mob face with a one-pixel outline on every row and
+column of all four sides, a 26 px head with a one-pixel rim the same.
+Not seen: other resolutions, GUI scales 5 and 6, marks low on the
+screen. Remarks, not from this build: the minimap at 100 % in the
+default layout feels small, and its text need not follow its size
+(L-457).
+
 ## Pixel test pattern on the right: the uneven rim reproduced (2026-12-06)
 
 Probe build on `466b56ea` (uncommitted, not kept), DLL SHA-256
