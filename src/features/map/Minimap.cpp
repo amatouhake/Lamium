@@ -947,7 +947,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                     settings.radarInvisible, withFaces);
             // A face is wider than a dot: keep it off the frame.
             double dotMargin = withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3;
-            double playerMargin = withFaces ? dotMargin * playerHeadTexels / 10 : dotMargin; // Framed heads (L-453).
+            double playerMargin = withFaces ? dotMargin * playerHeadScale : dotMargin; // Larger heads (L-453).
             // Players beyond the map on its edge (L-453), under the ones in range.
             if (edge)
                 overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, playerMargin);
@@ -1027,7 +1027,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             for (auto const& dot : overlay.dots)
                 if (dot.face < 0)
                     drawDot(state.image, pixels, dot.px + .5, dot.py + .5, 3 * unit, 2 * unit,
-                            dot.kind == DotKind::Player ? playerColor(dot.distant) : dotColor(dot.kind), dot.alpha);
+                            dotColor(dot.kind), dot.alpha);
             for (auto const& mark : overlay.marks) {
                 if (mark.cross) drawCross(state.image, pixels, mark.x + .5, mark.y + .5, 11 * marker,
                                           waypointColors[static_cast<size_t>(clampColor(mark.color))]);
@@ -1108,16 +1108,16 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             }
         }
         // Mob faces and player heads (docs/demos/radar-icons.html, B): about 8 mockup pixels,
-        // shrinking with range like the dots; player heads framed in their light blue
-        // (L-453). A face that cannot be drawn this frame is skipped; its dot returns
+        // shrinking with range like the dots; player heads twice that in a thin
+        // rim (L-453). A face that cannot be drawn this frame is skipped; its dot returns
         // once faces are off. One draw for the faces of a frame (L-427), not one each.
         double const unitGui = dotScale(blocksAcross(zoom)) * baseSize / 216; // A mockup pixel, in GUI units.
         std::vector<faces::Placed> shownFaces;
         for (auto const& dot : state.shown.dots) {
             if (dot.face < 0) continue;
             float fx = mapX + static_cast<float>(dot.px + .5) * size / pixels, fy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            std::uint32_t frame = dot.kind == DotKind::Player ? playerColor(dot.distant) : 0;
-            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * unitGui), dot.alpha, frame});
+            bool player = dot.kind == DotKind::Player;
+            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * (player ? playerHeadScale : 1) * unitGui), dot.alpha, player});
         }
         faces::draw(context, shownFaces);
         // Names under their marks (L-453): players when the names switch is on;
@@ -1130,7 +1130,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             for (auto const& dot : state.shown.dots) {
                 if (dot.name.empty() || (!enlarged && (dot.edge || !settings.radarNames))) continue;
                 Label label{mapX + static_cast<float>(dot.px + .5) * size / pixels, mapY + static_cast<float>(dot.py + .5) * size / pixels,
-                            static_cast<float>((dot.face >= 0 ? 7 : 6) * unitGui), {dot.name}, dot.distant, dot.meters};
+                            static_cast<float>((dot.face >= 0 ? 4 * playerHeadScale + 2 : 6) * unitGui), {dot.name}, dot.distant, dot.meters};
                 if (enlarged) label.lines.push_back(ui::translated("waypoint.meters", dot.meters));
                 players.push_back(std::move(label));
             }

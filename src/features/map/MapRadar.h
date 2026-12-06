@@ -50,18 +50,11 @@ inline double dotScale(double blocks) {
 inline constexpr double faintHeight = 8;
 inline float dotAlpha(double dy) { return std::abs(dy) >= faintHeight ? .4f : 1.f; }
 // A player out of entity range, at the last position vanilla's locator
-// state received (L-89): opaque in a muted light blue (the player's light
-// blue toned toward grey), in its head's frame or its dot's middle (L-453).
-// Between two colors, `t` of the way to `to`.
-inline constexpr std::uint32_t mixColor(std::uint32_t from, std::uint32_t to, double t) {
-    auto at = [&](int i) { return int(channel(from, i) * (1 - t) + channel(to, i) * t + .5); };
-    return packColor(at(0), at(1), at(2));
-}
-inline constexpr std::uint32_t distantPlayerColor = mixColor(dotColor(DotKind::Player), ui::packed(ui::palette::faint), .6);
-inline constexpr std::uint32_t playerColor(bool distant) { return distant ? distantPlayerColor : dotColor(DotKind::Player); }
-// Player heads on the minimap carry a one-texel frame in that color outside
-// their black outline (L-453), 12 texels across, as a waypoint diamond.
-inline constexpr double playerHeadTexels = 12;
+// state received (L-89, docs/demos/distant-players.html option 2).
+inline constexpr float distantAlpha = .7f;
+// Player heads on the minimap are twice a mob face, inside a black rim one
+// screen pixel wide instead of the face's one-texel outline (L-453).
+inline constexpr double playerHeadScale = 2;
 
 struct Dot {
     DotKind kind;
@@ -105,8 +98,8 @@ inline std::vector<PlacedDot> placeDots(std::vector<Dot> dots, RadarSwitches con
         if (!p.inside) continue;
         if (round && std::hypot(p.x - pixels / 2.0, p.y - pixels / 2.0) > pixels / 2.0 - inset) continue;
         // Whole pixels: a mob shuffling within a pixel does not redraw the map.
-        // Players never fade with height; a distant one has its own color (L-453).
-        float alpha = d.kind != DotKind::Player ? dotAlpha(d.dy) : 1.f;
+        // Players never fade with height: for them faint means out of range (L-89).
+        float alpha = d.kind != DotKind::Player ? dotAlpha(d.dy) : d.distant ? distantAlpha : 1.f;
         double const px = std::round(p.x), py = std::round(p.y);
         bool const player = d.kind == DotKind::Player;
         kept.push_back({{d.kind, px, py, alpha, player ? d.name : "", d.face, d.distant, false,
@@ -135,7 +128,7 @@ inline std::vector<PlacedDot> edgePlayers(std::vector<Dot> const& dots, ViewTran
         if (inside) continue;
         auto m = mapMarker(view, centerX, centerZ, d.x, d.z, blocks, pixels, round, margin);
         double from = std::hypot(d.x - centerX, d.z - centerZ);
-        far.push_back({{d.kind, std::round(m.x), std::round(m.y), 1.f, d.name, d.face, d.distant,
+        far.push_back({{d.kind, std::round(m.x), std::round(m.y), d.distant ? distantAlpha : 1.f, d.name, d.face, d.distant,
                         true, static_cast<int>(std::lround(from))},
                        from});
     }

@@ -624,34 +624,32 @@ bool atlasReady(IClientInstance& client) {
     return atlasUploaded;
 }
 // Where a face goes on the screen and which part of the atlas it is.
-ui::ImageCell placed(IClientInstance& client, int index, float x, float y, float size) {
-    auto const& face = found[static_cast<size_t>(index)];
+double pixelsPerGui(IClientInstance& client) {
     double inverse = client.getGuiData()->mInvGuiScale;
-    double scale = std::isfinite(inverse) && inverse > 0 ? 1 / inverse : 1; // Screen pixels per GUI unit.
+    return std::isfinite(inverse) && inverse > 0 ? 1 / inverse : 1;
+}
+// `thin`: the image without its outline texels (the caller draws a one-pixel rim).
+ui::ImageCell placed(IClientInstance& client, int index, float x, float y, float size, bool thin = false) {
+    auto const& face = found[static_cast<size_t>(index)];
+    double scale = pixelsPerGui(client);
     // Whole screen pixels per texel, placed on the screen's pixel grid: the
     // face keeps its texture's shape. The outline is part of the image.
     int texel = faceTexelPixels(std::max(face.width, face.height), size * scale);
-    int cols = outlinedWidth(face), rows = outlinedHeight(face);
-    double w = cols * texel, h = rows * texel;
+    int cols = outlinedWidth(face), rows = outlinedHeight(face), inset = thin ? 1 : 0;
+    double w = (cols - 2 * inset) * texel, h = (rows - 2 * inset) * texel;
     double left = std::round(x * scale - w / 2), top = std::round(y * scale - h / 2);
     auto gui = [&](double pixels) { return static_cast<float>(pixels / scale); };
     auto cell = faceAtlasCell(index);
     float span = 1.f / faceAtlasSide;
-    return {{gui(left), gui(top), gui(w), gui(h)}, cell.x * span, cell.y * span, cols * span, rows * span};
+    return {{gui(left), gui(top), gui(w), gui(h)}, (cell.x + inset) * span, (cell.y + inset) * span,
+            (cols - 2 * inset) * span, (rows - 2 * inset) * span};
 }
 }
-// A one-texel frame outside a face's outline (L-453).
-void drawHeadFrame(MinecraftUIRenderContext& context, int index, ui::ImageCell const& cell, std::uint32_t frame, float alpha) {
-    float texel = cell.rect.w / outlinedWidth(found[static_cast<size_t>(index)]);
-    ui::Rgb color{channel(frame, 0) / 255.f, channel(frame, 1) / 255.f, channel(frame, 2) / 255.f};
-    ui::fill(context, cell.rect.x - texel, cell.rect.y - texel, cell.rect.w + 2 * texel, cell.rect.h + 2 * texel, color, alpha);
-}
-bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha, std::uint32_t frame) {
+bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha) {
     if (index < 0 || index >= static_cast<int>(found.size())) return false;
     auto& client = context.mClient;
     if (!atlasReady(client)) return false;
     auto cell = placed(client, index, x, y, size);
-    if (frame) drawHeadFrame(context, index, cell, frame, alpha);
     if (!ui::runtimeImage(context, atlasLocation(), cell.rect, cell.u, cell.v, cell.uSpan, cell.vSpan, alpha)) {
         // Resource reloads drop runtime textures; upload again next time.
         atlasUploaded = false;
@@ -665,15 +663,25 @@ void draw(MinecraftUIRenderContext& context, std::vector<Placed> const& faces) {
     for (auto const& face : faces)
         if (face.index >= 0 && face.index < static_cast<int>(found.size())) known.push_back(face);
     if (known.empty() || !atlasReady(client)) return;
+    // Thin rims first, one screen pixel around the face, on the white texture
+    // like an image (a fill lands off the pixel grid), one draw per opacity.
+    float const pixel = static_cast<float>(1 / pixelsPerGui(client));
+    std::vector<std::pair<float, std::vector<ui::ImageRect>>> rims;
     for (auto const& face : known) {
-        if (face.frame) drawHeadFrame(context, face.index, placed(client, face.index, face.x, face.y, face.size), face.frame, face.alpha);
+        if (!face.thinRim) continue;
+        auto r = placed(client, face.index, face.x, face.y, face.size, true).rect;
+        auto run = std::find_if(rims.begin(), rims.end(), [&](auto const& e) { return e.first == face.alpha; });
+        if (run == rims.end()) run = rims.insert(rims.end(), {face.alpha, {}});
+        run->second.push_back({r.x - pixel, r.y - pixel, r.w + 2 * pixel, r.h + 2 * pixel});
     }
+    for (auto const& [alpha, rects] : rims) ui::fills(context, rects, ui::palette::shade, .9f * alpha);
     std::vector<float> alphas;
     for (auto const& face : known) alphas.push_back(face.alpha);
     std::vector<ui::ImageCell> cells;
     for (auto [first, end] : opacityRuns(alphas)) {
         cells.clear();
-        for (auto i = first; i < end; ++i) cells.push_back(placed(client, known[i].index, known[i].x, known[i].y, known[i].size));
+        for (auto i = first; i < end; ++i)
+            cells.push_back(placed(client, known[i].index, known[i].x, known[i].y, known[i].size, known[i].thinRim));
         if (!ui::runtimeImages(context, atlasLocation(), cells, known[first].alpha)) {
             // Resource reloads drop runtime textures; upload again next time.
             atlasUploaded = false;

@@ -552,10 +552,8 @@ void radar() {
     check(roundMap.empty(), "a round map leaves out its corners");
     auto distant = placeDots({{DotKind::Player, 10, 0, 0, "Far", -1, true}, {DotKind::Player, 0, 10, 20, "Low", -1, true}},
                              defaults, ViewTransform::northUp(), 0, 0, 128, 256, false, 4);
-    check(distant.size() == 2 && distant[0].distant && distant[0].alpha == 1 && distant[1].alpha == 1,
-          "a distant player is opaque (its color tells it), whatever its height");
-    check(playerColor(true) != playerColor(false) && playerColor(false) == dotColor(DotKind::Player),
-          "a distant player has its own muted light blue");
+    check(distant.size() == 2 && distant[0].distant && distant[0].alpha == distantAlpha && distant[1].alpha == distantAlpha,
+          "a distant player is drawn at the distant opacity, whatever its height");
     auto margins = placeDots({{DotKind::Player, 60, 0, 0, "P"}, {DotKind::Hostile, 60, 0, 0, ""}}, defaults,
                              ViewTransform::northUp(), 0, 0, 128, 256, false, 4, 256, 12);
     check(margins.size() == 1 && margins[0].kind == DotKind::Hostile,
@@ -569,8 +567,8 @@ void radar() {
           "only players off the map go to the edge, the nearest last; in-range players and mobs stay out");
     check(edge[0].px == 252 && edge[0].py == 128 && edge[0].edge && edge[0].meters == 300 && edge[0].alpha == 1,
           "an edge player sits at the margin in its direction, with its distance");
-    check(edge[1].px == 128 && edge[1].py == 4 && edge[1].distant && edge[1].alpha == 1,
-          "a distant player on the edge is opaque too");
+    check(edge[1].px == 128 && edge[1].py == 4 && edge[1].distant && edge[1].alpha == distantAlpha,
+          "a distant player on the edge keeps the distant opacity");
     auto edgeRound = edgePlayers({{DotKind::Player, 60, 60, 0, "Corner"}}, ViewTransform::northUp(), 0, 0, 128, 256, true, 4);
     check(edgeRound.size() == 1 && near(std::hypot(edgeRound[0].px - 128, edgeRound[0].py - 128), 124, 1),
           "on a round map a corner player goes to the circle");

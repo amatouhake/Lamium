@@ -1202,9 +1202,9 @@
     // MapRadar.h drawDot: radius 3, ring 2 (mockup pixels x dot scale).
     const grey = o.distantLook === 'grey', muted = o.distantLook === 'muted', asDot = (d) => o.faces === false || !d.skin;
     const fade = (d) => (d.distant && !grey && !muted ? .7 : 1);
-    // 'grey' tone: MapRadar.h distantPlayerColor; 'dark' was a proposal between two tokens.
+    // Proposal colors between two tokens (the muted light blue, tried in L-453 and dropped).
     const mix = (a, b, t) => { const u = rgbOf(a), v = rgbOf(b); return `rgb(${u.map((c, k) => Math.round(c * (1 - t) + v[k] * t)).join(',')})`; };
-    const mutedBlue = o.distantTone === 'dark' ? mix('map.radarPlayer', 'shade', .4) : L.color('map.radarPlayerDistant');
+    const mutedBlue = o.distantTone === 'dark' ? mix('map.radarPlayer', 'shade', .4) : mix('map.radarPlayer', 'faint', .6);
     const paint = (c) => (String(c).startsWith('rgb') ? c : L.color(c));
     const dot = (d) => {
       g.globalAlpha = fade(d);

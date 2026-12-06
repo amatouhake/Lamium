@@ -81,7 +81,6 @@ window.LAMIUM_DATA = {
  },
  "map": {
   "radarPlayer": "#62d0ff",
-  "radarPlayerDistant": "#73a3b5",
   "radarHostile": "#ff4f3f",
   "radarPassive": "#ffffff",
   "radarItem": "#f2c94c",

@@ -194,7 +194,7 @@ marks off hides them from both maps; the world drawing is unchanged.
 Nearby players, mobs and dropped items on the minimap: mobs as faces drawn
 from the game's own models and players as their skins' heads, or as dots. "Shown on" also puts them on the world
 map, where mobs and items appear once zoomed in far enough. Dots: light blue
-players (heads framed in light blue; names while the minimap is enlarged
+players (minimap heads twice a mob face; names while the minimap is enlarged
 or always with a switch; those beyond the minimap on its edge), red hostile
 mobs, white passive and neutral mobs, yellow items; mobs 8 or more blocks
 above or below are fainter. Armor
