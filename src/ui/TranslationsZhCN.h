@@ -1234,7 +1234,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"mapRadarItems", "显示掉落物: {}"},
     {"help.map.radarItems", "以黄色圆点显示掉落物。"},
     {"mapRadarInvisible", "包括隐身的: {}"},
-    {"help.map.radarInvisible", "同时显示隐身的玩家和生物，例如喝了隐身药水的。部分服务器可能认为这不公平。"},
+    {"help.map.radarInvisible", "同时显示隐身的玩家和生物，例如喝了隐身药水的。"},
     {"nav.all", "全部"},
     {"nav.hotkeys", "快捷键"},
     {"nav.shapes", "形状"},

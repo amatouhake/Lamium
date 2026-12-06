@@ -1243,7 +1243,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"mapRadarItems", "Dropped items: {}", "落ちているアイテムを表示: {}"},
     {"help.map.radarItems", "Show dropped items as yellow dots.", "落ちているアイテムを黄色の点で表示します。"},
     {"mapRadarInvisible", "Include invisible ones: {}", "透明なものも含める: {}"},
-    {"help.map.radarInvisible", "Also show players and mobs that are invisible, for example from a Potion of Invisibility. Some servers may treat this as unfair.", "透明化のポーションなどで見えなくなっているプレイヤーやモブも表示します。不公平とみなすサーバーもあります。"},
+    {"help.map.radarInvisible", "Also show players and mobs that are invisible, for example from a Potion of Invisibility.", "透明化のポーションなどで見えなくなっているプレイヤーやモブも表示します。"},
     {"nav.all", "All", "すべて"},
     {"nav.hotkeys", "Hotkeys", "ホットキー"},
     {"nav.shapes", "Shapes", "形状"},

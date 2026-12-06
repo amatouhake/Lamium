@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Framed player heads, names under marks (L-453, 2026-12-06)
+
+Build `2b732ffa` (default options, includes `94695ec6`), DLL SHA-256
+`c199a17a6a92f7490ee27440c199b9598d684c5517cb9cb7401daad84272eb14`,
+deployed to the 1.26.60.05 Dev instance; checked by the maintainer with
+another player. Seen: framed heads on both maps and the distant colors;
+names and distance under players and waypoints while enlarged; the new
+player row names and kind help; nothing else changed. Remarks: the heads
+are still hard to see; the light-blue frame changes width often and
+differs on its four sides (screenshot); the invisible row's unfairness
+note is not needed beside Radar's own.
+
 ## Radar rows, twice-size player heads (L-453, 2026-12-06)
 
 Build `dcbac829` (default options, includes `349fd8e0` and `67aca4aa`), DLL
