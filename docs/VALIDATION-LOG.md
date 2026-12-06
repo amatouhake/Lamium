@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## One-pixel rim at GUI scale 3 measured (L-453, 2026-12-06)
+
+Probe builds on `3583ca01` and `1434c020` (uncommitted, not kept), DLL
+SHA-256 `b712f33c2b2cc4543b8e74588046c1a39d2252bdd72554a9fb8b99442da60fbe`
+and `f7711fea5374c172ae7ad59e8c34dc108480ddea14c7b6d468de4601dc381404`,
+1.26.60.05 Dev, 1080p at GUI scale 3, lossless screenshots. The log shows
+the face (24x24 px) and rim (26x26 px) rects sent on whole pixels. On
+screen the face is 24 px with even 3 px texels, but the rim covers 25
+columns: one side is missing, left or right depending on the shot, and
+the maintainer sees mob face outlines shift too. Moving both rects a
+quarter pixel down-right changed nothing. The renderer places quads at
+scale 3 in a way the code cannot steer; the main build was redeployed
+(`1434c020`, SHA-256 `23bf15d6…5375bac7`).
+
 ## GUI scale probe under UI zoom (L-453, 2026-12-06)
 
 Probe build on `3583ca01` (uncommitted log lines, not kept), DLL SHA-256
