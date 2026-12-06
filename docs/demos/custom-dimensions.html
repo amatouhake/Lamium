@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add-on dimensions on the world map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>アドオンのディメンションをワールドマップで切り替える</h1>
+    <p class="lk-lede">左が今の上部バー（WorldMap.cpp の drawBars と同じ寸法）、右の 2 つが案です。ディメンション名は架空のアドオンのものです。地形は描いていません。レイヤースイッチの記号は点で代用しています。</p>
+    <p class="lk-meta">L-445 · GitHub issue #88 · 2026-12-06 · 決めること: タブの出し方、名前、洞窟レイヤー、保存の仕方</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>どのディメンションにタブを出すか。</b>この世界で地図データを記録したことのあるアドオンのディメンションと、今いるディメンション（推奨）。それとも、クライアントが知っているディメンションをすべて出すか。こちらは、行ったことのない空の地図もタブになります（一覧を取れるかどうかも未確認）。</li>
+      <li><b>タブの並べ方。</b>案 A は、全部を同じ列にタブとして並べます。数が増えたり名前が長かったりすると列からあふれます（幅 520 で確認できます）。案 B は 3 つの標準タブの後ろに「その他 ▾」を 1 つ置き、押すと一覧が開きます。アドオンのディメンションを選んでいる間は、その名前がこのタブに出ます。</li>
+      <li><b>名前。</b>ゲームはアドオンのディメンションを「example:sky_islands」のような ID で持っています。案では「:」より後ろを単語に分け、先頭を大文字にした「Sky Islands」をタブ名にし、ID は一覧の右に薄く出しています。ID をそのまま出す、ほかの方法にする、のどちらがよいか。翻訳はできません（アドオンが英語名を持つだけ）。</li>
+      <li><b>同じ名前をほかの画面でも使うか。</b>今は「地上」と表示されてしまう場所（ウェイポイント一覧と距離の欄、ウェイポイント追加画面、ワールドマップの「別ディメンション」表示）にも同じ名前を出す。シードマップへのリンクは、アドオンのディメンションでは出さない。プレイヤーリストのディメンションアイコンは、今どおり出さない。</li>
+      <li><b>洞窟レイヤー。</b>アドオンのディメンションも地上と同じ扱いにして、天井の下では洞窟レイヤーを記録し、地形ボタンと高さの選択を出す（推奨）。高さの範囲はディメンションごとにゲームから読みます。それとも、今どおり地表だけにするか。</li>
+      <li><b>保存の仕方。</b>今は、地図・配置・ウェイポイントをディメンションの番号（3 以上）で保存しています。番号は保存し続け、名前も一緒に覚えておく（推奨）。アドオンの組み合わせが変わると同じ番号が別のディメンションになるおそれがありますが、本当にそうなるかは未確認です。それとも、番号ではなく ID で保存する形に変えるか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { width: 640, count: 3, where: 'addon', open: true };
+const ADDONS = [
+  { id: 'example:workshop', name: 'Workshop' },
+  { id: 'example:sky_islands', name: 'Sky Islands' },
+  { id: 'example:deep_caves', name: 'Deep Caves' },
+];
+const OTHER = Lamium.text(['Other', 'その他', '其他', '其他']);
+const HEADING = Lamium.text(['Add-on dimensions', 'アドオンのディメンション', '附加包维度', '附加包維度']);
+
+function vanilla(selectedIndex, playerIndex) {
+  return ['worldMap.overworld', 'worldMap.nether', 'worldMap.end'].map((k, i) =>
+    ({ text: Lamium.t(k), selected: i === selectedIndex, player: i === playerIndex }));
+}
+function addons() { return ADDONS.slice(0, state.count); }
+// The player stands in the first add-on dimension, or in the Overworld; the map shows where the player is.
+const inAddon = () => state.where === 'addon';
+
+function drawToday(stage) {
+  const w = state.width;
+  // A dimension with id 3 or more: no tab is selected and no tab carries the player's mark.
+  const dims = vanilla(inAddon() ? -1 : 0, inAddon() ? -1 : 0);
+  Lamium.worldMapBar(stage, w, { dims, terrain: Lamium.t('worldMap.surface') });
+}
+function drawA(stage) {
+  const w = state.width;
+  const dims = vanilla(inAddon() ? -1 : 0, inAddon() ? -1 : 0).concat(
+    addons().map((a, i) => ({ text: a.name, selected: inAddon() && i === 0, player: inAddon() && i === 0 })));
+  const bar = Lamium.worldMapBar(stage, w, { dims, terrain: Lamium.t('worldMap.surface') });
+  const last = bar.dimX.length - 1, end = bar.dimX[last] + bar.dimW[last];
+  if (end > w * .62) Lamium.label(stage, 4, bar.top + 4, w - 8, 'タブが増えるとレイヤースイッチが 2 行目へ押し出され、さらに増えると列からあふれます', { color: 'warning' });
+}
+function drawB(stage) {
+  const w = state.width;
+  const selected = inAddon() ? addons()[0] : null;
+  const tabText = (selected ? selected.name : Lamium.pick(OTHER)) + '  ';
+  const dims = vanilla(inAddon() ? -1 : 0, inAddon() ? -1 : 0).concat([{ text: tabText, selected: !!selected, player: !!selected }]);
+  const bar = Lamium.worldMapBar(stage, w, { dims, terrain: Lamium.t('worldMap.surface') });
+  const tx = bar.dimX[3], tw = bar.dimW[3];
+  Lamium.chevron(stage, tx + tw - 9, 6, true, selected ? 'text' : 'dim');
+  if (!state.open) return;
+  // A floating panel under the tab, like the terrain and Information panels.
+  const rowH = 14, pw = 170, ph = 14 + rowH * addons().length + 2;
+  const px = Math.min(tx, w - pw - 3), py = bar.top + 1;
+  Lamium.panel(stage, px, py, pw, ph, { floating: true, frame: true });
+  Lamium.label(stage, px + 5, py + 4, pw - 10, Lamium.pick(HEADING), { color: 'faint' });
+  addons().forEach((a, i) => {
+    const ry = py + 14 + i * rowH, chosen = selected && i === 0;
+    Lamium.rowBackground(stage, px + 2, ry, pw - 4, rowH - 1, chosen, false);
+    Lamium.label(stage, px + 6, ry + 3, pw - 12, (inAddon() && i === 0 ? '* ' : '') + a.name, { color: chosen ? 'text' : 'dim' });
+    Lamium.label(stage, px + 6, ry + 3, pw - 12, a.id, { color: 'faint', align: 'right' });
+  });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '画面幅', [[640, '640（1080p・UI 100%）'], [520, '520（狭い）']], state.width, (v) => { state.width = v; draw(); });
+  Lamium.page.choice(c, 'アドオンの数', [[1, '1'], [3, '3']], state.count, (v) => { state.count = v; draw(); });
+  Lamium.page.choice(c, 'プレイヤー', [['addon', 'Workshop にいる'], ['overworld', '地上にいる']], state.where, (v) => { state.where = v; draw(); });
+  Lamium.page.choice(c, '案 B の一覧', [[true, '開いている'], [false, '閉じている']], state.open, (v) => { state.open = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const h = 110;
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title: '今: 3 つのタブ', width: state.width, height: h,
+      note: 'アドオンのディメンションにいる間は、そのディメンションの地図が出ますが、どのタブも選ばれていません。ほかのディメンションにいると、アドオンのディメンションの地図を開く方法がありません。',
+      draw: drawToday },
+    { kind: 'proposal', title: '案 A: 全部をタブに並べる', width: state.width, height: h,
+      note: 'いちばん直接的ですが、タブの数と名前の長さで列の幅が決まります。',
+      draw: drawA },
+    { kind: 'proposal', title: '案 B: 「その他 ▾」と一覧', width: state.width, height: h,
+      note: 'タブの数は 4 つで固定です。アドオンのディメンションを選んでいる間は、その名前がタブに出ます。* はプレイヤーのいるディメンションです。',
+      draw: drawB },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

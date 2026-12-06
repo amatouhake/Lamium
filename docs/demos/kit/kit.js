@@ -317,6 +317,64 @@
     return used;
   };
 
+  // ---- World map top bar: WorldMap.cpp drawBars (rowHeight 15, buttonHeight 11) ----
+  // opts: {dims: [{text, selected, player}], terrain: text or null, switches: [names], info, center, list, extra(g, x, y)}
+  // Returns {dimX: [x...], dimW: [w...], top, oneRow}. The layer switches' symbols are drawn as plain spots.
+  L.worldMapTab = (p, x, y, w, h, text, selected) => { // Widgets.cpp drawTab with a height
+    if (selected) { L.fill(p, x, y, w, h, 'accent', .18); L.fill(p, x, y + h - 1, w, 1, 'accent'); }
+    L.label(p, x, y + (h - W.tabHeight) / 2 + 2, w, text, { color: selected ? 'text' : 'dim', align: 'center' });
+  };
+  L.worldMapBar = (p, width, opts = {}) => {
+    const rowH = 15, bh = 11, wOf = (t) => L.textWidth(t) + 8;
+    const dims = opts.dims || [];
+    const dimTexts = dims.map((d) => (d.player ? '* ' : '') + d.text);
+    const dimsW = 8 + dimTexts.reduce((a, t) => a + wOf(t), 0);
+    const center = opts.center ?? L.t('worldMap.center'), list = opts.list ?? L.t('worldMap.list');
+    const closeW = 13, rightW = wOf(center) + 3 + wOf(list) + 3 + closeW + 3;
+    const terrainW = opts.terrain ? wOf(opts.terrain) : 0;
+    const switches = opts.switches || [L.t('nav.waypoints'), L.t('nav.schematics'), L.t('nav.shapes')];
+    const info = opts.info ?? L.t('worldMap.info');
+    let namedW = 1;
+    switches.forEach((t) => { namedW += 12 + wOf(t) - 1; });
+    const infoNamedW = 12 + wOf(info) + 7, brandW = L.textWidth('Lamium') + 6, iconW = 15, infoIconW = iconW + 7;
+    namedW += 3 + infoNamedW;
+    const iconsW = 1 + 3 * (iconW - 1) + 3 + infoIconW;
+    const fits = (w) => 4 + brandW + dimsW + terrainW + 8 + w + 8 + rightW + 4 <= width;
+    const namedFits = fits(namedW), iconFits = fits(iconsW);
+    let compact = !namedFits;
+    const oneRow = namedFits || iconFits;
+    let switchesW = namedFits ? namedW : iconsW;
+    if (!oneRow) { compact = 4 + namedW > width; switchesW = compact ? iconsW : namedW; }
+    const top = oneRow ? rowH : 2 * rowH;
+    L.fill(p, 0, 0, width, top, 'panel', .85);
+    L.fill(p, 0, top - 1, width, 1, 'white', .14);
+    let x = 4, y = 2;
+    L.label(p, x, y + 2, brandW, 'Lamium');
+    x += brandW;
+    const dimX = [], dimW = [];
+    dimTexts.forEach((t) => { dimX.push(x); dimW.push(wOf(t)); x += wOf(t); });
+    dims.forEach((d, i) => L.worldMapTab(p, dimX[i], y, dimW[i], bh, dimTexts[i], !!d.selected));
+    x += 8;
+    if (opts.terrain) { L.button(p, x, y, terrainW, bh, opts.terrain); x += terrainW; }
+    let right = width - 4 - closeW;
+    L.button(p, right, 2, closeW, bh, '×');
+    right -= 3 + wOf(list); L.button(p, right, 2, wOf(list), bh, list);
+    right -= 3 + wOf(center); L.button(p, right, 2, wOf(center), bh, center);
+    if (oneRow) { x = right - 8 - switchesW; y = 2; } else { x = 4; y = rowH + 2; }
+    switches.forEach((t) => {
+      const bw = compact ? iconW : 12 + wOf(t);
+      L.button(p, x, y, bw, bh, '', { kind: 'primary' });
+      L.fill(p, x + 4, y + 4, 3, 3, 'text');
+      if (!compact) L.label(p, x + 12, y + 2, bw - 12, t, { align: 'center' });
+      x += bw - 1;
+    });
+    const ibx = x + 4, ibw = compact ? infoIconW : infoNamedW;
+    L.button(p, ibx, y, ibw, bh, '');
+    L.fill(p, ibx + 4, y + 4, 3, 3, 'text');
+    if (!compact) L.label(p, ibx + 12, y + 2, ibw - 19, info, { align: 'center' });
+    L.chevron(p, ibx + ibw - 8, y + 3, true, 'text');
+    return { dimX, dimW, top, oneRow };
+  };
   // ---- Stage: a GUI-unit canvas scaled to its column ----
   // stage(container, {width, height, world}) -> the element to draw on (1 px = 1 GUI unit).
   L.stage = (container, { width = 640, height = 380, world = true } = {}) => {
