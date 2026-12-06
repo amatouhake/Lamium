@@ -200,6 +200,11 @@ inline std::uint32_t woolTint(int color) {
     return color >= 0 && color < 16 ? dyes[color] : 0;
 }
 
+#ifdef LAMIUM_RADAR_ICON_PROBE
+// Research: the picture the last reduceFace was given, for the sweep to write out.
+struct FullFace { std::vector<std::uint32_t> pixels; int width = 0, height = 0; double texelsPerUnit = 0; };
+inline FullFace lastFullFace;
+#endif
 // A face picture at its image's resolution, reduced to fit `side` (larger ones halved, maintainer
 // 2026-11-26): a high-resolution face drops to one texel per model unit when that fits, else to the
 // smallest whole factor that does. Each texel is the mean of the visible ones it covers, visible when at
@@ -208,6 +213,9 @@ inline std::uint32_t woolTint(int color) {
 inline std::optional<Face> reduceFace(std::vector<std::uint32_t> const& full, int fullW, int fullH, double texelsPerUnit,
                                       int side = maxFaceSide, bool picked = false) {
     if (fullW <= 0 || fullH <= 0 || side <= 0 || full.size() < static_cast<size_t>(fullW) * fullH) return std::nullopt;
+#ifdef LAMIUM_RADAR_ICON_PROBE
+    lastFullFace = {full, fullW, fullH, texelsPerUnit};
+#endif
     int step = std::max(1, (std::max(fullW, fullH) + side - 1) / side);
     if (int unit = static_cast<int>(std::lround(texelsPerUnit)); unit > step && std::max(fullW, fullH) / unit <= side) step = unit;
     Face face{std::max(1, fullW / step), std::max(1, fullH / step), {}};

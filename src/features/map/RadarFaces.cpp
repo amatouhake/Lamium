@@ -438,6 +438,21 @@ void dumpModels(IClientInstance& client, std::vector<std::pair<std::string, Data
     out << "}}";
     Runtime::instance().self().getLogger().info("Radar faces: {} models and {} textures to logs/radar-dump", renderers.size(), textures.size());
 }
+// The picture cell `cell` was reduced from, as RGBA bytes in logs/radar-full/<cell>.rgba (L-457).
+void writeFull(int cell, std::string& text) {
+    try {
+        auto const dir = Runtime::instance().self().getModDir() / "logs" / "radar-full";
+        std::filesystem::create_directories(dir);
+        auto const& full = lastFullFace;
+        std::ofstream out(dir / std::format("{}.rgba", cell), std::ios::binary);
+        for (int i = 0; i < full.width * full.height; ++i) {
+            auto c = full.pixels[static_cast<size_t>(i)];
+            for (int b = 0; b < 3; ++b) out.put(static_cast<char>(channel(c, b)));
+            out.put(static_cast<char>(c >> 24 ? 255 : 0));
+        }
+        text += std::format("  full {}x{} at {:g} per unit\n", full.width, full.height, full.texelsPerUnit);
+    } catch (...) {}
+}
 void sweepAll(IClientInstance& client) {
     auto dispatcher = client.getEntityRenderDispatcher();
     if (!dispatcher) return;
@@ -472,11 +487,13 @@ void sweepAll(IClientInstance& client) {
             if (heads != 1) text += std::format("  {} head parts; all parts:{}\n", heads, names);
             if (auto face = load(client, *renderer, name)) {
                 text += std::format("  face {}x{} in cell {}\n", face->width, face->height, faces.size());
+                writeFull(static_cast<int>(faces.size()), text);
                 faces.push_back(std::move(*face));
             } else text += "  no face\n";
             for (int v = 1; !variantTexture(name, v).empty(); ++v)
                 if (auto face = load(client, *renderer, name, variantTexture(name, v))) {
                     text += std::format("  variant {} face {}x{} in cell {}\n", v, face->width, face->height, faces.size());
+                    writeFull(static_cast<int>(faces.size()), text);
                     faces.push_back(std::move(*face));
                 }
         } catch (...) { text += "  failed\n"; }
