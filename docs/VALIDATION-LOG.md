@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 2x player heads in a one-pixel rim (L-453, 2026-12-06)
+
+Build `e05285bc` (default options, includes `afe608ad`), DLL SHA-256
+`ce2934e8b73584e77c84fe864f6b42ab288b46382d6643b79b3c7bd3a3c05a1e`,
+deployed to the 1.26.60.05 Dev instance; checked by the maintainer with
+another player. Seen: distant players at 70 %; world map heads as before;
+the invisible row's help without the unfairness note; nothing else
+changed. Failed: the minimap heads are twice a mob face in a thin rim,
+but the rim still changes width and differs on its sides. In the two
+screenshots a texel is 3 pixels and the rim is 1, 2 or two half-dark
+pixels per side: the rim lands off the pixel grid the face keeps.
+
 ## Framed player heads, names under marks (L-453, 2026-12-06)
 
 Build `2b732ffa` (default options, includes `94695ec6`), DLL SHA-256
