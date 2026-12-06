@@ -13,7 +13,7 @@
 <main class="lk-page">
   <div>
     <h1>レーダーの設定行を分かりやすく</h1>
-    <p class="lk-lede">左が今の行（src/ から生成）、右が 2 案です。どちらも行の名前とヘルプを変え、案 2 は並びも変えます。案で変えた行には左端に水色の印が付きます。下の欄には選んだ行のヘルプが出ます。</p>
+    <p class="lk-lede">左が今の行（src/ から生成）、右が 2 案です。どちらも行の名前とヘルプを変え、案 2 は全体に効く行を 1 つ前に移します。案で変えた行には左端に水色の印が付きます。下の欄には選んだ行のヘルプが出ます。</p>
     <p class="lk-meta">L-453 · 2026-12-06 · 決めること: 行の名前とヘルプ、並びを変えるか</p>
   </div>
   <div class="lk-controls" id="controls"></div>
@@ -22,9 +22,9 @@
     <h2>確認したいこと</h2>
     <ul>
       <li><b>今の分かりづらさ（コードを見て）:</b> 「プレイヤー」「アイテム」「透明なものも」だけでは何のスイッチか分からない。「プレイヤー名」は、オフでも拡大中やワールドマップのポインターで名前が出るのに、出す・出さないのスイッチに見える。「範囲外」がどの地図の範囲か書いていない。種類の行のヘルプがレーダー全体と同じ文。</li>
-      <li><b>名前:</b> 種類の行は「〜を表示」、「透明なプレイヤーやモブも表示」、「プレイヤー名を常に表示」（ワールドマップの「名前を常に表示」と同じ言い方）、「ミニマップ外のプレイヤーを端に表示」。英語と中国語も同じ方針（下の言語で切り替え）。保存される値は変わらない。</li>
-      <li><b>ヘルプ:</b> 種類の行はそれぞれの色と見え方、「プレイヤー名を常に表示」はオフのときに名前が出る場面を書く。</li>
-      <li><b>並び:</b> 案 1（今の並び）と案 2（全体 → 種類 → プレイヤーの見せ方）のどちらにするか。</li>
+      <li><b>名前:</b> 「〜を表示」は種類の 4 行（プレイヤー・敵対モブ・友好・中立モブ・落ちているアイテム）だけに使う。プレイヤーの見せ方は「常に名前を付ける」「ミニマップ外は端に寄せる」で、すぐ上の「プレイヤーを表示」に付く行として読めるようにする。全体に効く行は「透明なものも含める」。英語と中国語も同じ方針。保存される値は変わらない。</li>
+      <li><b>ヘルプ:</b> 種類の行はそれぞれの色と見え方、「常に名前を付ける」はオフのときに名前が出る場面を書く。</li>
+      <li><b>並び:</b> 今の並びのまま（案 1）か、全体に効く「透明なものも含める」だけを前に出すか（案 2）。</li>
     </ul>
   </section>
 </main>
@@ -37,9 +37,9 @@ const NAMES = {
   'map.radarHostile': ['Hostile mobs', '敵対モブを表示', '显示敌对生物', '顯示敵對生物'],
   'map.radarPassive': ['Passive and neutral mobs', '友好・中立モブを表示', '显示被动和中立生物', '顯示被動和中立生物'],
   'map.radarItems': ['Dropped items', '落ちているアイテムを表示', '显示掉落物', '顯示掉落物'],
-  'map.radarInvisible': ['Invisible players and mobs too', '透明なプレイヤーやモブも表示', '也显示隐身的玩家和生物', '也顯示隱形的玩家和生物'],
-  'map.radarNames': ['Always show player names', 'プレイヤー名を常に表示', '始终显示玩家名称', '一律顯示玩家名稱'],
-  'map.radarEdge': ['Players off the minimap at its edge', 'ミニマップ外のプレイヤーを端に表示', '在边缘显示小地图外的玩家', '在邊緣顯示小地圖外的玩家'],
+  'map.radarInvisible': ['Include invisible ones', '透明なものも含める', '包括隐身的', '包括隱形的'],
+  'map.radarNames': ['Always label with names', '常に名前を付ける', '始终标上名称', '一律標上名稱'],
+  'map.radarEdge': ['Pull ones off the minimap to its edge', 'ミニマップ外は端に寄せる', '小地图外的拉到边缘', '小地圖外的拉到邊緣'],
 };
 const HELP = {
   'map.radarPlayers': ['Show other players: a light-blue dot, or their skin\'s head with faces on.', 'ほかのプレイヤーを表示します（水色の点、顔で表示ならスキンの頭）。', '显示其他玩家：浅蓝色圆点，开启头像时显示皮肤的头部。', '顯示其他玩家：淺藍色圓點，開啟頭像時顯示外觀的頭部。'],
@@ -55,7 +55,8 @@ const HELP = {
     '将小地图范围外的玩家显示在其所在方向的边缘。按住放大键时，还会显示名称和距离。',
     '將小地圖範圍外的玩家顯示在其所在方向的邊緣。按住放大鍵時，也會顯示名稱和距離。'],
 };
-const ORDER = ['map.radarShownOn', 'map.radarFaces', 'map.radarInvisible', 'map.radarPlayers', 'map.radarHostile', 'map.radarPassive', 'map.radarItems', 'map.radarNames', 'map.radarEdge'];
+// Today's order with the map-wide "invisible" row moved up beside the other map-wide rows.
+const ORDER = ['map.radarShownOn', 'map.radarFaces', 'map.radarInvisible', 'map.radarPlayers', 'map.radarNames', 'map.radarEdge', 'map.radarHostile', 'map.radarPassive', 'map.radarItems'];
 
 function proposalRows(reorder) {
   const rows = Lamium.rows('section.world');
@@ -78,7 +79,7 @@ function proposalRows(reorder) {
 function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
-  Lamium.page.choice(c, '選ぶ行', [['map.radarPlayers', 'プレイヤー'], ['map.radarItems', 'アイテム'], ['map.radarNames', 'プレイヤー名'], ['map.radarEdge', '端に表示'], ['map.radarInvisible', '透明なものも']], state.selected, (v) => { state.selected = v; draw(); });
+  Lamium.page.choice(c, '選ぶ行', [['map.radarPlayers', 'プレイヤー'], ['map.radarItems', 'アイテム'], ['map.radarNames', 'プレイヤー名'], ['map.radarEdge', '端に寄せる'], ['map.radarInvisible', '透明なものも']], state.selected, (v) => { state.selected = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 function draw() {
@@ -87,9 +88,9 @@ function draw() {
     { kind: 'today', title: '今の行', draw: settings(Lamium.rows('section.world')),
       note: '種類の行を選ぶと、レーダー全体と同じヘルプが出ます。' },
     { kind: 'proposal', title: '案 1: 名前とヘルプ（今の並び）', draw: settings(proposalRows(false)),
-      note: '行の名前とヘルプだけを変えます。並びと保存される値はそのままです。' },
-    { kind: 'proposal', title: '案 2: 名前とヘルプ＋並べ替え', draw: settings(proposalRows(true)),
-      note: '案 1 に加えて、全体に効く行 → 種類 → プレイヤーの見せ方、の順に並べます。' },
+      note: '行の名前とヘルプだけを変えます。「〜を表示」は種類の 4 行だけで、プレイヤーの見せ方の 2 行は「常に名前を付ける」「ミニマップ外は端に寄せる」。並びと保存される値はそのままです。' },
+    { kind: 'proposal', title: '案 2: 案 1 ＋ 全体に効く行を前に', draw: settings(proposalRows(true)),
+      note: '案 1 に加えて、全体に効く「透明なものも含める」だけを、表示する地図・顔で表示の下に移します。ほかは今の並びです。' },
   ]);
 }
 Lamium.ready(() => { controls(); draw(); });
