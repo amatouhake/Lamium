@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Pixel test pattern on the right: the uneven rim reproduced (2026-12-06)
+
+Probe build on `466b56ea` (uncommitted, not kept), DLL SHA-256
+`b49156c4dee9831221f849938f45f2e095659448a8f8c07f63c11e9b55ce5603`, 1.26.60.05
+Dev, 1920x1080 at GUI scale 3, two lossless screenshots counted by
+script. The same pattern at x 1512-1900 px, y 240-600 px, eight columns
+whose left edges take every remainder of 3. Vertical edges at a pixel
+that leaves 0 or 1 when divided by 3 land where sent; one that leaves 2
+lands one pixel to the left, for every way of drawing (runtime texture
+or `ui::fills`, rect grown in floats or computed directly). So a 24 px
+image keeps its width and moves one pixel when it starts on such a
+pixel, and a 26 px one comes out 25, 26 or 27 wide with a column of
+texels lost or doubled; the 26 px rim under a 24 px image shows 1 and 0,
+0 and 2 or 2 and 1 pixels left and right. Horizontal edges at these y
+were all right. The baked sprite in its 27 px cell (9 GUI units) kept
+its one-pixel rim on all four sides in every column, moving one pixel
+as a whole in the columns that start on a remainder of 2. On the
+minimap in the same shot, 10 px mob faces (one pixel per texel) have a
+two-pixel outline on the left on two of three faces. Not seen: large y,
+other resolutions and GUI scales, why the edge moves.
+
 ## Pixel test pattern, rim variants on the left (2026-12-06)
 
 Probe build on `2883d11a` (uncommitted, not kept), DLL SHA-256
