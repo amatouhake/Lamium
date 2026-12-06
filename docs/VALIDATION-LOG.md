@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Steadier add-on tabs and dimension identifiers (L-445, 2026-12-06)
+
+Build `9c570e58` (default options), DLL SHA-256
+`d98024c0879dcbd6343916cb5b20461f7881c6859b9607d5a458b8a2e2ae7409`, deployed
+to the 1.26.60.05 Dev instance with the test pack; checked by the maintainer.
+Seen: the add-on tab count and the layer switches' form stay the same across
+the Overworld, the Nether's cave view, the End and an add-on dimension;
+hovering a tab shows its identifier (`minecraft:overworld`,
+`lamiumtest:sky_islands`); Name display names both Info HUD lines with Name +
+ID and ID only; "+N ▾" and "*" as before. In Deep Caves (heights down to
+-256, so the widest terrain button reads Y-201 and more) no add-on tab fit
+and the player's own dimension sat in the "+3 ▾" list. Found wanting
+(maintainer's note): at least one add-on tab should come before named layer
+switches, so the player's dimension is not hidden in the list; "Add-on
+dimensions" may become a wrong name once dimensions come by other routes
+(LeviLamina's announced LLC content framework lists custom dimensions).
+
 ## Add-on dimension tabs and the Info HUD name (L-445, 2026-12-06)
 
 Build `3713b9b8` (default options), DLL SHA-256
