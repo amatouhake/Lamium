@@ -1341,6 +1341,106 @@
     return { mapX, mapY, side };
   };
 
+  // ---- Radar marks at screen pixels: MapFaces.h (faceTexelPixels, writeFace's outline), RadarFaces.cpp ----
+  // Placeholder faces (no game art in the repository): rows of texels, a letter per color token, '.' clear.
+  const markInk = { g: 'map.waypoint3', G: 'map.waypoint4', p: 'map.waypoint9', P: 'map.waypoint0', w: 'white', W: 'map.waypoint10',
+    s: 'map.waypoint11', k: 'shade', n: 'panel', b: 'map.waypoint6', B: 'map.waypoint5', y: 'map.waypoint2', o: 'map.waypoint1', v: 'map.waypoint8' };
+  const markFaces = {
+    green: ['gggggggg', 'gGggggGg', 'gkkggkkg', 'gkkggkkg', 'gggkkggg', 'ggkkkkgg', 'ggkkkkgg', 'ggkggkgg'],
+    pink: ['pppppppp', 'pppppppp', 'wkppppkw', 'pppppppp', 'ppPPPPpp', 'ppPkkPpp', 'ppPPPPpp', 'pppppppp'],
+    pale: ['WWWWWWWW', 'WWWWWWWW', 'WssWWssW', 'WkkWWkkW', 'WWWssWWW', 'WWkWWkWW', 'WWkkkkWW', 'WWWWWWWW'],
+    small: ['ssssss', 'swssws', 'skssks', 'ssssss', 'sskkss', 'ssssss'],
+    fish: ['..oooooo..', '.oyyyyyyo.', 'oykyyyyyoo', '.oyyyyyyo.', '..oooooo..'],
+    tall: ['vvvvvvvv', 'vvvvvvvv', 'vwkvvkwv', 'vvvvvvvv', 'vvvnnvvv', 'vvvnnvvv', 'vvnnnnvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv'],
+    player: ['kkkkkkkk', 'kkkkkkkk', 'kooooook', 'oooooooo', 'owboobwo', 'oooPPooo', 'ooPPPPoo', 'oooooooo'],
+  };
+  // The size today's rule gives an 8-texel face, in screen pixels (Minimap.cpp unitGui, MapFaces.h faceTexelPixels).
+  L.radarMarkPixels = (side, guiScale, blocks = 128) => 8 * Math.max(1, Math.round(8 * dotScale(blocks) * side / 216 * guiScale / 8));
+  // radarMarks(p, x, y, o): a strip of placeholder ground with mob faces and a player head, on a canvas of
+  //   o.guiScale screen pixels per GUI unit.
+  //   o.width, o.height (GUI units); o.facePx: screen pixels across an 8-texel face (a player head is twice it);
+  //   o.scaling: 'texel' (today: whole pixels per texel) | 'nearest' (any size, texels uneven) | 'smooth' (any
+  //   size, texels averaged by the area they cover); o.outline: 'texel' (today: one texel around mobs, one pixel
+  //   around a player head) | pixels; o.outlineColor: a token ('shade') | 'kind' (hostile, passive, player);
+  //   o.shadow: a pixel of shade below and right; o.terrain: 'bright'.
+  L.radarMarks = (p, x, y, o = {}) => {
+    const S = o.guiScale || 4, W = Math.round(o.width * S), H = Math.round(o.height * S);
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    Object.assign(canvas.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: o.width + 'px', height: o.height + 'px', imageRendering: 'pixelated' });
+    p.append(canvas);
+    const g = canvas.getContext('2d');
+    // Ground: one block is a whole number of screen pixels.
+    const blockPx = Math.max(1, Math.round(S * 72 / 128)), img = g.createImageData(W, H);
+    const ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6'), sand = rgbOf('map.waypoint2'), stone = rgbOf('map.waypoint10');
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const wx = Math.floor(i / blockPx) * 1.6 + 40, wz = Math.floor(j / blockPx) * 1.6 - 25;
+      const h = field(wx, wz), shade = (field(wx - 1, wz - 1) - h) * 6;
+      const land = o.terrain === 'bright' ? (h + Math.sin(wx * .09 + wz * .05) * .25 > .15 ? sand : stone) : null;
+      const c = h < -.35 ? water.map((v, k) => v * .45 + ground[k] * .55)
+        : land ? land.map((v, k) => v * .8 + ground[k] * .2) : grass.map((v, k) => v * (.38 + h * .12) + ground[k] * (.62 - h * .12));
+      const at = (j * W + i) * 4;
+      for (let k = 0; k < 3; k++) img.data[at + k] = Math.max(0, Math.min(255, c[k] * (1 - shade)));
+      img.data[at + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    // A mark baked at screen pixels: the face scaled, then its outline and shadow added pixel by pixel.
+    const bake = (rows, eight, rim, rimColor) => {
+      const tw = rows[0].length, th = rows.length, k = eight / 8;
+      const w = o.scaling === 'texel' ? tw * Math.round(k) : Math.max(1, Math.round(tw * k)), h = o.scaling === 'texel' ? th * Math.round(k) : Math.max(1, Math.round(th * k));
+      const texel = (tx, ty) => { const ch = rows[ty][tx]; return ch === '.' ? null : rgbOf(markInk[ch]); };
+      const pad = rim + (o.shadow ? 1 : 0), bw = w + 2 * pad, bh = h + 2 * pad, out = g.createImageData(bw, bh), solid = new Uint8Array(bw * bh);
+      const put = (px, py, c, a) => { const at = (py * bw + px) * 4; out.data[at] = c[0]; out.data[at + 1] = c[1]; out.data[at + 2] = c[2]; out.data[at + 3] = a; };
+      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+        let c = null;
+        if (o.scaling === 'smooth') {
+          // The texels under this pixel, weighted by the area each covers.
+          const x0 = px * tw / w, x1 = (px + 1) * tw / w, y0 = py * th / h, y1 = (py + 1) * th / h;
+          let r = 0, gg = 0, b = 0, cover = 0, all = 0;
+          for (let ty = Math.floor(y0); ty < Math.ceil(y1); ty++) for (let tx = Math.floor(x0); tx < Math.ceil(x1); tx++) {
+            const area = (Math.min(x1, tx + 1) - Math.max(x0, tx)) * (Math.min(y1, ty + 1) - Math.max(y0, ty)), t = texel(tx, ty);
+            all += area;
+            if (t) { r += t[0] * area; gg += t[1] * area; b += t[2] * area; cover += area; }
+          }
+          if (cover >= all / 2) c = [r / cover, gg / cover, b / cover];
+        } else c = texel(Math.min(tw - 1, Math.floor((px + .5) * tw / w)), Math.min(th - 1, Math.floor((py + .5) * th / h)));
+        if (c) { put(px + pad, py + pad, c, 255); solid[(py + pad) * bw + px + pad] = 1; }
+      }
+      const near = (px, py, reach) => {
+        for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+          const qx = px + dx, qy = py + dy;
+          if (qx >= 0 && qy >= 0 && qx < bw && qy < bh && solid[qy * bw + qx]) return true;
+        }
+        return false;
+      };
+      const ink = rgbOf('shade'), edge = rgbOf(rimColor), rimmed = new Uint8Array(bw * bh);
+      for (let py = 0; py < bh; py++) for (let px = 0; px < bw; px++)
+        if (!solid[py * bw + px] && rim && near(px, py, rim)) { put(px, py, edge, 230); rimmed[py * bw + px] = 1; }
+      if (o.shadow) for (let py = 1; py < bh; py++) for (let px = 1; px < bw; px++) {
+        const here = py * bw + px, from = (py - 1) * bw + px - 1;
+        if (!solid[here] && !rimmed[here] && (solid[from] || rimmed[from])) put(px, py, ink, 140);
+      }
+      const sprite = document.createElement('canvas');
+      sprite.width = bw; sprite.height = bh;
+      sprite.getContext('2d').putImageData(out, 0, 0);
+      return { sprite, w: bw, h: bh };
+    };
+    const eight = o.facePx || 8, kinds = { hostile: 'map.radarHostile', passive: 'map.radarPassive', player: 'map.radarPlayer' };
+    // Where the marks sit, in GUI units from the strip's corner: apart, over water, and crowded.
+    const marks = [['green', 'hostile', 12, 12], ['pink', 'passive', 30, 11.3], ['pale', 'hostile', 48, 12.7], ['small', 'passive', 64, 11], ['fish', 'passive', 80, 12.3],
+      ['tall', 'passive', 98, 12], ['player', 'player', 120, 13],
+      ['fish', 'passive', 16, 36], ['fish', 'passive', 19.7, 38.3], ['fish', 'passive', 23.3, 35.3], ['fish', 'passive', 21, 41],
+      ['green', 'hostile', 46, 37], ['green', 'hostile', 49.7, 39.3], ['pale', 'hostile', 52.3, 35.7],
+      ['pink', 'passive', 76, 38], ['small', 'passive', 79.3, 40], ['pink', 'passive', 82.7, 36.3], ['player', 'player', 108, 38], ['pink', 'passive', 116, 41.3]];
+    for (const [face, kind, gx, gy] of marks) {
+      const player = kind === 'player', size = player ? eight * 2 : eight;
+      const rim = o.outline === 'texel' ? (player ? 1 : Math.max(1, Math.round(size / 8))) : (o.outline || 0);
+      const m = bake(markFaces[face], size, rim, o.outlineColor === 'kind' ? kinds[kind] : (o.outlineColor || 'shade'));
+      g.drawImage(m.sprite, Math.round(gx * S - m.w / 2), Math.round(gy * S - m.h / 2));
+    }
+    return { pixels: eight };
+  };
+
   // ---- The page around the stages ----
   L.page = {};
   // A row of choices for the reader (案, 言語, 状態). onChange(value) redraws.

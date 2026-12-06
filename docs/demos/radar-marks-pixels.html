@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Marks at Screen Pixels</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+<style>
+/* One case per row: each screen pixel is drawn several pixels wide. */
+#marks.lk-compare { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>レーダーの印を画面のピクセルで描く</h1>
+    <p class="lk-lede">左が今（1 テクセルを整数ピクセルにそろえ、外枠は 1 テクセル）、右が印を画面ピクセルで焼いた場合の 2 案です。上の段は印を離して、下の段は重ねて置いています。地形と顔の絵は仮のものです（ゲームの絵はリポジトリに入れません）。下の選択で、案の大きさ・外枠・影を変えられます。</p>
+    <p class="lk-meta">L-457 · 2026-12-06 · 決めること: 中間の大きさの描き方、外枠の持ち方、どれを設定にするか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="marks"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>中間の大きさ:</b> 今は 8 テクセルの顔が 8 px か 16 px にしかなれません（1080p ではどちらの拡大率でも 8 px）。10・12・14 px を許すなら、案 1（テクセルの幅が不ぞろいになる）と案 2（色を混ぜてなめらかにする）のどちらにするか。許さず整数倍だけにする道もあります。</li>
+      <li><b>外枠:</b> 太さを顔の大きさと切り離してピクセルで持つか（なし・1 px・2 px）。色は黒のままか、種類の色（敵対は赤、友好は白、プレイヤーは水色）にするか。</li>
+      <li><b>影:</b> 外枠の代わり、または外枠と一緒に、右下 1 px の影を使うか。</li>
+      <li><b>設定にするもの:</b> 顔の大きさ、外枠の太さ、外枠の色、影のうち、どれをプレイヤーが変えられるようにするか。変えられないものは一つの見た目に決めます。</li>
+      <li><b>プレイヤーの頭:</b> このモックではモブの 2 倍にしています（今の決まり）。モブとは別の大きさ設定にするか。</li>
+      <li><b>ワールドマップ:</b> 同じ決まりをそのまま使うか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { view: 'zoom', screen: '1080-75', size: 12, outline: 1, color: 'shade', shadow: false, terrain: 'grass' };
+// Screen height in GUI units and screen pixels per GUI unit.
+const SCREENS = { '1080-75': { height: 360, guiScale: 3 }, '1080-100': { height: 270, guiScale: 4 }, '1440-100': { height: 360, guiScale: 4 } };
+const WIDTH = 132, HEIGHT = 50;
+
+function screen() { return SCREENS[state.screen]; }
+function todayPixels() { return Lamium.radarMarkPixels(Math.round(screen().height * .2), screen().guiScale); }
+function strip(stage, look) {
+  Lamium.radarMarks(stage, 4, 4, { width: WIDTH, height: HEIGHT, guiScale: screen().guiScale, terrain: state.terrain, ...look });
+}
+// 実寸: one screen pixel of the strip is one pixel of this monitor. 拡大: a whole number of them, as many as
+// fit the column, so every screen pixel of the strip is the same size here. Set again after the kit fits the
+// stage to its column (an observer made later runs later).
+function fitStage(stage) {
+  const ratio = window.devicePixelRatio || 1, perUnit = screen().guiScale;
+  const fits = Math.floor(stage.parentElement.clientWidth * ratio / (stage.size.width * perUnit));
+  const scale = (state.view === 'actual' ? 1 : Math.max(1, fits)) * perUnit / ratio;
+  const transform = `scale(${scale})`, height = Math.ceil(stage.size.height * scale) + 'px';
+  if (stage.style.transform !== transform) stage.style.transform = transform;
+  if (stage.parentElement.style.height !== height) stage.parentElement.style.height = height;
+}
+function fitStages() {
+  document.querySelectorAll('#marks .lk-stage').forEach((stage) => {
+    new ResizeObserver(() => fitStage(stage)).observe(stage.parentElement);
+    fitStage(stage);
+  });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '表示', [['zoom', 'ピクセルが見える拡大'], ['actual', '実寸']], state.view, (v) => { state.view = v; draw(); });
+  Lamium.page.choice(c, '画面', [['1080-75', '1920×1080、UI 75 %'], ['1080-100', '1920×1080、UI 100 %'], ['1440-100', '2560×1440、UI 100 %']], state.screen, (v) => { state.screen = v; draw(); });
+  Lamium.page.choice(c, '案の顔の大きさ', [8, 10, 12, 14, 16].map((v) => [v, v + ' px']), state.size, (v) => { state.size = v; draw(); });
+  Lamium.page.choice(c, '案の外枠', [[0, 'なし'], [1, '1 px'], [2, '2 px']], state.outline, (v) => { state.outline = v; draw(); });
+  Lamium.page.choice(c, '案の外枠の色', [['shade', '黒'], ['kind', '種類の色']], state.color, (v) => { state.color = v; draw(); });
+  Lamium.page.choice(c, '案の影', [[false, 'なし'], [true, '右下 1 px']], state.shadow, (v) => { state.shadow = v; draw(); });
+  Lamium.page.choice(c, '地形', [['grass', '草地と水'], ['bright', '明るい（砂・石）']], state.terrain, (v) => { state.terrain = v; draw(); });
+}
+function draw() {
+  const width = WIDTH + 8, height = HEIGHT + 8, today = todayPixels();
+  const look = { facePx: state.size, outline: state.outline, outlineColor: state.color, shadow: state.shadow };
+  Lamium.page.compare(document.getElementById('marks'), [
+    { kind: 'today', title: `今: 顔 ${today} px、外枠 1 テクセル`, width, height, world: false,
+      draw: (s) => strip(s, { facePx: today, scaling: 'texel', outline: 'texel' }),
+      note: `この画面では 1 テクセルが ${today / 8} px です。プレイヤーの頭はモブの 2 倍で、縁は 1 px。次に大きくできるのは ${today * 2} px です。` },
+    { kind: 'proposal', title: `案 1: ${state.size} px、そのまま拡大`, width, height, world: false,
+      draw: (s) => strip(s, { ...look, scaling: 'nearest' }),
+      note: 'テクセルをいちばん近いピクセルに写します。色は元のままで、8 の倍数でない大きさではテクセルの幅が 1 px と 2 px のように混ざります。' },
+    { kind: 'proposal', title: `案 2: ${state.size} px、なめらかに拡大`, width, height, world: false,
+      draw: (s) => strip(s, { ...look, scaling: 'smooth' }),
+      note: '1 ピクセルに入るテクセルの色を面積で混ぜます。形は均等に見えますが、目や口の境目の色がにじみます。輪郭と外枠はくっきりのままです。' },
+  ]);
+  fitStages();
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
