@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimap Edge Players</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ミニマップ: 範囲外のプレイヤーを端に表示、プレイヤー名のスイッチ</h1>
+    <p class="lk-lede">左が今のミニマップ（Minimap.cpp の大きさと描き方をそのまま。100 %、高さ 300 の画面で一辺 60）、右が端の見た目の 3 案です。地形と頭の絵は仮のもので、ゲームの絵ではありません。上の切り替えは 3 案すべてに効きます。</p>
+    <p class="lk-meta">L-453 · 2026-12-06 · 決めること: 端の頭の見た目、ウェイポイントも揃えるか、端に名前・距離を出すか、名前の大きさ、設定の行</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="maps"></div>
+  <div id="rows"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>端の頭の見た目:</b> A（範囲内と同じ）、B（小さめの頭と外向きの三角）、C（水色の輪）のどれにするか。どれも遠くてロケーター情報しかない人は今と同じ 70 % の濃さ（北西の Mio）。</li>
+      <li><b>ウェイポイント:</b> 今は範囲外でも範囲内と同じひし形を端に置くだけ（西の「拠点」）。B にするなら、ウェイポイントにも同じ三角を付けて揃えるか。</li>
+      <li><b>端の名前・距離:</b> 出さない／名前だけ（名前スイッチに従う）／名前と距離／拡大キーを押している間だけ両方。拡大中は範囲が倍になるので、東の Rin は範囲内に入ります。</li>
+      <li><b>名前の大きさ:</b> 今は文字の大きさ × 75 %。頭（約 2 単位）に比べて大きいので、50 % も並べました。ワールドマップの名前（小さいラベル）を合わせるかは別に決めます。</li>
+      <li><b>名前スイッチ:</b> レーダーの「プレイヤー」の下に「プレイヤー名」を 1 つ置き、両方の地図に効かせて既定オフ。オフのとき、ワールドマップではウェイポイントなどの印と同じく、ポインターを重ねている間と選択中だけ名前を出す（今の「名前を常に表示」と同じ決まり）。ミニマップにはポインターが無いので、オフなら名前は出ない。それとも「名前を常に表示」をプレイヤーにも効かせる形にするか。</li>
+      <li><b>端に表示の行:</b> スイッチの行を置くか（既定オン）、行は置かずにいつも出すか。重なったときは近い人が上（決定済み、南西の Haru と Sora）。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { names: true, edgeText: 'name', nameScale: .75, enlarged: false, round: false, edgeWaypoints: false, edgeRow: 'row' };
+const LOOKS = [['same', '案 A: 範囲内と同じ頭を端に'], ['pointer', '案 B: 小さめの頭と外向きの三角'], ['ring', '案 C: 頭を水色の輪で囲む']];
+const NOTES = {
+  same: 'ウェイポイントの今の決まりと同じで、範囲外でも見た目は変えません。端にあることだけで範囲外とわかります。',
+  pointer: '頭を 75 % にして、相手のいる方向に小さな三角を付けます。三角の色はレーダーのプレイヤーの水色です。',
+  ring: '頭の大きさはそのままで、黒い縁の外にレーダーのプレイヤーの水色の輪を付けます。',
+};
+const SCREEN = 300, SIDE = Math.round(SCREEN * .2);
+const players = [
+  { name: 'Alex', x: 30, z: -20, skin: 'map.waypoint1' },
+  { name: 'Rin', x: 95, z: 60, skin: 'map.waypoint8' },
+  { name: 'Kiri', x: 300, z: 40, skin: 'map.waypoint9' },
+  { name: 'Haru', x: -180, z: 190, skin: 'map.waypoint2' },
+  { name: 'Sora', x: -260, z: 230, skin: 'map.waypoint5' },
+  { name: 'Mio', x: -380, z: -700, skin: 'map.waypoint10', distant: true },
+];
+const waypoints = [{ x: -400, z: -170, color: 6 }, { x: -20, z: 35, color: 2 }];
+
+function stageSize() { const box = (state.enlarged ? SIDE * 2 : SIDE) + 10; return { width: box + 70, height: box + 8 }; }
+function drawMap(stage, edge) {
+  const { width } = stageSize(), box = (state.enlarged ? SIDE * 2 : SIDE) + 10;
+  const today = !edge;
+  Lamium.minimap(stage, width - 4 - box, 4, {
+    side: SIDE, screenHeight: SCREEN, round: state.round, enlarged: state.enlarged, angle: .5, players, waypoints,
+    names: today ? true : state.names, nameScale: today ? .75 : state.nameScale,
+    edge, edgeWaypoints: state.edgeWaypoints, edgeText: state.edgeText,
+  });
+}
+const newRows = {
+  names: {
+    kind: 'option', id: 'map.radarNames', child: true,
+    name: Lamium.text(['Player names', 'プレイヤー名', '玩家名称', '玩家名稱']),
+    help: Lamium.text([
+      "Shows players' names beside their heads on the minimap and the world map. Off: the world map shows a name while the pointer is over it.",
+      'ミニマップとワールドマップで、プレイヤーの頭の横に名前を表示します。オフ: ワールドマップでは、ポインターを重ねている間だけ表示します。',
+      '在小地图和世界地图上，于玩家头像旁显示名称。关闭：世界地图上仅在指针悬停时显示。',
+      '在小地圖和世界地圖上，於玩家頭像旁顯示名稱。關閉：世界地圖上僅在指標停留時顯示。']),
+    control: { type: 'switch', on: false },
+  },
+  edge: {
+    kind: 'option', id: 'map.radarEdge', child: true,
+    name: Lamium.text(['Players beyond the minimap at its edge', '範囲外のプレイヤーを端に表示', '在边缘显示范围外的玩家', '在邊緣顯示範圍外的玩家']),
+    help: Lamium.text([
+      "Shows a player beyond the minimap's range as their head on its edge, on the side they are.",
+      'ミニマップの範囲外にいるプレイヤーを、その方向の枠の端に頭で表示します。',
+      '将小地图范围外的玩家以头像显示在其所在方向的边缘。',
+      '將小地圖範圍外的玩家以頭像顯示在其所在方向的邊緣。']),
+    control: { type: 'switch', on: true },
+  },
+};
+function proposalRows() {
+  const rows = Lamium.rows('section.world');
+  const added = [newRows.names];
+  if (state.edgeRow === 'row') added.push(newRows.edge);
+  Lamium.rows.insertAfter(rows, 'map.radarPlayers', ...added);
+  Lamium.rows.change(rows, 'radar', { children: Lamium.rows.find(rows, 'radar').children + added.length });
+  return rows;
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '端の名前・距離', [['none', '出さない'], ['name', '名前だけ'], ['nameDistance', '名前と距離'], ['enlarged', '拡大中だけ']], state.edgeText, (v) => { state.edgeText = v; draw(); });
+  Lamium.page.choice(c, 'プレイヤー名（案）', [[false, 'オフ（既定）'], [true, 'オン']], state.names, (v) => { state.names = v; draw(); });
+  Lamium.page.choice(c, '名前の大きさ（案）', [[.75, '75 %（今）'], [.5, '50 %']], state.nameScale, (v) => { state.nameScale = v; draw(); });
+  Lamium.page.choice(c, 'ウェイポイント（案 B）', [[false, '今のまま'], [true, '三角を付ける']], state.edgeWaypoints, (v) => { state.edgeWaypoints = v; draw(); });
+  Lamium.page.choice(c, '拡大キー', [[false, '通常'], [true, '押している間']], state.enlarged, (v) => { state.enlarged = v; draw(); });
+  Lamium.page.choice(c, '形', [[false, '四角'], [true, '丸']], state.round, (v) => { state.round = v; draw(); });
+  Lamium.page.choice(c, '端に表示の行', [['row', '行を置く'], ['none', '行なし']], state.edgeRow, (v) => { state.edgeRow = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const { width, height } = stageSize();
+  Lamium.page.compare(document.getElementById('maps'), [
+    { kind: 'today', title: '今: 範囲外のプレイヤーは出ない', width, height, draw: (s) => drawMap(s, null),
+      note: '範囲内の Alex だけが頭と名前で出ます。名前はいつも出て、大きさは文字 × 75 %。ウェイポイントは範囲外でも端にひし形が出ます（西の拠点）。' },
+    ...LOOKS.map(([look, title]) => ({ kind: 'proposal', title, width, height, draw: (s) => drawMap(s, look), note: NOTES[look] })),
+  ]);
+  const settings = (rows, selected) => (s) => Lamium.settings(s, { nav: 'section.world', rows, open: ['radar'], selected });
+  Lamium.page.compare(document.getElementById('rows'), [
+    { kind: 'today', title: '今の設定: レーダー', draw: settings(Lamium.rows('section.world'), 'map.radarPlayers') },
+    { kind: 'proposal', title: '案: 「プレイヤー」の下に名前のスイッチ' + (state.edgeRow === 'row' ? 'と端に表示の行' : ''), draw: settings(proposalRows(), 'map.radarNames'),
+      note: '新しい行はレーダーの子の行で、「プレイヤー」のすぐ下に置きます。' },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
