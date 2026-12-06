@@ -27,11 +27,11 @@ PlayerInfo collectPlayerInfo(IClientInstance& client, PlayerInfoRequest request,
     if (request.coordinates && finite) result.position = PlayerInfo::Position{p.x,p.y,p.z};
     if (std::isfinite(body.x) && std::isfinite(body.y) && std::isfinite(body.z))
         result.bodyPosition = PlayerInfo::Position{body.x,body.y,body.z};
-    // The world map's names (L-445): translated for vanilla, an add-on's identifier in words, read now.
+    // The world map's names (L-445): translated for vanilla, a custom one's identifier in words, read now.
     if (request.dimension) {
         int id = static_cast<int>(player->getDimensionId());
-        std::string identifier = map::dimensions::addOn(id) ? player->getDimension().mName.get() : std::string(map::dimensions::vanillaIdentifier(id));
-        auto name = map::dimensions::addOn(id) ? map::dimensions::displayName(identifier) : std::string{};
+        std::string identifier = map::dimensions::custom(id) ? player->getDimension().mName.get() : std::string(map::dimensions::vanillaIdentifier(id));
+        auto name = map::dimensions::custom(id) ? map::dimensions::displayName(identifier) : std::string{};
         result.dimension = name.empty() ? map::dimensions::label(id) : name;
         if (!identifier.empty()) result.dimensionIdentifier = identifier;
     }

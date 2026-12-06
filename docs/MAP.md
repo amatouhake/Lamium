@@ -173,7 +173,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Top bar: short dimension names (the player's own marked), a drawn close
   cross, the terrain button, the layer switches, "Center on me", "List"; a
   second row only when too narrow.
-- Add-on dimensions (id 3+, [L-445](backlog/L-445.md) "Decided"): tabs in id order while the bar
+- Custom dimensions (id 3+, [L-445](backlog/L-445.md) "Decided"): tabs in id order while the bar
   keeps its shape, the rest under "+N ▾"; named from the identifier ("example:sky_islands"
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
@@ -396,4 +396,4 @@ Under `src/features/map/` unless stated; pure parts tested in
   map layer rows; [pre-release checks](backlog/pre-release-checks.md).
 - Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md);
   [L-249 Show the chunks within simulation distance](backlog/L-249.md).
-- Whether an add-on dimension keeps its number when the add-ons change: unknown.
+- Whether a custom dimension keeps its number when the add-ons change: unknown.

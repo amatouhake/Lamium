@@ -711,7 +711,7 @@ std::optional<ExploredIndex::Bounds> exploredBounds(MapLayer layer) {
     auto found = explored.find(keyOf(layer));
     return found == explored.end() ? std::nullopt : found->second.bounds();
 }
-std::vector<int> addOnDimensions() {
+std::vector<int> customDimensions() {
     std::lock_guard lock(mutex);
     std::vector<int> out;
     for (auto const& [key, index] : explored)

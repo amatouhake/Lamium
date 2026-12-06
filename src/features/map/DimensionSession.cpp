@@ -54,10 +54,10 @@ void frame(IClientInstance& client) {
     int id = static_cast<int>(player->getDimensionId());
     if (id == lastDimension) return;
     lastDimension = id;
-    if (!addOn(id)) return;
+    if (!custom(id)) return;
     auto& dimension = player->getDimension();
     Info seen{id, dimension.mName.get(), dimension.mHeightRange->mMin, dimension.mHeightRange->mMax - 1};
-    if (seen.minY >= seen.maxY || seen.minY < addOnMinY || seen.maxY > addOnMaxY) {
+    if (seen.minY >= seen.maxY || seen.minY < customMinY || seen.maxY > customMaxY) {
         seen.minY = heightMin(id);
         seen.maxY = heightMax(id);
     }
@@ -78,11 +78,11 @@ Info info(int id) {
     return {id, {}, heightMin(id), heightMax(id)};
 }
 std::string label(int id, bool mapWords) {
-    if (!addOn(id)) {
+    if (!custom(id)) {
         if (mapWords) return ui::translated(id == 1 ? "worldMap.nether" : id == 2 ? "worldMap.end" : "worldMap.overworld");
         return ui::translated(id == 1 ? "dimension.nether" : id == 2 ? "dimension.end" : "dimension.overworld");
     }
     auto name = displayName(info(id).identifier);
-    return name.empty() ? ui::translated("dimension.addOn", id) : name;
+    return name.empty() ? ui::translated("dimension.custom", id) : name;
 }
 }

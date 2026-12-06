@@ -17,7 +17,7 @@ bool integer(Json const& value, int low, int high, int& out) {
 std::string encode(std::vector<Info> const& known) {
     Json list = Json::array();
     for (auto const& d : known)
-        if (addOn(d.id)) list.push_back({{"id", d.id}, {"identifier", d.identifier}, {"minY", d.minY}, {"maxY", d.maxY}});
+        if (custom(d.id)) list.push_back({{"id", d.id}, {"identifier", d.identifier}, {"minY", d.minY}, {"maxY", d.maxY}});
     return Json{{"version", 1}, {"dimensions", list}}.dump(2);
 }
 std::vector<Info> decode(std::string_view text) {
@@ -32,7 +32,7 @@ std::vector<Info> decode(std::string_view text) {
         if (!integer(entry.value("id", Json()), 3, 1 << 30, d.id)) continue;
         if (auto name = entry.value("identifier", Json()); name.is_string()) d.identifier = name.get<std::string>().substr(0, maxIdentifier);
         int low = 0, high = 0;
-        if (integer(entry.value("minY", Json()), addOnMinY, addOnMaxY, low) && integer(entry.value("maxY", Json()), addOnMinY, addOnMaxY, high)
+        if (integer(entry.value("minY", Json()), customMinY, customMaxY, low) && integer(entry.value("maxY", Json()), customMinY, customMaxY, high)
             && low < high) {
             d.minY = low;
             d.maxY = high;

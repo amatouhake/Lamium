@@ -267,16 +267,16 @@ struct MapLayer {
 inline constexpr int bandHeight = 16;
 // Overworld cave bands cover the current world range -64..319.
 inline constexpr int overworldCaveMinBand = -4, overworldCaveBands = 24;
-// An add-on dimension (id 3 and up, L-445) has its own range, remembered
+// A custom dimension (id 3 and up, L-445) has its own range, remembered
 // apart; saved cave layers are only kept within this bound.
-inline constexpr int addOnMinY = -2048, addOnMaxY = 2047;
+inline constexpr int customMinY = -2048, customMaxY = 2047;
 inline constexpr bool caveHeightAllowed(int dimension, int y) {
-    if (dimension >= 3) return y >= addOnMinY && y <= addOnMaxY;
+    if (dimension >= 3) return y >= customMinY && y <= customMaxY;
     return dimension == 0 ? y >= -64 && y <= 319 : dimension == 1 && y >= 0 && y <= 127;
 }
 inline constexpr bool layerAllowed(MapLayer layer) {
     if (!layer.cave) return layer.dimension != 1;
-    if (layer.dimension >= 3) return layer.band >= addOnMinY / 16 && layer.band <= addOnMaxY / 16;
+    if (layer.dimension >= 3) return layer.band >= customMinY / 16 && layer.band <= customMaxY / 16;
     return layer.dimension == 0 ? layer.band >= -4 && layer.band < 20
         : layer.dimension == 1 && layer.band >= 0 && layer.band < 8;
 }

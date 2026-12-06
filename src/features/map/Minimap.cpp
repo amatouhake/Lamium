@@ -828,7 +828,7 @@ bool bodyCave(IClientInstance& client) {
     if (!player) return false;
     int dimension = static_cast<int>(player->getDimensionId());
     if (dimension == 1) return true;
-    if (dimension == 2) return false; // An add-on dimension is read as the Overworld is (L-445).
+    if (dimension == 2) return false; // A custom dimension is read as the Overworld is (L-445).
     auto feet = player->getFeetPos();
     if (!std::isfinite(feet.x) || !std::isfinite(feet.y) || !std::isfinite(feet.z)) return false;
     auto& region = player->getDimensionBlockSource();

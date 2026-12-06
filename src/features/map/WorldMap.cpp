@@ -130,7 +130,7 @@ void unload(IClientInstance& client, ResourceLocation const& location) {
 
 enum class Target {
     None, Overworld, Nether, End,
-    OtherDimensions, OtherPanel, OtherDimension, // "+N", its panel, and an add-on dimension's tab or row (L-445).
+    OtherDimensions, OtherPanel, OtherDimension, // "+N", its panel, and a custom dimension's tab or row (L-445).
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
     Center, Recording, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
@@ -185,7 +185,7 @@ struct State {
     // The Information button, its panel and the panel's rows (L-297).
     bool infoPanel = false;
     Rect infoButton;
-    // The add-on dimensions' "+N" button, its panel and the panel's rows (L-445).
+    // The custom dimensions' "+N" button, its panel and the panel's rows (L-445).
     bool otherPanel = false;
     Rect otherButton;
     std::vector<int> otherTabs;
@@ -285,13 +285,13 @@ void center() {
         state.view.centerZ = at->second;
     }
 }
-// An add-on dimension's range is the one remembered when the player was there (L-445).
-int heightMin(int dimension) { return dimensions::addOn(dimension) ? dimensions::info(dimension).minY : dimensions::heightMin(dimension); }
-int heightMax(int dimension) { return dimensions::addOn(dimension) ? dimensions::info(dimension).maxY : dimensions::heightMax(dimension); }
+// A custom dimension's range is the one remembered when the player was there (L-445).
+int heightMin(int dimension) { return dimensions::custom(dimension) ? dimensions::info(dimension).minY : dimensions::heightMin(dimension); }
+int heightMax(int dimension) { return dimensions::custom(dimension) ? dimensions::info(dimension).maxY : dimensions::heightMax(dimension); }
 int clampHeight(int dimension, int y) { return std::clamp(y, heightMin(dimension), heightMax(dimension)); }
 bool playerCave(PlayerSpot const& spot) {
     if (spot.dimension == 1) return true;
-    if (spot.dimension == 2) return false; // An add-on dimension is read as the Overworld is (L-445).
+    if (spot.dimension == 2) return false; // A custom dimension is read as the Overworld is (L-445).
     // The minimap's decision when it is about this reference (L-434).
     if (state.cameraReference || !map::automaticViewAtCamera()) return map::automaticView() == ViewMode::Cave;
     return state.client && map::bodyCave(*state.client);
@@ -326,7 +326,7 @@ void syncFollowing() {
 }
 MapLayer shownLayer() {
     if (state.dimension == 1) return caveLayer(1, state.height);
-    if ((state.dimension == 0 || dimensions::addOn(state.dimension)) && state.cave) return caveLayer(state.dimension, state.height);
+    if ((state.dimension == 0 || dimensions::custom(state.dimension)) && state.cave) return caveLayer(state.dimension, state.height);
     return surfaceLayer(state.dimension);
 }
 std::optional<int> focusHeight() {
@@ -715,7 +715,7 @@ std::optional<std::uint64_t> worldSeed() {
     return seed;
 }
 // The seed map knows the three vanilla dimensions only.
-bool seedLinks() { return Runtime::instance().snapshot()->map.seedLink && !dimensions::addOn(state.dimension); }
+bool seedLinks() { return Runtime::instance().snapshot()->map.seedLink && !dimensions::custom(state.dimension); }
 void openSeedMap(int x, int z) {
     auto seed = worldSeed();
     if (!seed) { say(ui::translated("worldMap.noSeed")); return; }
@@ -1405,13 +1405,13 @@ std::string infoRowText(Target target) {
     return text;
 }
 std::vector<int> otherDimensions();
-// The add-on dimension last shown in each world's map, kept until the game
+// The custom dimension last shown in each world's map, kept until the game
 // closes (L-445): it keeps its tab when not all of them fit.
-int lastAddOn() {
+int lastCustom() {
     static std::map<std::filesystem::path, int> last;
     auto folder = waypoints::place().mapFolder;
     if (!folder) return -1;
-    if (dimensions::addOn(state.dimension)) last[*folder] = state.dimension;
+    if (dimensions::custom(state.dimension)) last[*folder] = state.dimension;
     auto found = last.find(*folder);
     return found == last.end() ? -1 : found->second;
 }
@@ -1427,7 +1427,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     auto widthOf = [&](std::string const& text) { return ui::textWidth(context, text) + 8; };
     // Top bar (docs/demos/worldmap-review.html, B): one row; the Nether layer
     // moves to a second row only on a screen too narrow for it.
-    // Add-on dimensions follow as tabs while the bar keeps the shape it has
+    // Custom dimensions follow as tabs while the bar keeps the shape it has
     // without them; the rest go under "+N" (L-445, custom-dimensions-2.html 4).
     constexpr std::array<Target, 3> dims{Target::Overworld, Target::Nether, Target::End};
     std::array<std::string, 3> dimTexts;
@@ -1438,7 +1438,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         dimsW += widthOf(dimTexts[d]);
     }
     auto const others = otherDimensions();
-    auto addOnText = [&](int id) { return (spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true); };
+    auto customText = [&](int id) { return (spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true); };
     auto moreText = [](size_t more) { return std::format("+{}", more); };
     constexpr float chevronW = 9, moreGap = 2;
     auto centerText = ui::translated("worldMap.center"), waypointsText = ui::translated("worldMap.list");
@@ -1464,7 +1464,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     constexpr float iconW = 15, infoIconW = iconW + 7;
     namedW += 3 + infoNamedW;
     float const iconsW = 1 + 3 * (iconW - 1) + 3 + infoIconW;
-    // Add-on tabs are measured against the widest terrain button any shown
+    // Custom dimension tabs are measured against the widest terrain button any shown
     // dimension can have, so switching dimensions never changes how many fit
     // (custom-dimensions-3.html A).
     int lowest = -64;
@@ -1477,18 +1477,21 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         auto fit = [&](float width) { return 4 + brandW + dimsW + extra + reserveW + 8 + width + 8 + rightW + 4 <= size.x; };
         return fit(namedW) ? 2 : fit(iconsW) ? 1 : fit(-8) ? 0 : -1;
     };
-    auto addOnW = [&](std::vector<int> const& tabs, size_t more) {
+    auto customW = [&](std::vector<int> const& tabs, size_t more) {
         float w = 0;
-        for (int id : tabs) w += widthOf(addOnText(id));
+        for (int id : tabs) w += widthOf(customText(id));
         return more ? w + moreGap + widthOf(moreText(more)) + chevronW : w;
     };
     int const bare = std::max(0, shape(0));
-    auto const last = lastAddOn();
+    auto const last = lastCustom();
     state.otherTabs = dimensions::tabsThatFit(others, {state.dimension, spot ? spot->dimension : -1, last},
-        [&](std::vector<int> const& tabs, size_t more) { return shape(addOnW(tabs, more)) >= bare; });
+        [&](std::vector<int> const& tabs, size_t more) { return shape(customW(tabs, more)) >= bare; });
     size_t const more = others.size() - state.otherTabs.size();
-    dimsW += addOnW(state.otherTabs, more);
-    auto fits = [&](float width) { return 4 + brandW + dimsW + terrainW + 8 + width + 8 + rightW + 4 <= size.x; };
+    dimsW += customW(state.otherTabs, more);
+    // With custom dimensions offered, the switches' form is measured the same
+    // way, so it too stays put across dimensions.
+    float const shapeTerrainW = others.empty() ? terrainW : reserveW;
+    auto fits = [&](float width) { return 4 + brandW + dimsW + shapeTerrainW + 8 + width + 8 + rightW + 4 <= size.x; };
     bool const namedFits = fits(namedW), iconFits = fits(iconsW);
     bool compact = !namedFits;
     bool oneRow = namedFits || iconFits;
@@ -1516,7 +1519,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         x += bw;
     }
     for (int id : state.otherTabs) {
-        auto text = addOnText(id);
+        auto text = customText(id);
         float bw = widthOf(text);
         bool over = hovering(x, y, bw, buttonHeight);
         if (over) overTab = id;
@@ -1610,7 +1613,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         where = infoRowText(*row);
     } else if (auto id = overTab ? overTab : otherRowAt(state.pointer.x, state.pointer.y)) {
         // Identifiers only here, where the pointer asks for them.
-        auto identifier = dimensions::addOn(*id) ? dimensions::info(*id).identifier : std::string(dimensions::vanillaIdentifier(*id));
+        auto identifier = dimensions::custom(*id) ? dimensions::info(*id).identifier : std::string(dimensions::vanillaIdentifier(*id));
         where = identifier.empty() ? dimensions::label(*id, true) : dimensions::label(*id, true) + "  " + identifier;
     } else if (state.pointer.y > state.top && state.pointer.y < top) {
         int wx = blockFloor(state.view.worldX(state.pointer.x)), wz = blockFloor(state.view.worldZ(state.pointer.y));
@@ -1668,12 +1671,12 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
 // The Information panel (L-297), opened under its button like the terrain
 // panel: slime chunks and the radar, each with its switch, or the reason the
 // world map cannot change it here.
-// The add-on dimensions to offer: those with saved map data and the one the
+// The custom dimensions to offer: those with saved map data and the one the
 // player is in, never an empty map (L-445).
 std::vector<int> otherDimensions() {
-    std::vector<int> ids = store::addOnDimensions();
-    if (auto spot = playerSpot(); spot && dimensions::addOn(spot->dimension)) ids.push_back(spot->dimension);
-    if (dimensions::addOn(state.dimension)) ids.push_back(state.dimension);
+    std::vector<int> ids = store::customDimensions();
+    if (auto spot = playerSpot(); spot && dimensions::custom(spot->dimension)) ids.push_back(spot->dimension);
+    if (dimensions::custom(state.dimension)) ids.push_back(state.dimension);
     std::sort(ids.begin(), ids.end());
     ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
     return ids;
@@ -1693,7 +1696,7 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         names.push_back((spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true));
         nameW = std::max(nameW, ui::textWidth(context, names.back()));
     }
-    auto heading = ui::translated("worldMap.addOnDimensions");
+    auto heading = ui::translated("worldMap.customDimensions");
     float w = std::min(std::max({110.f, ui::textWidth(context, heading) + 10, nameW + 14}), size.x - 6);
     float h = 14 + rowH * static_cast<float>(ids.size()) + 2;
     float available = size.x - state.panelWidth - 3;
