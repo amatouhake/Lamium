@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Add-on dimension tabs and the Info HUD name (L-445, 2026-12-06)
+
+Build `3713b9b8` (default options), DLL SHA-256
+`50821d505f18cc3496f5a25c931bb301f9d0baf8bd6aaa6510316a9d937911af`, deployed
+to the 1.26.60.05 Dev instance with the test pack; checked by the maintainer
+at 1920x1080 with a large UI. Seen: add-on tabs after the vanilla three in id
+order, the rest under "+N ▾"; "*" only on the player's own dimension; the
+list's rows show name and identifier in the bottom bar on hover and switch
+the map; the Info HUD dimension line reads the map's names; vanilla tabs and
+layer switches as before. The number of add-on tabs changed with the shown
+dimension (one with the Overworld's and the Nether's terrain button, two in
+the End, which has none), and with the Nether's wider button the layer
+switches turned to symbols. Found wanting (maintainer's note): with the
+switches also changing, the bar changes often and the rule is hard to read,
+or the bar should not depend on size at all; Info HUD readers may want the
+exact identifier; identifiers show only for list rows, never for a tab or a
+vanilla dimension.
+
 ## Add-on dimensions (L-445, GitHub issues #88 and #93, 2026-12-06)
 
 Build `c386d605` (default options), DLL SHA-256
