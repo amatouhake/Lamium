@@ -1,4 +1,5 @@
 #include "features/information/PlayerInfo.h"
+#include "features/map/DimensionSession.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/world/level/Level.h"
@@ -26,7 +27,12 @@ PlayerInfo collectPlayerInfo(IClientInstance& client, PlayerInfoRequest request,
     if (request.coordinates && finite) result.position = PlayerInfo::Position{p.x,p.y,p.z};
     if (std::isfinite(body.x) && std::isfinite(body.y) && std::isfinite(body.z))
         result.bodyPosition = PlayerInfo::Position{body.x,body.y,body.z};
-    if (request.dimension) result.dimension = player->getDimension().mName.get();
+    // The world map's names (L-445): translated for vanilla, an add-on's identifier in words, read now.
+    if (request.dimension) {
+        int id = static_cast<int>(player->getDimensionId());
+        auto name = map::dimensions::addOn(id) ? map::dimensions::displayName(player->getDimension().mName.get()) : std::string{};
+        result.dimension = name.empty() ? map::dimensions::label(id) : name;
+    }
     if (request.dimension || request.coordinates) result.dimensionId = static_cast<int>(player->getDimensionId());
     auto const rotation = player->getRotation();
     if (std::isfinite(rotation.z)) result.bodyYaw = rotation.z;
