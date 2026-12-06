@@ -20,4 +20,12 @@ void dimensionTests() {
     check(decode("not json").empty() && decode("[]").empty(), "a broken document reads as nothing remembered");
     check(heightMin(0) == -64 && heightMax(0) == 319 && heightMin(1) == 0 && heightMax(1) == 127 && heightMax(5) == 319,
           "vanilla heights, and the default for an add-on dimension not seen yet");
+    // Room for `room` tabs, each "+N" costing one more.
+    auto roomFor = [](size_t room) { return [room](std::vector<int> const& tabs, size_t more) { return tabs.size() + (more ? 1 : 0) <= room; }; };
+    check(tabsThatFit({3, 4, 5}, {5}, roomFor(3)) == std::vector<int>{3, 4, 5} && tabsThatFit({}, {5}, roomFor(0)).empty(),
+          "every add-on dimension gets a tab while they fit");
+    check(tabsThatFit({3, 4, 5, 6, 7, 8}, {7, 4, 4}, roomFor(3)) == std::vector<int>{4, 7},
+          "when they do not fit, the shown, the player's and the last one stay, in id order");
+    check(tabsThatFit({3, 4, 5, 6}, {9, 6}, roomFor(0)) == std::vector<int>{6},
+          "one tab stays even with no room, and priorities not offered are skipped");
 }

@@ -1177,7 +1177,6 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"worldMap.overworld", "Overworld", "地上"},
     {"worldMap.nether", "Nether", "ネザー"},
     {"worldMap.end", "End", "エンド"},
-    {"worldMap.other", "Other", "その他"},
     {"worldMap.addOnDimensions", "Add-on dimensions", "アドオンのディメンション"},
     {"worldMap.openScreen", "Open in screen", "画面で開く"},
     {"worldMap.noWaypoints", "None in this dimension", "このディメンションにはありません"},

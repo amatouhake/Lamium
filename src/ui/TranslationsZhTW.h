@@ -1168,7 +1168,6 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"worldMap.overworld", "主世界"},
     {"worldMap.nether", "地獄"},
     {"worldMap.end", "終界"},
-    {"worldMap.other", "其他"},
     {"worldMap.addOnDimensions", "附加包維度"},
     {"worldMap.openScreen", "在畫面中開啟"},
     {"worldMap.noWaypoints", "此維度中沒有路徑點"},

@@ -54,7 +54,9 @@
 #include "mc/server/commands/CurrentCmdVersion.h"
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <format>
+#include <map>
 #include <limits>
 
 namespace lamium::map {
@@ -128,7 +130,7 @@ void unload(IClientInstance& client, ResourceLocation const& location) {
 
 enum class Target {
     None, Overworld, Nether, End,
-    OtherDimensions, OtherPanel, OtherDimension, // The add-on dimensions' tab, its panel and rows (L-445).
+    OtherDimensions, OtherPanel, OtherDimension, // "+N", its panel, and an add-on dimension's tab or row (L-445).
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
     Center, Recording, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
@@ -183,9 +185,11 @@ struct State {
     // The Information button, its panel and the panel's rows (L-297).
     bool infoPanel = false;
     Rect infoButton;
-    // The add-on dimensions' tab and its panel (L-445).
+    // The add-on dimensions' "+N" button, its panel and the panel's rows (L-445).
     bool otherPanel = false;
     Rect otherButton;
+    std::vector<int> otherTabs;
+    std::vector<std::pair<Rect, int>> otherRows;
     std::array<Rect, 2> infoRows{};
     struct Drag {
         float x, y;
@@ -1401,27 +1405,42 @@ std::string infoRowText(Target target) {
     return text;
 }
 std::vector<int> otherDimensions();
+// The add-on dimension last shown in each world's map, kept until the game
+// closes (L-445): it keeps its tab when not all of them fit.
+int lastAddOn() {
+    static std::map<std::filesystem::path, int> last;
+    auto folder = waypoints::place().mapFolder;
+    if (!folder) return -1;
+    if (dimensions::addOn(state.dimension)) last[*folder] = state.dimension;
+    auto found = last.find(*folder);
+    return found == last.end() ? -1 : found->second;
+}
+std::optional<int> otherRowAt(float x, float y) {
+    if (!state.otherPanel) return std::nullopt;
+    for (auto const& [r, id] : state.otherRows)
+        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return id;
+    return std::nullopt;
+}
 void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending, bool recording) {
     auto spot = playerSpot();
     float inset = ui::boxTextInset();
     auto widthOf = [&](std::string const& text) { return ui::textWidth(context, text) + 8; };
     // Top bar (docs/demos/worldmap-review.html, B): one row; the Nether layer
     // moves to a second row only on a screen too narrow for it.
-    // Add-on dimensions share one more tab that opens their list (L-445,
-    // docs/demos/custom-dimensions.html B), shown once the world has one.
-    constexpr std::array<Target, 4> dims{Target::Overworld, Target::Nether, Target::End, Target::OtherDimensions};
-    bool const others = !otherDimensions().empty();
-    size_t const tabs = others ? 4 : 3;
-    std::array<std::string, 4> dimTexts;
+    // Add-on dimensions follow as tabs while the bar keeps the shape it has
+    // without them; the rest go under "+N" (L-445, custom-dimensions-2.html 4).
+    constexpr std::array<Target, 3> dims{Target::Overworld, Target::Nether, Target::End};
+    std::array<std::string, 3> dimTexts;
     float dimsW = 8;
-    for (size_t d = 0; d < tabs; ++d) {
-        bool here = d < 3 ? spot && spot->dimension == static_cast<int>(d) : spot && dimensions::addOn(spot->dimension);
-        auto name = d < 3 ? dimensions::label(static_cast<int>(d), true)
-            : dimensions::addOn(state.dimension) ? dimensions::label(state.dimension, true) : ui::translated("worldMap.other");
-        // The add-on tab's chevron stands after its name.
-        dimTexts[d] = (here ? "* " : "") + name + (d == 3 ? "   " : "");
+    for (size_t d = 0; d < 3; ++d) {
+        bool here = spot && spot->dimension == static_cast<int>(d);
+        dimTexts[d] = (here ? "* " : "") + dimensions::label(static_cast<int>(d), true);
         dimsW += widthOf(dimTexts[d]);
     }
+    auto const others = otherDimensions();
+    auto addOnText = [&](int id) { return (spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true); };
+    auto moreText = [](size_t more) { return std::format("+{}", more); };
+    constexpr float chevronW = 9, moreGap = 2;
     auto centerText = ui::translated("worldMap.center"), waypointsText = ui::translated("worldMap.list");
     float closeW = 13, rightW = widthOf(centerText) + 3 + widthOf(waypointsText) + 3 + closeW + 3;
     auto terrainText = stateText();
@@ -1445,7 +1464,23 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     constexpr float iconW = 15, infoIconW = iconW + 7;
     namedW += 3 + infoNamedW;
     float const iconsW = 1 + 3 * (iconW - 1) + 3 + infoIconW;
-    auto fits = [&](float width) { return 4 + brandW + dimsW + terrainW + 8 + width + 8 + rightW + 4 <= size.x; };
+    auto fitsWith = [&](float extra, float width) { return 4 + brandW + dimsW + extra + terrainW + 8 + width + 8 + rightW + 4 <= size.x; };
+    // 2: one row with named switches, 1: one row of symbols, 0: switches on a second row.
+    auto shape = [&](float extra) {
+        return fitsWith(extra, namedW) ? 2 : fitsWith(extra, iconsW) ? 1 : 4 + brandW + dimsW + extra + terrainW + 8 + rightW + 4 <= size.x ? 0 : -1;
+    };
+    auto addOnW = [&](std::vector<int> const& tabs, size_t more) {
+        float w = 0;
+        for (int id : tabs) w += widthOf(addOnText(id));
+        return more ? w + moreGap + widthOf(moreText(more)) + chevronW : w;
+    };
+    int const bare = std::max(0, shape(0));
+    auto const last = lastAddOn();
+    state.otherTabs = dimensions::tabsThatFit(others, {state.dimension, spot ? spot->dimension : -1, last},
+        [&](std::vector<int> const& tabs, size_t more) { return shape(addOnW(tabs, more)) >= bare; });
+    size_t const more = others.size() - state.otherTabs.size();
+    dimsW += addOnW(state.otherTabs, more);
+    auto fits = [&](float width) { return fitsWith(0, width); };
     bool const namedFits = fits(namedW), iconFits = fits(iconsW);
     bool compact = !namedFits;
     bool oneRow = namedFits || iconFits;
@@ -1462,24 +1497,32 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     float x = 4, y = 2;
     ui::label(context, x, y + inset, brandW, "Lamium");
     x += brandW;
-    // Neighbours share a border column, so the selected one is drawn last to keep its accent frame whole.
-    std::array<float, 4> dimX{};
-    for (size_t d = 0; d < tabs; ++d) {
-        dimX[d] = x;
-        x += widthOf(dimTexts[d]);
-    }
     // One of several: tabs, as DESIGN "Controls" has them on a dark panel.
+    for (size_t d = 0; d < 3; ++d) {
+        float bw = widthOf(dimTexts[d]);
+        ui::drawTab(context, x, y, bw, dimTexts[d], state.dimension == static_cast<int>(d), hovering(x, y, bw, buttonHeight), d == 0);
+        state.hits.push_back({x, y, bw, buttonHeight, dims[d]});
+        x += bw;
+    }
+    for (int id : state.otherTabs) {
+        auto text = addOnText(id);
+        float bw = widthOf(text);
+        ui::drawTab(context, x, y, bw, text, state.dimension == id, hovering(x, y, bw, buttonHeight), false);
+        state.hits.push_back({x, y, bw, buttonHeight, Target::OtherDimension, id});
+        x += bw;
+    }
     state.otherButton = {};
-    for (size_t d = 0; d < tabs; ++d) {
-        auto const& text = dimTexts[d];
-        float bx = dimX[d], bw = widthOf(text);
-        bool selected = d < 3 ? state.dimension == static_cast<int>(d) : dimensions::addOn(state.dimension);
-        ui::drawTab(context, bx, y, bw, text, selected, hovering(bx, y, bw, buttonHeight), d == 0);
-        if (d == 3) {
-            ui::chevron(context, bx + bw - 10, y + 3, true, selected ? ui::palette::text : ui::palette::dim);
-            state.otherButton = {bx, y, bw, buttonHeight};
-        }
-        state.hits.push_back({bx, y, bw, buttonHeight, dims[d]});
+    if (more) {
+        x += moreGap;
+        auto text = moreText(more);
+        float bw = widthOf(text) + chevronW;
+        bool over = hovering(x, y, bw, buttonHeight);
+        Rgb color = ui::drawButtonBox(context, x, y, bw, buttonHeight, over, state.otherPanel ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
+        ui::label(context, x, y + inset, bw - chevronW, text, color, ui::Align::Center);
+        ui::chevron(context, x + bw - 9, y + 3, true, color);
+        state.otherButton = {x, y, bw, buttonHeight};
+        state.hits.push_back({x, y, bw, buttonHeight, Target::OtherDimensions});
+        x += bw;
     }
     x += 8;
     if (state.dimension != 2) {
@@ -1552,6 +1595,10 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     std::string where;
     if (auto row = infoRowAt(state.pointer.x, state.pointer.y)) {
         where = infoRowText(*row);
+    } else if (auto id = otherRowAt(state.pointer.x, state.pointer.y)) {
+        // The identifier only here, where the pointer asks for it.
+        auto identifier = dimensions::info(*id).identifier;
+        where = identifier.empty() ? dimensions::label(*id, true) : dimensions::label(*id, true) + "  " + identifier;
     } else if (state.pointer.y > state.top && state.pointer.y < top) {
         int wx = blockFloor(state.view.worldX(state.pointer.x)), wz = blockFloor(state.view.worldZ(state.pointer.y));
         auto column = store::column(shownLayer(), wx, wz);
@@ -1619,25 +1666,23 @@ std::vector<int> otherDimensions() {
     return ids;
 }
 void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
+    state.otherRows.clear();
     if (!state.otherPanel || state.otherButton.w <= 0) return;
-    auto const ids = otherDimensions();
+    std::vector<int> ids;
+    for (int id : otherDimensions())
+        if (std::find(state.otherTabs.begin(), state.otherTabs.end(), id) == state.otherTabs.end()) ids.push_back(id);
     if (ids.empty()) { state.otherPanel = false; return; }
     constexpr float rowH = 14;
     auto spot = playerSpot();
-    struct Row { int id; std::string name, identifier; };
-    std::vector<Row> rows;
-    float nameW = 0, idW = 0;
+    std::vector<std::string> names;
+    float nameW = 0;
     for (int id : ids) {
-        auto info = dimensions::info(id);
-        Row row{id, (spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true), info.identifier};
-        nameW = std::max(nameW, ui::textWidth(context, row.name));
-        idW = std::max(idW, ui::textWidth(context, row.identifier));
-        rows.push_back(std::move(row));
+        names.push_back((spot && spot->dimension == id ? "* " : "") + dimensions::label(id, true));
+        nameW = std::max(nameW, ui::textWidth(context, names.back()));
     }
     auto heading = ui::translated("worldMap.addOnDimensions");
-    float w = std::max({140.f, ui::textWidth(context, heading) + 10, nameW + idW + 22});
-    w = std::min(w, size.x - 6);
-    float h = 14 + rowH * static_cast<float>(rows.size()) + 2;
+    float w = std::min(std::max({110.f, ui::textWidth(context, heading) + 10, nameW + 14}), size.x - 6);
+    float h = 14 + rowH * static_cast<float>(ids.size()) + 2;
     float available = size.x - state.panelWidth - 3;
     float left = std::clamp(state.otherButton.x, 3.f, std::max(3.f, available - w));
     float top = std::max(state.otherButton.y + state.otherButton.h + 1, state.top + 1);
@@ -1646,15 +1691,13 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     state.hits.push_back({left, top, w, h, Target::OtherPanel});
     float inset = ui::boxTextInset();
     ui::label(context, left + 5, top + 4, w - 10, heading, ui::palette::faint);
-    for (size_t i = 0; i < rows.size(); ++i) {
-        auto const& row = rows[i];
+    for (size_t i = 0; i < ids.size(); ++i) {
         float y = top + 14 + static_cast<float>(i) * rowH;
-        bool chosen = row.id == state.dimension, over = hovering(left + 2, y, w - 4, rowH - 1);
+        bool chosen = ids[i] == state.dimension, over = hovering(left + 2, y, w - 4, rowH - 1);
         ui::rowBackground(context, left + 2, y, w - 4, rowH - 1, chosen, over);
-        ui::label(context, left + 6, y + 2 + inset, w - 12, row.name, chosen ? ui::palette::text : ui::palette::dim);
-        if (!row.identifier.empty())
-            ui::label(context, left + 6, y + 2 + inset, w - 12, row.identifier, ui::palette::faint, ui::Align::Right);
-        state.hits.push_back({left + 2, y, w - 4, rowH - 1, Target::OtherDimension, row.id});
+        ui::label(context, left + 6, y + 2 + inset, w - 12, names[i], chosen ? ui::palette::text : ui::palette::dim);
+        state.hits.push_back({left + 2, y, w - 4, rowH - 1, Target::OtherDimension, ids[i]});
+        state.otherRows.push_back({{left + 2, y, w - 4, rowH - 1}, ids[i]});
     }
 }
 void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {

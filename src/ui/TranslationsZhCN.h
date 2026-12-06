@@ -1168,7 +1168,6 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"worldMap.overworld", "主世界"},
     {"worldMap.nether", "下界"},
     {"worldMap.end", "末地"},
-    {"worldMap.other", "其他"},
     {"worldMap.addOnDimensions", "附加包维度"},
     {"worldMap.openScreen", "在界面中打开"},
     {"worldMap.noWaypoints", "此维度中没有路径点"},

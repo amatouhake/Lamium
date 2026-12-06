@@ -1980,7 +1980,6 @@ window.LAMIUM_DATA = {
  "worldMap.overworld": ["Overworld","地上","主世界","主世界"],
  "worldMap.nether": ["Nether","ネザー","下界","地獄"],
  "worldMap.end": ["End","エンド","末地","終界"],
- "worldMap.other": ["Other","その他","其他","其他"],
  "worldMap.addOnDimensions": ["Add-on dimensions","アドオンのディメンション","附加包维度","附加包維度"],
  "worldMap.openScreen": ["Open in screen","画面で開く","在界面中打开","在畫面中開啟"],
  "worldMap.noWaypoints": ["None in this dimension","このディメンションにはありません","此维度中没有路径点","此維度中沒有路徑點"],
