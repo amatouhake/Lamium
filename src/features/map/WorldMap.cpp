@@ -1281,19 +1281,21 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
             bool player = dot.kind == DotKind::Player;
             if (!shown(dot.kind, kinds) || !radarDotShown(player, view.scale())) continue;
             float x = static_cast<float>(view.screenX(dot.x)), y = static_cast<float>(view.screenY(dot.z));
-            // A head is about 10 units with its outline, a dot 4; mobs far
-            // above or below are fainter, as on the minimap.
-            float alpha = dot.distant ? distantAlpha : !player && std::abs(dot.dy) >= 8 ? .5f : 1.f;
-            bool head = dot.face >= 0 && faces::draw(context, dot.face, x, y, 8, alpha);
+            // A head is about 10 units with its outline, a player's 12 with its
+            // light-blue frame (L-453), a dot 4; mobs far above or below are
+            // fainter, as on the minimap. A distant player has its own color.
+            float alpha = !player && std::abs(dot.dy) >= 8 ? .5f : 1.f;
+            std::uint32_t const color = player ? playerColor(dot.distant) : dotColor(dot.kind);
+            bool head = dot.face >= 0 && faces::draw(context, dot.face, x, y, 8, alpha, player ? color : 0);
             if (!head) {
                 ui::fill(context, x - 2, y - 2, 4, 4, ui::palette::shade, .85f * alpha);
-                ui::fill(context, x - 1.5f, y - 1.5f, 3, 3, rgb(dotColor(dot.kind)), alpha);
+                ui::fill(context, x - 1.5f, y - 1.5f, 3, 3, rgb(color), alpha);
             }
             // Names when the switch is on, else under the pointer as marks' are (L-453).
-            float reach = head ? 5 : 2;
+            float reach = head ? (player ? 6 : 5) : 2;
             bool hovered = pointerOnMap() && std::abs(state.pointer.x - x) <= reach && std::abs(state.pointer.y - y) <= reach;
             if (!dot.name.empty() && (settings.radarNames || hovered))
-                smallLabel(context, x, y + (head ? 6 : 3), dot.name, dot.distant ? ui::palette::dim : ui::palette::info);
+                smallLabel(context, x, y + (head ? 7 : 3), dot.name, dot.distant ? ui::palette::dim : ui::palette::info);
         }
     }
     if (settings.waypoints && layers().waypoints) {

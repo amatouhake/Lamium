@@ -23,8 +23,9 @@ void frame();
 void sweep(IClientInstance&);
 // Draws a face centered on (x, y) in GUI units, its longer side about
 // `size` units, each texel a whole number of screen pixels, inside a black
-// ring. False when it could not be drawn (the caller draws a dot).
-bool draw(MinecraftUIRenderContext&, int index, float x, float y, float size, float alpha);
+// ring. False when it could not be drawn (the caller draws a dot). `frame`
+// as in Placed below.
+bool draw(MinecraftUIRenderContext&, int index, float x, float y, float size, float alpha, std::uint32_t frame = 0);
 // The faces of one frame in their order, each as the call above would draw
 // it, in one draw per stretch of equal opacity (L-427). One that cannot be
 // drawn is left out. `frame` (a packed color, 0 for none): a one-texel

@@ -103,10 +103,10 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   each. Invisible and dead actors only with "Include invisible ones" (off).
   Help text notes servers may treat radar as unfair.
 - Dots 8+ blocks above or below are fainter, never players. Distant players
-  (locator state, L-89): faint on the world map, muted light blue on the
-  minimap. Mob faces (L-330), player heads (L-85, L-87). Dots full size to
+  (locator state, L-89): muted light blue (head frame, dot middle), both
+  maps. Mob faces (L-330), player heads (L-85, L-87). Dots full size to
   128 blocks across, half at 512; nearest first, 256.
-- L-453: minimap player heads framed in light blue. "Always label players
+- L-453: player heads framed in light blue on both maps. "Always label players
   with names" (off; off, the world map names one under the pointer); "Pull
   players off the minimap to its edge" (on), nearest on top. Names under
   their marks (above near the bottom; overlaps left out, players first).

@@ -50,10 +50,8 @@ inline double dotScale(double blocks) {
 inline constexpr double faintHeight = 8;
 inline float dotAlpha(double dy) { return std::abs(dy) >= faintHeight ? .4f : 1.f; }
 // A player out of entity range, at the last position vanilla's locator
-// state received (L-89): faint on the world map. On the minimap it is
-// opaque in a muted light blue (the player's light blue toned toward grey),
-// in its head's frame or its dot's middle (L-453).
-inline constexpr float distantAlpha = .7f;
+// state received (L-89): opaque in a muted light blue (the player's light
+// blue toned toward grey), in its head's frame or its dot's middle (L-453).
 // Between two colors, `t` of the way to `to`.
 inline constexpr std::uint32_t mixColor(std::uint32_t from, std::uint32_t to, double t) {
     auto at = [&](int i) { return int(channel(from, i) * (1 - t) + channel(to, i) * t + .5); };

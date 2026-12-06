@@ -640,11 +640,18 @@ ui::ImageCell placed(IClientInstance& client, int index, float x, float y, float
     return {{gui(left), gui(top), gui(w), gui(h)}, cell.x * span, cell.y * span, cols * span, rows * span};
 }
 }
-bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha) {
+// A one-texel frame outside a face's outline (L-453).
+void drawHeadFrame(MinecraftUIRenderContext& context, int index, ui::ImageCell const& cell, std::uint32_t frame, float alpha) {
+    float texel = cell.rect.w / outlinedWidth(found[static_cast<size_t>(index)]);
+    ui::Rgb color{channel(frame, 0) / 255.f, channel(frame, 1) / 255.f, channel(frame, 2) / 255.f};
+    ui::fill(context, cell.rect.x - texel, cell.rect.y - texel, cell.rect.w + 2 * texel, cell.rect.h + 2 * texel, color, alpha);
+}
+bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha, std::uint32_t frame) {
     if (index < 0 || index >= static_cast<int>(found.size())) return false;
     auto& client = context.mClient;
     if (!atlasReady(client)) return false;
     auto cell = placed(client, index, x, y, size);
+    if (frame) drawHeadFrame(context, index, cell, frame, alpha);
     if (!ui::runtimeImage(context, atlasLocation(), cell.rect, cell.u, cell.v, cell.uSpan, cell.vSpan, alpha)) {
         // Resource reloads drop runtime textures; upload again next time.
         atlasUploaded = false;
@@ -659,11 +666,7 @@ void draw(MinecraftUIRenderContext& context, std::vector<Placed> const& faces) {
         if (face.index >= 0 && face.index < static_cast<int>(found.size())) known.push_back(face);
     if (known.empty() || !atlasReady(client)) return;
     for (auto const& face : known) {
-        if (!face.frame) continue;
-        auto cell = placed(client, face.index, face.x, face.y, face.size);
-        float texel = cell.rect.w / outlinedWidth(found[static_cast<size_t>(face.index)]);
-        ui::Rgb color{channel(face.frame, 0) / 255.f, channel(face.frame, 1) / 255.f, channel(face.frame, 2) / 255.f};
-        ui::fill(context, cell.rect.x - texel, cell.rect.y - texel, cell.rect.w + 2 * texel, cell.rect.h + 2 * texel, color, face.alpha);
+        if (face.frame) drawHeadFrame(context, face.index, placed(client, face.index, face.x, face.y, face.size), face.frame, face.alpha);
     }
     std::vector<float> alphas;
     for (auto const& face : known) alphas.push_back(face.alpha);
