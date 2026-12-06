@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## One custom dimension tab kept, renamed (L-445, 2026-12-06)
+
+Build `74cac321` (default options), DLL SHA-256
+`82e22f682733e1f50896600672c23cb1290c1f0185ee8a20b474a256fe84117b`, deployed
+to the 1.26.60.05 Dev instance with the test pack; checked by the maintainer.
+Seen: in Deep Caves on the screen that showed only "+3 ▾", the "* Deep
+Caves" tab stays and the layer switches turn to symbols; switching to the
+Overworld, the Nether and the End keeps the tab count and the switches'
+form; the "+N ▾" list is headed "Custom dimensions" (カスタムディメンション);
+tab identifiers and Name display as before. No remarks.
+
 ## Steadier add-on tabs and dimension identifiers (L-445, 2026-12-06)
 
 Build `9c570e58` (default options), DLL SHA-256
