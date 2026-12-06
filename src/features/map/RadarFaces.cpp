@@ -60,7 +60,7 @@ struct MarkSlot { int slot, width, height; };
 std::unordered_map<std::uint64_t, MarkSlot> markSlots;
 MarkAtlas marksLayout;
 int marksPixels = 0, marksUsed = 0;
-bool marksDirty = false, marksUploaded = false;
+bool marksDirty = false, marksUploaded = false, marksMissed = false;
 ResourceLocation const& atlasLocation() {
     // Never destroyed: its destructor is game code, which must not run while
     // the process tears down after the game.
@@ -691,14 +691,14 @@ void clearMarks(int pixels) {
     marks.assign(static_cast<size_t>(markAtlasSide) * markAtlasSide, 0);
     markSlots.clear();
     marksLayout = markAtlas(pixels);
-    marksPixels = pixels, marksUsed = 0, marksDirty = true;
+    marksPixels = pixels, marksUsed = 0, marksDirty = true, marksMissed = false;
 }
 // The mark's place in the atlas, baked on first use; slot -1 when it shows nothing or the atlas is full.
 MarkSlot markSlot(Mark const& mark) {
     bool const face = mark.index >= 0 && mark.index < static_cast<int>(found.size());
     std::uint64_t const key = face ? (static_cast<std::uint64_t>(mark.index + 1) << 32) | mark.outline : (1ull << 63) | mark.color;
     if (auto at = markSlots.find(key); at != markSlots.end()) return at->second;
-    if (marksUsed >= marksLayout.capacity) return {-1, 0, 0};
+    if (marksUsed >= marksLayout.capacity) { marksMissed = true; return {-1, 0, 0}; }
     Face baked = face ? bakeMark(sourceOf(found[static_cast<size_t>(mark.index)]), marksPixels, mark.outline)
                       : bakeDot(marksPixels, mark.color, faceOutline);
     MarkSlot slot{-1, baked.width, baked.height};
@@ -725,7 +725,7 @@ void drawMarks(MinecraftUIRenderContext& context, std::vector<Mark> const& shown
     auto& client = context.mClient;
     pixels = std::clamp(pixels, markMinPixels, markMaxPixels);
     // Another size, or more kinds than the atlas holds: every mark is baked again as it is asked for.
-    if (pixels != marksPixels || marksUsed >= marksLayout.capacity) clearMarks(pixels);
+    if (pixels != marksPixels || marksMissed) clearMarks(pixels);
     double const scale = pixelsPerGui(client);
     int const step = wholePixelsPerGui(scale);
     float const span = 1.f / markAtlasSide;

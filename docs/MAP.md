@@ -99,7 +99,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 ### Radar
 
 - Dots by kind, each a setting: players (light blue), hostile (red),
-  passive/neutral (white) on, items (yellow) off; a thick black ring on
+  passive/neutral (white) on, items (yellow) off; a black ring on
   each. Invisible and dead actors only with "Include invisible ones" (off).
   Help text notes servers may treat radar as unfair.
 - Dots 8+ blocks above or below are fainter, never players. Distant players (locator state, L-89): 70 %, head or

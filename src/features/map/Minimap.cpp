@@ -1018,8 +1018,6 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             if (overlay.slime && state.slime.size() == state.image.size())
                 for (size_t i = 0; i < state.image.size(); ++i)
                     if (state.slime[i]) state.image[i] = washPixel(state.image[i], waypointColors[3], state.slime[i] == slimeBorder ? .55f : .3f);
-            // The look agreed in docs/demos/minimap.html, smaller on wide maps.
-            double unit = marker * dotScale(blocksAcross(zoom));
             for (auto const& outline : overlay.outlines) {
                 double width = std::max(1.0, 1.5 * marker);
                 if (!outline.ring.empty()) drawPolygonOutline(state.image, pixels, outline.ring, outline.color, width, settings.round, 0);
