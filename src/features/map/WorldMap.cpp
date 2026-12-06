@@ -1608,11 +1608,10 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
 // The Information panel (L-297), opened under its button like the terrain
 // panel: slime chunks and the radar, each with its switch, or the reason the
 // world map cannot change it here.
-// The add-on dimensions to offer: those with saved map data or a remembered
-// name, and the one the player is in (L-445).
+// The add-on dimensions to offer: those with saved map data and the one the
+// player is in, never an empty map (L-445).
 std::vector<int> otherDimensions() {
     std::vector<int> ids = store::addOnDimensions();
-    for (auto const& d : dimensions::known()) ids.push_back(d.id);
     if (auto spot = playerSpot(); spot && dimensions::addOn(spot->dimension)) ids.push_back(spot->dimension);
     if (dimensions::addOn(state.dimension)) ids.push_back(state.dimension);
     std::sort(ids.begin(), ids.end());

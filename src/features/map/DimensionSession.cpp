@@ -21,28 +21,36 @@ int lastDimension = -1;
 void log(std::string const& text) {
     try { Runtime::instance().self().getLogger().warn("Dimensions: {}", text); } catch (...) {}
 }
-// Follows the joined world: reads its remembered dimensions. Caller holds the lock.
-void follow() {
+// Follows the joined world: reads its remembered dimensions. Between worlds
+// (left, the next not joined yet) nothing is remembered or written. Caller holds the lock.
+bool follow() {
     auto place = waypoints::place();
-    if (place.world == world) return;
+    if (!place.active) {
+        world = 0;
+        remembered.clear();
+        lastDimension = -1;
+        file.reset();
+        return false;
+    }
+    if (place.world == world) return true;
     world = place.world;
     remembered.clear();
     lastDimension = -1;
     file.reset();
-    if (!place.active || !place.mapFolder) return;
+    if (!place.mapFolder) return true;
     file = *place.mapFolder / "dimensions.json";
     std::error_code error;
-    if (!std::filesystem::exists(*file, error)) return;
+    if (!std::filesystem::exists(*file, error)) return true;
     std::ifstream in(*file, std::ios::binary);
     std::string text{std::istreambuf_iterator<char>(in), {}};
     remembered = decode(text);
+    return true;
 }
 }
 void frame(IClientInstance& client) {
     auto* player = client.getLocalPlayer();
     std::lock_guard lock(mutex);
-    follow();
-    if (!player) return;
+    if (!follow() || !player) return;
     int id = static_cast<int>(player->getDimensionId());
     if (id == lastDimension) return;
     lastDimension = id;

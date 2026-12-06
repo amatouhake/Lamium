@@ -174,9 +174,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   cross, the terrain button, the layer switches, "Center on me", "List"; a
   second row only when too narrow.
 - Add-on dimensions (id 3+, L-445, [demo](demos/custom-dimensions.html) B): a
-  fourth tab "Other ▾" (or the shown one's name) lists those with map data, a
-  remembered name or the player; named from the identifier ("example:sky_islands"
-  -> "Sky Islands", else "Dimension N") everywhere; no seed link; caves as the
+  fourth tab "Other ▾" (or the shown one's name) lists those with map data or
+  the player; named from the identifier ("example:sky_islands"
+  -> "Sky Islands", else "Dimension N") in waypoints and the map; no seed link; caves as the
   Overworld's, within their own height range.
 - Right-click: on empty ground "Add here" (Y is the recorded surface, else
   the player's), teleport items gated by permissions and available commands
