@@ -69,7 +69,7 @@ json palette() {
 #undef TOKEN
     // The map's own colors (radar dots, waypoints), packed RGBA in src/features/map.
     auto packed = [](std::uint32_t c) { return std::format("#{:02x}{:02x}{:02x}", map::channel(c, 0), map::channel(c, 1), map::channel(c, 2)); };
-    json mapColors = {{"radarPlayer", packed(map::dotColor(map::DotKind::Player))}, {"radarHostile", packed(map::dotColor(map::DotKind::Hostile))},
+    json mapColors = {{"radarPlayer", packed(map::dotColor(map::DotKind::Player))}, {"radarPlayerDistant", packed(map::distantPlayerColor)}, {"radarHostile", packed(map::dotColor(map::DotKind::Hostile))},
         {"radarPassive", packed(map::dotColor(map::DotKind::Passive))}, {"radarItem", packed(map::dotColor(map::DotKind::Item))}};
     for (size_t i = 0; i < map::waypointColors.size(); ++i) mapColors[std::format("waypoint{}", i)] = packed(map::waypointColors[i]);
     return {{"lamium", lamium}, {"vanilla", game}, {"map", mapColors}};

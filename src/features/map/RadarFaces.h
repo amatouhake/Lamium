@@ -27,8 +27,9 @@ void sweep(IClientInstance&);
 bool draw(MinecraftUIRenderContext&, int index, float x, float y, float size, float alpha);
 // The faces of one frame in their order, each as the call above would draw
 // it, in one draw per stretch of equal opacity (L-427). One that cannot be
-// drawn is left out.
-struct Placed { int index; float x, y, size, alpha; };
+// drawn is left out. `frame` (a packed color, 0 for none): a one-texel
+// frame outside the outline, drawn under all the faces (player heads, L-453).
+struct Placed { int index; float x, y, size, alpha; std::uint32_t frame = 0; };
 void draw(MinecraftUIRenderContext&, std::vector<Placed> const& faces);
 // A new world may bring other resource packs.
 void forget(IClientInstance*);

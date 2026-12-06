@@ -947,7 +947,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                     settings.radarInvisible, withFaces);
             // A face is wider than a dot: keep it off the frame.
             double dotMargin = withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3;
-            double playerMargin = withFaces ? dotMargin * playerHeadScale : dotMargin; // Larger heads (L-453).
+            double playerMargin = withFaces ? dotMargin * playerHeadTexels / 10 : dotMargin; // Framed heads (L-453).
             // Players beyond the map on its edge (L-453), under the ones in range.
             if (edge)
                 overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, playerMargin);
@@ -963,17 +963,22 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             state.slime = slimeMask(transform, centerX, centerZ, blocks, pixels, state.slimeCache);
             state.slimeComposes = state.composes;
         }
+        // Waypoint names while enlarged (L-453), kept out of the overlay: the
+        // distance changes as the player walks and must not redraw the map.
+        struct WaypointLabel { double px, py; std::string name; int meters; };
+        std::vector<WaypointLabel> waypointLabels;
         if (settings.waypoints && marks.waypoints) {
             auto set = waypoints::current();
             double margin = 6 * marker;
-            auto place = [&](double x, double z, int color, bool temporary, bool cross) {
-                auto m = mapMarker(transform, centerX, centerZ, x, z, blocks, pixels, settings.round, margin);
-                overlay.marks.push_back({std::round(m.x), std::round(m.y), color, temporary, cross});
-            };
             for (auto const& w : set.waypoints) {
                 if (!w.visible) continue;
-                if (auto at = shownPosition(w.x, w.y, w.z, w.dimension, view->dimension, settings.waypointsCrossScale))
-                    place(at->x, at->z, w.color, w.temporary, w.death);
+                auto at = shownPosition(w.x, w.y, w.z, w.dimension, view->dimension, settings.waypointsCrossScale);
+                if (!at) continue;
+                auto m = mapMarker(transform, centerX, centerZ, at->x, at->z, blocks, pixels, settings.round, margin);
+                overlay.marks.push_back({std::round(m.x), std::round(m.y), w.color, w.temporary, w.death});
+                if (enlarged)
+                    waypointLabels.push_back({std::round(m.x), std::round(m.y), w.name,
+                                              static_cast<int>(std::lround(std::hypot(at->x - centerX, at->z - centerZ)))});
             }
         }
         // Footprints (L-139): shapes under placements, each as its world map
@@ -1021,7 +1026,8 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             // Faces are drawn over the map on screen pixels, below.
             for (auto const& dot : overlay.dots)
                 if (dot.face < 0)
-                    drawDot(state.image, pixels, dot.px + .5, dot.py + .5, 3 * unit, 2 * unit, dotColor(dot.kind), dot.alpha);
+                    drawDot(state.image, pixels, dot.px + .5, dot.py + .5, 3 * unit, 2 * unit,
+                            dot.kind == DotKind::Player ? playerColor(dot.distant) : dotColor(dot.kind), dot.alpha);
             for (auto const& mark : overlay.marks) {
                 if (mark.cross) drawCross(state.image, pixels, mark.x + .5, mark.y + .5, 11 * marker,
                                           waypointColors[static_cast<size_t>(clampColor(mark.color))]);
@@ -1102,40 +1108,57 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             }
         }
         // Mob faces and player heads (docs/demos/radar-icons.html, B): about 8 mockup pixels,
-        // shrinking with range like the dots; player heads twice that (L-453). A
-        // face that cannot be drawn this frame is skipped; its dot returns once
-        // faces are off. One draw for the faces of a frame (L-427), not one each.
+        // shrinking with range like the dots; player heads framed in their light blue
+        // (L-453). A face that cannot be drawn this frame is skipped; its dot returns
+        // once faces are off. One draw for the faces of a frame (L-427), not one each.
         double const unitGui = dotScale(blocksAcross(zoom)) * baseSize / 216; // A mockup pixel, in GUI units.
-        auto headScale = [](PlacedDot const& dot) { return dot.face >= 0 && dot.kind == DotKind::Player ? playerHeadScale : 1.0; };
         std::vector<faces::Placed> shownFaces;
         for (auto const& dot : state.shown.dots) {
             if (dot.face < 0) continue;
             float fx = mapX + static_cast<float>(dot.px + .5) * size / pixels, fy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * headScale(dot) * unitGui), dot.alpha});
+            std::uint32_t frame = dot.kind == DotKind::Player ? playerColor(dot.distant) : 0;
+            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * unitGui), dot.alpha, frame});
         }
         faces::draw(context, shownFaces);
-        // Player names: beside the dot when the names switch is on; while the
-        // map is enlarged, name and distance for every player, inward from an
-        // edge head (L-453).
-        for (auto const& dot : state.shown.dots) {
-            if (dot.name.empty() || (!enlarged && (dot.edge || !settings.radarNames))) continue;
+        // Names under their marks (L-453): players when the names switch is on;
+        // while enlarged, name and distance for every player and waypoint.
+        // Players nearest first, then waypoints; an overlapping one is left out.
+        {
             float scale = layout.nameScale, lineH = 10 * scale;
-            std::vector<std::string> lines{dot.name};
-            if (enlarged) lines.push_back(ui::translated("waypoint.meters", dot.meters));
-            float hx = mapX + static_cast<float>(dot.px + .5) * size / pixels, hy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            float gap = static_cast<float>(6 * headScale(dot) * unitGui);
-            float dx = static_cast<float>(dot.px - pixels / 2.0), dy = static_cast<float>(dot.py - pixels / 2.0);
-            bool sideways = !dot.edge || std::abs(dx) >= std::abs(dy);
-            float height = lines.size() * lineH;
-            float top = !dot.edge ? hy - 4 * scale - (lines.size() - 1) * lineH / 2
-                : sideways ? hy - height / 2 : dy > 0 ? hy - gap - height : hy + gap;
-            for (size_t i = 0; i < lines.size(); ++i) {
-                float w = ui::textWidthScaled(context, lines[i], scale);
-                float x = !dot.edge ? (hx + gap + w <= mapX + size ? hx + gap : hx - gap - w)
-                    : sideways ? (dx > 0 ? hx - gap - w : hx + gap) : hx - w / 2;
-                x = std::clamp(x, mapX + 1, std::max(mapX + 1, mapX + size - w - 1));
-                ui::labelScaled(context, x, top + i * lineH, w + 2, lines[i], scale,
-                                i == 0 && !dot.distant ? ui::palette::text : ui::palette::dim, ui::Align::Left, true);
+            struct Label { float x, y, gap; std::vector<std::string> lines; bool distant; int meters; };
+            std::vector<Label> players, labels;
+            for (auto const& dot : state.shown.dots) {
+                if (dot.name.empty() || (!enlarged && (dot.edge || !settings.radarNames))) continue;
+                Label label{mapX + static_cast<float>(dot.px + .5) * size / pixels, mapY + static_cast<float>(dot.py + .5) * size / pixels,
+                            static_cast<float>((dot.face >= 0 ? 7 : 6) * unitGui), {dot.name}, dot.distant, dot.meters};
+                if (enlarged) label.lines.push_back(ui::translated("waypoint.meters", dot.meters));
+                players.push_back(std::move(label));
+            }
+            std::stable_sort(players.begin(), players.end(), [](Label const& a, Label const& b) { return a.meters < b.meters; });
+            labels = std::move(players);
+            std::stable_sort(waypointLabels.begin(), waypointLabels.end(),
+                             [](WaypointLabel const& a, WaypointLabel const& b) { return a.meters < b.meters; });
+            for (auto const& w : waypointLabels)
+                if (!w.name.empty())
+                    labels.push_back({mapX + static_cast<float>(w.px + .5) * size / pixels, mapY + static_cast<float>(w.py + .5) * size / pixels,
+                                      static_cast<float>(8 * marker * size / pixels), {w.name, ui::translated("waypoint.meters", w.meters)},
+                                      false, w.meters});
+            std::vector<LabelAsk> asks;
+            std::vector<std::vector<float>> widths;
+            for (auto const& label : labels) {
+                auto& line = widths.emplace_back();
+                for (auto const& text : label.lines) line.push_back(ui::textWidthScaled(context, text, scale));
+                asks.push_back({label.x, label.y, label.gap, *std::max_element(line.begin(), line.end()), label.lines.size() * lineH});
+            }
+            auto boxes = placeLabels(asks, mapX, mapY, size);
+            for (size_t i = 0; i < labels.size(); ++i) {
+                if (!boxes[i]) continue;
+                auto const& box = *boxes[i];
+                for (size_t j = 0; j < labels[i].lines.size(); ++j) {
+                    float w = widths[i][j];
+                    ui::labelScaled(context, box.x + (box.width - w) / 2, box.y + j * lineH, w + 2, labels[i].lines[j], scale,
+                                    j == 0 && !labels[i].distant ? ui::palette::text : ui::palette::dim, ui::Align::Left, true);
+                }
             }
         }
         float center = mapX + size / 2;

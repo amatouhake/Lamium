@@ -658,6 +658,13 @@ void draw(MinecraftUIRenderContext& context, std::vector<Placed> const& faces) {
     for (auto const& face : faces)
         if (face.index >= 0 && face.index < static_cast<int>(found.size())) known.push_back(face);
     if (known.empty() || !atlasReady(client)) return;
+    for (auto const& face : known) {
+        if (!face.frame) continue;
+        auto cell = placed(client, face.index, face.x, face.y, face.size);
+        float texel = cell.rect.w / outlinedWidth(found[static_cast<size_t>(face.index)]);
+        ui::Rgb color{channel(face.frame, 0) / 255.f, channel(face.frame, 1) / 255.f, channel(face.frame, 2) / 255.f};
+        ui::fill(context, cell.rect.x - texel, cell.rect.y - texel, cell.rect.w + 2 * texel, cell.rect.h + 2 * texel, color, face.alpha);
+    }
     std::vector<float> alphas;
     for (auto const& face : known) alphas.push_back(face.alpha);
     std::vector<ui::ImageCell> cells;
