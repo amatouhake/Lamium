@@ -699,7 +699,7 @@ MarkSlot markSlot(Mark const& mark) {
     std::uint64_t const key = face ? (static_cast<std::uint64_t>(mark.index + 1) << 32) | mark.outline : (1ull << 63) | mark.color;
     if (auto at = markSlots.find(key); at != markSlots.end()) return at->second;
     if (marksUsed >= marksLayout.capacity) { marksMissed = true; return {-1, 0, 0}; }
-    Face baked = face ? bakeMark(sourceOf(found[static_cast<size_t>(mark.index)]), marksPixels, mark.outline)
+    Face baked = face ? bakeMark(sourceOf(found[static_cast<size_t>(mark.index)]), markLongest(found[static_cast<size_t>(mark.index)], marksPixels), mark.outline)
                       : bakeDot(marksPixels, mark.color, faceOutline);
     MarkSlot slot{-1, baked.width, baked.height};
     if (writeMark(marks, marksLayout, marksUsed, baked)) slot.slot = marksUsed++, marksDirty = true;

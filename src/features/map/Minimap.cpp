@@ -949,8 +949,8 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             auto dots = collectDots(client, centerX, centerZ, blocks * .75, edge ? 3.0e7 : blocks * .75, view->playerY,
                                     settings.radarInvisible, withFaces);
             // A mark's half side and ring, in texture pixels: keep it off the frame.
-            double dotMargin = (markPx / 2.0 + 1) / guiPixels * pixels / size;
-            double playerMargin = dotMargin; // Every mark is one size (L-458).
+            double dotMargin = (markMost(markPx) / 2.0 + 1) / guiPixels * pixels / size;
+            double playerMargin = (markPx / 2.0 + 1) / guiPixels * pixels / size; // A head is eight texels.
             // Players beyond the map on its edge (L-453), under the ones in range.
             if (edge)
                 overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, playerMargin);

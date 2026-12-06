@@ -26,7 +26,7 @@ void sweep(IClientInstance&);
 // ring. False when it could not be drawn (the caller draws a dot).
 bool draw(MinecraftUIRenderContext&, int index, float x, float y, float size, float alpha);
 // The radar's marks of one frame in their order (L-458): a face (`index`), or a dot of `color` when it has
-// none, centered on (x, y) in GUI units, its longer side `pixels` screen pixels, one texel a pixel, inside a
+// none, centered on (x, y) in GUI units, an eight-texel face `pixels` screen pixels (markLongest), one texel a pixel, inside a
 // ring of `outline` one pixel wide. One draw per stretch of equal opacity (L-427); a mark that cannot be
 // drawn is left out.
 struct Mark { int index; std::uint32_t color; float x, y, alpha; std::uint32_t outline; };

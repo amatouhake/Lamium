@@ -1135,7 +1135,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"mapRadarFaces", "以头像代替圆点: {}"},
     {"help.map.radarFaces", "用游戏中已有的纹理（包括资源包）绘制每个生物的脸，并用每个玩家皮肤的头部表示玩家。没有可用脸部的生物和皮肤以及掉落物仍显示为圆点。按住此行的按键可在头像和圆点之间切换。"},
     {"mapRadarMarkSize", "标记大小: {:.0f}%"},
-    {"help.map.radarMarkSize", "小地图上头像和圆点的大小。100% 时，在 1080 像素高的屏幕上为 12 像素，并随屏幕变大，不随小地图大小变化。"},
+    {"help.map.radarMarkSize", "小地图上头像和圆点的大小。100% 时，在 1080 像素高的屏幕上，普通头像为 12 像素，较小的头像略小，较大的略大。它随屏幕变大，不随小地图大小变化。"},
     {"mapRadarKindOutline", "轮廓使用类别颜色: {}"},
     {"help.map.radarKindOutline", "用圆点的颜色而不是黑色绘制头像的轮廓：敌对生物为红色，其他生物为白色，玩家为蓝色。在难以分辨新增或更换纹理的生物时很有用。"},
     {"mapCache", "已保存的地图（此世界）"},

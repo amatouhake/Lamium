@@ -633,13 +633,22 @@ inline std::optional<PixelQuad> alignedSolid(int left, int top, int w, int h, in
 }
 
 // Radar marks at screen pixels (L-458): a face is scaled once, smoothly, from its finest picture to the size
-// wanted and drawn one texel per screen pixel. A mark's longer side is 12 px on a 1080 px high screen and
+// wanted and drawn one texel per screen pixel. An eight-texel face is 12 px on a 1080 px high screen and
 // follows the screen's height and the player's Mark size, not the minimap.
 inline constexpr int markBasePixels = 12, markBaseScreen = 1080, markMinPixels = 4, markMaxPixels = 96;
 inline int markPixels(double screenHeight, int percent) {
     if (!(screenHeight > 0)) screenHeight = markBaseScreen;
     double px = markBasePixels * screenHeight / markBaseScreen * percent / 100.0;
     return std::clamp(static_cast<int>(std::lround(px)), markMinPixels, markMaxPixels);
+}
+// A face's longer side in pixels where an eight-texel face is `pixels`: faces keep their sizes beside one
+// another (a cat's smaller, a phantom's wider), within 10 to 16 where the eight-texel one is 12, so none is
+// lost or buries the rest (maintainer 2026-12-06).
+inline int markLeast(int pixels) { return static_cast<int>(std::lround(pixels * 10 / 12.0)); }
+inline int markMost(int pixels) { return static_cast<int>(std::lround(pixels * 16 / 12.0)); }
+inline int markLongest(Face const& face, int pixels) {
+    int natural = static_cast<int>(std::lround(std::max(face.width, face.height) * pixels / 8.0));
+    return std::clamp(natural, markLeast(pixels), markMost(pixels));
 }
 // The finest picture a face has.
 inline Face sourceOf(Face const& face) {
@@ -715,7 +724,7 @@ inline constexpr int markAtlasSide = 1024, markCellGap = 8;
 struct MarkAtlas { int cell = 0, pitch = 1, perRow = 0, capacity = 0; };
 inline MarkAtlas markAtlas(int pixels) {
     MarkAtlas a;
-    a.cell = pixels + 2, a.pitch = a.cell + markCellGap, a.perRow = (markAtlasSide - markCellGap) / a.pitch, a.capacity = a.perRow * a.perRow;
+    a.cell = markMost(pixels) + 2, a.pitch = a.cell + markCellGap, a.perRow = (markAtlasSide - markCellGap) / a.pitch, a.capacity = a.perRow * a.perRow;
     return a;
 }
 inline AtlasCell markCell(MarkAtlas const& a, int slot) { return {markCellGap + (slot % a.perRow) * a.pitch, markCellGap + (slot / a.perRow) * a.pitch}; }
