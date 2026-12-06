@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Minimap edge players at any distance (L-453, 2026-12-06)
+
+Build `fb3e1a81` (default options), DLL SHA-256
+`1698028de61bc2f4e3b9c3b3919d80e4cf3c00105190c28be124539d2b6b0f58`, deployed
+to the 1.26.60.05 Dev instance; checked by the maintainer with another
+player. Seen: a player off the minimap is on its edge in their direction
+at any distance, also not enlarged; one just beyond range is on the edge
+and shows name and distance while enlarged; nothing else changed.
+Remark: an in-range player shows neither name nor distance while enlarged
+(as built: names follow the switch, off). Not seen: a distant (locator)
+player on the edge, the brief light-blue dot entering range.
+
 ## Minimap edge players and Player names (L-453, 2026-12-06)
 
 Build `cc8956fc` (default options), DLL SHA-256
