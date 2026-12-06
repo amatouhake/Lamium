@@ -208,6 +208,8 @@ struct Settings {
         bool radar = true;
         bool radarPlayers = true, radarHostile = true, radarPassive = true, radarItems = false;
         bool radarInvisible = false; // Also show players and mobs that are invisible.
+        bool radarNames = false; // Player names always shown on both maps (L-453); off: world map on hover only.
+        bool radarEdge = true;   // Players beyond the minimap as heads on its edge (L-453).
         bool radarFaces = true; // Mobs as their faces, players as their skins' heads (L-85, L-87); faces by default since L-330.
         bool waypoints = true; // All waypoint markers.
         int waypointsWorld = 0; // map::WorldMarkers: always, while the key is held, off.

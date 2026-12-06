@@ -596,6 +596,8 @@ inline constexpr auto options = std::to_array<Option>({
     choice<&Settings::map, &Settings::Map::radarShownOn, shownOnLabels>("map.radarShownOn", "radar", "mapShownOn"),
     toggle<&Settings::map, &Settings::Map::radarFaces>("map.radarFaces", "radar", "mapRadarFaces"),
     toggle<&Settings::map, &Settings::Map::radarPlayers>("map.radarPlayers", "radar", "mapRadarPlayers"),
+    toggle<&Settings::map, &Settings::Map::radarNames>("map.radarNames", "radar", "mapRadarNames"),
+    toggle<&Settings::map, &Settings::Map::radarEdge>("map.radarEdge", "radar", "mapRadarEdge"),
     toggle<&Settings::map, &Settings::Map::radarHostile>("map.radarHostile", "radar", "mapRadarHostile"),
     toggle<&Settings::map, &Settings::Map::radarPassive>("map.radarPassive", "radar", "mapRadarPassive"),
     toggle<&Settings::map, &Settings::Map::radarItems>("map.radarItems", "radar", "mapRadarItems"),

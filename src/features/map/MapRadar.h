@@ -69,6 +69,8 @@ struct PlacedDot {
     std::string name;
     int face = -1;
     bool distant = false;
+    bool edge = false; // Beyond the map, pulled onto its edge (L-453).
+    int meters = 0;    // Edge only: horizontal distance from the map's center.
     bool operator==(PlacedDot const&) const = default;
 };
 // Dots inside the map (square or round, `margin` pixels in), lowest kind
@@ -103,6 +105,31 @@ inline std::vector<PlacedDot> placeDots(std::vector<Dot> dots, RadarSwitches con
     });
     std::vector<PlacedDot> placed;
     for (auto& k : kept) placed.push_back(std::move(k.dot));
+    return placed;
+}
+// Players beyond the map (L-453): each where `placeDots` would leave it
+// out, pulled onto the edge in its direction at the same margin, as
+// waypoints are. No other look; the nearest comes last, drawn on top.
+inline std::vector<PlacedDot> edgePlayers(std::vector<Dot> const& dots, ViewTransform const& view, double centerX,
+                                          double centerZ, double blocks, int pixels, bool round, double margin,
+                                          size_t limit = 256) {
+    struct Far { PlacedDot dot; double from; };
+    std::vector<Far> far;
+    for (auto const& d : dots) {
+        if (d.kind != DotKind::Player) continue;
+        auto p = worldToPixel(view, centerX, centerZ, d.x, d.z, blocks, pixels, margin);
+        bool inside = p.inside && !(round && std::hypot(p.x - pixels / 2.0, p.y - pixels / 2.0) > pixels / 2.0 - margin);
+        if (inside) continue;
+        auto m = mapMarker(view, centerX, centerZ, d.x, d.z, blocks, pixels, round, margin);
+        double from = std::hypot(d.x - centerX, d.z - centerZ);
+        far.push_back({{d.kind, std::round(m.x), std::round(m.y), d.distant ? distantAlpha : 1.f, d.name, d.face, d.distant,
+                        true, static_cast<int>(std::lround(from))},
+                       from});
+    }
+    std::sort(far.begin(), far.end(), [](Far const& a, Far const& b) { return a.from < b.from; });
+    if (far.size() > limit) far.resize(limit);
+    std::vector<PlacedDot> placed;
+    for (auto it = far.rbegin(); it != far.rend(); ++it) placed.push_back(std::move(it->dot));
     return placed;
 }
 // A filled dot with a black ring, smoothed over one pixel.

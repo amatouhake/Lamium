@@ -80,16 +80,14 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   than 3 blocks away; the roof check uses most of the 3x3 columns around.
 - HUD element, default top right; its HUD scale alone sizes it: at 100 % the
   side is 20 % of the screen height (10-40 % across 50-200 %). Its text
-  (compass letters and their margin outside the frame, the lines below,
-  player names) keeps the standard size or follows the scale by the HUD
-  layout editor's Look choice (L-357; following unless chosen, and a
-  minimap saved with the old Text size takes the nearer choice); the box grows with it, the world map's not. A settings file from before, with "Map size" (`map.size`),
-  converts once on load: scale x (size / 20), rounded to the 5 % step and
-  clamped to 50-200 %; the next save removes `map.size`, so a converted file
-  cannot convert again. Hold-to-enlarge: twice the
-  side at the same scale, at most 85 % of the screen height, arrow/dots/names
-  at normal size. Hidden while Lamium's Debug View shows (switch "Hide the
-  minimap while Debug View is open", with help text; L-349), not while
+  (compass letters with their margin, lines below, player names) keeps the
+  standard size or follows the scale by HUD layout's Look (L-357; following
+  unless chosen; an old Text size takes the nearer choice); the box grows
+  with it. An old "Map size" (`map.size`) converts once on load to scale x
+  (size / 20), 5 % steps, 50-200 %, and is removed at the next save.
+  Hold-to-enlarge: twice the side at the same scale, at most 85 % of the
+  screen height, markers and names at normal size. Hidden while Debug View
+  shows ("Hide the minimap while Debug View is open", L-349), not while
   zooming or in FreeCamera.
 - While FreeCamera owns the view the center and heading follow the camera;
   the player's arrow is drawn where the player is (hidden off the map); no
@@ -100,16 +98,19 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 
 ### Radar
 
-- Dots by kind, each a setting: players (light blue, named; names flip left
-  near the right edge), hostile (red), passive/neutral (white) on by default,
-  items (yellow) off. Thick black ring on every dot. Invisible and dead
-  actors are left out unless "Radar (invisible ones too)" (off). Help text
-  notes servers may treat radar as unfair.
+- Dots by kind, each a setting: players (light blue), hostile (red),
+  passive/neutral (white) on, items (yellow) off; a thick black ring on
+  each. Invisible and dead actors only with "Invisible ones too" (off).
+  Help text notes servers may treat radar as unfair.
 - Dots 8+ blocks above or below are fainter, except players, for whom faint
   means out of range; distant players use vanilla locator state (L-89).
-  Mob faces by default (seen as in L-330) and player heads (L-85, L-87).
-- Mockup dot size up to 128 blocks across, then shrinking with the square
-  root of the range to half at 512. Nearest first, at most 256.
+  Mob faces by default (L-330) and player heads (L-85, L-87). Dot size up
+  to 128 blocks across, then shrinking to half at 512; nearest first, 256.
+- L-453: "Player names" (off) names players on both maps (flipped left at
+  the right edge); off, the world map names one under the pointer. "Players
+  beyond the minimap at its edge" (on) pulls them onto it in their direction,
+  as waypoints, no other look, nearest on top; while enlarged their name and
+  distance from the map's center ("320 m") show inward.
 
 ### Waypoints
 
@@ -191,7 +192,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   placements, shapes, smallest footprint first. A name shows under the
   pointer, when selected or with its menu open, on a dark plate; "Always
   show names" (`worldMapNames`, off) shows all (maintainer 2026-10-11, names
-  crowded). Radar player names are always shown.
+  crowded); player names as Radar says.
 - Zoom 1/256 to 16 GUI units per block. Steps past 1/8 open only as far as
   the layer's explored bounds (whole regions) need to fit the map area beside
   the panel, never nearer than 1/8 (maintainer: everything explored fits on

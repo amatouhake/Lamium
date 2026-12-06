@@ -341,7 +341,8 @@ Json encode(Settings const& settings) {
                  {"debugHide", settings.map.debugHide}, {"radar", settings.map.radar},
                  {"radarPlayers", settings.map.radarPlayers}, {"radarHostile", settings.map.radarHostile},
                  {"radarPassive", settings.map.radarPassive}, {"radarItems", settings.map.radarItems},
-                 {"radarInvisible", settings.map.radarInvisible}, {"waypoints", settings.map.waypoints},
+                 {"radarInvisible", settings.map.radarInvisible}, {"radarNames", settings.map.radarNames},
+                 {"radarEdge", settings.map.radarEdge}, {"waypoints", settings.map.waypoints},
                  {"waypointsWorld", settings.map.waypointsWorld}, {"waypointMeasure", settings.map.waypointMeasure},
                  {"waypointDistance", settings.map.waypointDistance},
                  {"waypointsDeath", settings.map.waypointsDeath},
@@ -664,6 +665,8 @@ Settings decodeSettings(std::string_view text) {
         value.map.radarPassive = settingsValue(map, "radarPassive", value.map.radarPassive);
         value.map.radarItems = settingsValue(map, "radarItems", value.map.radarItems);
         value.map.radarInvisible = settingsValue(map, "radarInvisible", value.map.radarInvisible);
+        value.map.radarNames = settingsValue(map, "radarNames", value.map.radarNames);
+        value.map.radarEdge = settingsValue(map, "radarEdge", value.map.radarEdge);
         value.map.waypoints = settingsValue(map, "waypoints", value.map.waypoints);
         // A switch in the first 5b build: on is "always", off is "off".
         if (auto world = map.find("waypointsWorld"); world != map.end()) {

@@ -929,12 +929,14 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             RadarSwitches switches{settings.radarPlayers, settings.radarHostile, settings.radarPassive, settings.radarItems};
             faces::frame();
             bool withFaces = settings.radarFaces != facesHeld.load();
-            overlay.dots = placeDots(collectDots(client, centerX, centerZ, blocks * .75, view->playerY, settings.radarInvisible,
-                                                 withFaces),
-                                     switches, transform,
-                                     centerX, centerZ, blocks, pixels, settings.round,
-                                     // A face is wider than a dot: keep it off the frame.
-                                     withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3);
+            auto dots = collectDots(client, centerX, centerZ, blocks * .75, view->playerY, settings.radarInvisible, withFaces);
+            // A face is wider than a dot: keep it off the frame.
+            double dotMargin = withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3;
+            // Players beyond the map on its edge (L-453), under the ones in range.
+            if (settings.radarEdge && settings.radarPlayers)
+                overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin);
+            auto inRange = placeDots(std::move(dots), switches, transform, centerX, centerZ, blocks, pixels, settings.round, dotMargin);
+            overlay.dots.insert(overlay.dots.end(), std::make_move_iterator(inRange.begin()), std::make_move_iterator(inRange.end()));
         }
         // Map marks, radar and slime chunks each choose their maps (L-297).
         auto marks = shownMarks({settings.worldMapWaypoints, settings.worldMapSchematics, settings.worldMapShapes},
@@ -1093,10 +1095,31 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * dotScale(blocksAcross(zoom))) * baseSize / 216, dot.alpha});
         }
         faces::draw(context, shownFaces);
-        // Player names beside their dots, inside the map where they fit.
+        // Player names beside their dots, inside the map where they fit, when
+        // the names switch is on; an edge player's name and distance while
+        // the map is enlarged, inward from the edge (L-453).
         for (auto const& dot : state.shown.dots) {
             if (dot.name.empty()) continue;
             float scale = layout.nameScale;
+            if (dot.edge) {
+                if (!enlarged) continue;
+                std::array<std::string, 2> lines{dot.name, ui::translated("waypoint.meters", dot.meters)};
+                float widths[2]{ui::textWidthScaled(context, lines[0], scale), ui::textWidthScaled(context, lines[1], scale)};
+                float lineH = 10 * scale;
+                float hx = mapX + static_cast<float>(dot.px + .5) * size / pixels, hy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
+                float dx = static_cast<float>(dot.px - pixels / 2.0), dy = static_cast<float>(dot.py - pixels / 2.0);
+                float gap = static_cast<float>(6 * dotScale(blocksAcross(zoom))) * baseSize / 216;
+                bool sideways = std::abs(dx) >= std::abs(dy);
+                float top = sideways ? hy - lineH : dy > 0 ? hy - gap - 2 * lineH : hy + gap;
+                for (size_t i = 0; i < lines.size(); ++i) {
+                    float x = sideways ? (dx > 0 ? hx - gap - widths[i] : hx + gap) : hx - widths[i] / 2;
+                    x = std::clamp(x, mapX + 1, std::max(mapX + 1, mapX + size - widths[i] - 1));
+                    ui::labelScaled(context, x, top + i * lineH, widths[i] + 2, lines[i], scale,
+                                    i == 0 && !dot.distant ? ui::palette::text : ui::palette::dim, ui::Align::Left, true);
+                }
+                continue;
+            }
+            if (!settings.radarNames) continue;
             float w = ui::textWidthScaled(context, dot.name, scale);
             float dx = mapX + static_cast<float>(dot.px + .5) * size / pixels, dy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
             float gap = static_cast<float>(6 * dotScale(blocksAcross(zoom))) * baseSize / 216;

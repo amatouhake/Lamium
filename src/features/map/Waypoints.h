@@ -159,23 +159,6 @@ inline std::optional<Shown> shownPosition(int x, int y, int z, int dimension, in
     return std::nullopt;
 }
 
-// A marker on the minimap: inside, or pulled onto the edge (square or round)
-// in its direction from the center, `margin` pixels in.
-struct EdgeMarker { double x, y; bool inside; };
-inline EdgeMarker mapMarker(ViewTransform const& view, double centerX, double centerZ, double worldX, double worldZ,
-                            double blocks, int pixels, bool round, double margin) {
-    auto p = worldToPixel(view, centerX, centerZ, worldX, worldZ, blocks, pixels, margin);
-    double half = pixels / 2.0, reach = half - margin;
-    double dx = p.x - half, dy = p.y - half;
-    if (round) {
-        double d = std::hypot(dx, dy);
-        if (d <= reach) return {p.x, p.y, true};
-        return {half + dx / d * reach, half + dy / d * reach, false};
-    }
-    double m = std::max(std::abs(dx), std::abs(dy));
-    if (m <= reach) return {p.x, p.y, true};
-    return {half + dx / m * reach, half + dy / m * reach, false};
-}
 // A waypoint diamond: black edge, colored inside. A temporary waypoint's
 // (L-261) is hollow: a colored ring around a black middle.
 inline void drawDiamond(std::vector<std::uint32_t>& pixels, int n, double cx, double cy, double size, std::uint32_t color,

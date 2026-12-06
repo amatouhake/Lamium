@@ -412,6 +412,8 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 | Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
 | Players and mobs as faces | On | Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held. |
 | Players | On | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
+| Player names | Off | Show players' names beside them on the minimap and the world map. Off: no names on the minimap; on the world map a player's name shows while the pointer is over them. |
+| Players beyond the minimap at its edge | On | Show a player beyond the minimap's range on its edge, on the side they are. While the enlarge key is held, their name and distance show beside them. |
 | Hostile mobs | On | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
 | Passive and neutral mobs | On | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |
 | Dropped items | Off | Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair. |

@@ -89,6 +89,24 @@ inline MapPoint worldToPixel(ViewTransform const& view, double centerX, double c
     return {x, y, inside};
 }
 
+// A marker on the minimap: inside, or pulled onto the edge (square or round)
+// in its direction from the center, `margin` pixels in.
+struct EdgeMarker { double x, y; bool inside; };
+inline EdgeMarker mapMarker(ViewTransform const& view, double centerX, double centerZ, double worldX, double worldZ,
+                            double blocks, int pixels, bool round, double margin) {
+    auto p = worldToPixel(view, centerX, centerZ, worldX, worldZ, blocks, pixels, margin);
+    double half = pixels / 2.0, reach = half - margin;
+    double dx = p.x - half, dy = p.y - half;
+    if (round) {
+        double d = std::hypot(dx, dy);
+        if (d <= reach) return {p.x, p.y, true};
+        return {half + dx / d * reach, half + dy / d * reach, false};
+    }
+    double m = std::max(std::abs(dx), std::abs(dy));
+    if (m <= reach) return {p.x, p.y, true};
+    return {half + dx / m * reach, half + dy / m * reach, false};
+}
+
 // Chunks that can appear on the map: half the width, plus the corner reach
 // when the map turns, plus one chunk for blocks straddling the edge.
 inline int chunkRadius(int blocks, bool rotating) {

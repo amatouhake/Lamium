@@ -1240,11 +1240,15 @@ void drawAreas(MinecraftUIRenderContext& context, std::vector<MarkName>& names) 
 }
 // Many names overlap where marks crowd, so by default a name shows only for
 // the mark under the pointer, the selected one and the one with a menu open.
+// The pointer over the map area, not dragging it.
+bool pointerOnMap() {
+    auto p = state.pointer;
+    return p.y > state.top && p.y < state.view.height - bottomHeight && p.x < state.view.width - state.panelWidth
+        && !(state.drag && state.drag->moved);
+}
 void drawNames(MinecraftUIRenderContext& context, std::vector<MarkName> const& names, bool always) {
     auto p = state.pointer;
-    bool onMap = p.y > state.top && p.y < state.view.height - bottomHeight && p.x < state.view.width - state.panelWidth
-        && !(state.drag && state.drag->moved);
-    auto hovered = onMap ? markerAt(p.x, p.y) : std::nullopt;
+    auto hovered = pointerOnMap() ? markerAt(p.x, p.y) : std::nullopt;
     for (auto const& name : names) {
         bool wanted = always || name.key == hovered || (state.panelWidth > 0 && state.selected == name.key)
             || (state.menu && state.menu->kind != MenuKind::Ground && state.menu->mark == name.key);
@@ -1285,7 +1289,10 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
                 ui::fill(context, x - 2, y - 2, 4, 4, ui::palette::shade, .85f * alpha);
                 ui::fill(context, x - 1.5f, y - 1.5f, 3, 3, rgb(dotColor(dot.kind)), alpha);
             }
-            if (!dot.name.empty())
+            // Names when the switch is on, else under the pointer as marks' are (L-453).
+            float reach = head ? 5 : 2;
+            bool hovered = pointerOnMap() && std::abs(state.pointer.x - x) <= reach && std::abs(state.pointer.y - y) <= reach;
+            if (!dot.name.empty() && (settings.radarNames || hovered))
                 smallLabel(context, x, y + (head ? 6 : 3), dot.name, dot.distant ? ui::palette::dim : ui::palette::info);
         }
     }
