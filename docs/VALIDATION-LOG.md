@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Head look comparison builds (L-453, 2026-12-06)
+
+Probe builds on `cf6f0bdd` (uncommitted, not kept), DLL SHA-256
+`0d6fb9006755204772ba60a766f5daa780298dd9e2d23161dba3ffef4ddb6189` (player
+heads without rim, with the 1 px rim and with a texel outline side by
+side) and `5963f0f5f2f1054f05820353c5f32c506ba27462c06e8aa6e6751e34587480d5`
+(mob faces with and without outline), 1.26.60.05 Dev. Seen: without
+outline, crowded mobs and fish on water are hard to tell apart. Kept the
+outlines and the player rim; the unevenness at odd GUI scales goes to the
+README's known issues.
+
 ## One-pixel rim at GUI scale 3 measured (L-453, 2026-12-06)
 
 Probe builds on `3583ca01` and `1434c020` (uncommitted, not kept), DLL
