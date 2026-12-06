@@ -52,10 +52,6 @@ inline float dotAlpha(double dy) { return std::abs(dy) >= faintHeight ? .4f : 1.
 // A player out of entity range, at the last position vanilla's locator
 // state received (L-89, docs/demos/distant-players.html option 2).
 inline constexpr float distantAlpha = .7f;
-// Player heads on the minimap are twice a mob face, inside a black rim one
-// screen pixel wide instead of the face's one-texel outline (L-453).
-inline constexpr double playerHeadScale = 2;
-
 struct Dot {
     DotKind kind;
     double x, z, dy; // World position; height relative to the player.

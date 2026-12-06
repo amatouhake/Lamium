@@ -893,6 +893,9 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         // Never smaller than the map it enlarges (a large map at a large scale).
         if (enlarged) size = std::max(size, std::min(size * 2, std::round(height * .85f)));
         double marker = pixels / 216.0 * baseSize / size; // A mockup pixel, in texture pixels.
+        // Radar marks: screen pixels a side (L-458).
+        double const guiPixels = faces::screenPixelsPerGui(client);
+        int const markPx = markPixels(height * guiPixels, settings.radarMarkSize);
         bool underground = view->dimension == 1 || state.automatic.mode == ViewMode::Cave;
         bool saveable = cave ? caveHeightAllowed(view->dimension, layer) : view->dimension != 1;
         Saved saved{settings.worldMap && saveable && (cave ? underground : true),
@@ -945,9 +948,9 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             // Players at any distance for the edge, as the world map has them.
             auto dots = collectDots(client, centerX, centerZ, blocks * .75, edge ? 3.0e7 : blocks * .75, view->playerY,
                                     settings.radarInvisible, withFaces);
-            // A face is wider than a dot: keep it off the frame.
-            double dotMargin = withFaces ? 6 * marker * dotScale(blocksAcross(zoom)) : 3;
-            double playerMargin = withFaces ? dotMargin * playerHeadScale : dotMargin; // Larger heads (L-453).
+            // A mark's half side and ring, in texture pixels: keep it off the frame.
+            double dotMargin = (markPx / 2.0 + 1) / guiPixels * pixels / size;
+            double playerMargin = dotMargin; // Every mark is one size (L-458).
             // Players beyond the map on its edge (L-453), under the ones in range.
             if (edge)
                 overlay.dots = edgePlayers(dots, transform, centerX, centerZ, blocks, pixels, settings.round, playerMargin);
@@ -1023,11 +1026,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                 else drawOutline(state.image, pixels, outline.corners, outline.color, width, settings.round,
                                  outline.placement ? .18f : 0, outline.placement ? 4 * marker : 0);
             }
-            // Faces are drawn over the map on screen pixels, below.
-            for (auto const& dot : overlay.dots)
-                if (dot.face < 0)
-                    drawDot(state.image, pixels, dot.px + .5, dot.py + .5, 3 * unit, 2 * unit,
-                            dotColor(dot.kind), dot.alpha);
+            // Faces and dots are drawn over the map on screen pixels, below (L-458).
             for (auto const& mark : overlay.marks) {
                 if (mark.cross) drawCross(state.image, pixels, mark.x + .5, mark.y + .5, 11 * marker,
                                           waypointColors[static_cast<size_t>(clampColor(mark.color))]);
@@ -1107,19 +1106,16 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                 ui::palette::text, ui::Align::Center, true);
             }
         }
-        // Mob faces and player heads (docs/demos/radar-icons.html, B): about 8 mockup pixels,
-        // shrinking with range like the dots; player heads twice that in a thin
-        // rim (L-453). A face that cannot be drawn this frame is skipped; its dot returns
-        // once faces are off. One draw for the faces of a frame (L-427), not one each.
-        double const unitGui = dotScale(blocksAcross(zoom)) * baseSize / 216; // A mockup pixel, in GUI units.
-        std::vector<faces::Placed> shownFaces;
+        // The radar's marks (L-458): faces, heads and dots baked at screen pixels, every one the same size,
+        // which follows the screen's height and the Mark size setting, not the minimap. One draw for the
+        // marks of a frame (L-427). A face that cannot be drawn this frame is skipped.
+        std::vector<faces::Mark> shownMarks;
         for (auto const& dot : state.shown.dots) {
-            if (dot.face < 0) continue;
             float fx = mapX + static_cast<float>(dot.px + .5) * size / pixels, fy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
-            bool player = dot.kind == DotKind::Player;
-            shownFaces.push_back({dot.face, fx, fy, static_cast<float>(8 * (player ? playerHeadScale : 1) * unitGui), dot.alpha, player});
+            shownMarks.push_back({dot.face, dotColor(dot.kind), fx, fy, dot.alpha,
+                                  settings.radarKindOutline && dot.face >= 0 ? dotColor(dot.kind) : faceOutline});
         }
-        faces::draw(context, shownFaces);
+        faces::drawMarks(context, shownMarks, markPx);
         // Names under their marks (L-453): players when the names switch is on;
         // while enlarged, name and distance for every player and waypoint.
         // Players nearest first, then waypoints; an overlapping one is left out.
@@ -1130,7 +1126,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             for (auto const& dot : state.shown.dots) {
                 if (dot.name.empty() || (!enlarged && (dot.edge || !settings.radarNames))) continue;
                 Label label{mapX + static_cast<float>(dot.px + .5) * size / pixels, mapY + static_cast<float>(dot.py + .5) * size / pixels,
-                            static_cast<float>((dot.face >= 0 ? 4 * playerHeadScale + 2 : 6) * unitGui), {dot.name}, dot.distant, dot.meters};
+                            static_cast<float>((markPx / 2.0 + 1) / guiPixels + 2 * baseSize / 216), {dot.name}, dot.distant, dot.meters};
                 if (enlarged) label.lines.push_back(ui::translated("waypoint.meters", dot.meters));
                 players.push_back(std::move(label));
             }

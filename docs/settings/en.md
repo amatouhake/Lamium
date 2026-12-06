@@ -411,6 +411,8 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 |---|---|---|
 | Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
 | Faces instead of dots | On | Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held. |
+| Mark size | 100% | How large faces and dots are on the minimap. At 100% a mark is 12 pixels on a screen 1080 pixels high, and it grows with the screen, not with the minimap. Range: 50 to 200 |
+| Outline in the kind's color | Off | Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart. |
 | Include invisible ones | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. |
 | Players | On | Show other players: a light-blue dot, or their skin's head when drawn as faces. |
 | Always label players with names | Off | Show players' names beside them on both maps at all times. Off, names still show on the minimap while the enlarge key is held (with the distance) and on the world map while the pointer is over a player. |

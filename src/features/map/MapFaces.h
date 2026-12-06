@@ -29,7 +29,12 @@ inline constexpr int widestFaceSide = 17;
 struct Face {
     int width = 0, height = 0;
     std::vector<std::uint32_t> pixels; // RGBA, row-major; alpha 0 is see-through.
+    // The picture this was reduced from, when it was finer (L-458): radar
+    // marks are scaled from it once. At most maxSourceSide a side.
+    int fullWidth = 0, fullHeight = 0;
+    std::vector<std::uint32_t> full;
 };
+inline constexpr int maxSourceSide = 64;
 
 // Renderers whose default skin is not the mob's own look (an overlay, an
 // armor layer or a baby's): the texture to build the face from instead.
@@ -200,11 +205,33 @@ inline std::uint32_t woolTint(int color) {
     return color >= 0 && color < 16 ? dyes[color] : 0;
 }
 
-#ifdef LAMIUM_RADAR_ICON_PROBE
-// Research: the picture the last reduceFace was given, for the sweep to write out.
-struct FullFace { std::vector<std::uint32_t> pixels; int width = 0, height = 0; double texelsPerUnit = 0; };
-inline FullFace lastFullFace;
-#endif
+// A picture reduced by a whole factor: each texel the mean of the visible ones it covers, visible when at
+// least half are.
+inline Face meanReduced(std::vector<std::uint32_t> const& full, int fullW, int fullH, int step) {
+    Face face{std::max(1, fullW / step), std::max(1, fullH / step), {}};
+    face.pixels.assign(static_cast<size_t>(face.width) * face.height, 0);
+    for (int y = 0; y < face.height; ++y)
+        for (int x = 0; x < face.width; ++x) {
+            int covered = 0, seen = 0, r = 0, g = 0, b = 0;
+            for (int dy = 0; dy < step && y * step + dy < fullH; ++dy)
+                for (int dx = 0; dx < step && x * step + dx < fullW; ++dx) {
+                    auto c = full[static_cast<size_t>(y * step + dy) * fullW + x * step + dx];
+                    ++covered;
+                    if (!(c >> 24)) continue;
+                    ++seen, r += channel(c, 0), g += channel(c, 1), b += channel(c, 2);
+                }
+            if (seen && seen * 2 >= covered) face.pixels[static_cast<size_t>(y * face.width + x)] = packColor(r / seen, g / seen, b / seen);
+        }
+    return face;
+}
+// Keeps the picture `face` was reduced from, itself reduced when it is larger than maxSourceSide.
+inline void keepSource(Face& face, std::vector<std::uint32_t> const& full, int fullW, int fullH) {
+    if (fullW <= face.width && fullH <= face.height) return;
+    int step = (std::max(fullW, fullH) + maxSourceSide - 1) / maxSourceSide;
+    if (step <= 1) { face.fullWidth = fullW, face.fullHeight = fullH; face.full.assign(full.begin(), full.begin() + static_cast<size_t>(fullW) * fullH); return; }
+    Face kept = meanReduced(full, fullW, fullH, step);
+    face.fullWidth = kept.width, face.fullHeight = kept.height, face.full = std::move(kept.pixels);
+}
 // A face picture at its image's resolution, reduced to fit `side` (larger ones halved, maintainer
 // 2026-11-26): a high-resolution face drops to one texel per model unit when that fits, else to the
 // smallest whole factor that does. Each texel is the mean of the visible ones it covers, visible when at
@@ -213,9 +240,6 @@ inline FullFace lastFullFace;
 inline std::optional<Face> reduceFace(std::vector<std::uint32_t> const& full, int fullW, int fullH, double texelsPerUnit,
                                       int side = maxFaceSide, bool picked = false) {
     if (fullW <= 0 || fullH <= 0 || side <= 0 || full.size() < static_cast<size_t>(fullW) * fullH) return std::nullopt;
-#ifdef LAMIUM_RADAR_ICON_PROBE
-    lastFullFace = {full, fullW, fullH, texelsPerUnit};
-#endif
     int step = std::max(1, (std::max(fullW, fullH) + side - 1) / side);
     if (int unit = static_cast<int>(std::lround(texelsPerUnit)); unit > step && std::max(fullW, fullH) / unit <= side) step = unit;
     Face face{std::max(1, fullW / step), std::max(1, fullH / step), {}};
@@ -244,6 +268,7 @@ inline std::optional<Face> reduceFace(std::vector<std::uint32_t> const& full, in
             any = true;
         }
     if (!any) return std::nullopt;
+    if (step > 1) keepSource(face, full, fullW, fullH);
     return face;
 }
 
@@ -487,6 +512,17 @@ inline std::optional<Face> playerHead(std::uint8_t const* rgba, int width, int h
             face.pixels[static_cast<size_t>(y * face.width + x)] = packColor(p[0], p[1], p[2]);
         }
     if (!any) return std::nullopt;
+    if (step > 1) {
+        std::vector<std::uint32_t> whole(static_cast<size_t>(side) * side);
+        for (int y = 0; y < side; ++y)
+            for (int x = 0; x < side; ++x) {
+                auto at = [&](int u) { return rgba + (static_cast<size_t>(8 * unit + y) * width + u + x) * 4; };
+                auto const* outer = at(40 * unit);
+                auto const* q = outer[3] ? outer : at(8 * unit);
+                whole[static_cast<size_t>(y) * side + x] = packColor(q[0], q[1], q[2]);
+            }
+        keepSource(face, whole, side, side);
+    }
     return face;
 }
 
@@ -594,5 +630,112 @@ inline std::optional<PixelQuad> alignedSolid(int left, int top, int w, int h, in
     if (left - x0 > w || x1 - (left + w) > w || top - y0 > h || y1 - (top + h) > h) return std::nullopt;
     return PixelQuad{x0, y0, x1 - x0, y1 - y0, u - double(left - x0) / w, v - double(top - y0) / h, double(x1 - x0) / w,
                      double(y1 - y0) / h};
+}
+
+// Radar marks at screen pixels (L-458): a face is scaled once, smoothly, from its finest picture to the size
+// wanted and drawn one texel per screen pixel. A mark's longer side is 12 px on a 1080 px high screen and
+// follows the screen's height and the player's Mark size, not the minimap.
+inline constexpr int markBasePixels = 12, markBaseScreen = 1080, markMinPixels = 4, markMaxPixels = 96;
+inline int markPixels(double screenHeight, int percent) {
+    if (!(screenHeight > 0)) screenHeight = markBaseScreen;
+    double px = markBasePixels * screenHeight / markBaseScreen * percent / 100.0;
+    return std::clamp(static_cast<int>(std::lround(px)), markMinPixels, markMaxPixels);
+}
+// The finest picture a face has.
+inline Face sourceOf(Face const& face) {
+    if (face.full.empty()) return {face.width, face.height, face.pixels};
+    return {face.fullWidth, face.fullHeight, face.full};
+}
+// A picture with a ring one pixel wide, `outline`, around what shows (corners too).
+inline Face ringed(Face const& core, std::uint32_t outline) {
+    Face out{core.width + 2, core.height + 2, {}};
+    out.pixels.assign(static_cast<size_t>(out.width) * out.height, 0);
+    auto shown = [&](int x, int y) {
+        return x >= 0 && y >= 0 && x < core.width && y < core.height && (core.pixels[static_cast<size_t>(y) * core.width + x] >> 24);
+    };
+    for (int y = -1; y <= core.height; ++y)
+        for (int x = -1; x <= core.width; ++x) {
+            std::uint32_t c = 0;
+            if (shown(x, y)) c = core.pixels[static_cast<size_t>(y) * core.width + x];
+            else
+                for (int dy = -1; dy <= 1 && !c; ++dy)
+                    for (int dx = -1; dx <= 1 && !c; ++dx)
+                        if (shown(x + dx, y + dy)) c = outline;
+            out.pixels[static_cast<size_t>(y + 1) * out.width + x + 1] = c;
+        }
+    return out;
+}
+// The mark for a picture: what shows of it, scaled so its longer side is `longest` pixels, each pixel the mean
+// of the texels it covers by area and drawn when at least half of it is covered, inside the ring. Empty when
+// nothing shows.
+inline Face bakeMark(Face const& picture, int longest, std::uint32_t outline) {
+    int x0 = picture.width, y0 = picture.height, x1 = -1, y1 = -1;
+    if (picture.pixels.size() < static_cast<size_t>(std::max(0, picture.width)) * std::max(0, picture.height)) return {};
+    for (int y = 0; y < picture.height; ++y)
+        for (int x = 0; x < picture.width; ++x)
+            if (picture.pixels[static_cast<size_t>(y) * picture.width + x] >> 24)
+                x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+    if (x1 < x0 || longest < 1) return {};
+    int tw = x1 - x0 + 1, th = y1 - y0 + 1;
+    double k = static_cast<double>(longest) / std::max(tw, th);
+    Face core{std::max(1, static_cast<int>(std::lround(tw * k))), std::max(1, static_cast<int>(std::lround(th * k))), {}};
+    core.pixels.assign(static_cast<size_t>(core.width) * core.height, 0);
+    for (int y = 0; y < core.height; ++y)
+        for (int x = 0; x < core.width; ++x) {
+            double left = static_cast<double>(x) * tw / core.width, right = static_cast<double>(x + 1) * tw / core.width;
+            double top = static_cast<double>(y) * th / core.height, bottom = static_cast<double>(y + 1) * th / core.height;
+            double total = 0, cover = 0, r = 0, g = 0, b = 0;
+            for (int ty = static_cast<int>(top); ty < th && ty < bottom - 1e-9; ++ty)
+                for (int tx = static_cast<int>(left); tx < tw && tx < right - 1e-9; ++tx) {
+                    double area = (std::min<double>(right, tx + 1) - std::max<double>(left, tx)) * (std::min<double>(bottom, ty + 1) - std::max<double>(top, ty));
+                    total += area;
+                    auto c = picture.pixels[static_cast<size_t>(y0 + ty) * picture.width + x0 + tx];
+                    if (!(c >> 24)) continue;
+                    cover += area, r += channel(c, 0) * area, g += channel(c, 1) * area, b += channel(c, 2) * area;
+                }
+            if (cover > 0 && cover * 2 >= total)
+                core.pixels[static_cast<size_t>(y) * core.width + x] = packColor(static_cast<int>(std::lround(r / cover)), static_cast<int>(std::lround(g / cover)), static_cast<int>(std::lround(b / cover)));
+        }
+    return ringed(core, outline);
+}
+// A dot as a mark, for what has no face: a disc three quarters of a face across, as dots were beside faces.
+inline Face bakeDot(int pixels, std::uint32_t color, std::uint32_t outline) {
+    int side = std::max(3, static_cast<int>(std::lround(pixels * .75)));
+    Face core{side, side, {}};
+    core.pixels.assign(static_cast<size_t>(side) * side, 0);
+    double const mid = side / 2.0, radius = side / 2.0;
+    for (int y = 0; y < side; ++y)
+        for (int x = 0; x < side; ++x)
+            if (std::hypot(x + .5 - mid, y + .5 - mid) <= radius) core.pixels[static_cast<size_t>(y) * side + x] = color | (0xFFu << 24);
+    return ringed(core, outline);
+}
+// The marks' own atlas: square cells that hold the largest mark of this size, with clear texels between them
+// wide enough to widen a mark's rectangle to whole GUI units at any GUI scale up to markCellGap + 1.
+inline constexpr int markAtlasSide = 1024, markCellGap = 8;
+struct MarkAtlas { int cell = 0, pitch = 1, perRow = 0, capacity = 0; };
+inline MarkAtlas markAtlas(int pixels) {
+    MarkAtlas a;
+    a.cell = pixels + 2, a.pitch = a.cell + markCellGap, a.perRow = (markAtlasSide - markCellGap) / a.pitch, a.capacity = a.perRow * a.perRow;
+    return a;
+}
+inline AtlasCell markCell(MarkAtlas const& a, int slot) { return {markCellGap + (slot % a.perRow) * a.pitch, markCellGap + (slot / a.perRow) * a.pitch}; }
+// False when the mark does not fit the cell or the slot is not in the atlas.
+inline bool writeMark(std::vector<std::uint32_t>& atlas, MarkAtlas const& a, int slot, Face const& mark) {
+    if (slot < 0 || slot >= a.capacity || mark.width < 1 || mark.height < 1 || mark.width > a.cell || mark.height > a.cell) return false;
+    atlas.resize(static_cast<size_t>(markAtlasSide) * markAtlasSide, 0);
+    auto at = markCell(a, slot);
+    for (int y = 0; y < a.cell; ++y)
+        for (int x = 0; x < a.cell; ++x)
+            atlas[static_cast<size_t>(at.y + y) * markAtlasSide + at.x + x] =
+                x < mark.width && y < mark.height ? mark.pixels[static_cast<size_t>(y) * mark.width + x] : 0;
+    return true;
+}
+// Where a w x h mark at atlas texel (u, v) goes when centered on (cx, cy), in screen pixels, one texel a pixel.
+// `step` whole pixels per GUI unit widens it to whole units (L-456); 0 leaves it as it is.
+inline PixelQuad markQuad(double cx, double cy, int w, int h, int u, int v, int step) {
+    int left = static_cast<int>(std::lround(cx - w / 2.0)), top = static_cast<int>(std::lround(cy - h / 2.0));
+    if (step > 0)
+        if (auto quad = alignedImage(left, top, 1, w, h, u, v, step, markCellGap)) return *quad;
+    return {left, top, w, h, static_cast<double>(u), static_cast<double>(v), static_cast<double>(w), static_cast<double>(h)};
 }
 }

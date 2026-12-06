@@ -53,25 +53,33 @@ std::vector<Face> found;
 // Every face in one runtime texture, uploaded again when one is added.
 std::vector<std::uint32_t> atlas;
 bool atlasDirty = false, atlasUploaded = false;
-// Faces also kept without their outline (heads in a one-pixel rim), by
-// face, in cells taken from the atlas's end; -1: not kept.
-std::vector<int> bareSlots;
-int bareCount = 0;
+// Radar marks (L-458): faces and dots baked at screen pixels in their own texture, by what they show and
+// their outline, for one mark size at a time. -1: nothing to show.
+std::vector<std::uint32_t> marks;
+struct MarkSlot { int slot, width, height; };
+std::unordered_map<std::uint64_t, MarkSlot> markSlots;
+MarkAtlas marksLayout;
+int marksPixels = 0, marksUsed = 0;
+bool marksDirty = false, marksUploaded = false;
 ResourceLocation const& atlasLocation() {
     // Never destroyed: its destructor is game code, which must not run while
     // the process tears down after the game.
     static auto const* location = new ResourceLocation(Core::PathView("lamium/radar-faces"), ResourceFileSystem::Raw);
     return *location;
 }
-bool upload(IClientInstance& client) {
+ResourceLocation const& marksLocation() {
+    static auto const* location = new ResourceLocation(Core::PathView("lamium/radar-marks"), ResourceFileSystem::Raw);
+    return *location;
+}
+bool upload(IClientInstance& client, ResourceLocation const& location, std::vector<std::uint32_t> const& pixels, int side, bool uploaded) {
     auto group = client.getTextureGroup();
     if (!group) return false;
-    mce::Image image(faceAtlasSide, faceAtlasSide, mce::ImageFormat::RGBA8Unorm, mce::ImageUsage::SRGB);
+    mce::Image image(side, side, mce::ImageFormat::RGBA8Unorm, mce::ImageUsage::SRGB);
     image.mAlphaUsage = mce::AlphaUsage::Transparent;
-    image.setRawImage(mce::Blob(reinterpret_cast<std::uint8_t const*>(atlas.data()), atlas.size() * sizeof(std::uint32_t)));
+    image.setRawImage(mce::Blob(reinterpret_cast<std::uint8_t const*>(pixels.data()), pixels.size() * sizeof(std::uint32_t)));
     cg::ImageBuffer buffer(std::move(image));
-    if (atlasUploaded) return group->updateTextureInPlace(atlasLocation(), std::move(buffer));
-    group->uploadTexture(atlasLocation(), std::move(buffer));
+    if (uploaded) return group->updateTextureInPlace(location, std::move(buffer));
+    group->uploadTexture(location, std::move(buffer));
     return true;
 }
 // New kinds looked up per frame; each may load a texture.
@@ -439,18 +447,18 @@ void dumpModels(IClientInstance& client, std::vector<std::pair<std::string, Data
     Runtime::instance().self().getLogger().info("Radar faces: {} models and {} textures to logs/radar-dump", renderers.size(), textures.size());
 }
 // The picture cell `cell` was reduced from, as RGBA bytes in logs/radar-full/<cell>.rgba (L-457).
-void writeFull(int cell, std::string& text) {
+void writeFull(int cell, Face const& face, std::string& text) {
     try {
         auto const dir = Runtime::instance().self().getModDir() / "logs" / "radar-full";
         std::filesystem::create_directories(dir);
-        auto const& full = lastFullFace;
+        Face const full = sourceOf(face);
         std::ofstream out(dir / std::format("{}.rgba", cell), std::ios::binary);
         for (int i = 0; i < full.width * full.height; ++i) {
             auto c = full.pixels[static_cast<size_t>(i)];
             for (int b = 0; b < 3; ++b) out.put(static_cast<char>(channel(c, b)));
             out.put(static_cast<char>(c >> 24 ? 255 : 0));
         }
-        text += std::format("  full {}x{} at {:g} per unit\n", full.width, full.height, full.texelsPerUnit);
+        text += std::format("  full {}x{}\n", full.width, full.height);
     } catch (...) {}
 }
 void sweepAll(IClientInstance& client) {
@@ -487,13 +495,13 @@ void sweepAll(IClientInstance& client) {
             if (heads != 1) text += std::format("  {} head parts; all parts:{}\n", heads, names);
             if (auto face = load(client, *renderer, name)) {
                 text += std::format("  face {}x{} in cell {}\n", face->width, face->height, faces.size());
-                writeFull(static_cast<int>(faces.size()), text);
+                writeFull(static_cast<int>(faces.size()), *face, text);
                 faces.push_back(std::move(*face));
             } else text += "  no face\n";
             for (int v = 1; !variantTexture(name, v).empty(); ++v)
                 if (auto face = load(client, *renderer, name, variantTexture(name, v))) {
                     text += std::format("  variant {} face {}x{} in cell {}\n", v, face->width, face->height, faces.size());
-                    writeFull(static_cast<int>(faces.size()), text);
+                    writeFull(static_cast<int>(faces.size()), *face, text);
                     faces.push_back(std::move(*face));
                 }
         } catch (...) { text += "  failed\n"; }
@@ -521,7 +529,7 @@ void sweepAll(IClientInstance& client) {
 }
 #endif
 int add(std::optional<Face> face, std::string const& name) {
-    if (!face || static_cast<int>(found.size()) + bareCount >= faceAtlasCapacity) return -1;
+    if (!face || static_cast<int>(found.size()) >= faceAtlasCapacity) return -1;
     found.push_back(std::move(*face));
     int index = static_cast<int>(found.size()) - 1;
     writeFace(atlas, index, found.back());
@@ -639,7 +647,7 @@ namespace {
 // The atlas is uploaded before a face is drawn from it.
 bool atlasReady(IClientInstance& client) {
     if (atlasDirty || !atlasUploaded) {
-        try { atlasUploaded = upload(client); } catch (...) { atlasUploaded = false; }
+        try { atlasUploaded = upload(client, atlasLocation(), atlas, faceAtlasSide, atlasUploaded); } catch (...) { atlasUploaded = false; }
         atlasDirty = false;
     }
     return atlasUploaded;
@@ -662,38 +670,41 @@ ui::ImageCell cellOf(PixelQuad const& q, int step) {
             static_cast<float>(q.uSpan) * span, static_cast<float>(q.vSpan) * span};
 }
 // A face's image on the screen's pixel grid: whole screen pixels per texel,
-// so it keeps its texture's shape. The outline is part of the image;
-// `thin` leaves its texels out (a one-pixel rim is drawn instead).
-// `clear`: clear texels lie around the image, so its rectangle may be widened.
-struct Spot { int left, top, texel, cols, rows; AtlasCell at; bool clear; };
-// The cell of a face's copy without outline, made on first use, or -1 when the atlas is full.
-int bareSlot(int index) {
-    bareSlots.resize(found.size(), -1);
-    auto& slot = bareSlots[static_cast<size_t>(index)];
-    if (slot < 0 && static_cast<int>(found.size()) + bareCount < faceAtlasCapacity) {
-        slot = faceAtlasCapacity - 1 - bareCount++;
-        writeBareFace(atlas, slot, found[static_cast<size_t>(index)]);
-        atlasDirty = true;
-    }
-    return slot;
-}
-Spot spot(int index, float x, float y, float size, double scale, bool thin) {
+// so it keeps its texture's shape. The outline is part of the image.
+struct Spot { int left, top, texel, cols, rows; AtlasCell at; };
+Spot spot(int index, float x, float y, float size, double scale) {
     auto const& face = found[static_cast<size_t>(index)];
-    int texel = faceTexelPixels(std::max(face.width, face.height), size * scale), inset = thin ? 1 : 0;
-    int cols = outlinedWidth(face) - 2 * inset, rows = outlinedHeight(face) - 2 * inset;
-    int bare = thin ? bareSlot(index) : -1;
-    auto cell = faceAtlasCell(bare >= 0 ? bare : index);
+    int texel = faceTexelPixels(std::max(face.width, face.height), size * scale);
+    int cols = outlinedWidth(face), rows = outlinedHeight(face);
     return {static_cast<int>(std::lround(x * scale - cols * texel / 2.0)), static_cast<int>(std::lround(y * scale - rows * texel / 2.0)),
-            texel, cols, rows, {cell.x + inset, cell.y + inset}, !thin || bare >= 0};
+            texel, cols, rows, faceAtlasCell(index)};
 }
 ui::ImageCell placed(Spot const& s, double scale) {
-    int step = s.clear ? wholePixelsPerGui(scale) : 0;
-    if (step)
+    if (int step = wholePixelsPerGui(scale))
         if (auto quad = alignedImage(s.left, s.top, s.texel, s.cols, s.rows, s.at.x, s.at.y, step, faceCellGap)) return cellOf(*quad, step);
     auto gui = [&](double pixels) { return static_cast<float>(pixels / scale); };
     float const span = 1.f / faceAtlasSide;
     return {{gui(s.left), gui(s.top), gui(s.cols * s.texel), gui(s.rows * s.texel)}, s.at.x * span, s.at.y * span, s.cols * span,
             s.rows * span};
+}
+void clearMarks(int pixels) {
+    marks.assign(static_cast<size_t>(markAtlasSide) * markAtlasSide, 0);
+    markSlots.clear();
+    marksLayout = markAtlas(pixels);
+    marksPixels = pixels, marksUsed = 0, marksDirty = true;
+}
+// The mark's place in the atlas, baked on first use; slot -1 when it shows nothing or the atlas is full.
+MarkSlot markSlot(Mark const& mark) {
+    bool const face = mark.index >= 0 && mark.index < static_cast<int>(found.size());
+    std::uint64_t const key = face ? (static_cast<std::uint64_t>(mark.index + 1) << 32) | mark.outline : (1ull << 63) | mark.color;
+    if (auto at = markSlots.find(key); at != markSlots.end()) return at->second;
+    if (marksUsed >= marksLayout.capacity) return {-1, 0, 0};
+    Face baked = face ? bakeMark(sourceOf(found[static_cast<size_t>(mark.index)]), marksPixels, mark.outline)
+                      : bakeDot(marksPixels, mark.color, faceOutline);
+    MarkSlot slot{-1, baked.width, baked.height};
+    if (writeMark(marks, marksLayout, marksUsed, baked)) slot.slot = marksUsed++, marksDirty = true;
+    markSlots.emplace(key, slot);
+    return slot;
 }
 }
 bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float size, float alpha) {
@@ -701,7 +712,7 @@ bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float 
     auto& client = context.mClient;
     if (!atlasReady(client)) return false;
     double scale = pixelsPerGui(client);
-    auto cell = placed(spot(index, x, y, size, scale, false), scale);
+    auto cell = placed(spot(index, x, y, size, scale), scale);
     if (!ui::runtimeImage(context, atlasLocation(), cell.rect, cell.u, cell.v, cell.uSpan, cell.vSpan, alpha)) {
         // Resource reloads drop runtime textures; upload again next time.
         atlasUploaded = false;
@@ -709,68 +720,64 @@ bool draw(MinecraftUIRenderContext& context, int index, float x, float y, float 
     }
     return true;
 }
-void draw(MinecraftUIRenderContext& context, std::vector<Placed> const& faces) {
+void drawMarks(MinecraftUIRenderContext& context, std::vector<Mark> const& shown, int pixels) {
+    if (shown.empty()) return;
     auto& client = context.mClient;
-    std::vector<Placed> known;
-    for (auto const& face : faces)
-        if (face.index >= 0 && face.index < static_cast<int>(found.size())) known.push_back(face);
-    if (known.empty()) return;
+    pixels = std::clamp(pixels, markMinPixels, markMaxPixels);
+    // Another size, or more kinds than the atlas holds: every mark is baked again as it is asked for.
+    if (pixels != marksPixels || marksUsed >= marksLayout.capacity) clearMarks(pixels);
     double const scale = pixelsPerGui(client);
     int const step = wholePixelsPerGui(scale);
-    // Before the upload: a head's copy without outline may be added here.
-    std::vector<Spot> spots;
-    for (auto const& face : known) spots.push_back(spot(face.index, face.x, face.y, face.size, scale, face.thinRim));
-    if (!atlasReady(client)) return;
-    // Thin rims first, one screen pixel around the face, from the atlas's
-    // black texel; one draw per opacity.
-    struct Rims { float alpha; std::vector<ui::ImageCell> cells; std::vector<ui::ImageRect> loose; };
-    std::vector<Rims> rims;
-    auto solid = faceSolidTexel();
-    for (size_t i = 0; i < known.size(); ++i) {
-        if (!known[i].thinRim) continue;
-        auto const& s = spots[i];
-        auto run = std::find_if(rims.begin(), rims.end(), [&](auto const& e) { return e.alpha == known[i].alpha; });
-        if (run == rims.end()) run = rims.insert(rims.end(), {known[i].alpha, {}, {}});
-        int w = s.cols * s.texel + 2, h = s.rows * s.texel + 2;
-        auto quad = step ? alignedSolid(s.left - 1, s.top - 1, w, h, solid.x, solid.y, step) : std::nullopt;
-        if (quad) run->cells.push_back(cellOf(*quad, step));
-        else {
-            auto gui = [&](double pixels) { return static_cast<float>(pixels / scale); };
-            run->loose.push_back({gui(s.left - 1), gui(s.top - 1), gui(w), gui(h)});
-        }
-    }
-    for (auto const& run : rims) {
-        ui::fills(context, run.loose, ui::palette::shade, .9f * run.alpha);
-        if (!run.cells.empty() && !ui::runtimeImages(context, atlasLocation(), run.cells, .9f * run.alpha)) {
-            atlasUploaded = false;
-            return;
-        }
-    }
-    std::vector<float> alphas;
-    for (auto const& face : known) alphas.push_back(face.alpha);
+    float const span = 1.f / markAtlasSide;
     std::vector<ui::ImageCell> cells;
+    std::vector<float> alphas;
+    for (auto const& mark : shown) {
+        auto const slot = markSlot(mark);
+        if (slot.slot < 0) continue;
+        auto const at = markCell(marksLayout, slot.slot);
+        auto const q = markQuad(mark.x * scale, mark.y * scale, slot.width, slot.height, at.x, at.y, step);
+        auto gui = [&](int px) { return step ? static_cast<float>(px) / static_cast<float>(step) : static_cast<float>(px / scale); };
+        cells.push_back({{gui(q.x), gui(q.y), gui(q.w), gui(q.h)}, static_cast<float>(q.u) * span, static_cast<float>(q.v) * span,
+                         static_cast<float>(q.uSpan) * span, static_cast<float>(q.vSpan) * span});
+        alphas.push_back(mark.alpha);
+    }
+    // One upload a frame at most, after every new mark of the frame is in.
+    if (marksDirty || !marksUploaded) {
+        try { marksUploaded = upload(client, marksLocation(), marks, markAtlasSide, marksUploaded); } catch (...) { marksUploaded = false; }
+        marksDirty = false;
+    }
+    if (!marksUploaded) return;
+    std::vector<ui::ImageCell> run;
     for (auto [first, end] : opacityRuns(alphas)) {
-        cells.clear();
-        for (auto i = first; i < end; ++i) cells.push_back(placed(spots[i], scale));
-        if (!ui::runtimeImages(context, atlasLocation(), cells, known[first].alpha)) {
+        run.assign(cells.begin() + static_cast<std::ptrdiff_t>(first), cells.begin() + static_cast<std::ptrdiff_t>(end));
+        if (!ui::runtimeImages(context, marksLocation(), run, alphas[first])) {
             // Resource reloads drop runtime textures; upload again next time.
-            atlasUploaded = false;
+            marksUploaded = false;
             return;
         }
     }
 }
+double screenPixelsPerGui(IClientInstance& client) { return pixelsPerGui(client); }
 void forget(IClientInstance* client) {
     byRenderer.clear();
     found.clear();
-    bareSlots.clear();
-    bareCount = 0;
     atlas.clear();
+    marks.clear();
+    markSlots.clear();
+    marksPixels = marksUsed = 0;
+    marksLayout = {};
     if (atlasUploaded && client)
         try {
             if (auto group = client->getTextureGroup()) group->unloadTexture(atlasLocation(), false);
         } catch (...) {}
+    if (marksUploaded && client)
+        try {
+            if (auto group = client->getTextureGroup()) group->unloadTexture(marksLocation(), false);
+        } catch (...) {}
     atlasUploaded = false;
     atlasDirty = false;
+    marksUploaded = false;
+    marksDirty = false;
 #ifdef LAMIUM_RADAR_ICON_PROBE
     swept = false;
 #endif

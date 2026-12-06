@@ -395,6 +395,78 @@ void radarFaces() {
     check(opacityRuns({1.f, .4f, .4f, 1.f, .7f}) == Runs{{0, 1}, {1, 3}, {3, 4}, {4, 5}},
           "a change of opacity starts a new draw and the faces keep their order");
 }
+void radarMarks() {
+    check(markPixels(1080, 100) == 12 && markPixels(1440, 100) == 16 && markPixels(2160, 100) == 24 && markPixels(1080, 50) == 6
+              && markPixels(1080, 200) == 24 && markPixels(0, 100) == 12,
+          "a mark is 12 px on a 1080 px screen and follows the screen's height and the size setting");
+    check(markPixels(200, 50) == markMinPixels && markPixels(8000, 200) == markMaxPixels, "a mark's size stays within its bounds");
+    auto const red = packColor(200, 0, 0), blue = packColor(0, 0, 200), ring = packColor(1, 2, 3, 230);
+    // A 4x2 picture inside a clear margin: left half red, right half blue.
+    Face picture{6, 4, std::vector<std::uint32_t>(24, 0)};
+    for (int y = 1; y < 3; ++y)
+        for (int x = 1; x < 5; ++x) picture.pixels[static_cast<size_t>(y * 6 + x)] = x < 3 ? red : blue;
+    auto same = bakeMark(picture, 4, ring);
+    check(same.width == 6 && same.height == 4 && same.pixels[1 * 6 + 1] == red && same.pixels[2 * 6 + 4] == blue,
+          "a mark is what shows of its picture, at the longer side asked for");
+    check(same.pixels[0] == ring && same.pixels[5] == ring && same.pixels[3 * 6] == ring && same.pixels[1 * 6] == ring,
+          "the ring is one pixel around the mark, corners too");
+    auto twice = bakeMark(picture, 8, ring);
+    check(twice.width == 10 && twice.height == 6 && twice.pixels[1 * 10 + 1] == red && twice.pixels[4 * 10 + 4] == red
+              && twice.pixels[1 * 10 + 5] == blue,
+          "a whole multiple keeps every texel sharp");
+    auto half = bakeMark(picture, 2, ring);
+    check(half.width == 4 && half.height == 3 && half.pixels[1 * 4 + 1] == red && half.pixels[1 * 4 + 2] == blue,
+          "a smaller mark averages the texels each pixel covers");
+    auto mixed = bakeMark(picture, 3, ring);
+    check(mixed.width == 5 && channel(mixed.pixels[1 * 5 + 2], 0) == 100 && channel(mixed.pixels[1 * 5 + 2], 2) == 100
+              && mixed.pixels[1 * 5 + 1] == red,
+          "a pixel across two texels is their mean by area");
+    // A lone texel in a 2x2 block: under half of the pixel, so not drawn.
+    Face sparse{4, 2, std::vector<std::uint32_t>(8, 0)};
+    sparse.pixels[0] = red, sparse.pixels[2] = sparse.pixels[3] = sparse.pixels[6] = sparse.pixels[7] = blue;
+    auto thin = bakeMark(sparse, 2, ring);
+    check(thin.width == 4 && thin.pixels[1 * 4 + 1] == ring && thin.pixels[1 * 4 + 2] == blue,
+          "a pixel covered less than half is left to the ring");
+    check(bakeMark(Face{2, 2, std::vector<std::uint32_t>(4, 0)}, 8, ring).pixels.empty() && bakeMark(picture, 0, ring).pixels.empty(),
+          "nothing shown is no mark");
+    Face reduced{1, 1, {red}};
+    keepSource(reduced, picture.pixels, 6, 4);
+    check(sourceOf(reduced).width == 6 && sourceOf(Face{1, 1, {red}}).width == 1, "a mark comes from the finest picture a face has");
+    std::vector<std::uint32_t> large(static_cast<size_t>(256) * 128, red);
+    Face small{8, 4, std::vector<std::uint32_t>(32, red)};
+    keepSource(small, large, 256, 128);
+    check(small.fullWidth == 64 && small.fullHeight == 32 && small.full.size() == 64u * 32, "a fine picture is kept at 64 a side at most");
+    auto whole = reduceFace(std::vector<std::uint32_t>(32 * 32, red), 32, 32, 2, wholeFaceSide);
+    check(whole && whole->width == 16 && whole->fullWidth == 32, "a reduced face keeps the picture it came from");
+    auto dot = bakeDot(12, blue, ring);
+    check(dot.width == 11 && dot.height == 11 && dot.pixels[5 * 11 + 5] == blue && dot.pixels[5 * 11] == ring && !dot.pixels[0],
+          "a dot is a ringed disc three quarters of a face across");
+    auto a = markAtlas(12);
+    check(a.cell == 14 && a.pitch == 22 && a.perRow == 46 && a.capacity == 46 * 46 && markAtlas(markMaxPixels).capacity >= 64,
+          "the marks' atlas holds many at the usual size and enough at the largest");
+    std::vector<std::uint32_t> atlas;
+    check(writeMark(atlas, a, 47, same) && !writeMark(atlas, a, a.capacity, same) && !writeMark(atlas, a, 0, bakeMark(picture, 20, ring)),
+          "a mark is written only where it fits");
+    auto at = markCell(a, 47);
+    bool apart = at.x == markCellGap + a.pitch && at.y == markCellGap + a.pitch;
+    for (int y = -markCellGap; y < a.cell + markCellGap && apart; ++y)
+        for (int x = -markCellGap; x < a.cell + markCellGap; ++x) {
+            bool inside = x >= 0 && y >= 0 && x < same.width && y < same.height;
+            auto c = atlas[static_cast<size_t>(at.y + y) * markAtlasSide + at.x + x];
+            if (c != (inside ? same.pixels[static_cast<size_t>(y) * same.width + x] : 0u)) apart = false;
+        }
+    check(apart, "a mark sits in its cell's corner with clear texels on every side");
+    for (int step = 1; step <= markCellGap + 1; ++step)
+        for (int shift = 0; shift < step; ++shift) {
+            auto q = markQuad(100.5 + shift, 50 + shift, 14, 13, 200, 300, step);
+            bool ok = q.x % step == 0 && q.y % step == 0 && q.w % step == 0 && q.h % step == 0 && q.uSpan == q.w && q.vSpan == q.h
+                && q.u == 200 - ((101 + shift - 7) - q.x) && q.x <= 101 + shift - 7 && q.x + q.w >= 101 + shift + 7
+                && 200 - q.u <= markCellGap && q.u + q.uSpan - 214 <= markCellGap;
+            if (!ok) { check(false, "a mark's rectangle is on whole GUI units, one texel a pixel, within the clear gap"); return; }
+        }
+    auto loose = markQuad(10, 10, 14, 14, 0, 0, 0);
+    check(loose.x == 3 && loose.w == 14 && loose.uSpan == 14, "without whole pixels per unit a mark goes as it is");
+}
 void modelFaces() {
     using namespace lamium::map;
     // An 8x8 image: red at (0..1, 0..1), green at (2..3, 0..1), blue at (4..5, 0..1), white at (6, 0), black (7, 0).
@@ -673,6 +745,7 @@ void skinGeometry() {
 }
 void worldMapTests() {
     radarFaces();
+    radarMarks();
     modelFaces();
     playerHeads();
     skinGeometry();

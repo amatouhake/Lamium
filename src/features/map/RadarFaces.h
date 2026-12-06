@@ -25,13 +25,14 @@ void sweep(IClientInstance&);
 // `size` units, each texel a whole number of screen pixels, inside a black
 // ring. False when it could not be drawn (the caller draws a dot).
 bool draw(MinecraftUIRenderContext&, int index, float x, float y, float size, float alpha);
-// The faces of one frame in their order, each as the call above would draw
-// it, in one draw per stretch of equal opacity (L-427). One that cannot be
-// drawn is left out. `thinRim`: the outline one screen pixel wide instead
-// of one texel, drawn on the same pixel grid under all the faces (minimap
-// player heads, L-453).
-struct Placed { int index; float x, y, size, alpha; bool thinRim = false; };
-void draw(MinecraftUIRenderContext&, std::vector<Placed> const& faces);
+// The radar's marks of one frame in their order (L-458): a face (`index`), or a dot of `color` when it has
+// none, centered on (x, y) in GUI units, its longer side `pixels` screen pixels, one texel a pixel, inside a
+// ring of `outline` one pixel wide. One draw per stretch of equal opacity (L-427); a mark that cannot be
+// drawn is left out.
+struct Mark { int index; std::uint32_t color; float x, y, alpha; std::uint32_t outline; };
+void drawMarks(MinecraftUIRenderContext&, std::vector<Mark> const& marks, int pixels);
+// Screen pixels per GUI unit.
+double screenPixelsPerGui(IClientInstance&);
 // A new world may bring other resource packs.
 void forget(IClientInstance*);
 }

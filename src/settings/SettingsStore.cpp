@@ -343,6 +343,7 @@ Json encode(Settings const& settings) {
                  {"radarPassive", settings.map.radarPassive}, {"radarItems", settings.map.radarItems},
                  {"radarInvisible", settings.map.radarInvisible}, {"radarNames", settings.map.radarNames},
                  {"radarEdge", settings.map.radarEdge}, {"waypoints", settings.map.waypoints},
+                 {"radarMarkSizePercent", settings.map.radarMarkSize}, {"radarKindOutline", settings.map.radarKindOutline},
                  {"waypointsWorld", settings.map.waypointsWorld}, {"waypointMeasure", settings.map.waypointMeasure},
                  {"waypointDistance", settings.map.waypointDistance},
                  {"waypointsDeath", settings.map.waypointsDeath},
@@ -667,6 +668,8 @@ Settings decodeSettings(std::string_view text) {
         value.map.radarInvisible = settingsValue(map, "radarInvisible", value.map.radarInvisible);
         value.map.radarNames = settingsValue(map, "radarNames", value.map.radarNames);
         value.map.radarEdge = settingsValue(map, "radarEdge", value.map.radarEdge);
+        value.map.radarMarkSize = settingsValue(map, "radarMarkSizePercent", value.map.radarMarkSize);
+        value.map.radarKindOutline = settingsValue(map, "radarKindOutline", value.map.radarKindOutline);
         value.map.waypoints = settingsValue(map, "waypoints", value.map.waypoints);
         // A switch in the first 5b build: on is "always", off is "off".
         if (auto world = map.find("waypointsWorld"); world != map.end()) {

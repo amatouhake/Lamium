@@ -405,6 +405,12 @@ void settingsStoreTests() {
         check(look.ghostTint == 65 && look.ghostLineWidth == 4 && look.ghostSize == 60 && look.ghostOpacity == 50
                   && wild.ghostTint == 100 && wild.ghostLineWidth == 0 && wild.ghostSize == 50 && wild.ghostOpacity == 10,
               "the ghost tint, outline width, size and opacity load and are clamped");
+        auto marks = decodeSettings(R"({"map":{"radarMarkSizePercent":150,"radarKindOutline":true}})").map;
+        check(marks.radarMarkSize == 150 && marks.radarKindOutline && decodeSettings("{}").map.radarMarkSize == 100
+                  && !decodeSettings("{}").map.radarKindOutline
+                  && decodeSettings(R"({"map":{"radarMarkSizePercent":900}})").map.radarMarkSize == 200
+                  && decodeSettings(R"({"map":{"radarMarkSizePercent":1}})").map.radarMarkSize == 50,
+              "the radar's mark size and outline load, default and stay in range");
         check(decodeSettings(R"({"schematic":{"ghostSizePercent":73}})").schematic.ghostSize == 73
                   && decodeSettings(R"({"schematic":{"ghostSizePercent":250}})").schematic.ghostSize == 100,
               "a typed ghost size between the slider's steps is kept");
