@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## GUI scale probe under UI zoom (L-453, 2026-12-06)
+
+Probe build on `3583ca01` (uncommitted log lines, not kept), DLL SHA-256
+`0d94a3c61ea85d03f6921619cb4f9a4d03e900d8273e696e4d67f09761c0fe48`, 1.26.60.05
+Dev, 1920x1080. The maintainer's "UI zoom 75 %" logged GUI scale 3
+(`mInvGuiScale` 1/3, UI 640x360), 100 % logged scale 4 (480x270); the
+safe zone stayed 1x1 in both. The rim is even at 100 %. So the code's
+pixel size (1 / `mInvGuiScale`) is right at both; the uneven rim at
+scale 3 has another cause.
+
 ## 2x player heads in a one-pixel rim (L-453, 2026-12-06)
 
 Build `e05285bc` (default options, includes `afe608ad`), DLL SHA-256
