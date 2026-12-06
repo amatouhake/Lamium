@@ -237,7 +237,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
 - [L-457](backlog/L-457.md) Map drawing looked at again as a whole (Design): Open; the radar's marks are decided and built in L-458, the rest waits for the maintainer
-- [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Design): Waiting for the maintainer: whether the outline setting is a switch or a choice
+- [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Open, being built
 
 ## Later / parked
 
