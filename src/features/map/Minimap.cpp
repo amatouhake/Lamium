@@ -814,7 +814,17 @@ std::vector<Dot> collectDots(IClientInstance& client, double centerX, double cen
         double within = *kind == DotKind::Player ? playerReach : reach;
         if (!std::isfinite(p.x) || std::abs(p.x - centerX) > within || std::abs(p.z - centerZ) > within) continue;
         int face = -1;
-        if (withFaces && *kind == DotKind::Player) face = faces::headOf(*actor);
+        if (withFaces && *kind == DotKind::Player) {
+            face = faces::headOf(*actor);
+            // A player just loaded may not have its skin yet: the player
+            // list's, as a distant player uses, instead of a dot (L-453).
+            if (face < 0) {
+                auto const id = actor->getOrCreateUniqueID();
+                auto const& list = player->getLevel().getPlayerList();
+                auto listed = std::find_if(list.begin(), list.end(), [&](auto const& entry) { return *entry.second.mId == id; });
+                if (listed != list.end()) face = faces::headOf(*listed->second.mSkin);
+            }
+        }
         else if (withFaces && *kind != DotKind::Item) face = faces::faceOf(client, *actor);
         dots.push_back({*kind, p.x, p.z, p.y - playerY, *kind == DotKind::Player ? actor->getNameTag() : std::string{}, face, false,
                         actor->getVehicle() != nullptr});
