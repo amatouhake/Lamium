@@ -1096,9 +1096,11 @@
   //   faceTexelPixels). Proposal options (players harder to see than waypoints): o.headScale (1),
   //   o.headFrame: a token for a one-texel frame outside the black outline; o.headOutline: a token for the
   //   outline itself; o.enlargedNames: in-range names and distance while enlarged; o.terrain: 'bright'.
-  //   Proposal options (head look round 2): o.namePlace: 'right' (today) | 'below'; o.waypointNames: name
-  //   and distance of waypoints ({name} on each) while enlarged; o.distantLook: 'alpha' (today, 70 %) |
-  //   'frame' (the head stays opaque, its frame and name go grey; needs o.headFrame).
+  //   Proposal options (head look round 2): o.namePlace: 'right' (today) | 'below' (centered under every
+  //   mark, above where the map ends below, a name that would overlap one already placed left out: players
+  //   nearest first, then waypoints); o.waypointNames: name and distance of waypoints ({name} on each) while
+  //   enlarged; o.distantLook: 'alpha' (today, 70 %) | 'grey' (opaque, the frame or black rim grey);
+  //   o.faces: false draws every player as a dot (a player without o.players[].skin is one anyway).
   const rgbOf = (name) => { const n = parseInt(hexOf(name).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   L.labelScaled = (p, x, y, w, text, scale, opts = {}) => { // ui::labelScaled
     const e = L.label(p, x, y, w / scale, text, opts);
@@ -1178,12 +1180,12 @@
     // Player heads: 8 mockup pixels shrinking with range, a one-texel black outline (MapFaces.h faceOutline).
     const guiScale = o.guiScale || 4, target = 8 * dotScale(zoomBlocks) * base / 216 * (o.headScale || 1) * guiScale;
     const texelPx = Math.max(1, Math.round(target / 8)), head = 8 * texelPx / guiScale / toGui, faceMargin = 6 * unit;
-    const face = (hx, hy, size, skin, alpha, ringColor, frameColor = o.headFrame) => {
+    const face = (hx, hy, size, skin, alpha, ringColor, frameColor = o.headFrame, rimColor = null) => {
       const t = size / 8, x0 = hx - size / 2, y0 = hy - size / 2;
       g.globalAlpha = alpha;
       if (ringColor) { g.fillStyle = L.color(ringColor); g.fillRect(x0 - 2.2 * t, y0 - 2.2 * t, size + 4.4 * t, size + 4.4 * t); }
       if (frameColor) { g.fillStyle = L.color(frameColor); g.fillRect(x0 - 2 * t, y0 - 2 * t, size + 4 * t, size + 4 * t); }
-      g.fillStyle = o.headOutline ? L.color(o.headOutline) : L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
+      g.fillStyle = rimColor ? L.color(rimColor) : o.headOutline ? L.color(o.headOutline) : L.color('shade', .9); g.fillRect(x0 - t, y0 - t, size + 2 * t, size + 2 * t);
       g.fillStyle = L.color(skin); g.fillRect(x0, y0, size, size);
       g.fillStyle = L.color('shade', .75); g.fillRect(x0, y0, size, 2 * t); g.fillRect(x0, y0 + 2 * t, t, t); g.fillRect(x0 + 7 * t, y0 + 2 * t, t, t);
       g.fillStyle = L.color('white'); g.fillRect(x0 + t, y0 + 4 * t, t, t); g.fillRect(x0 + 6 * t, y0 + 4 * t, t, t);
@@ -1191,8 +1193,20 @@
       g.fillStyle = L.color('shade', .35); g.fillRect(x0 + 3 * t, y0 + 6 * t, 2 * t, t);
       g.globalAlpha = 1;
     };
-    const byFrame = o.distantLook === 'frame' && o.headFrame;
-    const fade = (d) => (d.distant && !byFrame ? .7 : 1), frameOf = (d) => (d.distant && byFrame ? 'faint' : o.headFrame);
+    // MapRadar.h drawDot: radius 3, ring 2 (mockup pixels x dot scale).
+    const grey = o.distantLook === 'grey', asDot = (d) => o.faces === false || !d.skin;
+    const fade = (d) => (d.distant && !grey ? .7 : 1);
+    const dot = (d) => {
+      g.globalAlpha = fade(d);
+      g.beginPath(); g.arc(d.at.x + .5, d.at.y + .5, 5 * unit, 0, Math.PI * 2); g.fillStyle = d.distant && grey ? L.color('faint') : ink; g.fill();
+      g.beginPath(); g.arc(d.at.x + .5, d.at.y + .5, 3 * unit, 0, Math.PI * 2); g.fillStyle = L.color('map.radarPlayer'); g.fill();
+      g.globalAlpha = 1;
+    };
+    const mark = (d, ringColor = null) => {
+      if (asDot(d)) return dot(d);
+      const greyed = d.distant && grey;
+      face(d.at.x, d.at.y, d.size, d.skin, fade(d), ringColor, greyed && o.headFrame ? 'faint' : o.headFrame, greyed && !o.headFrame ? 'faint' : null);
+    };
     const placed = [];
     for (const pl of o.players || []) {
       const dist = Math.hypot(pl.x - cx, pl.z - cz), q = toMap(pl.x, pl.z);
@@ -1207,9 +1221,9 @@
     const onEdge = placed.filter((d) => d.edge).sort((u, v) => v.dist - u.dist);
     for (const d of onEdge) {
       if (o.edge === 'pointer') { g.globalAlpha = d.distant ? .7 : 1; pointer(d.at, d.size, 'map.radarPlayer'); g.globalAlpha = 1; }
-      face(d.at.x, d.at.y, d.size, d.skin, fade(d), o.edge === 'ring' ? 'map.radarPlayer' : null, frameOf(d));
+      mark(d, o.edge === 'ring' ? 'map.radarPlayer' : null);
     }
-    for (const d of inRange) face(d.at.x, d.at.y, d.size, d.skin, fade(d), null, frameOf(d));
+    for (const d of inRange) mark(d);
     // Names beside their heads, flipped left near the right edge (or centered below); edge ones inward.
     // The gap from the mark's center is Minimap.cpp's 6 x headScale mockup pixels, one texel more with a frame.
     const right = mapX + side, unitGui = unit * toGui, lh = 9 * nameScale;
@@ -1224,9 +1238,30 @@
         L.labelScaled(p, lx, ly, w + 2, l.text, nameScale, { color: l.color });
       });
     };
-    const headGap = (d) => (6 * (d.size / head) * (o.headScale || 1) + (o.headFrame ? 1 : 0)) * unitGui;
+    const headGap = (d) => (asDot(d) ? 6 : 6 * (d.size / head) * (o.headScale || 1) + (o.headFrame ? 1 : 0)) * unitGui;
     const nameColor = (d) => (d.distant ? 'dim' : 'text');
-    for (const d of inRange) {
+    const below = o.namePlace === 'below', taken = [];
+    const underMark = (at, gap, lines) => {
+      const gx = mapX + (at.x + .5) * toGui, gy = mapY + (at.y + .5) * toGui;
+      const widths = lines.map((l) => L.textWidth(l.text) * nameScale), wide = Math.max(...widths), h = lines.length * lh;
+      const top = gy + gap + h <= mapY + side - 1 ? gy + gap : gy - gap - h;
+      const left = Math.max(mapX + 1, Math.min(right - wide - 1, gx - wide / 2));
+      const box = { x: left, y: top, w: wide, h };
+      if (taken.some((t) => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h)) return;
+      taken.push(box);
+      lines.forEach((l, i) => L.labelScaled(p, left + (wide - widths[i]) / 2, top + i * lh, widths[i] + 2, l.text, nameScale, { color: l.color }));
+    };
+    if (below) {
+      const meters = (dist) => ({ text: L.t('waypoint.meters', Math.round(dist)), color: 'dim' });
+      for (const d of placed.slice().sort((u, v) => u.dist - v.dist)) {
+        if (!d.name) continue;
+        if (enlarged && o.enlargedNames) underMark(d.at, headGap(d), [{ text: d.name, color: nameColor(d) }, meters(d.dist)]);
+        else if (!d.edge && o.names !== false) underMark(d.at, headGap(d), [{ text: d.name, color: nameColor(d) }]);
+      }
+      if (enlarged && o.waypointNames) for (const w of wayPlaced.slice().sort((u, v) => u.dist - v.dist))
+        if (w.name) underMark(w.at, 8 * unitGui, [{ text: w.name, color: 'text' }, meters(w.dist)]);
+    }
+    if (!below) for (const d of inRange) {
       if (!d.name) continue;
       if (enlarged && o.enlargedNames) {
         besideMark(d.at, headGap(d), [{ text: d.name, color: nameColor(d) }, { text: L.t('waypoint.meters', Math.round(d.dist)), color: 'dim' }]);
@@ -1235,14 +1270,14 @@
       if (o.names === false) continue;
       besideMark(d.at, headGap(d), [{ text: d.name, color: nameColor(d) }]);
     }
-    if (enlarged && o.waypointNames) for (const w of wayPlaced) {
+    if (!below && enlarged && o.waypointNames) for (const w of wayPlaced) {
       if (!w.name) continue;
       const lines = [{ text: w.name, color: 'text' }, { text: L.t('waypoint.meters', Math.round(w.dist)), color: 'dim' }];
       if (w.at.inside) besideMark(w.at, 8 * unitGui, lines);
       else edgeLabel({ at: w.at, size: 12 * marker }, lines);
     }
     const mode = o.edgeText || 'none';
-    for (const d of onEdge.slice().reverse()) {
+    if (!below) for (const d of onEdge.slice().reverse()) {
       const lines = [];
       const showName = mode === 'enlarged' ? enlarged : (mode === 'name' || mode === 'nameDistance') && o.names !== false;
       const showDistance = mode === 'enlarged' ? enlarged : mode === 'nameDistance';

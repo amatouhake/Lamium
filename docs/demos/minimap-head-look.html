@@ -14,7 +14,7 @@
   <div>
     <h1>ミニマップ: プレイヤーの頭の大きさ、名前の位置、ウェイポイントの名前</h1>
     <p class="lk-lede">左が今（dcbac829: 頭 2 倍、名前は右、ウェイポイントに名前なし）、右が頭の 3 案です。頭は 1 テクセルを画面の整数ピクセルで描くので、1080p・GUI 4 倍では顔 8 px か 16 px しかなく、1.5 倍は 2 倍に丸まります。上の切り替えは 3 案すべてに効き、左の「今」には効きません。地形と頭の絵は仮のものです。</p>
-    <p class="lk-meta">L-453 · 2026-12-06 · 決めること: 頭の大きさ、名前の位置、拡大中のウェイポイント名、遠い人の見え方</p>
+    <p class="lk-meta">L-453 · 2026-12-06（2 回目） · 決めること: 頭の大きさ、名前の位置、拡大中のウェイポイント名、遠い人の見え方</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="maps"></div>
@@ -22,15 +22,15 @@
     <h2>確認したいこと</h2>
     <ul>
       <li><b>頭の大きさ:</b> 案 A（1 倍＋水色の枠、12 px でウェイポイントと同じ）、案 B（1 倍に戻す、10 px）、案 C（通常は 1 倍、拡大キーを押している間だけ 2 倍）。</li>
-      <li><b>名前の位置:</b> 頭の右（今。右に入らなければ左）か、頭の下に中央揃えか。端の頭は今までどおり内側。間隔は頭の大きさに比例するので、頭を小さくすると名前も寄ります。</li>
+      <li><b>名前の位置（2 回目）:</b> すべての印（範囲内・端の頭、点、ウェイポイント）で、印の下に中央揃え。横は地図の内側へずらす。下に入らないとき（下端の近く）だけ上に出す。すでに置いた名前とぶつかる名前は出さない（プレイヤーが近い順に先、次にウェイポイントが近い順）。左の「今」は頭の右（入らなければ左）、端の頭は内側の横。</li>
       <li><b>ウェイポイントの名前:</b> 今はミニマップでは拡大中も出ない。拡大キーを押している間だけ、プレイヤーと同じ形で名前と距離を出すか。通常のミニマップには出さない。</li>
-      <li><b>遠い人（読み込まれていない人）:</b> 今は頭も名前も 70 % の濃さ。案 A では、頭は濃いまま枠と名前だけ灰色にする手もある。位置はロケーターの情報で、相手が動いたときだけ更新されるので少し古いことがある、という印。</li>
+      <li><b>遠い人（読み込まれていない人、2 回目）:</b> 今は頭・点・名前とも 70 % の濃さ。案は半透明をやめて 100 % で描き、縁を灰色にする（案 A は水色の枠を灰色に、案 B・C は黒い縁を灰色に、点は黒い輪を灰色に）。名前は今と同じ薄い色。位置はロケーターの情報で、相手が動いたときだけ更新されるので少し古いことがある、という印。「点の代わりに顔で描く」をオフにすると全員が点になるので、点でも見分けられるかを見る。</li>
     </ul>
   </section>
 </main>
 <script>
 // Everything the reader can switch lives in `state`; draw() redraws from it.
-const state = { enlarged: true, namePlace: 'right', waypointNames: true, distantLook: 'alpha', names: false, terrain: 'grass', screen: 270 };
+const state = { enlarged: true, namePlace: 'below', waypointNames: true, distantLook: 'grey', faces: true, names: false, terrain: 'grass', screen: 270 };
 const LOOKS = [
   ['frame', '案 A: 1 倍＋水色の枠', () => ({ headFrame: 'map.radarPlayer' }), '黒い縁の外に、レーダーのプレイヤーの色（水色）で 1 テクセルの枠。全体 12 px で、ウェイポイントのひし形と同じ大きさ。色でプレイヤーとモブの顔を見分けられます。'],
   ['single', '案 B: 1 倍に戻す', () => ({}), 'dcbac829 より前の大きさ（10 px）。地形を隠さない代わりに、肌や髪の色が地形に紛れます。'],
@@ -56,7 +56,7 @@ function drawMap(stage, look) {
   const { width } = stageSize(), box = (state.enlarged ? side() * 2 : side()) + 10;
   Lamium.minimap(stage, width - 4 - box, 4, {
     side: side(), screenHeight: state.screen, guiScale: 4, enlarged: state.enlarged, angle: .5, players, waypoints,
-    edge: 'same', edgeText: 'enlarged', enlargedNames: true, terrain: state.terrain, ...look,
+    edge: 'same', edgeText: 'enlarged', enlargedNames: true, terrain: state.terrain, faces: state.faces, ...look,
   });
 }
 function proposal(look) {
@@ -66,9 +66,10 @@ function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
   Lamium.page.choice(c, '拡大キー', [[false, '通常'], [true, '押している間']], state.enlarged, (v) => { state.enlarged = v; draw(); });
-  Lamium.page.choice(c, '名前の位置', [['right', '頭の右（今）'], ['below', '頭の下']], state.namePlace, (v) => { state.namePlace = v; draw(); });
+  Lamium.page.choice(c, '名前の位置', [['below', '印の下（入らなければ上）'], ['right', '頭の右（今）']], state.namePlace, (v) => { state.namePlace = v; draw(); });
   Lamium.page.choice(c, '拡大中のウェイポイント', [[false, '名前なし（今）'], [true, '名前と距離']], state.waypointNames, (v) => { state.waypointNames = v; draw(); });
-  Lamium.page.choice(c, '遠い人（案 A）', [['alpha', '70 % の濃さ（今）'], ['frame', '頭は濃く、枠と名前を灰色']], state.distantLook, (v) => { state.distantLook = v; draw(); });
+  Lamium.page.choice(c, '遠い人', [['grey', '100 %、縁を灰色'], ['alpha', '70 % の濃さ（今）']], state.distantLook, (v) => { state.distantLook = v; draw(); });
+  Lamium.page.choice(c, '点の代わりに顔で描く', [[true, 'オン'], [false, 'オフ（全員が点）']], state.faces, (v) => { state.faces = v; draw(); });
   Lamium.page.choice(c, 'プレイヤーに常に名前', [[false, 'オフ（既定）'], [true, 'オン']], state.names, (v) => { state.names = v; draw(); });
   Lamium.page.choice(c, '地形', [['grass', '草地'], ['bright', '明るい（砂・石）']], state.terrain, (v) => { state.terrain = v; draw(); });
   Lamium.page.choice(c, '画面', [[270, '1920×1080'], [360, '2560×1440']], state.screen, (v) => { state.screen = v; draw(); });
@@ -78,7 +79,7 @@ function draw() {
   const { width, height } = stageSize();
   Lamium.page.compare(document.getElementById('maps'), [
     { kind: 'today', title: '今: 頭 2 倍（20 px）', width, height, draw: (s) => drawMap(s, { headScale: 2, names: false }),
-      note: '拡大中はプレイヤー全員に名前と距離（範囲内は頭の右、端は内側）。ウェイポイントには名前が出ません。遠い Mio は 70 % の濃さ。' },
+      note: '拡大中はプレイヤー全員に名前と距離（範囲内は頭の右、端は内側）。ウェイポイントには名前が出ません。遠い Mio は 70 % の濃さ。「点の代わりに顔で描く」の切り替えだけはここにも効きます。' },
     ...LOOKS.map(([, title, look, note]) => ({ kind: 'proposal', title, width, height, draw: (s) => drawMap(s, proposal(look())), note })),
   ]);
 }
