@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Pixel test pattern, rim variants on the left (2026-12-06)
+
+Probe build on `2883d11a` (uncommitted, not kept), DLL SHA-256
+`7ff73be001999e7982be11ec030318044fbadc02e70ee260a8b7b8bf8a7f9a3f`, 1.26.60.05
+Dev, GUI scale 3, one lossless screenshot counted by script. On a grey
+backdrop from the runtime texture, at x 96-230 px, a 24 px image over a
+26 px rim drawn four ways: `ui::fills` in shade at 0.9 with the rect
+grown by one pixel in floats as the build does, the same with the rect
+computed directly, the grown rect from the runtime texture's black, and
+`ui::fills` in white. Every rim is one pixel on all four sides (100
+pixels each) at every remainder of 3, so the uneven rim did not show
+here either. The white `ui::fills` rim came out black (0, 0, 0), which
+is why the first pattern's control showed nothing. Not seen: the pattern
+near the minimap's place on the right, mob faces on the minimap.
+
 ## Pixel test pattern at GUI scale 3 (2026-12-06)
 
 Probe build on `2883d11a` (uncommitted, not kept), DLL SHA-256
