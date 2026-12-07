@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Beacon range and simulated chunk shape (L-173, L-249 research, 2026-12-08)
+
+Vanilla behavior, seen on `world_probe` build `e6ec9644` (DLL SHA-256
+`98c0303da8fd7d61695d580354e94ac464f0131f37b2de70c2c8a87701dc84ff`),
+1.26.60.05 Dev, local Creative world, Simulation distance 4, by Claude with
+computer use and commands:
+- L-173: a beacon over open sea with a level 4 and then a level 1 pyramid;
+  effect after `effect @s clear` and one pulse, standing on glass. Level 4
+  reached |x or z - beacon block| 50.5, not 51.5, a spot on the diagonal
+  inside, feet 52 below (not 53) and +118 above; level 1 20.5, not 21.5,
+  and feet 22 below (not 23). Level 1 upward and levels 2 and 3 not seen.
+  Pyramid, beacon and glass removed afterwards.
+- L-249: from the player's chunk, commands reached offsets up to
+  dx² + dz² = 17 ((4,0), (4,1), (3,2) and their mirrors) and not 18 or
+  more ((3,3), (4,2), (5,0) and mirrors); at (3,3) a beacon also gave no
+  effect. Not seen: other ranges, a server, another place in the chunk.
+
 ## Bundle tooltip and wheel selection (L-448 research, 2026-12-08)
 
 `world_probe` build `e6ec9644` on `night/L-448-probe` (DLL SHA-256
