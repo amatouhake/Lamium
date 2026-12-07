@@ -44,6 +44,7 @@
 #include <numbers>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace lamium::map::faces {
@@ -698,12 +699,22 @@ void clearMarks(int pixels) {
     marksLayout = markAtlas(pixels);
     marksPixels = pixels, marksUsed = 0, marksDirty = true, marksMissed = false;
 }
-// The mark's place in the atlas, baked on first use; slot -1 when it shows nothing or the atlas is full.
+bool hasFace(Mark const& mark) { return mark.index >= 0 && mark.index < static_cast<int>(found.size()); }
+std::uint64_t dotKey(std::uint32_t color) { return (1ull << 63) | color; }
+std::uint64_t markKey(Mark const& mark) {
+    return hasFace(mark) ? (static_cast<std::uint64_t>(mark.index + 1) << 32) | mark.outline : dotKey(mark.color);
+}
+// The mark's place in the atlas, baked on first use; slot -1 when it shows nothing or the atlas is full
+// (a face then shows as its dot when that is baked).
 MarkSlot markSlot(Mark const& mark) {
-    bool const face = mark.index >= 0 && mark.index < static_cast<int>(found.size());
-    std::uint64_t const key = face ? (static_cast<std::uint64_t>(mark.index + 1) << 32) | mark.outline : (1ull << 63) | mark.color;
+    bool const face = hasFace(mark);
+    std::uint64_t const key = markKey(mark);
     if (auto at = markSlots.find(key); at != markSlots.end()) return at->second;
-    if (marksUsed >= marksLayout.capacity) { marksMissed = true; return {-1, 0, 0}; }
+    if (marksUsed >= marksLayout.capacity) {
+        marksMissed = true;
+        if (auto dot = markSlots.find(dotKey(mark.color)); face && dot != markSlots.end()) return dot->second;
+        return {-1, 0, 0};
+    }
     Face baked = face ? bakeMark(sourceOf(found[static_cast<size_t>(mark.index)]), markLongest(found[static_cast<size_t>(mark.index)], marksPixels), mark.outline)
                       : bakeDot(marksPixels, mark.color, faceOutline);
     MarkSlot slot{-1, baked.width, baked.height};
@@ -729,8 +740,17 @@ void drawMarks(MinecraftUIRenderContext& context, std::vector<Mark> const& shown
     if (shown.empty()) return;
     auto& client = context.mClient;
     pixels = std::clamp(pixels, markMinPixels, markMaxPixels);
-    // Another size, or more kinds than the atlas holds: every mark is baked again as it is asked for.
-    if (pixels != marksPixels || marksMissed) clearMarks(pixels);
+    // Another size: every mark is baked again as it is asked for. A full atlas is cleared only when this
+    // frame's marks fit it (kinds that left free their cells); with more kinds than it holds, the ones baked
+    // stay rather than all being baked and uploaded again every frame.
+    bool refill = false;
+    if (marksMissed && pixels == marksPixels) {
+        std::unordered_set<std::uint64_t> wanted;
+        for (auto const& mark : shown) wanted.insert(markKey(mark));
+        refill = wanted.size() <= static_cast<size_t>(marksLayout.capacity);
+        marksMissed = false;
+    }
+    if (pixels != marksPixels || refill) clearMarks(pixels);
     double const scale = pixelsPerGui(client);
     int const step = wholePixelsPerGui(scale);
     float const span = 1.f / markAtlasSide;
