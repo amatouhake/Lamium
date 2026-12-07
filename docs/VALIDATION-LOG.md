@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map name plates steady while the distance changes (L-457, 2026-12-07)
+
+Build `53fd7a90` (default options), DLL SHA-256
+`1acb507f0ffafc831c8c171b5d65f81796ecd08a44baf38ff6732d8d3dad2cf0`,
+1.26.60.05 Dev, by the maintainer: walking with the minimap enlarged,
+the waypoints' names and plates no longer shake sideways. Not seen:
+players' names on either map (white, the plate), other GUI scales.
+
 ## Map name plates on a moving minimap (L-457, 2026-12-07)
 
 Build `c1feb2d3` (default options), DLL SHA-256
