@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Paper doll always shown (L-447, 2026-12-08)
+
+Build `7d1e5a14` on `night/L-447` (default options), DLL SHA-256
+`31a5c7497545a2bac2c2b77cf8f21bc0836aac91a03b3594318226d0fc4a1213`,
+1.26.60.05 Dev, local Creative world, by Claude with computer use (Info HUD
+off, Game HUD placement off): with the switch on, the doll stays shown
+25 s after entering with no action; the row shows under HUD (whole HUD) with
+its help text; switched off from the row, the doll is gone 3 s later. A
+read-only trace before it (same night) logged `HudPlayerRenderer::$render`
+every frame whether the doll showed or not and `mRenderTime` at 1 while
+sneaking, counted down to 0 in about a second. Not seen: the Info HUD or
+Debug View over the doll still hiding it, F1, the key, other languages,
+Pocket UI, servers.
+
 ## FreeCamera stopping at the loaded edge, then reverted (L-227, 2026-12-08)
 
 Build `93eebed0` (default options), DLL SHA-256
