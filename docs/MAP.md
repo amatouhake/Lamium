@@ -81,8 +81,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - HUD element, default top right; its HUD scale alone sizes it: at 100 % the
   side is 4/15 of the screen height, 288 px at 1080p (L-457; older files convert once, `fromSmallerSide`). Its text
   (compass letters with their margin, lines below, player names) keeps the
-  standard size or follows the scale by HUD layout's Look (L-357; following
-  unless chosen; an old Text size takes the nearer choice); the box grows
+  standard size or follows the scale by HUD layout's Look (L-357; standard on a new or reset
+  minimap, L-457; a saved one as saved; an old Text size takes the nearer choice); the box grows
   with it. An old "Map size" (`map.size`) converts once on load to scale x
   (size / 20), 5 % steps, 50-200 %, and is removed at the next save.
   Hold-to-enlarge: twice the side at the same scale, at most 85 % of the

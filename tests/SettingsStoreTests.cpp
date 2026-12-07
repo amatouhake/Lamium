@@ -765,10 +765,11 @@ void settingsStoreTests() {
     {
         // L-357: standard-size text, off unless chosen (maintainer 2026-11-30).
         check(!decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.target.standardText
-                  && !decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.minimap.standardText,
-              "a saved element and one not saved follow their scale");
-        check(!decodeSettings("{}").hud.durability.standardText && !decodeSettings("{}").hud.info.standardText,
-              "a new install starts every element's text following its scale");
+                  && !decodeSettings(R"({"hud":{"minimap":{"scale":150}}})").hud.minimap.standardText,
+              "a saved element without the choice follows its scale");
+        check(!decodeSettings("{}").hud.durability.standardText && !decodeSettings("{}").hud.info.standardText
+                  && decodeSettings("{}").hud.minimap.standardText,
+              "a new install starts the minimap's text at the standard size, the others following their scale (L-457)");
         check(decodeSettings(R"({"hud":{"durability":{"scale":150,"standardText":true}}})").hud.durability.standardText,
               "a saved choice of the standard size is kept");
         Settings sized;

@@ -101,7 +101,8 @@ inline constexpr bool hudTextChoice(HudElementId id) {
 inline float hudTextZoom(HudElementId id, HudElement const& element) {
     return hudTextChoice(id) && element.standardText ? 1.f : clampHudScale(element.scale) / 100;
 }
-// Text follows the scale by default, on new installs and a reset too (maintainer 2026-11-30).
+// Text follows the scale by default, on new installs and a reset too (maintainer 2026-11-30); the
+// minimap's starts at the standard size: its text need not grow with the map (L-457, 2026-12-07).
 inline constexpr HudElement defaultHudElement(HudElementId id) {
     switch (id) {
     // Info per line and Status on a card: chosen in game for L-98 (2026-10-06).
@@ -111,7 +112,7 @@ inline constexpr HudElement defaultHudElement(HudElementId id) {
     // Small and away from the crosshair so it does not compete with the view.
     case HudElementId::Magnification: return {Anchor::Center, 0, 36, 75, ElementBackground::None, true};
     case HudElementId::Durability: return {Anchor::BottomLeft, hudInset, -hudInset, 100, ElementBackground::None, true};
-    case HudElementId::Minimap: return {Anchor::TopRight, -hudInset, hudInset, 100, ElementBackground::None, true};
+    case HudElementId::Minimap: return {Anchor::TopRight, -hudInset, hudInset, 100, ElementBackground::None, true, true};
     // Left, below where the info lines usually end (docs/demos/schematic.html).
     case HudElementId::Schematic: return {Anchor::MiddleLeft, hudInset, 0, 100, ElementBackground::Card, false};
     // Top center while its key is held (docs/demos/player-list.html).
