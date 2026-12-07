@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Name Labels</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>地図の名前ラベル: ワールドマップとミニマップの見た目</h1>
+    <p class="lk-lede">各枠の上がワールドマップの一部、下がミニマップの右下の角です（枠線が右と下にあります）。左上が今の描き方（WorldMap.cpp の smallLabel、Minimap.cpp の名前と placeLabels の大きさと位置そのまま）、ほかが案です。どちらも「プレイヤー名」とワールドマップの「名前を常に表示」がオンの状態です。地形と頭の絵は仮のもので、ゲームの絵ではありません。文字はゲームのフォントに近い代わりのフォントです。</p>
+    <p class="lk-meta">L-457 · 2026-12-07 · 決めること: 名前の後ろの板の有無と、二つの地図でそろえるか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="maps"></div>
+  <section class="lk-box">
+    <h2>今の決まり（コードから）</h2>
+    <ul>
+      <li><b>ワールドマップ:</b> ウェイポイント、設計図、図形、プレイヤーの名前はすべて同じ描き方です。文字 75 %、影あり、後ろに黒 50 % の板（左右 2、上下 1 だけ広い）。印の下に中央ぞろえ。重なっても全部出し、画面の端でも寄せません。色はウェイポイントなどが白、プレイヤーが水色（ロケーター情報だけの人は灰色）。</li>
+      <li><b>ミニマップ:</b> 文字 75 %（× 文字の大きさ）、影あり、板なし。印の下、入らなければ上。枠の中に寄せ、前に置いた名前と重なるものは出しません（プレイヤーが近い順、次にウェイポイント）。色は白（ロケーター情報だけの人と距離の行は灰色）。ウェイポイントの名前は拡大キーの間だけ、距離と 2 行で出ます。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>板:</b> 両方に付ける（案 A）、両方とも外す（案 B）、縁取り文字にする（案 C）、今のまま地図ごとに違う、のどれにするか。板の濃さは 50 % のままか。</li>
+      <li><b>ミニマップの 2 行（拡大中）:</b> 板を付けるなら、名前と距離を 1 枚の板にまとめる描き方でよいか（このモックはそうしています）。</li>
+      <li><b>プレイヤー名の色:</b> ワールドマップは水色、ミニマップは白です。そろえるか、そろえるならどちらか。</li>
+      <li><b>ワールドマップの重なり:</b> 今は重なっても全部出します。ミニマップと同じく、重なる名前を出さないようにするか。</li>
+      <li><b>案 C について:</b> 今の共通ウィジェットには影しかないので、縁取りは同じ文字を位置をずらして重ねて描く新しい描き方が要ります（描く回数が増えます）。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { view: 'zoom', screen: '1080-75', terrain: 'grass', enlarged: false, plate: .5, color: null, avoid: false };
+// Screen pixels per GUI unit and the screen's height in pixels; the minimap's side is 4/15 of the height.
+const SCREENS = { '1080-75': { guiScale: 3, px: 1080 }, '1080-100': { guiScale: 4, px: 1080 }, '1440-100': { guiScale: 4, px: 1440 } };
+const WORLD = { width: 104, height: 58 }, MINI = { width: 92, height: 58 };
+const base = () => Lamium.pick(Lamium.text(['Base', '拠点', '据点', '據點']));
+const worldMarks = () => [
+  { kind: 'player', x: 18, y: 11, name: 'Alex' },
+  { kind: 'player', x: 60, y: 11, name: 'Rin' },
+  { kind: 'player', x: 69, y: 14, name: 'Kiri_0817' },
+  { kind: 'player', x: 88, y: 38, name: 'Mio', distant: true },
+  { kind: 'waypoint', x: 24, y: 38, name: base(), color: 6 },
+  { kind: 'waypoint', x: 52, y: 40, name: 'Village', color: 2 },
+];
+const miniMarks = () => [
+  { kind: 'player', x: 16, y: 10, name: 'Alex', meters: 12 },
+  { kind: 'player', x: 46, y: 12, name: 'Rin', meters: 30 },
+  { kind: 'player', x: 54, y: 15, name: 'Kiri_0817', meters: 34 },
+  { kind: 'player', x: 85, y: 28, name: 'Haru', meters: 41 },
+  { kind: 'player', x: 44, y: 50, name: 'Sora', meters: 25 },
+  { kind: 'player', x: 68, y: 40, name: 'Mio', distant: true, meters: 58 },
+  { kind: 'waypoint', x: 20, y: 34, name: base(), color: 6, meters: 44 },
+];
+function screen() { return SCREENS[state.screen]; }
+function maps(stage, look) {
+  const { guiScale, px } = screen(), side = px * 4 / 15 / guiScale;
+  const shared = { guiScale, screenPx: px, terrain: state.terrain, look };
+  Lamium.mapNames(stage, 4, 4, { map: 'world', ...WORLD, marks: worldMarks(), ...shared });
+  Lamium.mapNames(stage, 4, 4 + WORLD.height + 4, { map: 'minimap', ...MINI, side, marks: miniMarks(), names: true, enlarged: state.enlarged, ...shared });
+}
+// 実寸: one screen pixel of the maps is one pixel of this monitor. 拡大: a whole number of them, as many as fit
+// the column. Set again after the kit fits the stage to its column (an observer made later runs later).
+function fitStage(stage) {
+  const ratio = window.devicePixelRatio || 1, perUnit = screen().guiScale;
+  const fits = Math.floor(stage.parentElement.clientWidth * ratio / (stage.size.width * perUnit));
+  const scale = (state.view === 'actual' ? 1 : Math.max(1, fits)) * perUnit / ratio;
+  const transform = `scale(${scale})`, height = Math.ceil(stage.size.height * scale) + 'px';
+  if (stage.style.transform !== transform) stage.style.transform = transform;
+  if (stage.parentElement.style.height !== height) stage.parentElement.style.height = height;
+}
+function fitStages() {
+  document.querySelectorAll('#maps .lk-stage').forEach((stage) => {
+    new ResizeObserver(() => fitStage(stage)).observe(stage.parentElement);
+    fitStage(stage);
+  });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '表示', [['zoom', 'ピクセルが見える拡大'], ['actual', '実寸']], state.view, (v) => { state.view = v; draw(); });
+  Lamium.page.choice(c, '画面', [['1080-75', '1920×1080、UI 75 %'], ['1080-100', '1920×1080、UI 100 %'], ['1440-100', '2560×1440、UI 100 %']], state.screen, (v) => { state.screen = v; draw(); });
+  Lamium.page.choice(c, '地形', [['grass', '草地と水'], ['bright', '明るい（砂・石）']], state.terrain, (v) => { state.terrain = v; draw(); });
+  Lamium.page.choice(c, '拡大キー（ミニマップ）', [[false, '通常'], [true, '押している間']], state.enlarged, (v) => { state.enlarged = v; draw(); });
+  Lamium.page.choice(c, '案の板の濃さ', [[.5, '50 %（今）'], [.7, '70 %']], state.plate, (v) => { state.plate = v; draw(); });
+  Lamium.page.choice(c, '案のプレイヤー名の色', [[null, '今のまま（地図ごと）'], ['text', '白にそろえる'], ['info', '水色にそろえる']], state.color, (v) => { state.color = v; draw(); });
+  Lamium.page.choice(c, '案のワールドマップの重なり', [[false, '全部出す（今）'], [true, '重なる名前は出さない']], state.avoid, (v) => { state.avoid = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const width = WORLD.width + 8, height = WORLD.height + MINI.height + 12;
+  const common = { playerColor: state.color, ...(state.avoid ? { avoid: true } : {}) };
+  const stage = (look) => ({ width, height, world: false, draw: (s) => maps(s, look) });
+  Lamium.page.compare(document.getElementById('maps'), [
+    { kind: 'today', title: '今: ワールドマップは板あり、ミニマップは影だけ', ...stage(null),
+      note: 'ワールドマップは重なっても全部出します（Rin と Kiri_0817）。ミニマップは重なる名前を出さず、端では枠の中に寄せ、下に入らなければ上に出します。' },
+    { kind: 'proposal', title: '案 A: 両方に板', ...stage({ ...common, plate: state.plate }),
+      note: 'ミニマップの名前にもワールドマップと同じ板を付けます。ワールドマップは今のままです。板のぶん地図が隠れます。' },
+    { kind: 'proposal', title: '案 B: 両方とも板なし（影だけ）', ...stage({ ...common, plate: 0 }),
+      note: 'ワールドマップの板を外して、ミニマップと同じ影だけの文字にします。ミニマップは今のままです。明るい地形で読みやすさを比べてください。' },
+    { kind: 'proposal', title: '案 C: 両方とも縁取り文字', ...stage({ ...common, plate: 0, shadow: false, outline: true }),
+      note: '板も影もやめて、文字のまわりを 1 文字ピクセルの黒で囲みます。板より地図が隠れません。今の共通ウィジェットには無い描き方です。' },
+  ]);
+  fitStages();
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
