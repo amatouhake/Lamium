@@ -2239,6 +2239,11 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     }
     float height = 10 + rowsHeight + 3;
     float x = std::min(m.x, size.x - width - 2), y = std::min(m.y, size.y - bottomHeight - height - 2);
+    // At the pointer's fractional place the fill and the frame's one-unit
+    // lines round to different pixels and a gap shows between them.
+    auto snap = [](float units) { return static_cast<float>(snapToPixel(units, state.pixelsPerUnit)); };
+    float right = snap(x + width), bottom = snap(y + height);
+    x = snap(x), y = snap(y), width = right - x, height = bottom - y;
     ui::fill(context, x, y, width, height, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, width, height, ui::palette::white, .14f);
     ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, ui::palette::faint);
