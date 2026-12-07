@@ -398,6 +398,34 @@
     L.chevron(p, ibx + ibw - 8, y + 3, true, 'text');
     return { dimX, dimW, afterX, afterW, top, oneRow };
   };
+  // ---- World map right-click menu: WorldMap.cpp drawMenu (item height 11, pad 4, head at 0.75) ----
+  // worldMapMenu(p, x, y, {head, items: [{text, danger, armed, hover} | {rule: true}]}) -> {width, height}.
+  // A danger item (Delete) is red while armed and red text under the pointer. {rule: true} is not in the
+  // game yet: a proposal's line between groups, the same line as under the head, with 1 unit either side.
+  L.worldMapMenu = (p, x, y, { head = '', items = [] } = {}) => {
+    const itemH = 11, pad = 4, ruleH = 3;
+    let width = L.textWidth(head) * .75 + 2 * pad, inner = 0;
+    for (const it of items) {
+      if (it.rule) { inner += ruleH; continue; }
+      width = Math.max(width, L.textWidth(it.text) + 2 * pad);
+      inner += itemH;
+    }
+    width = Math.ceil(width);
+    const height = 10 + inner + 3;
+    L.fill(p, x, y, width, height, 'panel', S.opacity.floating);
+    L.frame(p, x, y, width, height, 'white', .14);
+    L.labelScaled(p, x + pad, y + 2, width - 2 * pad, head, .75, { color: 'faint' });
+    L.fill(p, x + 1, y + 9, width - 2, 1, 'white', .14);
+    let iy = y + 11;
+    for (const it of items) {
+      if (it.rule) { L.fill(p, x + 1, iy + 1, width - 2, 1, 'white', .14); iy += ruleH; continue; }
+      if (it.danger && it.armed) L.fill(p, x + 1, iy, width - 2, itemH, 'danger');
+      else if (it.hover) L.fill(p, x + 1, iy, width - 2, itemH, 'white', .07);
+      L.label(p, x + pad, iy + 1, width - 2 * pad, it.text, { color: it.danger && it.hover && !it.armed ? 'dangerText' : 'text' });
+      iy += itemH;
+    }
+    return { width, height };
+  };
   // ---- Stage: a GUI-unit canvas scaled to its column ----
   // stage(container, {width, height, world}) -> the element to draw on (1 px = 1 GUI unit).
   L.stage = (container, { width = 640, height = 380, world = true } = {}) => {

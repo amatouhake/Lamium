@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World map menu order</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ワールドマップの右クリックメニュー: 項目の並び</h1>
+    <p class="lk-lede">左上が今のメニュー（WorldMap.cpp の drawMenu と同じ寸法）、ほかが並びの案です。どの案も「座標をコピー」を足し、地面とウェイポイントのメニューを並べています。線とテレポートの有無は上の切り替えで全部の案に効きます。</p>
+    <p class="lk-meta">L-460 · 2026-12-07 · 決めること: 並びと区切り線</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>並び</b>: 案 1〜3 のどれにするか。違いは「コピーを隣に置くか」と「テレポートを最後に置くか」です。</li>
+      <li><b>区切り線</b>: 入れるか。入れると項目は同じでもメニューが 3 単位ずつ高くなります。</li>
+      <li><b>テレポートが出ないとき</b>: 「出ない」に切り替えると、テレポートより下の項目が 1 段上にずれる案（案 3 のウェイポイント）があります。</li>
+      <li><b>削除の位置</b>: ウェイポイントで削除を最後にするか、テレポートを最後にするか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { rules: 'on', teleport: 'on', site: 'chunkbase', hover: 'none' };
+const COPY_COORDS = Lamium.text(['Copy coordinates', '座標をコピー', '复制坐标', '複製座標']);
+const OPEN_WKD = Lamium.text(['Open this place in WKD', 'ここを WKD で開く', '在 WKD 中打开此处', '在 WKD 中開啟此處']);
+const ORDERS = [
+  { id: '1', title: '案 1: この場所 → 外部サイト → テレポート',
+    note: 'ゲームの中でこの場所に使う操作を上に、シード値を使う外部の 2 項目をまとめ、サーバーにコマンドを送るテレポートを最後に置きます。テレポートが出なくても他の項目は動きません。',
+    ground: ['add', 'coords', '|', 'open', 'seed', '|', 'teleport'],
+    waypoint: ['edit', 'hide', 'coords', '|', 'delete', '|', 'teleport'] },
+  { id: '2', title: '案 2: コピーを隣に並べる',
+    note: '「座標をコピー」と「シード値をコピー」を隣に置きます。開く・追加などの操作とコピーで分かれます。テレポートは最後です。',
+    ground: ['add', 'open', '|', 'coords', 'seed', '|', 'teleport'],
+    waypoint: ['edit', 'hide', '|', 'coords', '|', 'delete', '|', 'teleport'] },
+  { id: '3', title: '案 3: 位置で動く機能 → シード値の機能',
+    note: '追加・座標コピー・テレポートを上にまとめ、シード値がいる 2 項目（同じ設定スイッチで出し入れされる）を下に置きます。テレポートが出ないと、その下の項目が 1 段上がります。',
+    ground: ['add', 'coords', 'teleport', '|', 'open', 'seed'],
+    waypoint: ['edit', 'hide', 'coords', 'teleport', '|', 'delete'] },
+];
+
+function text(id, kind) {
+  switch (id) {
+    case 'add': return Lamium.t('worldMap.addHere');
+    case 'coords': return Lamium.pick(COPY_COORDS);
+    case 'open': return state.site === 'wkd' ? Lamium.pick(OPEN_WKD) : Lamium.t('worldMap.openSeedMap');
+    case 'seed': return Lamium.t('worldMap.copySeed');
+    case 'teleport': return Lamium.t(kind === 'ground' ? 'worldMap.teleportHere' : 'worldMap.teleport');
+    case 'edit': return Lamium.t('worldMap.edit');
+    case 'hide': return Lamium.t('worldMap.hide');
+    case 'delete': return Lamium.t('worldMap.delete');
+  }
+  Lamium.report('項目がありません: ' + id);
+  return id;
+}
+// A list of ids and '|' into menu items: teleport and lines follow the switches; no line at either end
+// or twice in a row once an item is gone.
+function items(ids, kind) {
+  const kept = ids.filter((id) => id === '|' ? state.rules === 'on' : id !== 'teleport' || state.teleport === 'on');
+  const out = [];
+  for (const id of kept) {
+    if (id === '|') { if (out.length && !out.at(-1).rule) out.push({ rule: true }); continue; }
+    out.push({ text: text(id, kind), danger: id === 'delete', hover: state.hover === id });
+  }
+  if (out.length && out.at(-1).rule) out.pop();
+  return out;
+}
+const GROUND_HEAD = '-875, 63, 1374';
+const WAYPOINT_HEAD = 'Ship  -862, 62, 1383';
+function drawPair(stage, ground, waypoint) {
+  Lamium.fill(stage, 0, 0, stage.size.width, 12, 'panel', .6);
+  Lamium.label(stage, 6, 2, 120, Lamium.text(['Ground', '地面', '地面', '地面'])[Lamium.lang], { color: 'dim' });
+  Lamium.label(stage, 146, 2, 120, Lamium.text(['Waypoint', 'ウェイポイント', '路径点', '路徑點'])[Lamium.lang], { color: 'dim' });
+  Lamium.worldMapMenu(stage, 6, 18, { head: GROUND_HEAD, items: ground });
+  Lamium.worldMapMenu(stage, 146, 18, { head: WAYPOINT_HEAD, items: waypoint });
+}
+function todayItems(kind) {
+  // WorldMap.cpp menuItems today: no coordinate copy, no lines, teleport last when allowed.
+  return items(kind === 'ground' ? ['add', 'open', 'seed', 'teleport'] : ['edit', 'hide', 'delete', 'teleport'], kind);
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '区切り線（案だけ）', [['on', 'あり'], ['off', 'なし']], state.rules, (v) => { state.rules = v; draw(); });
+  Lamium.page.choice(c, 'テレポート', [['on', '出る（/tp が使える世界）'], ['off', '出ない']], state.teleport, (v) => { state.teleport = v; draw(); });
+  Lamium.page.choice(c, 'シードマップ', [['chunkbase', 'ChunkBase（標準）'], ['wkd', 'WKD']], state.site, (v) => { state.site = v; draw(); });
+  Lamium.page.choice(c, 'ポインター', [['none', 'なし'], ['coords', '座標をコピー'], ['delete', '削除']], state.hover, (v) => { state.hover = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const rules = state.rules;
+  const cases = [{ kind: 'today', title: '今', width: 280, height: 110,
+    note: '地面: 追加 → シードマップ → シード値 → テレポート。ウェイポイント: 編集 → 隠す → 削除 → テレポート。区切り線は見出しの下だけです。',
+    draw: (stage) => { state.rules = 'off'; const g = todayItems('ground'), w = todayItems('waypoint'); state.rules = rules; drawPair(stage, g, w); } }];
+  for (const o of ORDERS)
+    cases.push({ kind: 'proposal', title: o.title, note: o.note, width: 280, height: 110,
+      draw: (stage) => drawPair(stage, items(o.ground, 'ground'), items(o.waypoint, 'waypoint')) });
+  Lamium.page.compare(document.getElementById('view'), cases);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
