@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map name plates on a moving minimap (L-457, 2026-12-07)
+
+Build `c1feb2d3` (default options), DLL SHA-256
+`bce35efa518de0eb181f4636c447c51c07f2988340e38eee3cf3614942410a42`,
+1.26.60.05 Dev, by the maintainer: the world map's plates look as
+before (sharp sides, the text centered). On the enlarged minimap the
+names still shake finely sideways while walking, not up and down; the
+maintainer suspects the changing distance.
+
 ## Map names on a dark plate, distances on the world map (L-457, 2026-12-07)
 
 Build `ee50b5fb` (default options), DLL SHA-256

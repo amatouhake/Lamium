@@ -226,8 +226,19 @@ void label(MinecraftUIRenderContext& context, float x, float y, float width, std
     labelScaled(context, x, y, width, std::move(text), 1.f, value, align);
 }
 float plateLabelWidth(MinecraftUIRenderContext& context, std::vector<PlateLine> const& lines, float scale) {
+    // Every digit counts as the widest one: a distance that changes as the player walks must not
+    // change the plate's width and move the name with it (digits differ in width in some fonts).
     float wide = 0;
-    for (auto const& line : lines) wide = std::max(wide, textWidthScaled(context, line.text, scale));
+    for (auto const& line : lines) {
+        float w = textWidthScaled(context, line.text, scale);
+        if (std::any_of(line.text.begin(), line.text.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+            float digit[10], widest = 0;
+            for (int d = 0; d < 10; ++d) widest = std::max(widest, digit[d] = textWidthScaled(context, std::string(1, static_cast<char>('0' + d)), scale));
+            for (char c : line.text)
+                if (c >= '0' && c <= '9') w += widest - digit[c - '0'];
+        }
+        wide = std::max(wide, w);
+    }
     return wide;
 }
 void plateLabel(MinecraftUIRenderContext& context, float left, float top, float width, std::vector<PlateLine> const& lines, float scale) {
