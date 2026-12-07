@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smooth camera rows, no drift (L-435, 2026-12-08)
+
+`8ff43ba9` on `night/L-435` (DLL SHA-256
+`c170bc8cb7284bae28be4a70ae351400c69838f8fdf44c4a84900c3b116dc454`),
+1.26.60.05 Dev, local world, by Claude with computer use: the Smooth camera
+rows show in the settings; with the switch on and the mouse at
+rest the view stays still and the frame rate is unchanged. Not seen: any
+turn (synthetic mouse moves do not turn the game's view), Zoom, Freelook,
+FreeCamera, a server.
+
 ## FreeCamera stopping at the loaded edge, then reverted (L-227, 2026-12-08)
 
 Build `93eebed0` (default options), DLL SHA-256
