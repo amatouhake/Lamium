@@ -459,7 +459,8 @@ A full-screen map of the places you have been, saved per world or server; drag, 
 |---|---|---|
 | Record | Off | A full-screen map of the places you have been, saved per world or server; drag, zoom with the wheel, right-click for waypoints. Record adds the terrain around you. |
 | Always show names | Off | On: the world map always shows the names of waypoints, placed schematics and shapes. Off: a name shows while the pointer is over its mark, and for the selected one. |
-| Seed map link and seed copy | On | Adds to the world map's right-click menu: open ChunkBase's seed map at that place, or copy the seed. ChunkBase is an outside site. Some servers may treat using the seed as unfair. |
+| Seed map link and seed copy | On | Adds to the world map's right-click menu: open an outside seed map at that place (chosen below), or copy the seed. Some servers may treat using the seed as unfair. |
+| Seed map | ChunkBase | The outside seed map the menu opens. ChunkBase keeps the seed and the place in your browser. WKD World Explorer shows block terrain and a 3D view, and sends the seed and the place to its site. |
 
 ## Schematics
 

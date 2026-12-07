@@ -74,6 +74,8 @@ inline constexpr std::array<std::string_view,3> worldMarkerLabels{
     "worldMarkers.always", "worldMarkers.whileHeld", "worldMarkers.off"};
 inline constexpr std::array<std::string_view,2> waypointMeasureLabels{
     "waypointMeasure.3d", "waypointMeasure.horizontal"};
+// L-460: Settings::Map::seedSite.
+inline constexpr std::array<std::string_view,2> seedSiteLabels{"seedSite.chunkBase", "seedSite.wkd"};
 inline constexpr std::array<std::string_view,3> shownOnLabels{
     "shownOn.both", "shownOn.worldMap", "shownOn.minimap"};
 // L-253: the minimap's chosen view, in map::ViewForce order.
@@ -626,6 +628,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::map, &Settings::Map::worldMap>("map.worldMap", "worldMap", "worldMap"),
     toggle<&Settings::map, &Settings::Map::worldMapNames>("map.worldMapNames", "worldMap", "worldMapNames"),
     toggle<&Settings::map, &Settings::Map::seedLink>("map.seedLink", "worldMap", "mapSeedLink"),
+    choice<&Settings::map, &Settings::Map::seedSite, seedSiteLabels>("map.seedSite", "worldMap", "mapSeedSite"),
     toggle<&Settings::schematic, &Settings::Schematic::enabled>("schematic.enabled", "schematic", "schematicShown"),
     {"schematic.ghostTint", "schematicLook", "schematicGhostTint",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.schematic.ghostTint); },

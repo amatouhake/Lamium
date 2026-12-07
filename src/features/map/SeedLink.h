@@ -70,4 +70,40 @@ inline std::string seedMapUrl(std::uint64_t seed, std::string_view platform, int
     return std::format("https://www.chunkbase.com/apps/seed-map#seed={}&platform={}&dimension={}&x={}&z={}&zoom={}",
                        seedText(seed), platform, seedMapDimension(dimension), x, z, zoom);
 }
+
+// WKD's World Explorer (L-460), the other choice. It reads plain query
+// parameters (undocumented; read from its script 2026-12-07), so seed and
+// place reach its server, unlike ChunkBase's fragment. Its Bedrock versions
+// by id, newest first; an id it does not know opens its latest silently.
+inline constexpr auto wkdVersions = std::to_array<SeedMapVersion>({
+    {{26, 66, 0}, "26.66"}, {{26, 63, 0}, "26.63"}, {{26, 62, 0}, "26.62"}, {{26, 60, 0}, "26.60"},
+    {{26, 52, 0}, "26.52"}, {{26, 51, 0}, "26.51"}, {{26, 50, 0}, "26.50"}, {{26, 45, 0}, "26.45"},
+    {{26, 40, 0}, "26.40"}, {{26, 30, 0}, "26.30"}, {{26, 23, 0}, "26.23"}, {{26, 20, 0}, "26.20"},
+    {{26, 0, 0}, "26.0"}, {{1, 21, 132}, "1.21.132"}, {{1, 21, 120}, "1.21.120"}, {{1, 21, 114}, "1.21.114"},
+    {{1, 21, 111}, "1.21.111"}, {{1, 21, 101}, "1.21.101"}, {{1, 21, 90}, "1.21.90"}, {{1, 21, 84}, "1.21.84"},
+    {{1, 21, 80}, "1.21.80"}, {{1, 21, 73}, "1.21.73"}, {{1, 21, 70}, "1.21.70"}, {{1, 21, 60}, "1.21.60"},
+    {{1, 21, 50}, "1.21.50"}, {{1, 21, 40}, "1.21.40"}, {{1, 21, 20}, "1.21.20"}, {{1, 21, 0}, "1.21"},
+    {{1, 20, 0}, "1.20"},
+});
+// The same rule as ChunkBase's maps: the newest not newer than the game.
+inline std::string_view wkdVersion(int major, int minor, int patch) {
+    auto version = seedMapVersionOf(major, minor, patch);
+    for (auto const& entry : wkdVersions)
+        if (std::tie(entry.from[0], entry.from[1], entry.from[2]) <= std::tie(version[0], version[1], version[2]))
+            return entry.id;
+    return wkdVersions.back().id;
+}
+// WKD numbers the Nether -1 and the End 1.
+inline int wkdDimension(int dimension) { return dimension == 1 ? -1 : dimension == 2 ? 1 : 0; }
+// Its zoom is screen pixels per block; it keeps the view within its own limits.
+inline double wkdZoom(double pixelsPerBlock) {
+    if (!(pixelsPerBlock > 0) || !std::isfinite(pixelsPerBlock)) return 1;
+    return std::round(std::clamp(pixelsPerBlock, .001, 32.0) * 1000) / 1000;
+}
+// The place is also sent as the selected point, so the site marks it.
+inline std::string wkdUrl(std::uint64_t seed, std::string_view version, int dimension, int x, int z, double zoom = 1) {
+    return std::format("https://wkd.gg/minecraft/world-explorer/?seed={}&edition=bedrock&version={}&dimension={}"
+                       "&x={}&z={}&zoom={}&px={}&pz={}",
+                       seedText(seed), version, wkdDimension(dimension), x, z, zoom, x, z);
+}
 }

@@ -178,11 +178,11 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   keeps its shape, the rest under "+N ▾"; named from the identifier ("example:sky_islands"
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
-- Right-click: on empty ground "Add here" (Y is the recorded surface, else
-  the player's), teleport items gated by permissions and available commands
-  (the ordinary command; server acceptance not assumed, L-104) and the seed
-  link (L-82); on a waypoint Edit (selects it in the panel), hide/show,
-  delete (two presses).
+- Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
+  Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
+  (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,
+  Copy coordinates, a line, Delete (two presses). Teleport is gated by permissions and commands (the
+  ordinary command; server acceptance not assumed, L-104).
 - Side panel ("List", remembered): rows move the map; clicking a marker
   selects it; editor with name (typed on the map), X/Y/Z steppers, Move here,
   Show, colors, "Open in screen", two-press delete.

@@ -236,8 +236,10 @@ switch at the bottom of the map is the same setting. Saved per local world,
 or per server address and port.
 
 - Zooms out until everything explored fits on the screen.
-- A side panel lists waypoints, placed schematics and shapes, with a link
-  that opens the same place in ChunkBase's seed map.
+- A side panel lists waypoints, placed schematics and shapes.
+- Right-click a place or a waypoint to add a waypoint, teleport (where
+  allowed) or copy its coordinates; on the ground also copy the seed or
+  open the place in an outside seed map, ChunkBase or WKD World Explorer.
 - Schematic placements and shapes show on the map; a click selects one, and
   its menu shows or hides it or opens it in its own screen.
 - The map's top bar holds the Map marks switches and an Information panel

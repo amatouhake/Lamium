@@ -11,6 +11,7 @@
 #include "features/map/MapLayers.h"
 #include "features/map/WorldMapView.h"
 #include "features/map/SeedLink.h"
+#include "features/map/WorldMapMenu.h"
 #include "features/map/Teleport.h"
 #include "features/camera/CameraSessions.h"
 #include "app/Desktop.h"
@@ -717,14 +718,22 @@ std::optional<std::uint64_t> worldSeed() {
 }
 // The seed map knows the three vanilla dimensions only.
 bool seedLinks() { return Runtime::instance().snapshot()->map.seedLink && !dimensions::custom(state.dimension); }
+bool wkdChosen() { return Runtime::instance().snapshot()->map.seedSite == 1; }
 void openSeedMap(int x, int z) {
     auto seed = worldSeed();
     if (!seed) { say(ui::translated("worldMap.noSeed")); return; }
     auto version = ll::getGameVersion();
     // The same scale as the map: screen pixels per block.
-    double zoom = seedMapZoom(state.view.scale() * state.pixelsPerUnit);
-    auto url = seedMapUrl(*seed, seedMapPlatform(version.major, version.minor, version.patch), state.dimension, x, z, zoom);
+    double pixelsPerBlock = state.view.scale() * state.pixelsPerUnit;
+    auto url = wkdChosen()
+        ? wkdUrl(*seed, wkdVersion(version.major, version.minor, version.patch), state.dimension, x, z, wkdZoom(pixelsPerBlock))
+        : seedMapUrl(*seed, seedMapPlatform(version.major, version.minor, version.patch), state.dimension, x, z,
+                     seedMapZoom(pixelsPerBlock));
     if (!openUrl(url)) say(ui::translated("worldMap.linkFailed"));
+}
+void copyCoordinates(int x, int y, int z, bool heightKnown) {
+    auto text = coordinatesText(x, y, z, heightKnown);
+    say(ui::translated(copyText(text) ? "worldMap.coordinatesCopied" : "worldMap.coordinatesCopyFailed", text));
 }
 void copySeed() {
     auto seed = worldSeed();
@@ -774,59 +783,52 @@ void teleport(TeleportTarget target) {
         log(std::format("teleport failed: {}", error.what()));
     }
 }
-std::vector<std::string> menuItems(Menu const& menu, WaypointSet const& set) {
-    std::vector<std::string> items;
-    if (menu.kind == MenuKind::Ground) {
-        items = {ui::translated("worldMap.addHere")};
-        if (seedLinks()) {
-            items.push_back(ui::translated("worldMap.openSeedMap"));
-            items.push_back(ui::translated("worldMap.copySeed"));
-        }
-    } else if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
+// A row of the open menu: ground and waypoint rows by what they are
+// (WorldMapMenu.h), placed schematic and shape rows by position.
+struct MenuRow {
+    std::string text;
+    std::optional<MenuItem> item;
+    bool lineBefore = false;
+};
+std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
+    std::vector<MenuRow> rows;
+    if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
         auto const* area = areaOf(menu.mark);
         auto visibility = ui::translated(area && area->visible ? "worldMap.hide" : "worldMap.show");
-        if (menu.kind == MenuKind::Placement) items = {ui::translated("worldMap.select"), visibility, ui::translated("worldMap.openPlaced")};
-        else items = {visibility, ui::translated("worldMap.openShapes")};
-    } else {
-        auto const* w = waypointOf(set, menu.mark);
-        bool visible = w && w->visible;
-        items = {ui::translated("worldMap.edit"), ui::translated(visible ? "worldMap.hide" : "worldMap.show"),
-                 ui::armedLabel(ui::translated("worldMap.delete"), ui::confirmDelete(), menu.armed)};
+        if (menu.kind == MenuKind::Placement)
+            for (auto& text : {ui::translated("worldMap.select"), visibility, ui::translated("worldMap.openPlaced")}) rows.push_back({text});
+        else
+            for (auto& text : {visibility, ui::translated("worldMap.openShapes")}) rows.push_back({text});
+        return rows;
     }
-    // Last, so the other items keep their positions.
-    if (teleportTarget(menu, set)) items.push_back(ui::translated(menu.kind == MenuKind::Ground ? "worldMap.teleportHere" : "worldMap.teleport"));
-    return items;
+    bool ground = menu.kind == MenuKind::Ground, teleport = teleportTarget(menu, set).has_value();
+    auto const* w = ground ? nullptr : waypointOf(set, menu.mark);
+    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : waypointMenu(teleport)) {
+        std::string text;
+        switch (entry.item) {
+        case MenuItem::AddWaypoint: text = ui::translated("worldMap.addHere"); break;
+        case MenuItem::Teleport: text = ui::translated(ground ? "worldMap.teleportHere" : "worldMap.teleport"); break;
+        case MenuItem::CopyCoordinates: text = ui::translated("worldMap.copyCoordinates"); break;
+        case MenuItem::CopySeed: text = ui::translated("worldMap.copySeed"); break;
+        case MenuItem::OpenSeedMap: text = ui::translated(wkdChosen() ? "worldMap.openWkd" : "worldMap.openSeedMap"); break;
+        case MenuItem::Edit: text = ui::translated("worldMap.edit"); break;
+        case MenuItem::ToggleVisible: text = ui::translated(w && w->visible ? "worldMap.hide" : "worldMap.show"); break;
+        case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), ui::confirmDelete(), menu.armed); break;
+        }
+        rows.push_back({std::move(text), entry.item, entry.lineBefore});
+    }
+    return rows;
 }
-Request chooseMenu(int item) {
+Request chooseMenu(int index) {
     auto menu = *state.menu;
     auto set = waypoints::current();
     Request request;
-    if (auto target = teleportTarget(menu, set);
-        target && item == static_cast<int>(menuItems(menu, set).size()) - 1) {
-        state.menu.reset();
-        teleport(*target);
-        return request;
-    }
-    if (menu.kind == MenuKind::Ground && item > 0) {
-        state.menu.reset();
-        if (item == 1) openSeedMap(menu.worldX, menu.worldZ);
-        else copySeed();
-        return request;
-    }
-    if (menu.kind == MenuKind::Ground) {
-        state.menu.reset();
-        request.kind = Request::Kind::AddWaypoint;
-        auto& d = request.draft;
-        d.x = menu.worldX; d.y = menu.worldY; d.z = menu.worldZ;
-        d.dimension = state.dimension;
-        d.color = nextColor(set.lastColor);
-        d.name = defaultWaypointName(set.waypoints, [](int n) { return ui::translated("waypoint.defaultName", n); });
-        return request;
-    }
-    if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
+    auto rows = menuRows(menu, set);
+    if (index < 0 || index >= static_cast<int>(rows.size())) return request;
+    if (!rows[static_cast<size_t>(index)].item) {
         state.menu.reset();
         if (!areaOf(menu.mark)) return request; // Gone meanwhile: nothing to act on.
-        int action = menu.kind == MenuKind::Shape ? item + 1 : item; // 0 select, 1 show/hide, 2 open
+        int action = menu.kind == MenuKind::Shape ? index + 1 : index; // 0 select, 1 show/hide, 2 open
         if (action == 0) {
             selectPlacement(menu.mark);
             setPanelOpen(true);
@@ -839,21 +841,43 @@ Request chooseMenu(int item) {
         }
         return request;
     }
-    auto const* w = waypointOf(set, menu.mark);
-    if (!w) { state.menu.reset(); return request; }
-    auto name = w->name;
-    if (item == 0) {
-        state.menu.reset();
-        setPanelOpen(true);
-        select(menu.mark, false);
-    } else if (item == 1) {
-        state.menu.reset();
-        changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; });
-    } else if (item == 2) {
+    auto item = *rows[static_cast<size_t>(index)].item;
+    auto const* w = menu.kind == MenuKind::Waypoint ? waypointOf(set, menu.mark) : nullptr;
+    if (menu.kind == MenuKind::Waypoint && !w) { state.menu.reset(); return request; }
+    if (item == MenuItem::Delete) {
         if (!menu.armed && !w->temporary) { state.menu->armed = true; return request; }
         state.menu.reset();
+        auto name = w->name;
         bool saved = deleteMark(menu.mark);
         say(ui::translated(saved ? "worldMap.deleted" : "waypoint.saveError", name));
+        return request;
+    }
+    state.menu.reset();
+    switch (item) {
+    case MenuItem::AddWaypoint: {
+        request.kind = Request::Kind::AddWaypoint;
+        auto& d = request.draft;
+        d.x = menu.worldX; d.y = menu.worldY; d.z = menu.worldZ;
+        d.dimension = state.dimension;
+        d.color = nextColor(set.lastColor);
+        d.name = defaultWaypointName(set.waypoints, [](int n) { return ui::translated("waypoint.defaultName", n); });
+        break;
+    }
+    case MenuItem::Teleport:
+        if (auto target = teleportTarget(menu, set)) teleport(*target);
+        break;
+    case MenuItem::CopyCoordinates:
+        if (w) copyCoordinates(w->x, w->y, w->z, true);
+        else copyCoordinates(menu.worldX, menu.worldY, menu.worldZ, menu.known);
+        break;
+    case MenuItem::CopySeed: copySeed(); break;
+    case MenuItem::OpenSeedMap: openSeedMap(menu.worldX, menu.worldZ); break;
+    case MenuItem::Edit:
+        setPanelOpen(true);
+        select(menu.mark, false);
+        break;
+    case MenuItem::ToggleVisible: changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; }); break;
+    case MenuItem::Delete: break;
     }
     return request;
 }
@@ -2191,7 +2215,7 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
 void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     if (!state.menu) return;
     auto set = waypoints::current();
-    auto items = menuItems(*state.menu, set);
+    auto rows = menuRows(*state.menu, set);
     std::string head;
     auto const& m = *state.menu;
     if (m.kind == MenuKind::Ground)
@@ -2206,27 +2230,36 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (!w) { state.menu.reset(); return; }
         head = w->name + std::format("  {}, {}, {}", w->x, w->y, w->z);
     }
-    constexpr float itemHeight = 11, pad = 4;
-    float width = ui::textWidthScaled(context, head, .75f) + 2 * pad;
-    for (auto const& item : items) width = std::max(width, ui::textWidth(context, item) + 2 * pad);
-    float height = 10 + items.size() * itemHeight + 3;
+    // L-460: a line (the one under the head, a unit above and below) before the outside site and Delete.
+    constexpr float itemHeight = 11, pad = 4, lineHeight = 3;
+    float width = ui::textWidthScaled(context, head, .75f) + 2 * pad, rowsHeight = 0;
+    for (auto const& row : rows) {
+        width = std::max(width, ui::textWidth(context, row.text) + 2 * pad);
+        rowsHeight += itemHeight + (row.lineBefore ? lineHeight : 0);
+    }
+    float height = 10 + rowsHeight + 3;
     float x = std::min(m.x, size.x - width - 2), y = std::min(m.y, size.y - bottomHeight - height - 2);
     ui::fill(context, x, y, width, height, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, width, height, ui::palette::white, .14f);
     ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, ui::palette::faint);
     ui::fill(context, x + 1, y + 9, width - 2, 1, ui::palette::white, .14f);
-    for (size_t i = 0; i < items.size(); ++i) {
-        float iy = y + 11 + i * itemHeight;
-        bool danger = (m.kind == MenuKind::Waypoint && i == 2);
+    // The menu swallows clicks on its head, lines and padding too; its rows lie over this.
+    state.hits.push_back({x, y, width, height, Target::None});
+    float iy = y + 11;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (rows[i].lineBefore) {
+            ui::fill(context, x + 1, iy + 1, width - 2, 1, ui::palette::white, .14f);
+            iy += lineHeight;
+        }
+        bool danger = rows[i].item == MenuItem::Delete;
         bool over = hovering(x, iy, width, itemHeight);
         if (danger && m.armed) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::danger);
         else if (over) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::white, .07f);
-        ui::label(context, x + pad, iy + 1, width - 2 * pad, items[i],
+        ui::label(context, x + pad, iy + 1, width - 2 * pad, rows[i].text,
                   danger && over && !m.armed ? ui::palette::dangerText : ui::palette::text);
         state.hits.push_back({x, iy, width, itemHeight, Target::Menu, static_cast<int>(i)});
+        iy += itemHeight;
     }
-    // The menu swallows clicks on its padding too.
-    state.hits.push_back({x, y, width, 11, Target::None});
 }
 }
 

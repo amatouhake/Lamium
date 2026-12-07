@@ -352,7 +352,7 @@ Json encode(Settings const& settings) {
                  {"waypointsCrossScale", settings.map.waypointsCrossScale}, {"waypointArrival", settings.map.waypointArrival},
                  {"worldMap", settings.map.worldMap},
                  {"worldMapNetherAuto", settings.map.worldMapNetherAuto}, {"worldMapPanel", settings.map.worldMapPanel},
-                 {"seedLink", settings.map.seedLink}, {"worldMapNames", settings.map.worldMapNames},
+                 {"seedLink", settings.map.seedLink}, {"seedSite", settings.map.seedSite}, {"worldMapNames", settings.map.worldMapNames},
                  {"radarFaces", settings.map.radarFaces}, {"worldMapWaypoints", settings.map.worldMapWaypoints},
                  {"worldMapSchematics", settings.map.worldMapSchematics}, {"worldMapShapes", settings.map.worldMapShapes},
                  {"worldMapSlime", settings.map.worldMapSlime}, {"worldMapList", settings.map.worldMapList},
@@ -687,6 +687,7 @@ Settings decodeSettings(std::string_view text) {
         value.map.worldMapNetherAuto = settingsValue(map, "worldMapNetherAuto", value.map.worldMapNetherAuto);
         value.map.worldMapPanel = settingsValue(map, "worldMapPanel", value.map.worldMapPanel);
         value.map.seedLink = settingsValue(map, "seedLink", value.map.seedLink);
+        value.map.seedSite = settingsValue(map, "seedSite", value.map.seedSite);
         value.map.worldMapNames = settingsValue(map, "worldMapNames", value.map.worldMapNames);
         value.map.radarFaces = settingsValue(map, "radarFaces", value.map.radarFaces);
         value.map.worldMapWaypoints = settingsValue(map, "worldMapWaypoints", value.map.worldMapWaypoints);

@@ -1,6 +1,7 @@
 #include "features/map/MapRegion.h"
 #include "features/map/WorldMapView.h"
 #include "features/map/SeedLink.h"
+#include "features/map/WorldMapMenu.h"
 #include "features/map/MapFaces.h"
 #include "features/map/SkinGeometry.h"
 #include "features/map/MapMarks.h"
@@ -264,6 +265,46 @@ void seedLinks() {
     check(seedMapZoom(1) == 1 && seedMapZoom(.25) == .5 && seedMapZoom(1 / 8.) == .25 && seedMapZoom(8) == 1.75,
           "the zoom matches ChunkBase's measured scale");
     check(seedMapZoom(64) == 1.75 && seedMapZoom(1 / 64.) == 0 && seedMapZoom(0) == 1, "the zoom stays in range");
+    // L-460: WKD's World Explorer.
+    check(wkdVersion(1, 26, 60) == "26.60" && wkdVersion(1, 26, 61) == "26.60" && wkdVersion(1, 26, 0) == "26.0",
+          "WKD takes its newest version not newer than the game");
+    check(wkdVersion(1, 21, 132) == "1.21.132" && wkdVersion(1, 21, 10) == "1.21" && wkdVersion(1, 30, 0) == "26.66"
+              && wkdVersion(1, 12, 0) == "1.20",
+          "1.21 by patch; newer and older games take the ends of the table");
+    check(wkdDimension(0) == 0 && wkdDimension(1) == -1 && wkdDimension(2) == 1, "WKD numbers the Nether -1, the End 1");
+    check(wkdZoom(2) == 2 && wkdZoom(.25) == .25 && wkdZoom(64) == 32 && wkdZoom(0) == 1 && wkdZoom(1 / 3.) == .333,
+          "WKD's zoom is pixels per block, kept in range");
+    check(wkdUrl(42, "26.60", 1, -100, 250, 0.5)
+              == "https://wkd.gg/minecraft/world-explorer/?seed=42&edition=bedrock&version=26.60&dimension=-1&x=-100&z=250&zoom=0.5&px=-100&pz=250",
+          "the WKD link names seed, edition, version, dimension, place, zoom and the selected point");
+}
+void worldMapMenus() {
+    using I = MenuItem;
+    auto items = [](std::vector<MenuEntry> const& entries) {
+        std::vector<I> out;
+        for (auto const& e : entries) out.push_back(e.item);
+        return out;
+    };
+    auto lines = [](std::vector<MenuEntry> const& entries) {
+        std::vector<bool> out;
+        for (auto const& e : entries) out.push_back(e.lineBefore);
+        return out;
+    };
+    auto full = groundMenu(true, true);
+    check(items(full) == std::vector<I>{I::AddWaypoint, I::Teleport, I::CopyCoordinates, I::CopySeed, I::OpenSeedMap},
+          "ground: the here actions, the copies, then the outside seed map");
+    check(lines(full) == std::vector<bool>{false, false, false, false, true}, "a line only before the outside seed map");
+    check(items(groundMenu(false, false)) == std::vector<I>{I::AddWaypoint, I::CopyCoordinates}
+              && lines(groundMenu(false, false)) == std::vector<bool>{false, false},
+          "without teleport and seed items the ground menu has no line");
+    auto waypoint = waypointMenu(true);
+    check(items(waypoint) == std::vector<I>{I::Edit, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::Delete}
+              && lines(waypoint) == std::vector<bool>{false, false, false, false, true},
+          "waypoint: Delete last, after a line");
+    check(items(waypointMenu(false)) == std::vector<I>{I::Edit, I::ToggleVisible, I::CopyCoordinates, I::Delete},
+          "a waypoint without teleport keeps Delete last");
+    check(coordinatesText(-875, 63, 1374, true) == "-875 63 1374" && coordinatesText(-875, 0, 1374, false) == "-875 ~ 1374",
+          "copied coordinates are ready for /tp, ~ for an unknown height");
 }
 void radarFaces() {
     // An 8x4 texture: a 2x3 front at (1,0) in red tones and a 2x1 "nose"
@@ -752,6 +793,7 @@ void worldMapTests() {
     playerHeads();
     skinGeometry();
     seedLinks();
+    worldMapMenus();
     regions();
     mapMarks();
     images();

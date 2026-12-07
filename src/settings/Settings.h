@@ -237,6 +237,7 @@ struct Settings {
         bool worldMap = false; // Recording and the world map screen.
         bool worldMapNetherAuto = true; // Kept for settings compatibility; the map now opens at the player's height.
         bool seedLink = true; // World map menu: open an external seed map here, copy the seed.
+        int seedSite = 0; // L-460: the seed map it opens, 0 ChunkBase, 1 WKD World Explorer.
         bool worldMapNames = false; // Every mark's name; off: under the pointer, selected or with a menu.
         bool worldMapPanel = true; // The world map's waypoint side panel is open; changed on the map.
         // Map marks (L-297): the heading's switch, each mark's switch (the
@@ -522,6 +523,7 @@ struct Settings {
         map.zoom = map::clampZoomIndex(map.zoom);
         map.waypointsWorld = std::clamp(map.waypointsWorld, 0, 2);
         map.waypointMeasure = std::clamp(map.waypointMeasure, 0, 1);
+        map.seedSite = std::clamp(map.seedSite, 0, 1);
         map.caveView = std::clamp(map.caveView, 0, 2);
         map.netherView = std::clamp(map.netherView, 0, 3);
         for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn}) *shownOn = map::clampShownOn(*shownOn);
