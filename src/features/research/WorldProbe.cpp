@@ -10,6 +10,9 @@
 #include "mc/client/gui/screens/ScreenView.h"
 #include "mc/client/gui/screens/ScreenEvent.h"
 #include "mc/client/gui/screens/controllers/CraftingScreenController.h"
+#include "mc/client/gui/screens/ToggleChangeEventData.h"
+#include "mc/client/gui/controls/UIPropertyBag.h"
+#include "mc/deps/json/Value.h"
 #include "mc/world/inventory/InventoryOptions.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "mc/client/game/ClientInstance.h"
@@ -398,6 +401,11 @@ void bundleScreen(ll::event::AfterUIRenderEvent& event) {
 void const* inventoryController = nullptr;
 void const* bookViewOf = nullptr;
 unsigned bookLines = 0;
+// Per inventory screen: the first press of the book's toggle is swallowed
+// (step 1), about a second later Lamium calls the game's handler itself
+// (step 2), later presses pass.
+int bookStep = 0;
+std::chrono::steady_clock::time_point bookSwallowed;
 std::string layoutText(ScreenController& self) {
     std::string text;
     if (&self == inventoryController) {
@@ -421,6 +429,7 @@ void bookScreen(ll::event::AfterUIRenderEvent& event) {
     inventoryController = &*view.mController;
     if (bookViewOf == &view || bookLines >= 300) return;
     bookViewOf = &view;
+    bookStep = 0;
     ++bookLines;
     log("probe L-368 screen={} handlers(layout_toggle)={} {}", name,
         view.mController->mToggleChangeEventCallbackMap->count(552703756u), layoutText(*view.mController));
@@ -442,6 +451,32 @@ LL_TYPE_INSTANCE_HOOK(ProbeBookHook, ll::memory::HookPriority::Normal, ScreenCon
             ++bookLines;
             log("probe L-368 button id={} state={} {}", static_cast<unsigned>(button.id), static_cast<int>(button.state),
                 layoutText(*this));
+        }
+        if (traced && bookStep == 0 && this == inventoryController && event.type == ScreenEventType::ToggleChangeEvent
+            && event.data->toggle.get().id == 552703756u) {
+            bookStep = 1;
+            bookSwallowed = std::chrono::steady_clock::now();
+            log("probe L-368 swallowed {}", layoutText(*this));
+            return ::ui::ViewRequest::ConsumeEvent;
+        }
+        if (bookStep == 1 && this == inventoryController
+            && std::chrono::steady_clock::now() - bookSwallowed > std::chrono::milliseconds(1500)) {
+            bookStep = 2;
+            auto& crafting = static_cast<CraftingScreenController&>(static_cast<ScreenController&>(*this));
+            int const index = static_cast<int>(crafting.mLayout) == 2 ? 1 : 2;
+            auto found = mToggleChangeEventCallbackMap->find(552703756u);
+            if (found != mToggleChangeEventCallbackMap->end() && !found->second.empty()) {
+                UIPropertyBag bag;
+                ToggleChangeEventData data{};
+                data.id = 552703756u;
+                data.index = index;
+                data.state = true;
+                data.toggledByButtonClick = true;
+                data.properties = &bag;
+                log("probe L-368 call index={} before {}", index, layoutText(*this));
+                auto request = found->second.front()(data);
+                log("probe L-368 call result={} after {}", static_cast<int>(request), layoutText(*this));
+            }
         }
     } catch (...) {}
     auto result = origin(event);
