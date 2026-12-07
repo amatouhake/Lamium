@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map menu's rows meet its lines (L-460 follow-up, 2026-12-07)
+
+Build `e851f3fb` (default options), DLL SHA-256
+`7f5ea485f90c94542ed3cc1c7d7ad7d7cca2616c87b535de553b0390feab73e3`,
+1.26.60.05 Dev, by the maintainer, all checks passed: a hovered row and
+the armed Delete both meet the separator line with no band between; the
+first row starts right under the head line and its highlight reaches it;
+schematic and shape menus likewise; nothing else changed.
+
 ## World map menu's last row meets the frame (L-460 follow-up, 2026-12-07)
 
 Build `247c6ff9` (default options), DLL SHA-256
