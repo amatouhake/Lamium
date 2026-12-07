@@ -12,6 +12,35 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Beacon levels, tick shape at range 8, actor shaders, glide and move input (L-173, L-249, L-449, L-71, L-153 research, 2026-12-08)
+
+`world_probe` builds on `night/L-448-probe`, 1.26.60.05 Dev, local
+Creative world "Lamium anvil test", by Claude with computer use:
+`b5e3b0cb` (DLL SHA-256
+`f1e0a37022781c095792030be099a6f13ab459b6f37260b0d45166c84994dba5`) and
+`fed8c572` (DLL SHA-256
+`9e98a173af6bb708daaf7e4d5f1c7ac4eec24a989172f9a0e4cd42921cdd0618`).
+- L-173: a level 3 pyramid, then layers removed. The client's
+  `mNumLevels` read 3, 2, 1 (`mNumLevelsSet` stayed 3). Effect edges east:
+  level 3 in at 40.75, out at 41.0; level 2 in at 30.75, out at 31.0.
+  Level 1 reached +30 and +118 above. Beacon, pyramid and glass removed.
+- L-249 at range 8 (world setting changed, put back to 4 afterwards):
+  commands reached (8,0), (8,1), (-8,-1), (5,4), (4,4), not (9,0), (8,2),
+  (7,4), (-7,-4), (6,5), (6,6), (5,5); falling sand fell at (5,4), and at
+  range 4 at (4,1) and (-4,0). Three sand blocks are left on the sea floor.
+- L-449: a cow in view and hit never went through `$_getOverlayColor`,
+  the member `setupShaderParameters` or the two static actor overloads
+  without `Brightness`; those ran for the player's held item only. Two
+  intermediate builds that also hooked the overloads taking `Brightness`
+  crashed the game from the held-item draw (crash traces 03-32-28 and
+  03-35-20, Lamium's own probe hooks).
+- L-71: in survival with a worn elytra, a held jump press in mid-air set
+  gliding and fall-fly ticks 1 on the same frame; a second press ended it.
+  `PlayerInputRequestComponent` is absent on the client player. One death
+  on the way (a fall onto the pyramid) dropped the test world's hotbar.
+- L-153: W alone reached `calculateMoveVector` as up=1, analog (0, 0),
+  move (0, 1). W and S together not tried (one key at a time).
+
 ## Beacon range and simulated chunk shape (L-173, L-249 research, 2026-12-08)
 
 Vanilla behavior, seen on `world_probe` build `e6ec9644` (DLL SHA-256
