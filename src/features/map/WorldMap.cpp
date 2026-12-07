@@ -2230,14 +2230,15 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (!w) { state.menu.reset(); return; }
         head = w->name + std::format("  {}, {}, {}", w->x, w->y, w->z);
     }
-    // L-460: a line (the one under the head, a unit above and below) before the outside site and Delete.
-    constexpr float itemHeight = 11, pad = 4, lineHeight = 3;
+    // L-460: a line (the one under the head) before the outside site and Delete. Rows meet the lines
+    // and the frame, so no thin band of background reads as a gap.
+    constexpr float itemHeight = 11, pad = 4, lineHeight = 1;
     float width = ui::textWidthScaled(context, head, .75f) + 2 * pad, rowsHeight = 0;
     for (auto const& row : rows) {
         width = std::max(width, ui::textWidth(context, row.text) + 2 * pad);
         rowsHeight += itemHeight + (row.lineBefore ? lineHeight : 0);
     }
-    float height = 10 + rowsHeight + 2; // The last row meets the frame, as the rows meet its sides.
+    float height = 10 + rowsHeight + 1;
     float x = std::min(m.x, size.x - width - 2), y = std::min(m.y, size.y - bottomHeight - height - 2);
     // On whole pixels, so the one-unit frame and lines keep one width
     // wherever the pointer puts the menu.
@@ -2250,10 +2251,10 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     ui::fill(context, x + 1, y + 9, width - 2, 1, ui::palette::white, .14f);
     // The menu swallows clicks on its head, lines and padding too; its rows lie over this.
     state.hits.push_back({x, y, width, height, Target::None});
-    float iy = y + 11;
+    float iy = y + 10;
     for (size_t i = 0; i < rows.size(); ++i) {
         if (rows[i].lineBefore) {
-            ui::fill(context, x + 1, iy + 1, width - 2, 1, ui::palette::white, .14f);
+            ui::fill(context, x + 1, iy, width - 2, 1, ui::palette::white, .14f);
             iy += lineHeight;
         }
         bool danger = rows[i].item == MenuItem::Delete;

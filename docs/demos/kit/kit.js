@@ -401,10 +401,10 @@
   // ---- World map right-click menu: WorldMap.cpp drawMenu (item height 11, pad 4, head at 0.75) ----
   // worldMapMenu(p, x, y, {head, items: [{text, danger, armed, hover} | {rule: true, line}]}) -> {width, height}.
   // A danger item (Delete) is red while armed and red text under the pointer. {rule: true} is the line
-  // before a group (L-460), the same line as under the head, with 1 unit either side; line: false leaves
-  // the 3-unit gap without the line (a proposal only).
+  // before a group (L-460), the same line as under the head; the rows meet it, as they meet the frame.
+  // line: false leaves the 1-unit gap without the line (a proposal only).
   L.worldMapMenu = (p, x, y, { head = '', items = [] } = {}) => {
-    const itemH = 11, pad = 4, ruleH = 3;
+    const itemH = 11, pad = 4, ruleH = 1;
     let width = L.textWidth(head) * .75 + 2 * pad, inner = 0;
     for (const it of items) {
       if (it.rule) { inner += ruleH; continue; }
@@ -412,14 +412,14 @@
       inner += itemH;
     }
     width = Math.ceil(width);
-    const height = 10 + inner + 2;
+    const height = 10 + inner + 1;
     L.fill(p, x, y, width, height, 'panel', S.opacity.floating);
     L.frame(p, x, y, width, height, 'white', .14);
     L.labelScaled(p, x + pad, y + 2, width - 2 * pad, head, .75, { color: 'faint' });
     L.fill(p, x + 1, y + 9, width - 2, 1, 'white', .14);
-    let iy = y + 11;
+    let iy = y + 10;
     for (const it of items) {
-      if (it.rule) { if (it.line !== false) L.fill(p, x + 1, iy + 1, width - 2, 1, 'white', .14); iy += ruleH; continue; }
+      if (it.rule) { if (it.line !== false) L.fill(p, x + 1, iy, width - 2, 1, 'white', .14); iy += ruleH; continue; }
       if (it.danger && it.armed) L.fill(p, x + 1, iy, width - 2, itemH, 'danger');
       else if (it.hover) L.fill(p, x + 1, iy, width - 2, itemH, 'white', .07);
       L.label(p, x + pad, iy + 1, width - 2 * pad, it.text, { color: it.danger && it.hover && !it.armed ? 'dangerText' : 'text' });
