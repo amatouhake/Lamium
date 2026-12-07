@@ -8,6 +8,11 @@
 #include "mc/client/gui/controls/VisualTree.h"
 #include "mc/client/gui/screens/ScreenController.h"
 #include "mc/client/gui/screens/ScreenView.h"
+#include "mc/client/gui/screens/ScreenEvent.h"
+#include "mc/client/gui/screens/controllers/CraftingScreenController.h"
+#include "mc/world/inventory/InventoryOptions.h"
+#include "ll/api/service/TargetedBedrock.h"
+#include "mc/client/game/ClientInstance.h"
 #include "mc/client/gui/screens/controllers/ContainerScreenController.h"
 #include "mc/client/gui/screens/controllers/BundleHelper.h"
 #include "mc/world/containers/managers/controllers/AnvilContainerManagerController.h"
@@ -388,11 +393,66 @@ void bundleScreen(ll::event::AfterUIRenderEvent& event) {
     ++bundleLines;
     log("probe L-448 {}", line);
 }
+// L-368: the game's recipe book toggle on the inventory screen, before and
+// after the game handles it. The controller is kept as an identity only.
+void const* inventoryController = nullptr;
+void const* bookViewOf = nullptr;
+unsigned bookLines = 0;
+std::string layoutText(ScreenController& self) {
+    std::string text;
+    if (&self == inventoryController) {
+        auto& crafting = static_cast<CraftingScreenController&>(self);
+        text += std::format("layout={} saved={}", static_cast<int>(crafting.mLayout), static_cast<int>(crafting.mSavedLayout));
+    }
+    if (auto client = ll::service::getClientInstance())
+        if (auto* player = client->getLocalPlayer()) {
+            InventoryOptions const& options = player->mInventoryOptions;
+            text += std::format(" options inv={} craft={} left={} right={} filtering={}", static_cast<int>(options.mLayoutInv),
+                static_cast<int>(options.mLayoutCraft), static_cast<int>(options.mLeftInventoryTab),
+                static_cast<int>(options.mRightInventoryTab), static_cast<bool>(options.mFiltering));
+        }
+    return text;
+}
+void bookScreen(ll::event::AfterUIRenderEvent& event) {
+    auto& view = event.screenView();
+    if (!view.mHasFocus || !view.mController) return;
+    std::string const name = view.getScreenName();
+    if (name.find("inventory") == std::string::npos && name.find("crafting") == std::string::npos) return;
+    inventoryController = &*view.mController;
+    if (bookViewOf == &view || bookLines >= 300) return;
+    bookViewOf = &view;
+    ++bookLines;
+    log("probe L-368 screen={} handlers(layout_toggle)={} {}", name,
+        view.mController->mToggleChangeEventCallbackMap->count(552703756u), layoutText(*view.mController));
+}
+LL_TYPE_INSTANCE_HOOK(ProbeBookHook, ll::memory::HookPriority::Normal, ScreenController, &ScreenController::$handleEvent,
+    ::ui::ViewRequest, ScreenEvent& event) {
+    bool traced = false;
+    try {
+        if (bookLines < 300 && event.type == ScreenEventType::ToggleChangeEvent) {
+            traced = true;
+            ++bookLines;
+            auto const& toggle = event.data->toggle.get();
+            log("probe L-368 toggle id={} index={} state={} clicked={} inventory={} handlers={} {}", static_cast<unsigned>(toggle.id),
+                static_cast<int>(toggle.index), static_cast<bool>(toggle.state), static_cast<bool>(toggle.toggledByButtonClick),
+                this == inventoryController, mToggleChangeEventCallbackMap->count(toggle.id), layoutText(*this));
+        } else if (bookLines < 300 && event.type == ScreenEventType::ButtonEvent && this == inventoryController) {
+            auto const& button = event.data->button.get();
+            traced = true;
+            ++bookLines;
+            log("probe L-368 button id={} state={} {}", static_cast<unsigned>(button.id), static_cast<int>(button.state),
+                layoutText(*this));
+        }
+    } catch (...) {}
+    auto result = origin(event);
+    if (traced) try { log("probe L-368 after result={} {}", static_cast<int>(result), layoutText(*this)); } catch (...) {}
+    return result;
+}
 bool installed = false;
 }
 void start() {
     installed = ProbeHook::hook(true) == 0;
-    hookResults = std::format("move:{} overlay:{} setup:{} a:{} d:{} ", ProbeMoveHook::hook(true),
+    hookResults = std::format("book:{} move:{} overlay:{} setup:{} a:{} d:{} ", ProbeBookHook::hook(true), ProbeMoveHook::hook(true),
         ProbeOverlayHook::hook(true), ProbeSetupHook::hook(true), ProbeSetupA::hook(true),
         ProbeSetupD::hook(true));
     if (!installed) throw std::runtime_error("Could not install the world probe");
@@ -400,12 +460,14 @@ void start() {
         [](auto& event) {
             try { anvilScreen(event); } catch (...) {}
             try { bundleScreen(event); } catch (...) {}
+            try { bookScreen(event); } catch (...) {}
         });
-    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-71, L-153, L-173, L-414, L-448, L-449; read only)");
+    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-71, L-153, L-173, L-368, L-414, L-448, L-449; read only)");
 }
 void stop() {
     if (screenListener) { ll::event::EventBus::getInstance().removeListener(screenListener); screenListener.reset(); }
     ProbeMoveHook::unhook(true);
+    ProbeBookHook::unhook(true);
     ProbeOverlayHook::unhook(true);
     ProbeSetupHook::unhook(true);
     ProbeSetupA::unhook(true); ProbeSetupD::unhook(true);
