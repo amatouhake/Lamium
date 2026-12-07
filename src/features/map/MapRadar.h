@@ -151,21 +151,4 @@ inline std::vector<PlacedDot> edgePlayers(std::vector<Dot> const& dots, ViewTran
     for (auto it = far.rbegin(); it != far.rend(); ++it) placed.push_back(std::move(it->dot));
     return placed;
 }
-// A filled dot with a black ring, smoothed over one pixel.
-inline void drawDot(std::vector<std::uint32_t>& pixels, int n, double cx, double cy, double radius, double ring,
-                    std::uint32_t color, float alpha) {
-    double outer = radius + ring;
-    int x0 = std::max(0, int(std::floor(cx - outer - 1))), x1 = std::min(n - 1, int(std::ceil(cx + outer + 1)));
-    int y0 = std::max(0, int(std::floor(cy - outer - 1))), y1 = std::min(n - 1, int(std::ceil(cy + outer + 1)));
-    for (int y = y0; y <= y1; ++y)
-        for (int x = x0; x <= x1; ++x) {
-            double d = std::hypot(x + .5 - cx, y + .5 - cy);
-            float ringCover = static_cast<float>(std::clamp(outer + .5 - d, 0.0, 1.0));
-            if (ringCover <= 0) continue;
-            auto& pixel = pixels[static_cast<size_t>(y) * n + x];
-            pixel = over(pixel, 0, 0, 0, ringCover * alpha);
-            float fill = static_cast<float>(std::clamp(radius + .5 - d, 0.0, 1.0));
-            if (fill > 0) pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2), fill * alpha);
-        }
-}
 }

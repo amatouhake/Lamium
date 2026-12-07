@@ -589,10 +589,6 @@ void radar() {
     check(jockey(5.01, 5.02) == jockey(5.02, 5.01) && jockey(5.01, 5.02).back().face == 7 && jockey(4.6, 5.4).back().face == 7
               && jockey(5.4, 4.6).back().face == 7,
           "a rider is drawn over its mount, whichever is nearer or higher");
-    std::vector<std::uint32_t> image(32 * 32, 0);
-    drawDot(image, 32, 16, 16, 3, 2, dotColor(DotKind::Hostile), 1);
-    check(image[16 * 32 + 16] == dotColor(DotKind::Hostile) && channel(image[16 * 32 + 20], 0) < 60
-          && channel(image[16 * 32 + 20], 3) > 200 && image[2 * 32 + 2] == 0, "a colored dot inside a black ring");
 }
 void colors() {
     std::uint8_t gray[] = {200, 200, 200, 255, 100, 100, 100, 255};

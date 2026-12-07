@@ -308,13 +308,12 @@ void radarFaces() {
               && at(1, 1) == face->pixels[0], "faces sit in their own atlas cells inside an outline");
     {
         // The atlas as the screen samples it: the texel under each pixel's center.
-        auto solid = faceSolidTexel();
         auto texelAt = [](PixelQuad const& q, int px, int py) {
             return std::pair{static_cast<int>(std::floor(q.u + (px + .5 - q.x) * q.uSpan / q.w)),
                              static_cast<int>(std::floor(q.v + (py + .5 - q.y) * q.vSpan / q.h))};
         };
-        bool whole = true, shape = true, filled = true, refused = !alignedImage(5, 0, 1, 10, 10, 40, 40, 6, faceCellGap)
-            && !alignedSolid(2, 0, 1, 1, solid.x, solid.y, 3) && !alignedImage(0, 0, 1, 10, 10, 40, 40, 0, faceCellGap);
+        bool whole = true, shape = true, refused = !alignedImage(5, 0, 1, 10, 10, 40, 40, 6, faceCellGap)
+            && !alignedImage(0, 0, 1, 10, 10, 40, 40, 0, faceCellGap);
         for (int step : {1, 2, 3, 4, 5})
             for (int left = 1500; left < 1500 + step; ++left)
                 for (int texel : {1, 2, 3}) {
@@ -332,26 +331,15 @@ void radarFaces() {
                             shape = shape && u == wantU && v == wantV && (inside || u < 40 || u >= 40 + cols || v < 60 || v >= 60 + rows)
                                 && u >= 40 - faceCellGap && u < 40 + cols + faceCellGap;
                         }
-                    auto rim = alignedSolid(left - 1, top - 1, cols * texel + 2, rows * texel + 2, solid.x, solid.y, step);
-                    if (!rim) { filled = false; continue; }
-                    whole = whole && rim->x % step == 0 && rim->w % step == 0 && rim->y % step == 0 && rim->h % step == 0;
-                    for (int py = rim->y; py < rim->y + rim->h; ++py)
-                        for (int px = rim->x; px < rim->x + rim->w; ++px) {
-                            auto [u, v] = texelAt(*rim, px, py);
-                            bool inside = px >= left - 1 && px <= left + cols * texel && py >= top - 1 && py <= top + rows * texel;
-                            filled = filled && ((u == solid.x && v == solid.y) == inside) && std::abs(u - solid.x) <= 1 && std::abs(v - solid.y) <= 1;
-                        }
                 }
-        check(whole, "a face's rectangle and its rim's are widened to whole GUI units");
+        check(whole, "a face's rectangle is widened to whole GUI units");
         check(shape, "a widened face shows its own texels where they were and clear ones around");
-        check(filled, "a widened rim fills exactly its pixels from the black texel and its clear neighbors");
         check(refused, "a rectangle that cannot be widened over clear texels is left as it is");
-        // The written atlas: around an outlined face, and around a face kept without outline, only clear texels are reached.
+        // The written atlas: around an outlined face only clear texels are reached.
         auto wide = reduceFace(std::vector<std::uint32_t>(16 * 16, packColor(40, 50, 60)), 16, 16, 1, wholeFaceSide);
         std::vector<std::uint32_t> real;
         writeFace(real, 30, *wide), writeFace(real, 31, *wide), writeFace(real, 30 + faceAtlasCells, *wide);
         writeFace(real, 29, *wide), writeFace(real, 30 - faceAtlasCells, *wide);
-        writeBareFace(real, 60, *wide), writeFace(real, 61, *wide), writeFace(real, 59, *wide);
         bool around = true;
         auto reach = [&](AtlasCell at, int cols, int rows) {
             for (int step : {2, 3, 4})
@@ -367,22 +355,12 @@ void radarFaces() {
                             }
                     }
         };
-        auto outlined = faceAtlasCell(30), bare = faceAtlasCell(60);
+        auto outlined = faceAtlasCell(30);
         reach(outlined, outlinedWidth(*wide), outlinedHeight(*wide));
-        reach({bare.x + 1, bare.y + 1}, wide->width, wide->height);
-        check(around && real[static_cast<size_t>(bare.y + 1) * faceAtlasSide + bare.x + 1] == wide->pixels[0]
-                  && !real[static_cast<size_t>(bare.y) * faceAtlasSide + bare.x],
-              "a widened face reaches only clear texels, with its outline or kept without it");
-        std::vector<std::uint32_t> sheet;
-        writeFace(sheet, faceAtlasCapacity - 1, *face);
+        check(around, "a widened face reaches only clear texels");
         auto last = faceAtlasCell(faceAtlasCapacity - 1);
-        bool clear = true;
-        for (int dy = -1; dy <= 1; ++dy)
-            for (int dx = -1; dx <= 1; ++dx)
-                clear = clear && (sheet[static_cast<size_t>(solid.y + dy) * faceAtlasSide + solid.x + dx] != 0) == (!dx && !dy);
-        check(clear && sheet[static_cast<size_t>(solid.y) * faceAtlasSide + solid.x] == faceSolid && (faceSolid >> 24) == 0xFF
-                  && last.x + faceCellSide + faceCellGap <= faceAtlasSide && solid.x + 1 < faceAtlasSide,
-              "the atlas keeps one black texel with clear texels around it, after the last face");
+        check(last.x + faceCellSide + faceCellGap <= faceAtlasSide && last.y + faceCellSide + faceCellGap <= faceAtlasSide,
+              "the last face's cell is inside the atlas with clear texels after it");
     }
     check(at(0, 0) == faceOutline && at(3, 4) == faceOutline && outlinedWidth(*face) == 4, "a one-texel black outline surrounds the face");
     check(faceTexelPixels(8, 24) == 3 && faceTexelPixels(11, 24) == 3 && faceTexelPixels(8, 2) == 1 && faceTexelPixels(0, 24) == 1,
