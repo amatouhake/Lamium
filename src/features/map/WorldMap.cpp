@@ -1277,24 +1277,29 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
         auto dots = collectDots(context.mClient, spot->x, spot->z, 3.0e7, 3.0e7, spot->y, settings.radarInvisible, settings.radarFaces);
         // Riders over their mounts, as on the minimap (placeDots).
         std::stable_sort(dots.begin(), dots.end(), [](Dot const& a, Dot const& b) { return std::pair(a.kind, a.riding) < std::pair(b.kind, b.riding); });
+        // The minimap's marks, at the same size (L-458): faces and dots baked at screen pixels.
+        double const guiPixels = faces::screenPixelsPerGui(context.mClient);
+        int const markPx = markPixels(view.height * guiPixels, settings.radarMarkSize);
+        float const faceReach = static_cast<float>((markPx / 2.0 + 1) / guiPixels), dotReach = faceReach * .75f;
+        std::vector<faces::Mark> marks;
+        struct Label { float x, y; std::string const* name; bool distant; };
+        std::vector<Label> labels;
         for (auto const& dot : dots) {
             bool player = dot.kind == DotKind::Player;
             if (!shown(dot.kind, kinds) || !radarDotShown(player, view.scale())) continue;
             float x = static_cast<float>(view.screenX(dot.x)), y = static_cast<float>(view.screenY(dot.z));
-            // A head is about 10 units with its outline, a dot 4; mobs far
-            // above or below are fainter, as on the minimap.
+            // Mobs far above or below are fainter, as on the minimap.
             float alpha = dot.distant ? distantAlpha : !player && std::abs(dot.dy) >= 8 ? .5f : 1.f;
-            bool head = dot.face >= 0 && faces::draw(context, dot.face, x, y, 8, alpha);
-            if (!head) {
-                ui::fill(context, x - 2, y - 2, 4, 4, ui::palette::shade, .85f * alpha);
-                ui::fill(context, x - 1.5f, y - 1.5f, 3, 3, rgb(dotColor(dot.kind)), alpha);
-            }
+            marks.push_back({dot.face, dotColor(dot.kind), x, y, alpha,
+                             settings.radarKindOutline && dot.face >= 0 ? dotColor(dot.kind) : faceOutline});
             // Names when the switch is on, else under the pointer as marks' are (L-453).
-            float reach = head ? 5 : 2;
+            float reach = dot.face >= 0 ? faceReach : dotReach;
             bool hovered = pointerOnMap() && std::abs(state.pointer.x - x) <= reach && std::abs(state.pointer.y - y) <= reach;
-            if (!dot.name.empty() && (settings.radarNames || hovered))
-                smallLabel(context, x, y + (head ? 6 : 3), dot.name, dot.distant ? ui::palette::dim : ui::palette::info);
+            if (!dot.name.empty() && (settings.radarNames || hovered)) labels.push_back({x, y + reach + 1, &dot.name, dot.distant});
         }
+        faces::drawMarks(context, marks, markPx);
+        for (auto const& label : labels)
+            smallLabel(context, label.x, label.y, *label.name, label.distant ? ui::palette::dim : ui::palette::info);
     }
     if (settings.waypoints && layers().waypoints) {
         auto set = waypoints::current();

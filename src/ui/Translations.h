@@ -1144,7 +1144,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"mapRadarFaces", "Faces instead of dots: {}", "点の代わりに顔で描く: {}"},
     {"help.map.radarFaces", "Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held.", "モブを顔で、プレイヤーをスキンの頭で表示します。モブの顔はゲームが持っているテクスチャ（リソースパックを含む）から作ります。使える顔の無いモブやスキンと、落ちているアイテムは点のままです。この行のキーを押している間は、顔と点が入れ替わります。"},
     {"mapRadarMarkSize", "Mark size: {:.0f}%", "マークの大きさ: {:.0f}%"},
-    {"help.map.radarMarkSize", "How large faces and dots are on the minimap. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap.", "ミニマップに出る顔と点の大きさです。100% では、高さ 1080 ピクセルの画面でふつうの顔が 16 ピクセルになり、小さい顔は少し小さく、大きい顔は少し大きく出ます。画面が大きいほど大きくなり、ミニマップの大きさには連動しません。"},
+    {"help.map.radarMarkSize", "How large faces and dots are on the minimap and the world map. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap.", "ミニマップとワールドマップに出る顔と点の大きさです。100% では、高さ 1080 ピクセルの画面でふつうの顔が 16 ピクセルになり、小さい顔は少し小さく、大きい顔は少し大きく出ます。画面が大きいほど大きくなり、ミニマップの大きさには連動しません。"},
     {"mapRadarKindOutline", "Outline in the kind's color: {}", "縁を種類の色にする: {}"},
     {"help.map.radarKindOutline", "Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart.", "顔の縁を黒ではなく点の色で描きます。敵対モブは赤、そのほかのモブは白、プレイヤーは青です。追加されたモブやテクスチャを変えたモブを見分けにくいときに使えます。"},
     {"mapCache", "Saved map (this world)", "保存した地図（このワールド）"},

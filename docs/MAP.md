@@ -107,7 +107,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   (L-458): faces, heads and dots baked at screen pixels: an 8-texel face 16 px (others in proportion, 13-21; a thin one at least 10 thick, to 32) on a 1080 px high screen times
   "Mark size" (50-200 %), following the screen, not the minimap or its range. A face is scaled smoothly, once, from
   its finest picture, in a 1 px black ring ("Outline in the kind's color", off: the dot's color). The world map
-  keeps whole-texel faces. L-453: "Always label players with names" (off; off, the world map names one under the pointer); "Pull
+  draws the same marks. L-453: "Always label players with names" (off; off, the world map names one under the pointer); "Pull
   players off the minimap to its edge" (on), nearest on top. Names under
   their marks (above near the bottom; overlaps left out, players first).
   Enlarged: name and distance for every player and waypoint.
