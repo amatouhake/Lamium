@@ -12,6 +12,29 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## HUD and map recording cost split; "make" with Recipes off (L-428, L-433, L-429, L-450, 2026-12-08)
+
+`frame_profile` build `8247c0bf` on `night/L-428-profile` (DLL SHA-256
+`f58bedf6a638480fbae5e5a9728c1b64cea721c39c69342edcae4e3e17e7dcd1`),
+1.26.60.05 Dev, "Lamium anvil test", by Claude with computer use. Minimap
+and radar off, VSync off, windows a minute or more after entry with no
+input. The first launch hung at 97 % of loading before any Lamium feature
+started (0 CPU, closed by hand); the next three started normally.
+- At -886 62 6327 over the sea, 5-chunk render distance: HUD 0.59 ms
+  with Debug View off (info lines 0.41, target card 0.12), 2.1 with it on
+  (drawing the panel 1.95-2.00, reading 0.03, building 0.08); the same
+  with 200 actors (170 summoned cows, removed afterwards).
+- At 64 chunks (options.txt edited, put back to 5 afterwards): the
+  recording scan stopped at its 1 ms budget in every frame, standing three
+  minutes and after a 600-block teleport; most scanned chunks came out
+  unchanged; range 13,485 chunks of which 8,831 partial (minimap on for a
+  minute to read its line).
+- L-450: Survival, Recipes off, Plan on: a crafting table wanted at 2
+  with 1 held; "Make all" made 4 planks and the table. Left in the world:
+  1 oak log and 2 crafting tables in the inventory; the glass block was
+  removed.
+- Not seen: the schematic HUD part, a server.
+
 ## Beacon level and tick shape on a local BDS (L-173, L-249 research, 2026-12-08)
 
 `world_probe` build `fed8c572` on `night/L-448-probe` (DLL SHA-256

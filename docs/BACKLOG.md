@@ -191,7 +191,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Open, not started; the button's choice is agreed (maintainer 2026-11-20)
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
-- [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Open, not rechecked since the 2026-11-23 review (moved out of L-359, 2026-12-04)
+- [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Rechecked in code 2026-12-08: all five stand; "make" works with Recipes off (seen in game); three are the maintainer's choice
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
@@ -217,9 +217,9 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs are L-428, L-429 and L-433 (L-426 and L-427 done); the game's side (render distance, mob drawing) is not taken up
-- [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Open, not started (from L-105's profiles, 2026-11-29)
-- [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open; read in code 2026-11-30, nothing built (0.04 ms at a 5-chunk render distance against 1.07 at 64)
-- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug View (Research): Open, not started (from the L-426 profiles, 2026-11-30)
+- [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Split measured 2026-12-08: drawing the panel's text is nearly all of it; the cut waits for the maintainer
+- [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Measured 2026-12-08: at 64 chunks the scan spends its whole budget every frame on partial chunks; the rule waits for the maintainer
+- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug View (Research): Split measured at a light place 2026-12-08 (text drawing leads); the schematic part and the cut are open
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
