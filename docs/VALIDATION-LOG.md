@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Bundle tooltip and wheel selection (L-448 research, 2026-12-08)
+
+`world_probe` build `e6ec9644` on `night/L-448-probe` (DLL SHA-256
+`98c0303da8fd7d61695d580354e94ac464f0131f37b2de70c2c8a87701dc84ff`),
+1.26.60.05 Dev, local Creative world, by Claude with computer use (pointer
+moves and split left clicks; tooltips showed once the pointer moved in
+small steps). A bundle of 19 single stacks: the game's tooltip showed 10
+and "+9", the layout read `shown=10 hidden=9`; the wheel stepped the
+selected index 1 → 10 and wrapped to 1, never past the shown stacks. A
+bundle of 12: all 12 shown, `hidden=0`. The game lists the newest stack
+first, Lamium's preview the oldest. Not seen: a right click taking out
+the selected stack (synthetic right clicks do not register), a server.
+
 ## Redstone, dragon parts and tick range on a local BDS (L-414, L-30, L-249 research, 2026-12-08)
 
 `world_probe` builds on `night/L-414-probe`, the server round on
