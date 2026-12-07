@@ -12,6 +12,26 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## FreeCamera at the loaded edge, trace round 1 (L-227, 2026-12-07)
+
+Trace build: `3f330e54` plus the uncommitted `freecamera_edge_trace`
+(DLL SHA-256
+`81cdcee9fb9b74e5d3f677a257e0d796784c365ef43b545a4ee6c1c9e35d32b9`),
+1.26.60.05 Dev, local world, by the maintainer, all checks passed: flown
+out until only the sky showed, back until terrain returned, the edge
+crossed several times, again with Keep underground view on Always; outside
+the edge only the sky.
+- Seen in the log (once a second and at each crossing): the edge where
+  the camera's column has no chunk is at x 336 (chunk 21; player in chunk
+  14). Within a second outside it the chunk and layer queues are 0 B, with
+  culler 3 and with 5; they refill within a second back inside. Culler
+  type, force, recull, sky, the view area (distance 96, side 13, height
+  24, unchanged) and the render, cull end and far distances stay the same.
+  `cullerIsVisible` at the camera and the player stayed true outside.
+- Not seen: the culler's class name (the RTTI read gave none); what
+  `cullerIsVisible` tests; whether the view area's edge and the loaded
+  edge differ; the camera direction.
+
 ## FreeCamera culler read on the region's own thread (L-257, 2026-12-07)
 
 Trace build: `00069e5e` plus the uncommitted `culler_thread_trace`
