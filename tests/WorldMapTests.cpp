@@ -442,16 +442,17 @@ void radarMarks() {
     check(dot.width == 11 && dot.height == 11 && dot.pixels[5 * 11 + 5] == blue && dot.pixels[5 * 11] == ring && !dot.pixels[0],
           "a dot is a ringed disc three quarters of a face across");
     auto sized = [](int w, int h, int pixels) { return markLongest(Face{w, h, {}}, pixels); };
-    check(sized(8, 8, 12) == 12 && sized(8, 6, 12) == 12 && sized(10, 9, 12) == 15 && sized(8, 8, 24) == 24 && sized(8, 8, 6) == 6,
+    check(sized(8, 8, 12) == 12 && sized(8, 6, 16) == 16 && sized(10, 9, 12) == 15 && sized(8, 8, 24) == 24 && sized(8, 8, 6) == 6,
           "an eight-texel face is the mark size and the others keep their size beside it");
-    check(sized(5, 5, 12) == 10 && sized(4, 3, 12) == 10 && sized(17, 5, 12) == 16 && sized(16, 16, 12) == 16 && sized(5, 5, 24) == 20
-              && sized(17, 5, 6) == 8,
+    check(sized(5, 5, 12) == 10 && sized(4, 3, 12) == 10 && sized(14, 8, 16) == 21 && sized(16, 16, 12) == 16 && sized(5, 5, 24) == 20,
           "small faces are not lost and large ones do not bury the rest");
+    check(sized(15, 6, 16) == 25 && sized(17, 5, 16) == 32 && sized(6, 12, 16) == 21 && sized(10, 2, 16) == 32 && sized(8, 5, 16) == 16,
+          "a face far from square is thick enough to read, within twice the mark size");
     auto a = markAtlas(12);
-    check(a.cell == 18 && a.pitch == 26 && a.perRow == 39 && a.capacity == 39 * 39 && markAtlas(markMaxPixels).capacity >= 49,
+    check(a.cell == 26 && a.pitch == 34 && a.perRow == 29 && a.capacity == 29 * 29 && markAtlas(64).capacity >= 49 && markAtlas(markMaxPixels).capacity >= 25,
           "the marks' atlas holds many at the usual size and enough at the largest");
     std::vector<std::uint32_t> atlas;
-    check(writeMark(atlas, a, a.perRow + 1, same) && !writeMark(atlas, a, a.capacity, same) && !writeMark(atlas, a, 0, bakeMark(picture, 20, ring)),
+    check(writeMark(atlas, a, a.perRow + 1, same) && !writeMark(atlas, a, a.capacity, same) && !writeMark(atlas, a, 0, bakeMark(picture, 30, ring)),
           "a mark is written only where it fits");
     auto at = markCell(a, a.perRow + 1);
     bool apart = at.x == markCellGap + a.pitch && at.y == markCellGap + a.pitch;

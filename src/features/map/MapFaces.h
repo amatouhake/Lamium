@@ -652,9 +652,16 @@ inline int markPixels(double screenHeight, int percent) {
 // lost or buries the rest (maintainer 2026-12-06).
 inline int markLeast(int pixels) { return static_cast<int>(std::lround(pixels * 5 / 6.0)); }
 inline int markMost(int pixels) { return static_cast<int>(std::lround(pixels * 4 / 3.0)); }
+// A face far from square (a phantom's, a cod's) is too thin to read at that: its shorter side is at least 5/8 of
+// the eight-texel one (10 beside 16) while its longer stays within twice it (maintainer 2026-12-07).
+inline double markThinnest(int pixels) { return pixels * 5 / 8.0; }
+inline int markWidest(int pixels) { return pixels * 2; }
 inline int markLongest(Face const& face, int pixels) {
-    int natural = static_cast<int>(std::lround(std::max(face.width, face.height) * pixels / 8.0));
-    return std::clamp(natural, markLeast(pixels), markMost(pixels));
+    int const longer = std::max(face.width, face.height), shorter = std::min(face.width, face.height);
+    int longest = std::clamp(static_cast<int>(std::lround(longer * pixels / 8.0)), markLeast(pixels), markMost(pixels));
+    if (shorter > 0 && longest * shorter < markThinnest(pixels) * longer)
+        longest = std::min(static_cast<int>(std::lround(markThinnest(pixels) * double(longer) / shorter)), markWidest(pixels));
+    return longest;
 }
 // The finest picture a face has.
 inline Face sourceOf(Face const& face) {
@@ -730,7 +737,7 @@ inline constexpr int markAtlasSide = 1024, markCellGap = 8;
 struct MarkAtlas { int cell = 0, pitch = 1, perRow = 0, capacity = 0; };
 inline MarkAtlas markAtlas(int pixels) {
     MarkAtlas a;
-    a.cell = markMost(pixels) + 2, a.pitch = a.cell + markCellGap, a.perRow = (markAtlasSide - markCellGap) / a.pitch, a.capacity = a.perRow * a.perRow;
+    a.cell = markWidest(pixels) + 2, a.pitch = a.cell + markCellGap, a.perRow = (markAtlasSide - markCellGap) / a.pitch, a.capacity = a.perRow * a.perRow;
     return a;
 }
 inline AtlasCell markCell(MarkAtlas const& a, int slot) { return {markCellGap + (slot % a.perRow) * a.pitch, markCellGap + (slot / a.perRow) * a.pitch}; }
