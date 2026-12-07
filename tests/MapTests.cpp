@@ -682,6 +682,10 @@ void minimapText() {
     check(!labels[1], "a name overlapping one placed before it is left out");
     check(labels[2] && near(labels[2]->y, 84), "a name that does not fit below goes above its mark");
     check(labels[3] && near(labels[3]->x, 1), "a name near the side moves inward, not to the other side");
+    // L-457: world map names stay where they are; an overlapping one is left out unless it must show.
+    auto kept = keepApart({{0, 0, 20, 8, false}, {10, 4, 20, 8, false}, {10, 4, 20, 8, true}, {40, 0, 20, 8, false}, {25, 6, 10, 8, false}});
+    check(kept[0] && !kept[1] && kept[2] && kept[3], "a name overlapping one before it is left out, one that must show is not");
+    check(!kept[4], "a name that must show takes its place from the ones after it");
 }
 void mapTests() {
     minimapText();

@@ -54,4 +54,20 @@ inline std::vector<std::optional<LabelBox>> placeLabels(std::vector<LabelAsk> co
     }
     return placed;
 }
+// Names on the world map (L-457): each where it is asked, in the order given;
+// one that would overlap one kept before it is left out, except those that
+// must show (under the pointer, selected).
+struct NameAsk { float x, y, width, height; bool must; };
+inline std::vector<bool> keepApart(std::vector<NameAsk> const& asks) {
+    std::vector<bool> kept;
+    std::vector<NameAsk> taken;
+    for (auto const& a : asks) {
+        bool overlaps = std::any_of(taken.begin(), taken.end(), [&](NameAsk const& t) {
+            return a.x < t.x + t.width && t.x < a.x + a.width && a.y < t.y + t.height && t.y < a.y + a.height;
+        });
+        kept.push_back(a.must || !overlaps);
+        if (kept.back()) taken.push_back(a);
+    }
+    return kept;
+}
 }

@@ -168,9 +168,9 @@ void draw(MinecraftUIRenderContext& context, float width, float height, Settings
         if (nearCrosshair(m.sx, m.sy, width, height)) {
             float w = ui::textWidthScaled(context, m.name, textScale);
             ui::labelScaled(context, x - w / 2, below, w + 2, m.name, textScale, ui::palette::text, ui::Align::Left, true);
-            below += 8;
+            below += 10 * textScale;
         }
-        auto distance = std::format("{} m", static_cast<long long>(std::lround(m.distance)));
+        auto distance = ui::translated("waypoint.meters", static_cast<int>(std::lround(m.distance)));
         float w = ui::textWidthScaled(context, distance, textScale);
         ui::labelScaled(context, x - w / 2, below, w + 2, distance, textScale, ui::palette::dim, ui::Align::Left, true);
     }

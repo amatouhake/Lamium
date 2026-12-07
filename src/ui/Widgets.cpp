@@ -225,6 +225,21 @@ void traceLabel(MinecraftUIRenderContext& context, Font& font, std::string_view 
 void label(MinecraftUIRenderContext& context, float x, float y, float width, std::string text, Rgb value, Align align) {
     labelScaled(context, x, y, width, std::move(text), 1.f, value, align);
 }
+float plateLabelWidth(MinecraftUIRenderContext& context, std::vector<PlateLine> const& lines, float scale) {
+    float wide = 0;
+    for (auto const& line : lines) wide = std::max(wide, textWidthScaled(context, line.text, scale));
+    return wide;
+}
+void plateLabel(MinecraftUIRenderContext& context, float left, float top, float width, std::vector<PlateLine> const& lines, float scale) {
+    if (lines.empty()) return;
+    float lineH = 10 * scale;
+    fill(context, std::round(left) - plateSide, top - plateEdge, std::round(width) + 2 * plateSide, lines.size() * lineH + 2 * plateEdge,
+         palette::shade, .5f);
+    for (size_t i = 0; i < lines.size(); ++i) {
+        float w = textWidthScaled(context, lines[i].text, scale);
+        labelScaled(context, left + (width - w) / 2, top + i * lineH, w + 2, lines[i].text, scale, lines[i].color, Align::Left, true);
+    }
+}
 void labelScaled(MinecraftUIRenderContext& context, float x, float y, float width, std::string text, float size,
                  Rgb value, Align align, bool shadow) {
     if (!(size > 0) || !std::isfinite(size)) size = 1;

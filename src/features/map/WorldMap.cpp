@@ -4,6 +4,7 @@
 #include "features/map/MapStore.h"
 #include "features/map/RadarFaces.h"
 #include "features/map/Minimap.h"
+#include "features/map/MinimapLayout.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/DimensionSession.h"
 #include "app/SessionIds.h"
@@ -912,16 +913,15 @@ void cross(MinecraftUIRenderContext& context, float cx, float cy, Rgb color, flo
                 else ui::fill(context, x, y, 1, 1, color, opacity);
             }
 }
-void smallLabel(MinecraftUIRenderContext& context, float cx, float y, std::string const& text, Rgb color) {
-    float scale = .75f, w = ui::textWidthScaled(context, text, scale);
-    // A dark plate keeps small names readable on bright terrain (sand, snow).
-    if (!text.empty()) ui::fill(context, std::round(cx - w / 2) - 2, y - 1, std::round(w) + 4, 10 * scale + 2, ui::palette::shade, .5f);
+constexpr float nameScale = .75f;
+// A dark plate keeps small names readable on bright terrain (sand, snow).
+void nameLabel(MinecraftUIRenderContext& context, float cx, float y, std::vector<ui::PlateLine> const& lines, float width) {
 #ifdef LAMIUM_LABEL_TRACE
     // The names' widths and run marks too (a plate wider than its name, 2026-12-07).
     bool const marks = ui::labelTraceMarks;
     ui::labelTraceMarks = true;
 #endif
-    ui::labelScaled(context, cx - w / 2, y, w + 2, text, scale, color, ui::Align::Left, true);
+    ui::plateLabel(context, cx - width / 2, y, width, lines, nameScale);
 #ifdef LAMIUM_LABEL_TRACE
     ui::labelTraceMarks = marks;
 #endif
@@ -1068,6 +1068,8 @@ struct MarkName {
     float cx, y;
     std::string text;
     Rgb color;
+    std::optional<int> meters = {}; // From the player, when in this dimension.
+    bool player = false, pointed = false; // A radar player's name, and whether the pointer is on its mark.
 };
 // Slime chunks (L-232): a green wash over the Overworld terrain, under every
 // mark. Near, a rectangle per row run and the areas' outline; farther out,
@@ -1209,6 +1211,7 @@ void drawAreas(MinecraftUIRenderContext& context, std::vector<MarkName>& names) 
     state.areas.clear();
     for (auto const& mark : state.allAreas)
         if (layerShown(on, mark.key.layer)) state.areas.push_back(mark);
+    auto spot = playerSpot();
     for (auto const& mark : state.areas) {
         auto const& a = mark.area;
         float x0 = std::round(static_cast<float>(view.screenX(a.x0))), y0 = std::round(static_cast<float>(view.screenY(a.z0)));
@@ -1242,7 +1245,10 @@ void drawAreas(MinecraftUIRenderContext& context, std::vector<MarkName>& names) 
             ui::frame(context, x0, y0, w, h, line, opacity);
         }
         auto name = mark.visible ? mark.name : mark.name + " " + ui::translated("worldMap.hidden");
-        names.push_back({mark.key, cx, y0 + h + 2, std::move(name), mark.visible ? ui::palette::text : ui::palette::faint});
+        std::optional<int> meters;
+        if (spot && spot->dimension == state.dimension)
+            meters = static_cast<int>(std::lround(std::hypot((mark.area.x0 + mark.area.x1) / 2.0 - spot->x, (mark.area.z0 + mark.area.z1) / 2.0 - spot->z)));
+        names.push_back({mark.key, cx, y0 + h + 2, std::move(name), mark.visible ? ui::palette::text : ui::palette::faint, meters});
         state.markers.push_back({mark.key, x0, y0, x0 + w, y0 + h});
     }
 }
@@ -1254,14 +1260,34 @@ bool pointerOnMap() {
     return p.y > state.top && p.y < state.view.height - bottomHeight && p.x < state.view.width - state.panelWidth
         && !(state.drag && state.drag->moved);
 }
+// One that would overlap a name before it is left out (L-457): those that must
+// show first, then players nearest first, then the rest. A name that must show
+// carries its distance from the player.
 void drawNames(MinecraftUIRenderContext& context, std::vector<MarkName> const& names, bool always) {
     auto p = state.pointer;
     auto hovered = pointerOnMap() ? markerAt(p.x, p.y) : std::nullopt;
+    struct Shown { std::vector<ui::PlateLine> lines; float cx, y, width; int rank, meters; };
+    std::vector<Shown> shown;
     for (auto const& name : names) {
-        bool wanted = always || name.key == hovered || (state.panelWidth > 0 && state.selected == name.key)
-            || (state.menu && state.menu->kind != MenuKind::Ground && state.menu->mark == name.key);
-        if (wanted) smallLabel(context, name.cx, name.y, name.text, name.color);
+        if (name.text.empty()) continue;
+        bool must = name.player ? name.pointed
+            : name.key == hovered || (state.panelWidth > 0 && state.selected == name.key)
+                || (state.menu && state.menu->kind != MenuKind::Ground && state.menu->mark == name.key);
+        if (!must && !name.player && !always) continue;
+        Shown s{{{name.text, name.color}}, name.cx, name.y, 0, must ? 0 : name.player ? 1 : 2, name.player ? name.meters.value_or(0) : 0};
+        if (must && name.meters) s.lines.push_back({ui::translated("waypoint.meters", *name.meters), ui::palette::dim});
+        s.width = ui::plateLabelWidth(context, s.lines, nameScale);
+        shown.push_back(std::move(s));
     }
+    std::stable_sort(shown.begin(), shown.end(), [](Shown const& a, Shown const& b) { return std::pair(a.rank, a.meters) < std::pair(b.rank, b.meters); });
+    std::vector<NameAsk> asks;
+    for (auto const& s : shown)
+        asks.push_back({s.cx - s.width / 2 - ui::plateSide, s.y - ui::plateEdge, s.width + 2 * ui::plateSide,
+                        s.lines.size() * 10 * nameScale + 2 * ui::plateEdge, s.rank == 0});
+    auto kept = keepApart(asks);
+    // Those that must show last, over the others.
+    for (size_t i = shown.size(); i-- > 0;)
+        if (kept[i]) nameLabel(context, shown[i].cx, shown[i].y, shown[i].lines, shown[i].width);
 }
 void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& settings) {
     auto& view = state.view;
@@ -1290,8 +1316,6 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
         int const markPx = markPixels(view.height * guiPixels, settings.radarMarkSize);
         float const faceReach = static_cast<float>((markPx / 2.0 + 1) / guiPixels), dotReach = faceReach * .75f;
         std::vector<faces::Mark> marks;
-        struct Label { float x, y; std::string const* name; bool distant; };
-        std::vector<Label> labels;
         for (auto const& dot : dots) {
             bool player = dot.kind == DotKind::Player;
             if (!shown(dot.kind, kinds) || !radarDotShown(player, view.scale())) continue;
@@ -1303,11 +1327,11 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
             // Names when the switch is on, else under the pointer as marks' are (L-453).
             float reach = dot.face >= 0 ? faceReach : dotReach;
             bool hovered = pointerOnMap() && std::abs(state.pointer.x - x) <= reach && std::abs(state.pointer.y - y) <= reach;
-            if (!dot.name.empty() && (settings.radarNames || hovered)) labels.push_back({x, y + reach + 1, &dot.name, dot.distant});
+            if (!dot.name.empty() && (settings.radarNames || hovered))
+                names.push_back({{}, x, y + reach + 1, dot.name, dot.distant ? ui::palette::dim : ui::palette::text,
+                                 static_cast<int>(std::lround(std::hypot(dot.x - spot->x, dot.z - spot->z))), true, hovered});
         }
         faces::drawMarks(context, marks, markPx);
-        for (auto const& label : labels)
-            smallLabel(context, label.x, label.y, *label.name, label.distant ? ui::palette::dim : ui::palette::info);
     }
     if (settings.waypoints && layers().waypoints) {
         auto set = waypoints::current();
@@ -1330,7 +1354,10 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
                 diamond(context, x, y, 9, color, opacity, w.temporary);
             }
             auto name = w.visible ? w.name : w.name + " " + ui::translated("worldMap.hidden");
-            names.push_back({waypointKey(w.id), x, y + 6, std::move(name), w.visible ? ui::palette::text : ui::palette::faint});
+            std::optional<int> meters;
+            if (spot && spot->dimension == state.dimension)
+                meters = static_cast<int>(std::lround(waypointDistance(w, spot->x, spot->y, spot->z, settings.waypointMeasure == 1)));
+            names.push_back({waypointKey(w.id), x, y + 6, std::move(name), w.visible ? ui::palette::text : ui::palette::faint, meters});
             state.markers.push_back({waypointKey(w.id), x, y, x, y});
         }
     }

@@ -1119,6 +1119,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         // Players nearest first, then waypoints; an overlapping one is left out.
         {
             float scale = layout.nameScale, lineH = 10 * scale;
+            // On a dark plate (L-457), which is the box that must fit the map and stay clear of the others.
             struct Label { float x, y, gap; std::vector<std::string> lines; bool distant; int meters; };
             std::vector<Label> players, labels;
             for (auto const& dot : state.shown.dots) {
@@ -1138,22 +1139,19 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                       static_cast<float>(8 * marker * size / pixels), {w.name, ui::translated("waypoint.meters", w.meters)},
                                       false, w.meters});
             std::vector<LabelAsk> asks;
-            std::vector<std::vector<float>> widths;
+            std::vector<std::vector<ui::PlateLine>> texts;
             for (auto const& label : labels) {
-                auto& line = widths.emplace_back();
-                for (auto const& text : label.lines) line.push_back(ui::textWidthScaled(context, text, scale));
-                asks.push_back({label.x, label.y, label.gap, *std::max_element(line.begin(), line.end()), label.lines.size() * lineH});
+                auto& lines = texts.emplace_back();
+                for (size_t j = 0; j < label.lines.size(); ++j)
+                    lines.push_back({label.lines[j], j == 0 && !label.distant ? ui::palette::text : ui::palette::dim});
+                asks.push_back({label.x, label.y, label.gap - ui::plateEdge, ui::plateLabelWidth(context, lines, scale) + 2 * ui::plateSide,
+                                label.lines.size() * lineH + 2 * ui::plateEdge});
             }
             auto boxes = placeLabels(asks, mapX, mapY, size);
-            for (size_t i = 0; i < labels.size(); ++i) {
-                if (!boxes[i]) continue;
-                auto const& box = *boxes[i];
-                for (size_t j = 0; j < labels[i].lines.size(); ++j) {
-                    float w = widths[i][j];
-                    ui::labelScaled(context, box.x + (box.width - w) / 2, box.y + j * lineH, w + 2, labels[i].lines[j], scale,
-                                    j == 0 && !labels[i].distant ? ui::palette::text : ui::palette::dim, ui::Align::Left, true);
-                }
-            }
+            for (size_t i = 0; i < labels.size(); ++i)
+                if (boxes[i])
+                    ui::plateLabel(context, boxes[i]->x + ui::plateSide, boxes[i]->y + ui::plateEdge, boxes[i]->width - 2 * ui::plateSide,
+                                   texts[i], scale);
         }
         float center = mapX + size / 2;
         std::vector<inspection::render::IconAt> icons;

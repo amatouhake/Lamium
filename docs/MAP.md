@@ -108,9 +108,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   "Mark size" (50-200 %), following the screen, not the minimap or its range. A face is scaled smoothly, once, from
   its finest picture, in a 1 px black ring ("Outline in the kind's color", off: the dot's color). The world map
   draws the same marks. L-453: "Always label players with names" (off; off, the world map names one under the pointer); "Pull
-  players off the minimap to its edge" (on), nearest on top. Names under
-  their marks (above near the bottom; overlaps left out, players first).
-  Enlarged: name and distance for every player and waypoint.
+  players off the minimap to its edge" (on), nearest on top. Names white, under
+  their marks on a dark plate (above near the bottom; overlaps left out, players first).
+  Enlarged: name and distance (two lines, one plate) for every player and waypoint.
 
 ### Waypoints
 
@@ -190,9 +190,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   placements select, show/hide, open in the Placed tab; shapes show/hide,
   open in the Shapes view. Overlaps take the cursor in order: waypoints,
   placements, shapes, smallest footprint first. A name shows under the
-  pointer, when selected or with its menu open, on a dark plate; "Always
-  show names" (`worldMapNames`, off) shows all (maintainer 2026-10-11, names
-  crowded); player names as Radar says.
+  pointer, when selected or with its menu open, on a dark plate with its distance below; "Always
+  show names" (`worldMapNames`, off) shows all that do not overlap one before (those first, players
+  nearest first, then the rest; L-457); player names as Radar says, with the distance under the pointer.
 - Zoom 1/256 to 16 GUI units per block. Steps past 1/8 open only as far as
   the layer's explored bounds (whole regions) need to fit the map area beside
   the panel, never nearer than 1/8 (maintainer: everything explored fits on
