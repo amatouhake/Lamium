@@ -104,7 +104,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   Help text notes servers may treat radar as unfair.
 - Dots 8+ blocks above or below are fainter, never players. Distant players (locator state, L-89): 70 %, head or
   dot, names dim, both maps. Mob faces (L-330), player heads (L-85, L-87); nearest first, 256. Minimap marks
-  (L-458): faces, heads and dots baked at screen pixels: an 8-texel face 12 px (others in proportion, 10-16) on a 1080 px high screen times
+  (L-458): faces, heads and dots baked at screen pixels: an 8-texel face 16 px (others in proportion, 13-21) on a 1080 px high screen times
   "Mark size" (50-200 %), following the screen, not the minimap or its range. A face is scaled smoothly, once, from
   its finest picture, in a 1 px black ring ("Outline in the kind's color", off: the dot's color). The world map
   keeps whole-texel faces. L-453: "Always label players with names" (off; off, the world map names one under the pointer); "Pull

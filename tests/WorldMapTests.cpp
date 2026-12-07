@@ -396,9 +396,9 @@ void radarFaces() {
           "a change of opacity starts a new draw and the faces keep their order");
 }
 void radarMarks() {
-    check(markPixels(1080, 100) == 12 && markPixels(1440, 100) == 16 && markPixels(2160, 100) == 24 && markPixels(1080, 50) == 6
-              && markPixels(1080, 200) == 24 && markPixels(0, 100) == 12,
-          "a mark is 12 px on a 1080 px screen and follows the screen's height and the size setting");
+    check(markPixels(1080, 100) == 16 && markPixels(1440, 100) == 21 && markPixels(2160, 100) == 32 && markPixels(1080, 50) == 8
+              && markPixels(1080, 200) == 32 && markPixels(0, 100) == 16,
+          "a mark is 16 px on a 1080 px screen and follows the screen's height and the size setting");
     check(markPixels(200, 50) == markMinPixels && markPixels(8000, 200) == markMaxPixels, "a mark's size stays within its bounds");
     auto const red = packColor(200, 0, 0), blue = packColor(0, 0, 200), ring = packColor(1, 2, 3, 230);
     // A 4x2 picture inside a clear margin: left half red, right half blue.

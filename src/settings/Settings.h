@@ -211,7 +211,7 @@ struct Settings {
         bool radarNames = false; // Player names always shown on both maps (L-453); off: world map on hover only.
         bool radarEdge = true;   // Players beyond the minimap as heads on its edge (L-453).
         bool radarFaces = true; // Mobs as their faces, players as their skins' heads (L-85, L-87); faces by default since L-330.
-        int radarMarkSize = 100; // Percent; 100 is 12 px on a 1080 px high screen (L-458).
+        int radarMarkSize = 100; // Percent; 100 is 16 px on a 1080 px high screen (L-458).
         bool radarKindOutline = false; // Faces ringed in their dot's color, not black (L-458).
         bool waypoints = true; // All waypoint markers.
         int waypointsWorld = 0; // map::WorldMarkers: always, while the key is held, off.
