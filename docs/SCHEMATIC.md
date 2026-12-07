@@ -23,8 +23,9 @@ Target Info: "Show schematic information" (`information.targetSchematic`, on).
 
 Decided 2026-10-03 (maintainer): an independent implementation (see
 [PROVENANCE.md](PROVENANCE.md)); `.mcstructure` only (`.litematic` maybe
-later); a dedicated screen, keys and a radial menu, no held-item tool unless
-users ask; no hard size limit, work runs in bounded steps per frame and fills
+later; speed or compression alone adds no format: `.sgpk`, issue #94, not
+taken up 2026-12-07); a dedicated screen, keys and a radial menu, no
+held-item tool unless users ask; no hard size limit, work runs in bounded steps per frame and fills
 in progressively ([DESIGN.md](DESIGN.md#engineering)).
 
 ### Files
