@@ -1445,17 +1445,25 @@
   // mapNames(p, x, y, o): a patch of one map at o.guiScale screen pixels per GUI unit, with player heads baked
   //   at screen pixels (MapFaces.h markPixels: 16 px at 1080p, a one-pixel ring), waypoint diamonds and names.
   //   o.map: 'world' (names where smallLabel puts them: no clamping, none left out) | 'minimap' (the patch is
-  //   the minimap's lower right corner, o.side GUI units a side; names placed by placeLabels);
+  //   the minimap's lower right corner, o.side GUI units a side; names placed by placeLabels) | 'marker' (the
+  //   world view with WaypointMarkers.cpp's marks: the distance under each, the name over it for a mark near
+  //   o.crosshair {x, y});
   //   o.width, o.height (GUI units); o.screenPx: the screen's height in pixels; o.terrain: 'bright';
   //   o.marks: [{kind: 'player' | 'waypoint', x, y (GUI units in the patch), name, distant, color, meters}];
   //   o.names: the Player names switch (minimap); o.enlarged: the enlarge key held (minimap: name and distance
   //   for players and waypoints).
   //   o.look: today's when absent. Proposal options: plate (opacity of the dark plate, 0 for none), shadow,
   //   outline (the name drawn in shade a text pixel away on every side, under itself), playerColor (a token
-  //   for players' names on both maps), avoid (world map: leave out a name that would overlap one before it).
+  //   for players' names on both maps), avoid (world map: leave out a name that would overlap one before it),
+  //   second (a name with a distance: 'box' two lines on one plate | 'lines' a plate a line | 'inline' one
+  //   line), worldDistance (the world map: 'hover' a distance under the name of marks with hovered: true |
+  //   'all'), marker: false (the world view keeps today's look).
   L.mapNames = (p, x, y, o = {}) => {
-    const S = o.guiScale || 3, W = Math.round(o.width * S), H = Math.round(o.height * S), world = o.map !== 'minimap';
-    const look = { plate: world ? .5 : 0, shadow: true, outline: false, playerColor: null, avoid: !world, ...(o.look || {}) };
+    const S = o.guiScale || 3, W = Math.round(o.width * S), H = Math.round(o.height * S);
+    const kind = o.map || 'world', world = kind === 'world', inWorld = kind === 'marker';
+    const today = { plate: world ? .5 : 0, shadow: true, outline: false, playerColor: null, avoid: kind === 'minimap', second: 'box', worldDistance: 'none' };
+    const look = inWorld && o.look && o.look.marker === false ? today : { ...today, ...(o.look || {}) };
+    if (inWorld) { const sky = box(p, x, y, o.width, o.height); sky.className = 'lk-world' + (o.terrain === 'bright' ? ' bright' : ''); }
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     Object.assign(canvas.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: o.width + 'px', height: o.height + 'px', imageRendering: 'pixelated' });
@@ -1463,7 +1471,7 @@
     const g = canvas.getContext('2d'), img = g.createImageData(W, H);
     // Ground (placeholder): three screen pixels a block, the minimap's default at 1080p.
     const ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6'), sand = rgbOf('map.waypoint2'), stone = rgbOf('map.waypoint10');
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    for (let j = 0; j < H && !inWorld; j++) for (let i = 0; i < W; i++) {
       const wx = Math.floor(i / 3) * 1.3 + (world ? 40 : 150), wz = Math.floor(j / 3) * 1.3 - (world ? 25 : 90);
       const h = field(wx, wz), shade = (field(wx - 1, wz - 1) - h) * 6;
       const land = o.terrain === 'bright' ? (h + Math.sin(wx * .09 + wz * .05) * .25 > .15 ? sand : stone) : null;
@@ -1473,16 +1481,16 @@
       for (let k = 0; k < 3; k++) img.data[at + k] = Math.max(0, Math.min(255, c[k] * (1 - shade)));
       img.data[at + 3] = 255;
     }
-    g.putImageData(img, 0, 0);
+    if (!inWorld) g.putImageData(img, 0, 0);
     const side = o.side || 96, mapX = x + o.width - side, mapY = y + o.height - side, marks = o.marks || [];
     const markPx = Math.max(1, Math.round(16 * (o.screenPx || 1080) / 1080)), reach = (markPx / 2 + 1) / S;
     const waypointColor = (m) => L.color('map.waypoint' + Math.max(0, Math.min(11, m.color ?? 6)));
     const rect = (gx, gy, w, h, color) => { g.fillStyle = color; g.fillRect(Math.round(gx * S), Math.round(gy * S), Math.round(w * S), Math.round(h * S)); };
     const diamonds = () => {
       for (const m of marks) if (m.kind === 'waypoint') {
-        if (world) { // WaypointMarkers.cpp diamond: rows of whole GUI units, 9 across, shade under the color
+        if (world || inWorld) { // diamond(): rows of whole GUI units, 9 across on the world map and 7 in the world, shade under the color
           const rows = (size) => { const half = Math.floor(size / 2); return Array.from({ length: 2 * half + 1 }, (_, i) => half - Math.abs(i - half)); };
-          for (const [size, color] of [[9, L.color('shade', .85)], [7, waypointColor(m)]])
+          for (const [size, color] of [[world ? 9 : 7, L.color('shade', .85)], [world ? 7 : 5, waypointColor(m)]])
             rows(size).forEach((r, i, all) => rect(m.x - r - .5, m.y - all.length / 2 + i, 2 * r + 1, 1, color));
         } else { // Minimap.cpp: drawn into the map image, six mockup pixels to a corner
           const r = 6 * side / 216 * S, cx = m.x * S, cy = m.y * S;
@@ -1508,30 +1516,55 @@
     };
     // The world map draws the radar under the waypoints; the minimap's waypoints are in its image, under the radar.
     if (world) { heads(); diamonds(); } else { diamonds(); heads(); }
-    if (!world) { // drawFrame: a faint light line outside a dark one, here the right and bottom sides
+    if (kind === 'minimap') { // drawFrame: a faint light line outside a dark one, here the right and bottom sides
       rect(o.width - 1, 0, 1, o.height, L.color('white', .35)); rect(0, o.height - 1, o.width, 1, L.color('white', .35));
       rect(o.width - 2, 0, 1, o.height - 1, L.color('shade', .9)); rect(0, o.height - 2, o.width - 1, 1, L.color('shade', .9));
     }
-    const scale = .75, lineH = 10 * scale, widthOf = (text) => L.textWidth(text) * scale;
+    const scale = .75, lineH = 10 * scale, widthOf = (text) => L.textWidth(text) * scale, between = 4 * scale;
     const around = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => `${dx}px ${dy}px 0 ${L.color('shade')}`).join(', ');
-    const draw = (left, top, wide, lines) => {
-      if (look.plate) L.fill(p, Math.round(left) - 2, top - 1, Math.round(wide) + 4, lines.length * lineH + 2, 'shade', look.plate);
-      lines.forEach((l, i) => {
-        const w = widthOf(l.text), e = L.labelScaled(p, left + (wide - w) / 2, top + i * lineH, w + 2, l.text, scale, { color: l.color, shadow: look.shadow });
-        if (look.outline) e.style.textShadow = around;
+    // A label's lines as rows of pieces: a name with its distance is two rows, or one with look.second 'inline'.
+    const rowsOf = (lines) => (look.second === 'inline' && lines.length > 1 ? [lines] : lines.map((l) => [l]));
+    const rowWidth = (row) => row.reduce((a, l) => a + widthOf(l.text), 0) + (row.length - 1) * between;
+    const wideOf = (rows) => Math.max(...rows.map(rowWidth));
+    const draw = (left, top, wide, rows, pitch = lineH) => {
+      const plate = (px, py, w, h) => L.fill(p, Math.round(px) - 2, py - 1, Math.round(w) + 4, h + 2, 'shade', look.plate);
+      if (look.plate && look.second !== 'lines') plate(left, top, wide, (rows.length - 1) * pitch + lineH);
+      rows.forEach((row, i) => {
+        let at = left + (wide - rowWidth(row)) / 2;
+        if (look.plate && look.second === 'lines') plate(at, top + i * pitch, rowWidth(row), lineH);
+        for (const l of row) {
+          const w = widthOf(l.text), e = L.labelScaled(p, at, top + i * pitch, w + 2, l.text, scale, { color: l.color, shadow: look.shadow });
+          if (look.outline) e.style.textShadow = around;
+          at += w + between;
+        }
       });
     };
     const meters = (m) => ({ text: L.t('waypoint.meters', m.meters ?? 0), color: 'dim' });
     const taken = [], free = (b) => !taken.some((t) => b.x < t.x + t.w && t.x < b.x + b.w && b.y < t.y + t.h && t.y < b.y + b.h);
+    if (inWorld) {
+      // WaypointMarkers.cpp draw: far ones first; the name only near the crosshair (20 by 30 GUI units),
+      // the distance always, written "{} m" in every language, lines 8 apart.
+      const cross = o.crosshair || { x: o.width / 2, y: o.height / 2 };
+      L.crosshair(p, x + cross.x, y + cross.y);
+      for (const m of marks.filter((m) => m.kind === 'waypoint').sort((u, v) => (v.meters ?? 0) - (u.meters ?? 0))) {
+        const lines = [{ text: (m.meters ?? 0) + ' m', color: 'dim' }];
+        if (m.name && Math.abs(m.x - cross.x) < 20 && Math.abs(m.y - cross.y) < 30) lines.unshift({ text: m.name, color: 'text' });
+        const rows = rowsOf(lines), wide = wideOf(rows);
+        draw(x + m.x - wide / 2, y + m.y + 5, wide, rows, 8);
+      }
+      return { markPx };
+    }
     if (world) {
       // Players' names right after the radar's marks, then the waypoints' (drawNames).
       for (const m of [...marks.filter((m) => m.kind === 'player'), ...marks.filter((m) => m.kind === 'waypoint')]) {
         if (!m.name) continue;
-        const player = m.kind === 'player', w = widthOf(m.name), top = y + m.y + (player ? reach + 1 : 6), left = x + m.x - w / 2;
-        const b = { x: left, y: top, w, h: lineH };
+        const player = m.kind === 'player', lines = [{ text: m.name, color: player ? (m.distant ? 'dim' : look.playerColor || 'info') : 'text' }];
+        if (look.worldDistance === 'all' || (look.worldDistance === 'hover' && m.hovered)) lines.push(meters(m));
+        const rows = rowsOf(lines), w = wideOf(rows), top = y + m.y + (player ? reach + 1 : 6), left = x + m.x - w / 2;
+        const b = { x: left, y: top, w, h: rows.length * lineH };
         if (look.avoid && !free(b)) continue;
         taken.push(b);
-        draw(left, top, w, [{ text: m.name, color: player ? (m.distant ? 'dim' : look.playerColor || 'info') : 'text' }]);
+        draw(left, top, w, rows);
       }
       return { markPx };
     }
@@ -1540,18 +1573,18 @@
       if (!m.name || (!o.enlarged && o.names === false)) continue;
       const lines = [{ text: m.name, color: m.distant ? 'dim' : look.playerColor || 'text' }];
       if (o.enlarged) lines.push(meters(m));
-      asks.push({ x: x + m.x, y: y + m.y, gap: reach + 2 * side / 216, lines });
+      asks.push({ x: x + m.x, y: y + m.y, gap: reach + 2 * side / 216, rows: rowsOf(lines) });
     }
     if (o.enlarged) for (const m of marks.filter((m) => m.kind === 'waypoint').sort(byDistance))
-      if (m.name) asks.push({ x: x + m.x, y: y + m.y, gap: 8 * side / 216, lines: [{ text: m.name, color: 'text' }, meters(m)] });
+      if (m.name) asks.push({ x: x + m.x, y: y + m.y, gap: 8 * side / 216, rows: rowsOf([{ text: m.name, color: 'text' }, meters(m)]) });
     for (const a of asks) { // placeLabels: under the mark, above where it does not fit, inside the map, none overlapping
-      const wide = Math.max(...a.lines.map((l) => widthOf(l.text))), h = a.lines.length * lineH;
+      const wide = wideOf(a.rows), h = a.rows.length * lineH;
       const top = a.y + a.gap + h <= mapY + side - 1 ? a.y + a.gap : a.y - a.gap - h;
       const left = Math.min(Math.max(a.x - wide / 2, mapX + 1), Math.max(mapX + 1, mapX + side - wide - 1));
       const b = { x: left, y: top, w: wide, h };
       if (look.avoid && !free(b)) continue;
       taken.push(b);
-      draw(left, top, wide, a.lines);
+      draw(left, top, wide, a.rows);
     }
     return { markPx };
   };

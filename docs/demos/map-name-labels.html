@@ -12,24 +12,29 @@
 <body>
 <main class="lk-page">
   <div>
-    <h1>地図の名前ラベル: ワールドマップとミニマップの見た目</h1>
-    <p class="lk-lede">各枠の上がワールドマップの一部、下がミニマップの右下の角です（枠線が右と下にあります）。左上が今の描き方（WorldMap.cpp の smallLabel、Minimap.cpp の名前と placeLabels の大きさと位置そのまま）、ほかが案です。どちらも「プレイヤー名」とワールドマップの「名前を常に表示」がオンの状態です。「拡大キー」はラベルの出方だけを切り替えます（ゲームでは押している間ミニマップの一辺と範囲も 2 倍になります）。地形と頭の絵は仮のもので、ゲームの絵ではありません。文字はゲームのフォントに近い代わりのフォントです。</p>
-    <p class="lk-meta">L-457 · 2026-12-07 · 決めること: 名前の後ろの板の有無と、二つの地図でそろえるか</p>
+    <h1>名前と距離のラベル: ワールドマップ、ミニマップ、ワールド内の印</h1>
+    <p class="lk-lede">各枠の上からワールドマップの一部、ミニマップの右下の角（枠線が右と下）、ワールド内のウェイポイントの印です。左上が今の描き方（WorldMap.cpp の smallLabel、Minimap.cpp の名前と placeLabels、WaypointMarkers.cpp の大きさと位置そのまま）、ほかが案です。地図はどちらも「プレイヤー名」とワールドマップの「名前を常に表示」がオンの状態です。「拡大キー」はラベルの出方だけを切り替えます（ゲームでは押している間ミニマップの一辺と範囲も 2 倍になります）。地形、頭、景色の絵は仮のもので、ゲームの絵ではありません。文字はゲームのフォントに近い代わりのフォントなので、字幅と板の幅は少し違います。実際の画面とはまだ見比べていません。</p>
+    <p class="lk-meta">L-457 · 2026-12-07 · 決めること: 名前の後ろの板の有無、距離の置き方、三つの場所でそろえるか</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="maps"></div>
   <section class="lk-box">
     <h2>今の決まり（コードから）</h2>
     <ul>
-      <li><b>ワールドマップ:</b> ウェイポイント、設計図、図形、プレイヤーの名前はすべて同じ描き方です。文字 75 %、影あり、後ろに黒 50 % の板（左右 2、上下 1 だけ広い）。印の下に中央ぞろえ。重なっても全部出し、画面の端でも寄せません。色はウェイポイントなどが白、プレイヤーが水色（ロケーター情報だけの人は灰色）。</li>
-      <li><b>ミニマップ:</b> 文字 75 %（× 文字の大きさ）、影あり、板なし。印の下、入らなければ上。枠の中に寄せ、前に置いた名前と重なるものは出しません（プレイヤーが近い順、次にウェイポイント）。色は白（ロケーター情報だけの人と距離の行は灰色）。ウェイポイントの名前は拡大キーの間だけ、距離と 2 行で出ます。</li>
+      <li><b>ワールドマップ:</b> ウェイポイント、設計図、図形、プレイヤーの名前はすべて同じ描き方です。文字 75 %、影あり、後ろに黒 50 % の板（左右 2、上下 1 だけ広い）。印の下に中央ぞろえ。重なっても全部出し、画面の端でも寄せません。色はウェイポイントなどが白、プレイヤーが水色（ロケーター情報だけの人は灰色）。<b>距離は地図の上には出ません</b>（右のリストの行と選択中の欄にだけ出ます。プレイヤーの距離はどこにも出ません）。非表示の印は名前の後ろに「(非表示)」が付きます。</li>
+      <li><b>ミニマップ:</b> 文字 75 %（× 文字の大きさ）、影あり、板なし。印の下、入らなければ上。枠の中に寄せ、前に置いた名前と重なるものは出しません（プレイヤーが近い順、次にウェイポイント）。色は白（ロケーター情報だけの人と距離の行は灰色）。<b>距離は拡大キーの間だけ</b>、名前の下の 2 行目に出ます（地図の中心からの水平距離、行の間隔 7.5）。ウェイポイントの名前も拡大キーの間だけです。</li>
+      <li><b>ワールド内の印:</b> 文字 75 %、影あり、板なし。<b>距離はいつも</b>印の下に出ます（灰色）。名前は印が照準の近く（左右 20、上下 30 以内）にあるときだけ距離の上に出ます（行の間隔 8）。距離は設定に従って立体か水平で、文字はどの言語でも「44 m」です（ほかは翻訳された「44 米」など）。重なっても全部出します。</li>
     </ul>
   </section>
   <section class="lk-box">
     <h2>確認したいこと</h2>
     <ul>
-      <li><b>板:</b> 両方に付ける（案 A）、両方とも外す（案 B）、縁取り文字にする（案 C）、今のまま地図ごとに違う、のどれにするか。板の濃さは 50 % のままか。</li>
-      <li><b>ミニマップの 2 行（拡大中）:</b> 板を付けるなら、名前と距離を 1 枚の板にまとめる描き方でよいか（このモックはそうしています）。</li>
+      <li><b>板:</b> 付ける（案 A）、外す（案 B）、縁取り文字にする（案 C）、今のまま場所ごとに違う、のどれにするか。板の濃さは 50 % のままか。</li>
+      <li><b>ワールド内の印:</b> 地図と同じ見た目にそろえるか、今のまま（影だけ）にするか。景色の上では板が地図の上より目立ちます。</li>
+      <li><b>距離の置き方:</b> 名前の下の 2 行目（板は 1 枚か行ごとか）、名前の横に 1 行で並べるか。1 行は幅が広くなり、ミニマップでは重なって出ない名前が増えます。</li>
+      <li><b>ワールドマップの距離:</b> 地図の上にも出すか。出すなら、ポインターを重ねた印・選択中の印だけか、全部か。プレイヤーにも出すか。</li>
+      <li><b>距離を出す条件:</b> 今はミニマップが拡大中だけ、ワールド内がいつも、ワールドマップが出さない、です。そろえるか、場所ごとの理由があるとして今のままにするか。</li>
+      <li><b>細かい違い:</b> 行の間隔（7.5 と 8）と距離の文字（「m」固定と翻訳）をそろえるか。</li>
       <li><b>プレイヤー名の色:</b> ワールドマップは水色、ミニマップは白です。そろえるか、そろえるならどちらか。</li>
       <li><b>ワールドマップの重なり:</b> 今は重なっても全部出します。ミニマップと同じく、重なる名前を出さないようにするか。</li>
       <li><b>案 C について:</b> 今の共通ウィジェットには影しかないので、縁取りは同じ文字を位置をずらして重ねて描く新しい描き方が要ります（描く回数が増えます）。</li>
@@ -38,19 +43,25 @@
 </main>
 <script>
 // Everything the reader can switch lives in `state`; draw() redraws from it.
-const state = { view: 'zoom', screen: '1080-75', terrain: 'grass', enlarged: false, plate: .5, color: null, avoid: false };
+const state = { view: 'zoom', screen: '1080-75', terrain: 'grass', enlarged: false, plate: .5, second: 'box', worldDistance: 'none', marker: true, color: null, avoid: false };
 // Screen pixels per GUI unit and the screen's height in pixels; the minimap's side is 4/15 of the height
 // (72 GUI units or more here, so the patch is never wider than the minimap).
 const SCREENS = { '1080-75': { guiScale: 3, px: 1080 }, '1080-100': { guiScale: 4, px: 1080 }, '1440-100': { guiScale: 4, px: 1440 } };
-const WORLD = { width: 104, height: 58 }, MINI = { width: 72, height: 58 };
+const WORLD = { width: 104, height: 58 }, MINI = { width: 72, height: 58 }, VIEW = { width: 104, height: 44 };
 const base = () => Lamium.pick(Lamium.text(['Base', '拠点', '据点', '據點']));
 const worldMarks = () => [
-  { kind: 'player', x: 18, y: 11, name: 'Alex' },
-  { kind: 'player', x: 60, y: 11, name: 'Rin' },
-  { kind: 'player', x: 69, y: 14, name: 'Kiri_0817' },
-  { kind: 'player', x: 88, y: 38, name: 'Mio', distant: true },
-  { kind: 'waypoint', x: 24, y: 38, name: base(), color: 6 },
-  { kind: 'waypoint', x: 52, y: 40, name: 'Village', color: 2 },
+  { kind: 'player', x: 18, y: 11, name: 'Alex', meters: 12 },
+  { kind: 'player', x: 60, y: 11, name: 'Rin', meters: 30 },
+  { kind: 'player', x: 69, y: 14, name: 'Kiri_0817', meters: 34 },
+  { kind: 'player', x: 88, y: 38, name: 'Mio', distant: true, meters: 58 },
+  { kind: 'waypoint', x: 24, y: 36, name: base(), color: 6, meters: 44, hovered: true },
+  { kind: 'waypoint', x: 54, y: 38, name: 'Village', color: 2, meters: 128 },
+];
+// The world view: the crosshair in the middle, one mark near it (its name shows), two away from it.
+const viewMarks = () => [
+  { kind: 'waypoint', x: 36, y: 12, name: base(), color: 6, meters: 44 },
+  { kind: 'waypoint', x: 12, y: 24, name: 'Village', color: 2, meters: 128 },
+  { kind: 'waypoint', x: 90, y: 20, name: 'Mine', color: 9, meters: 310 },
 ];
 const miniMarks = () => [
   { kind: 'player', x: 13, y: 10, name: 'Alex', meters: 12 },
@@ -67,6 +78,7 @@ function maps(stage, look) {
   const shared = { guiScale, screenPx: px, terrain: state.terrain, look };
   Lamium.mapNames(stage, 4, 4, { map: 'world', ...WORLD, marks: worldMarks(), ...shared });
   Lamium.mapNames(stage, 4, 4 + WORLD.height + 4, { map: 'minimap', ...MINI, side, marks: miniMarks(), names: true, enlarged: state.enlarged, ...shared });
+  Lamium.mapNames(stage, 4, 4 + WORLD.height + 4 + MINI.height + 4, { map: 'marker', ...VIEW, marks: viewMarks(), ...shared });
 }
 // 実寸: one screen pixel of the maps is one pixel of this monitor. 拡大: a whole number of them, as many as fit
 // the column. Set again after the kit fits the stage to its column (an observer made later runs later).
@@ -92,22 +104,25 @@ function controls() {
   Lamium.page.choice(c, '地形', [['grass', '草地と水'], ['bright', '明るい（砂・石）']], state.terrain, (v) => { state.terrain = v; draw(); });
   Lamium.page.choice(c, '拡大キー（ミニマップ）', [[false, '通常'], [true, '押している間']], state.enlarged, (v) => { state.enlarged = v; draw(); });
   Lamium.page.choice(c, '案の板の濃さ', [[.5, '50 %（今）'], [.7, '70 %']], state.plate, (v) => { state.plate = v; draw(); });
+  Lamium.page.choice(c, '案の距離の置き方', [['box', '2 行、板 1 枚'], ['lines', '2 行、行ごとの板'], ['inline', '1 行に並べる']], state.second, (v) => { state.second = v; draw(); });
+  Lamium.page.choice(c, '案のワールドマップの距離', [['none', '出さない（今）'], ['hover', 'ポインターを重ねた印だけ'], ['all', '全部']], state.worldDistance, (v) => { state.worldDistance = v; draw(); });
+  Lamium.page.choice(c, '案のワールド内の印', [[true, '地図とそろえる'], [false, '今のまま']], state.marker, (v) => { state.marker = v; draw(); });
   Lamium.page.choice(c, '案のプレイヤー名の色', [[null, '今のまま（地図ごと）'], ['text', '白にそろえる'], ['info', '水色にそろえる']], state.color, (v) => { state.color = v; draw(); });
   Lamium.page.choice(c, '案のワールドマップの重なり', [[false, '全部出す（今）'], [true, '重なる名前は出さない']], state.avoid, (v) => { state.avoid = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 function draw() {
-  const width = WORLD.width + 8, height = WORLD.height + MINI.height + 12;
-  const common = { playerColor: state.color, ...(state.avoid ? { avoid: true } : {}) };
+  const width = WORLD.width + 8, height = WORLD.height + MINI.height + VIEW.height + 16;
+  const common = { playerColor: state.color, second: state.second, worldDistance: state.worldDistance, marker: state.marker, ...(state.avoid ? { avoid: true } : {}) };
   const stage = (look) => ({ width, height, world: false, draw: (s) => maps(s, look) });
   Lamium.page.compare(document.getElementById('maps'), [
-    { kind: 'today', title: '今: ワールドマップは板あり、ミニマップは影だけ', ...stage(null),
-      note: 'ワールドマップは重なっても全部出します（Rin と Kiri_0817）。ミニマップは重なる名前を出さず、端では枠の中に寄せ、下に入らなければ上に出します。' },
-    { kind: 'proposal', title: '案 A: 両方に板', ...stage({ ...common, plate: state.plate }),
-      note: 'ミニマップの名前にもワールドマップと同じ板を付けます。ワールドマップは板の濃さが 50 % なら今のままです（濃さの選択は両方の地図に効きます）。板のぶん地図が隠れます。' },
-    { kind: 'proposal', title: '案 B: 両方とも板なし（影だけ）', ...stage({ ...common, plate: 0 }),
+    { kind: 'today', title: '今: ワールドマップは板あり、ほかは影だけ', ...stage(null),
+      note: '距離はワールド内の印にいつも、ミニマップに拡大キーの間だけ出て、ワールドマップの地図上には出ません。ワールド内の名前は照準の近くの印だけです。ワールドマップは重なっても全部出します（Rin と Kiri_0817）。ミニマップは重なる名前を出さず、端では枠の中に寄せ、下に入らなければ上に出します。' },
+    { kind: 'proposal', title: '案 A: 板を付ける', ...stage({ ...common, plate: state.plate }),
+      note: 'ミニマップの名前にもワールドマップと同じ板を付けます。ワールドマップは板の濃さが 50 % なら今のままです（濃さの選択はどの場所にも効きます）。板のぶん地図が隠れます。' },
+    { kind: 'proposal', title: '案 B: 板なし（影だけ）', ...stage({ ...common, plate: 0 }),
       note: 'ワールドマップの板を外して、ミニマップと同じ影だけの文字にします。ミニマップは今のままです。明るい地形で読みやすさを比べてください。' },
-    { kind: 'proposal', title: '案 C: 両方とも縁取り文字', ...stage({ ...common, plate: 0, shadow: false, outline: true }),
+    { kind: 'proposal', title: '案 C: 縁取り文字', ...stage({ ...common, plate: 0, shadow: false, outline: true }),
       note: '板も影もやめて、文字のまわりを 1 文字ピクセルの黒で囲みます。板より地図が隠れません。今の共通ウィジェットには無い描き方です。' },
   ]);
   fitStages();
