@@ -38,7 +38,7 @@ bool follow() {
     lastDimension = -1;
     file.reset();
     if (!place.mapFolder) return true;
-    file = *place.mapFolder / "dimensions.json";
+    file = *place.mapFolder / fileName;
     std::error_code error;
     if (!std::filesystem::exists(*file, error)) return true;
     std::ifstream in(*file, std::ios::binary);

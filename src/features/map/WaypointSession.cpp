@@ -3,12 +3,14 @@
 #include "features/map/WaypointStore.h"
 #include "features/map/MapStore.h"
 #include "features/map/DataMerge.h"
+#include "features/map/Dimensions.h"
 #include "features/map/MapRegionFiles.h"
 #include "features/map/SavedData.h"
 #include "features/map/RealmCookie.h"
 #include "features/schematic/PlacementStore.h"
 #include "overlay/LocalShapePath.h"
 #include "overlay/ShapeStore.h"
+#include "app/AtomicFile.h"
 #include "app/Runtime.h"
 #include "app/SessionIds.h"
 #include "ll/api/event/EventBus.h"
@@ -127,6 +129,23 @@ struct MapMerge {
     }
 };
 std::optional<MapMerge> mapMerge;
+// The other data's remembered custom dimensions go with its map (L-445): names and height ranges.
+void mergeDimensions(std::filesystem::path const& from, std::filesystem::path const& into) {
+    auto read = [](std::filesystem::path const& path) {
+        std::error_code error;
+        if (!std::filesystem::exists(path, error)) return std::vector<dimensions::Info>{};
+        std::ifstream in(path, std::ios::binary);
+        return dimensions::decode(std::string{std::istreambuf_iterator<char>(in), {}});
+    };
+    try {
+        auto other = read(from / dimensions::fileName);
+        if (other.empty()) return;
+        auto known = read(into / dimensions::fileName);
+        if (!dimensions::mergeKnown(known, other)) return;
+        std::filesystem::create_directories(into);
+        writeFileReplacing(into / dimensions::fileName, dimensions::encode(known), "dimensions");
+    } catch (std::exception const& error) { log(std::string("could not merge dimensions: ") + error.what()); }
+}
 std::optional<MergeProgress> mergeFinished;
 // Whether the last withList found the server list unreadable.
 bool listUnreadable = false;
@@ -895,7 +914,8 @@ MergeStart mergeData(std::string const& key) {
             start.regions = static_cast<int>(job.files.size());
             job.start = start;
             moved = true; // The store let go: it attaches again, to session files while the merge runs.
-            if (!job.files.empty()) {
+            if (job.files.empty()) mergeDimensions(job.from, job.into);
+            else {
                 mapMerge = std::move(job);
                 mergeFinished.reset();
                 joined.mapFolder.reset();
@@ -935,6 +955,7 @@ void stepMerge(double budgetMs) {
     }
     if (job.next >= job.files.size()) {
         mergeFinished = job.progress();
+        mergeDimensions(job.from, job.into);
         joined.mapFolder = job.into;
         ++joined.world;
         log("merged the map under '" + job.key + "': " + std::to_string(job.chunks) + " chunks, "

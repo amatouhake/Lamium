@@ -49,6 +49,16 @@ inline bool remember(std::vector<Info>& known, Info const& info) {
     known.insert(at, info);
     return true;
 }
+// Another data's remembered dimensions merged in with its map (a data merge): each one this data has not
+// seen, or has no identifier for, is taken; true when anything changed.
+inline bool mergeKnown(std::vector<Info>& known, std::vector<Info> const& other) {
+    bool changed = false;
+    for (auto const& d : other) {
+        auto at = std::find_if(known.begin(), known.end(), [&](Info const& k) { return k.id == d.id; });
+        if (at == known.end() || (at->identifier.empty() && !d.identifier.empty())) changed = remember(known, d) || changed;
+    }
+    return changed;
+}
 // The custom dimensions that get a tab of their own on the world map
 // (custom-dimensions-2.html 4, custom-dimensions-3.html A): all of `ids` while
 // `fits(tabs, more)` holds, `more` being how many go under "+N". Otherwise the
@@ -72,13 +82,14 @@ std::vector<int> tabsThatFit(std::vector<int> const& ids, std::vector<int> const
     }
     return {order.front()};
 }
-// The identifier a command names a dimension by: vanilla ones fixed, an
-// a custom one's as the game reports it (empty when not seen).
+// The identifier a command names a dimension by: vanilla ones fixed; empty
+// for a custom one (its identifier comes from DimensionSession's info).
 inline std::string_view vanillaIdentifier(int id) {
     return id == 0 ? "minecraft:overworld" : id == 1 ? "minecraft:the_nether" : id == 2 ? "minecraft:the_end" : "";
 }
-// The document beside the map: custom dimensions only, unknown keys and
-// out-of-range values dropped.
+// The document beside the map (`fileName` in its folder): custom dimensions
+// only, unknown keys and out-of-range values dropped.
+inline constexpr char const* fileName = "dimensions.json";
 std::string encode(std::vector<Info> const&);
 std::vector<Info> decode(std::string_view);
 }
