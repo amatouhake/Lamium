@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map menu's last row meets the frame (L-460 follow-up, 2026-12-07)
+
+Build `247c6ff9` (default options), DLL SHA-256
+`91a155697e2d09e4821cd534f4cd33c8b27c6674271018981f96ba9239af2bf2`,
+1.26.60.05 Dev, by the maintainer, all checks passed: the armed Delete and
+a hovered last row reach the bottom frame with no band and the text clear
+of it; schematic and shape menus likewise; nothing else changed. Seen
+besides: the one-unit band of background above and below each separator
+line (and under the head line) also reads as a gap.
+
 ## World map menu snapped to pixels (L-460 follow-up, 2026-12-07)
 
 Build `99bd3d93` (default options), DLL SHA-256
