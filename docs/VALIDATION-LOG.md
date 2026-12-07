@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Radar marks at 16 px, thin faces thicker, ears on their side (L-458, 2026-12-07)
+
+By the maintainer on 1.26.60.05 Dev, default options. Build `2dfb43c5`
+(DLL SHA-256
+`364080943bf44fe815964acbe95b4d25b46d53fc2ba9d11ba180ce3547d4a9ed`): a
+zombified piglin's ear is on the side it has in game, and other faces
+(side views, ears, horns) are neither mirrored nor broken. Build
+`354595b2` (DLL SHA-256
+`d1388b04fe9e4eee88ad1c9c891a3f2f3b6a9b78731f5ad8da9ecd21cb8c7a69`): all
+four checks passed: marks at 16 px at Mark size 100 % are larger and
+sharp, not too large; thin faces (phantom, cod, salmon, tadpole) are
+thick enough to tell and not in the way; the ear and the other faces as
+before. Not seen: a custom-skin player's head after the left and right
+fix (skipped), other GUI scales and resolutions, the world map and the
+player list, which keep the old faces.
+
 ## Radar marks kept in proportion (L-458, 2026-12-07)
 
 Build `93da48ac` (default options), DLL SHA-256
