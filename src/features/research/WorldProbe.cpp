@@ -27,6 +27,17 @@
 #include "mc/world/item/enchanting/EnchantUtils.h"
 #include "mc/world/item/enchanting/EnchantmentInstance.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/BlockPos.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/VanillaStates.h"
+#include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/block/actor/ComparatorBlockActor.h"
+#include "mc/world/level/dimension/Dimension.h"
+#include "mc/world/redstone/circuit/CircuitSystem.h"
+#include "mc/world/redstone/circuit/CircuitSceneGraph.h"
+#include "mc/world/redstone/circuit/components/BaseCircuitComponent.h"
+#include <cmath>
 #include "mc/world/phys/AABB.h"
 #include <chrono>
 #include <format>
@@ -35,7 +46,8 @@
 
 // What the client can read, every 5 s and bounded; nothing is written:
 // L-249 the client level's chunk tick range, L-33 the age and breeding
-// components of nearby actors, L-30 the Ender Dragon's part boxes.
+// components of nearby actors, L-30 the Ender Dragon's part boxes, L-414 the
+// redstone near the player as the client holds it.
 namespace lamium::researchTrace::worldProbe {
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -73,10 +85,51 @@ void listEnchants(LocalPlayer& player) {
             static_cast<int>(static_cast<EnchantResultType>(answer.result)), conflicts);
     }
 }
+// L-414: within 4 blocks, each redstone part's block state, a comparator's
+// block actor output and the client dimension's circuit graph strength.
+void redstone(LocalPlayer& player) {
+    auto& region = player.getDimensionBlockSource();
+    auto& dimension = player.getDimension();
+    CircuitSystem* circuit = dimension.mCircuitSystem.get();
+    auto* all = circuit ? &circuit->mSceneGraph->mAllComponents : nullptr;
+    ++lines;
+    log("probe L-414 circuitSystem={} components={}", circuit != nullptr, all ? all->size() : 0);
+    Vec3 const here = player.getPosition();
+    BlockPos const base{static_cast<int>(std::floor(here.x)), static_cast<int>(std::floor(here.y)) - 1,
+                        static_cast<int>(std::floor(here.z))};
+    int found = 0;
+    for (int dy = -2; dy <= 2; ++dy)
+        for (int dx = -4; dx <= 4; ++dx)
+            for (int dz = -4; dz <= 4; ++dz) {
+                BlockPos const pos{base.x + dx, base.y + dy, base.z + dz};
+                Block const& block = region.getBlock(pos);
+                std::string const name{block.getTypeName()};
+                bool const comparator = name.find("comparator") != std::string::npos;
+                if (!comparator && name.find("redstone") == std::string::npos && name.find("repeater") == std::string::npos
+                    && name.find("lever") == std::string::npos)
+                    continue;
+                if (++found > 16) return;
+                int const signal = block.getState<int>(VanillaStates::RedstoneSignal()).value_or(-1);
+                int output = -1;
+                if (comparator)
+                    if (auto const* actor = static_cast<BlockSource const&>(region).getBlockEntity(pos))
+                        output = static_cast<ComparatorBlockActor const*>(actor)->mOutput;
+                int strength = -1, oldStrength = -1;
+                if (all)
+                    if (auto it = all->find(pos); it != all->end() && it->second) {
+                        strength = it->second->mStrength;
+                        oldStrength = it->second->mOldStrength;
+                    }
+                ++lines;
+                log("probe L-414 at={},{},{} block={} signal={} comparatorOutput={} graphStrength={} graphOld={}", pos.x, pos.y,
+                    pos.z, name, signal, output, strength, oldStrength);
+            }
+}
 void probe(LocalPlayer& player) {
     if (Clock::now() - last < std::chrono::seconds(5) || lines >= 4000) return;
     last = Clock::now();
     if (!enchantsListed) { enchantsListed = true; listEnchants(player); }
+    redstone(player);
     auto& level = player.getLevel();
     ++lines;
     log("probe L-249 chunkTickRange={} dimension={}", level.getChunkTickRange(), static_cast<int>(player.getDimensionId()));
@@ -190,7 +243,7 @@ void start() {
     if (!installed) throw std::runtime_error("Could not install the world probe");
     screenListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::AfterUIRenderEvent>(
         [](auto& event) { try { anvilScreen(event); } catch (...) {} });
-    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30; read only)");
+    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-414; read only)");
 }
 void stop() {
     if (screenListener) { ll::event::EventBus::getInstance().removeListener(screenListener); screenListener.reset(); }
