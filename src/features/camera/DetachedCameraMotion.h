@@ -52,13 +52,6 @@ public:
         displacement = next;
         return true;
     }
-    // Replaces the displacement for the same owner, as the edge check left it.
-    bool correct(std::uint64_t ownerId, Vector const& value) {
-        std::lock_guard lock{mutex};
-        if (!displacement || owner != ownerId || !finite(value)) return false;
-        displacement = value;
-        return true;
-    }
     std::optional<Vector> snapshot() const {
         std::lock_guard lock{mutex};
         return displacement;

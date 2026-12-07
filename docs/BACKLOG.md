@@ -224,7 +224,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
-- [L-227](backlog/L-227.md) FreeCamera outside the loaded area shows only the sky (Bug / Research): The camera stops at the loaded edge: built, not checked in game
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-447](backlog/L-447.md) Keep the paper doll always visible (Research): Open; asked for on Discord (2026-12-03), nothing looked at in game

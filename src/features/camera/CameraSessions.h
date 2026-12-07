@@ -78,8 +78,6 @@ class CameraSessions {
     void syncLookCameras(LocalPlayer&);
     void logFreeCameraSamples();
     void endFreeCameraMotion(bool wasFreeCamera);
-    DetachedCameraMotion::Vector loadedDisplacement(DetachedCameraMotion::Vector const& before,
-                                                    DetachedCameraMotion::Vector const& after);
     bool beginLook(IClientInstance&);
     bool startFreeCamera(IClientInstance&);
     ll::event::ListenerPtr wheelListener, screenListener, exitListener;

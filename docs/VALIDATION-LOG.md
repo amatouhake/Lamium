@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## FreeCamera stopping at the loaded edge, then reverted (L-227, 2026-12-08)
+
+Build `93eebed0` (default options), DLL SHA-256
+`8cd4afaf4bde938ff7da1373632eebb7989b2c171fa622ec5c310c22e7b338aa`,
+1.26.60.05 Dev, local world, by the maintainer, all checks passed: flown
+straight at the edge with forward held, the camera stops and the terrain
+stays with no flicker to sky; diagonally it slides along the edge and
+rises and sinks there; the same at top speed with sprint; flight back in
+as usual. The maintainer then chose a known issue over the restriction
+(other mods may draw beyond the loaded area); the stop was reverted.
+
 ## FreeCamera at the loaded edge, trace round 2 (L-227, 2026-12-08)
 
 Trace build: `25237d49` plus the uncommitted round 2 of

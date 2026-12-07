@@ -122,14 +122,6 @@ plus two unbound FreeCamera speed actions.
   flight input. Changing the choice during a session keeps the current
   position. A session starts at the player's eye; world/dimension exit
   clears the anchor.
-- Loaded edge (decided 2026-12-08, L-227): the camera does not fly into a
-  column with no loaded chunk, because the game draws no terrain at all
-  while the camera's own column has none. A move into one keeps the
-  horizontal axis that stays loaded, so the camera slides along the edge;
-  height is never held. A camera whose column unloads under it (World
-  reference, the player carried away by a minecart, a boat or a fall)
-  moves freely and can come back.
-  No setting; `keepInLoaded` (`FreeCameraPosition.h`).
 - Hide while flying (decided 2026-10-15): the hand is the first-person item
   pass; the whole HUD skips the HUD screen's draw as F1 does, Lamium's HUD
   included; the hotbar hides its control for each draw only. Only while
@@ -261,16 +253,18 @@ another path.
   blanked the view. Querying spectator/game type did not change the selection.
 - A Zoom ease-in/out on press (0.1 s): felt wrong without a frame like the
   spyglass's.
+- Stopping FreeCamera at the loaded edge (L-227, `93eebed0`): worked, then
+  reverted by the maintainer's choice; a restriction could stand in the way
+  of mods that draw beyond the loaded area.
 
 ## Limits
 
 - Below 1x the held item drifts toward the screen center (the hand follows
   the wider projection); accepted for now.
-- Terrain outside the client's loaded area stays unseen; the camera stops
-  at its edge instead
-  ([L-227 FreeCamera outside the loaded area shows only the sky](backlog/L-227.md)).
-  A column unloading under a World-reference camera still shows only the
-  sky until the camera flies back in.
+- Past the edge of the loaded area, where the client holds no chunk under
+  the camera, the game queues no terrain at all, loaded terrain included;
+  mobs and the sky still draw. A known issue, no restriction
+  ([L-227 FreeCamera outside the loaded area shows only the sky](backlog/done/L-227.md)).
 - Split-screen: hooks are limited to the owning client; independent
   simultaneous sessions are not implemented.
 - Coverage (multiplayer view of the body, controllers, riding, item-use

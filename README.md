@@ -140,7 +140,9 @@ requests are handled.
 
 - **FreeCamera:** started while your head is inside a block, the camera keeps
   the inside-a-block view while it flies; step out of the block first. Flown
-  past the edge of the loaded area, it can show only the sky. Large terrain
+  past the edge of the loaded area, the game draws no terrain at all while
+  the camera is over a chunk it has not loaded, only the sky and mobs; fly
+  back in to see it again. Large terrain
   gaps after a dimension change or teleport were reported once; walking near
   reloads them.
 - **Game HUD placement:** the boss bars' default place does not follow the
