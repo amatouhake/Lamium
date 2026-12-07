@@ -41,6 +41,9 @@
 #include "mc/world/redstone/circuit/components/BaseCircuitComponent.h"
 #include "mc/client/renderer/ActorShaderManager.h"
 #include "mc/client/renderer/BaseActorRenderContext.h"
+#include "mc/common/Brightness.h"
+#include "mc/deps/core/math/Vec4.h"
+#include <optional>
 #include "mc/deps/core/math/Color.h"
 #include "mc/deps/vanilla_components/ActorDataFlagComponent.h"
 #include "mc/entity/components/PlayerInputRequestComponent.h"
@@ -143,7 +146,8 @@ decltype(auto) val(T const& v) {
     if constexpr (requires { v.get(); }) return v.get(); else return (v);
 }
 // L-449: which actor shader paths the level's renderer calls, per actor type.
-std::map<std::string, unsigned> overlayCalls, setupCalls;
+std::map<std::string, unsigned> overlayCalls, setupCalls, staticCalls;
+std::string hookResults;
 unsigned constantsCalls = 0;
 void countCall(std::map<std::string, unsigned>& calls, Actor& actor) noexcept {
     try { if (calls.size() < 64) ++calls[std::string{actor.getTypeName()}]; else ++calls["(more)"]; } catch (...) {}
@@ -199,6 +203,18 @@ LL_TYPE_INSTANCE_HOOK(ProbeSetupHook, ll::memory::HookPriority::Low, ActorShader
     countCall(setupCalls, actor);
     origin(screen, context, actor, a);
 }
+using SetupA = void (*)(ScreenContext&, BaseActorRenderContext&, Actor&, mce::Color const&, float, Vec4 const&);
+LL_STATIC_HOOK(ProbeSetupA, ll::memory::HookPriority::Low, static_cast<SetupA>(&ActorShaderManager::setupShaderParameters), void,
+    ScreenContext& s, BaseActorRenderContext& c, Actor& actor, mce::Color const& o, float f, Vec4 const& uv) {
+    countCall(staticCalls, actor); origin(s, c, actor, o, f, uv);
+}
+using SetupD = void (*)(ScreenContext&, BaseActorRenderContext&, Actor&, mce::Color const&, mce::Color const&,
+    mce::Color const&, Vec4 const&, float, float, bool);
+LL_STATIC_HOOK(ProbeSetupD, ll::memory::HookPriority::Low, static_cast<SetupD>(&ActorShaderManager::setupShaderParameters), void,
+    ScreenContext& s, BaseActorRenderContext& c, Actor& actor, mce::Color const& o, mce::Color const& t, mce::Color const& t2,
+    Vec4 const& uv, float br, float f, bool enchanted) {
+    countCall(staticCalls, actor); origin(s, c, actor, o, t, t2, uv, br, f, enchanted);
+}
 // L-173: a nearby beacon's pyramid level as the client's block actor holds it.
 void beacons(LocalPlayer& player) {
     auto const& region = static_cast<BlockSource const&>(player.getDimensionBlockSource());
@@ -226,7 +242,7 @@ void probe(LocalPlayer& player) {
     redstone(player);
     beacons(player);
     ++lines;
-    log("probe L-449 overlayColor=[{}] setup=[{}]", drain(overlayCalls), drain(setupCalls));
+    log("probe L-449 hooks={} overlayColor=[{}] setup=[{}] static=[{}]", hookResults, drain(overlayCalls), drain(setupCalls), drain(staticCalls));
     auto& level = player.getLevel();
     ++lines;
     log("probe L-249 chunkTickRange={} dimension={}", level.getChunkTickRange(), static_cast<int>(player.getDimensionId()));
@@ -376,9 +392,9 @@ bool installed = false;
 }
 void start() {
     installed = ProbeHook::hook(true) == 0;
-    ProbeMoveHook::hook(true);
-    ProbeOverlayHook::hook(true);
-    ProbeSetupHook::hook(true);
+    hookResults = std::format("move:{} overlay:{} setup:{} a:{} d:{} ", ProbeMoveHook::hook(true),
+        ProbeOverlayHook::hook(true), ProbeSetupHook::hook(true), ProbeSetupA::hook(true),
+        ProbeSetupD::hook(true));
     if (!installed) throw std::runtime_error("Could not install the world probe");
     screenListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::AfterUIRenderEvent>(
         [](auto& event) {
@@ -392,6 +408,7 @@ void stop() {
     ProbeMoveHook::unhook(true);
     ProbeOverlayHook::unhook(true);
     ProbeSetupHook::unhook(true);
+    ProbeSetupA::unhook(true); ProbeSetupD::unhook(true);
     if (installed && ProbeHook::unhook(true)) installed = false;
 }
 }
