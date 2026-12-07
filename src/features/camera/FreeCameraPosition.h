@@ -51,4 +51,18 @@ public:
     }
     void reset() { reference.reset(); }
 };
+// Where a FreeCamera move from `from` to `to` may end (L-227): the renderer
+// queues no terrain once the camera's own column has no loaded chunk, so a
+// move into such a column keeps only the horizontal axes that stay loaded
+// and slides along the edge; height is never held. A camera already outside
+// (its column unloaded under it) moves freely, so it can come back.
+// `loaded(x, z)`: the column holding that point has a chunk.
+template <class Loaded>
+FreeCameraPosition::Vector keepInLoaded(FreeCameraPosition::Vector const& from, FreeCameraPosition::Vector const& to,
+                                        Loaded const& loaded) {
+    if (!loaded(from[0], from[2]) || loaded(to[0], to[2])) return to;
+    if (loaded(to[0], from[2])) return {to[0], to[1], from[2]};
+    if (loaded(from[0], to[2])) return {from[0], to[1], to[2]};
+    return {from[0], to[1], from[2]};
+}
 }

@@ -5,6 +5,31 @@
 void check(bool, char const*);
 void detachedCameraMotionTests() {
     {
+        using Vector = lamium::camera::FreeCameraPosition::Vector;
+        // Loaded: x below 336 and z above -128 (one corner of the loaded area).
+        auto loaded = [](double x, double z) { return x < 336 && z > -128; };
+        using lamium::camera::keepInLoaded;
+        check(keepInLoaded(Vector{300, 70, -100}, Vector{301, 75, -101}, loaded) == Vector{301, 75, -101},
+              "a move inside the loaded area is kept whole, height included");
+        check(keepInLoaded(Vector{335.5, 70, -100}, Vector{336.5, 72, -99}, loaded) == Vector{335.5, 72, -99},
+              "a move across the loaded edge keeps the axis along it and the height");
+        check(keepInLoaded(Vector{300, 70, -127.5}, Vector{301, 70, -128.5}, loaded) == Vector{301, 70, -127.5},
+              "the other axis slides the same way");
+        check(keepInLoaded(Vector{335.5, 70, -127.5}, Vector{336.5, 60, -128.5}, loaded) == Vector{335.5, 60, -127.5},
+              "into the corner only the height moves");
+        check(keepInLoaded(Vector{340, 70, -100}, Vector{341, 70, -100}, loaded) == Vector{341, 70, -100},
+              "a camera already outside moves freely");
+        check(keepInLoaded(Vector{340, 70, -100}, Vector{335, 70, -100}, loaded) == Vector{335, 70, -100},
+              "and can come back in");
+        lamium::DetachedCameraMotion motion;
+        check(!motion.correct(1, Vector{1, 2, 3}), "no correction without a session");
+        motion.begin(7);
+        check(!motion.correct(8, Vector{1, 2, 3}) && motion.correct(7, Vector{1, 2, 3})
+              && motion.snapshot() == std::optional{Vector{1, 2, 3}}, "a correction applies to its own session only");
+        check(!motion.correct(7, Vector{0, std::numeric_limits<double>::quiet_NaN(), 0})
+              && motion.snapshot() == std::optional{Vector{1, 2, 3}}, "an invalid correction changes nothing");
+    }
+    {
         using Position = lamium::camera::FreeCameraPosition;
         Position position;
         constexpr Position::Vector start{100, 64, -100}, moved{105, 54, -97}, flight{2, 3, 4};

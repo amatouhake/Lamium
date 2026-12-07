@@ -37,6 +37,8 @@
 #include "mc/deps/vanilla_camera/CameraAPI.h"
 #include "mc/legacy/ActorRuntimeID.h"
 #include "mc/world/actor/ActorFlags.h"
+#include "mc/world/level/BlockPos.h"
+#include "mc/world/level/BlockSource.h"
 #include "ui/SettingsScreen.h"
 #include <cmath>
 
@@ -624,12 +626,17 @@ bool CameraSessions::freeCameraView(IClientInstance const& renderedClient, mce::
     constexpr DetachedCameraMotion::Vector up{0, 1, 0};
     double speed = freeSpeed.load();
     auto owner = freeMotionOwner.load();
+    auto before = motion.snapshot();
     if (!owner || !motion.advance(owner, input, right, up, forward, speed, seconds, sprint)) {
         camera::trace::freeCamera(2, 0, 0, 0);
         return false;
     }
     auto displacement = motion.snapshot();
     if (!displacement) return false;
+    if (before) {
+        auto kept = loadedDisplacement(*before, *displacement);
+        if (kept != *displacement && motion.correct(owner, kept)) displacement = kept;
+    }
     double dx = (*displacement)[0], dy = (*displacement)[1], dz = (*displacement)[2];
     if (!std::isfinite(dx) || !std::isfinite(dy) || !std::isfinite(dz)) return false;
     // Post-setup view edits never reached the detached render, so the render
@@ -642,6 +649,34 @@ bool CameraSessions::freeCameraView(IClientInstance const& renderedClient, mce::
     }
     camera::trace::freeCamera(3, dx, dy, dz);
     return true;
+}
+// The camera stops where the renderer still draws terrain (L-227). Runs on
+// the client thread, which owns the player's region (L-257); any failure
+// leaves the move as it was.
+DetachedCameraMotion::Vector CameraSessions::loadedDisplacement(DetachedCameraMotion::Vector const& before,
+                                                                DetachedCameraMotion::Vector const& after) {
+    try {
+        auto* current = client.load();
+        auto* player = current ? current->getLocalPlayer() : nullptr;
+        if (!player) return after;
+        auto eye = playerEye(*player);
+        std::optional<camera::FreeCameraPosition::Vector> from, to;
+        {
+            std::lock_guard lock{freeInputMutex};
+            from = freeCameraPosition.position({eye.x, eye.y, eye.z}, before);
+            to = freeCameraPosition.position({eye.x, eye.y, eye.z}, after);
+        }
+        if (!from || !to) return after;
+        auto& region = player->getDimensionBlockSource();
+        auto loaded = [&region](double x, double z) {
+            return region.getChunkAt(BlockPos{static_cast<int>(std::floor(x)), 0, static_cast<int>(std::floor(z))})
+                != nullptr;
+        };
+        auto kept = camera::keepInLoaded(*from, *to, loaded);
+        auto result = after;
+        for (size_t i = 0; i < 3; ++i) result[i] += kept[i] - (*to)[i];
+        return result;
+    } catch (...) { return after; }
 }
 void CameraSessions::endLookCamera() {
     auto* current = client.load();
