@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Minimap 288 px and 96 blocks by default (L-457, 2026-12-07)
+
+Build `f13d319c` (default options), DLL SHA-256
+`4c9b54023a0abf5c859a5b2ddc8e529662f334cf2a7965b70d7bdc5d270a415e`,
+1.26.60.05 Dev, by the maintainer, all three checks passed: a saved
+150 % and 128 blocks read as 115 % at about the same size, still 115 %
+after a restart; at 100 % and 96 blocks the size and the terrain's
+detail are easy to read, neither blurred nor jagged; the arrow,
+waypoint marks, the text below and the held enlargement look right
+there. Not seen: an untouched file (100 %, 128 blocks) taking the new
+defaults, a new install, other GUI scales and resolutions.
+
 ## Radar marks at 16 px, thin faces thicker, ears on their side (L-458, 2026-12-07)
 
 By the maintainer on 1.26.60.05 Dev, default options. Build `2dfb43c5`
