@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## A new minimap's text at the standard size (L-457, 2026-12-07)
+
+Build `4ab8f562` (default options), DLL SHA-256
+`39d518836b1423c7c63a61e4d6d2c0988a64dfa53b11c27a44f506357a7760c9`,
+1.26.60.05 Dev, by the maintainer, all checks passed: the saved layout's
+minimap text unchanged after the update; the minimap's Reset turns
+"Standard text size" on and its text stays as large at 150 %; another
+element's Reset leaves the switch off. Not seen: a new install.
+
 ## Map name plates steady while the distance changes (L-457, 2026-12-07)
 
 Build `53fd7a90` (default options), DLL SHA-256
