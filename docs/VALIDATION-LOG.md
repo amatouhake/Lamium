@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## FreeCamera culler read on the region's own thread (L-257, 2026-12-07)
+
+Trace build: `00069e5e` plus the uncommitted `culler_thread_trace`
+(DLL SHA-256
+`3be35793432af25dec7abc41357602d597a3c03e5c22886e1565b6d422c868c7`),
+1.26.60.05 Dev, local world, by the maintainer, all checks passed:
+FreeCamera into terrain and out, a dimension change and FreeCamera into
+terrain again, world exit and quit without a crash.
+- Seen in the log: `LevelRenderer::preRenderUpdate` and the culler's
+  block read on one thread (Windows 11964); the player's region and the
+  renderer camera's `mViewRegion` both owned by it; a client task read
+  the same owner on the same thread (the control). No culler request on
+  another thread.
+- Not seen: the reads after the dimension change (each line logged its
+  first three times only; no change of thread or owner was logged).
+
 ## World map menu's rows meet its lines (L-460 follow-up, 2026-12-07)
 
 Build `e851f3fb` (default options), DLL SHA-256

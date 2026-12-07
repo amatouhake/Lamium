@@ -72,6 +72,8 @@ LL_TYPE_INSTANCE_HOOK(TerrainCullerRequest, ll::memory::HookPriority::Normal, Le
                     auto& region = player->getDimensionBlockSource();
                     // An unloaded column or a height outside the dimension
                     // reads as no terrain, never as a surface to swap for.
+                    // This runs on the client thread, which owns the region,
+                    // as the renderer's own view region (L-257).
                     if (at.y >= range->mMin && at.y < range->mMax && region.getChunkAt(at))
                         inside = !region.getBlock(at).isAir();
                 }
