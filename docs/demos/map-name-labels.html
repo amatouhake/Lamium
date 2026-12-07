@@ -13,7 +13,7 @@
 <main class="lk-page">
   <div>
     <h1>地図の名前ラベル: ワールドマップとミニマップの見た目</h1>
-    <p class="lk-lede">各枠の上がワールドマップの一部、下がミニマップの右下の角です（枠線が右と下にあります）。左上が今の描き方（WorldMap.cpp の smallLabel、Minimap.cpp の名前と placeLabels の大きさと位置そのまま）、ほかが案です。どちらも「プレイヤー名」とワールドマップの「名前を常に表示」がオンの状態です。地形と頭の絵は仮のもので、ゲームの絵ではありません。文字はゲームのフォントに近い代わりのフォントです。</p>
+    <p class="lk-lede">各枠の上がワールドマップの一部、下がミニマップの右下の角です（枠線が右と下にあります）。左上が今の描き方（WorldMap.cpp の smallLabel、Minimap.cpp の名前と placeLabels の大きさと位置そのまま）、ほかが案です。どちらも「プレイヤー名」とワールドマップの「名前を常に表示」がオンの状態です。「拡大キー」はラベルの出方だけを切り替えます（ゲームでは押している間ミニマップの一辺と範囲も 2 倍になります）。地形と頭の絵は仮のもので、ゲームの絵ではありません。文字はゲームのフォントに近い代わりのフォントです。</p>
     <p class="lk-meta">L-457 · 2026-12-07 · 決めること: 名前の後ろの板の有無と、二つの地図でそろえるか</p>
   </div>
   <div class="lk-controls" id="controls"></div>
@@ -39,9 +39,10 @@
 <script>
 // Everything the reader can switch lives in `state`; draw() redraws from it.
 const state = { view: 'zoom', screen: '1080-75', terrain: 'grass', enlarged: false, plate: .5, color: null, avoid: false };
-// Screen pixels per GUI unit and the screen's height in pixels; the minimap's side is 4/15 of the height.
+// Screen pixels per GUI unit and the screen's height in pixels; the minimap's side is 4/15 of the height
+// (72 GUI units or more here, so the patch is never wider than the minimap).
 const SCREENS = { '1080-75': { guiScale: 3, px: 1080 }, '1080-100': { guiScale: 4, px: 1080 }, '1440-100': { guiScale: 4, px: 1440 } };
-const WORLD = { width: 104, height: 58 }, MINI = { width: 92, height: 58 };
+const WORLD = { width: 104, height: 58 }, MINI = { width: 72, height: 58 };
 const base = () => Lamium.pick(Lamium.text(['Base', '拠点', '据点', '據點']));
 const worldMarks = () => [
   { kind: 'player', x: 18, y: 11, name: 'Alex' },
@@ -52,13 +53,13 @@ const worldMarks = () => [
   { kind: 'waypoint', x: 52, y: 40, name: 'Village', color: 2 },
 ];
 const miniMarks = () => [
-  { kind: 'player', x: 16, y: 10, name: 'Alex', meters: 12 },
-  { kind: 'player', x: 46, y: 12, name: 'Rin', meters: 30 },
-  { kind: 'player', x: 54, y: 15, name: 'Kiri_0817', meters: 34 },
-  { kind: 'player', x: 85, y: 28, name: 'Haru', meters: 41 },
-  { kind: 'player', x: 44, y: 50, name: 'Sora', meters: 25 },
-  { kind: 'player', x: 68, y: 40, name: 'Mio', distant: true, meters: 58 },
-  { kind: 'waypoint', x: 20, y: 34, name: base(), color: 6, meters: 44 },
+  { kind: 'player', x: 13, y: 10, name: 'Alex', meters: 12 },
+  { kind: 'player', x: 36, y: 12, name: 'Rin', meters: 30 },
+  { kind: 'player', x: 44, y: 15, name: 'Kiri_0817', meters: 34 },
+  { kind: 'player', x: 66, y: 28, name: 'Haru', meters: 41 },
+  { kind: 'player', x: 34, y: 50, name: 'Sora', meters: 25 },
+  { kind: 'player', x: 54, y: 40, name: 'Mio', distant: true, meters: 58 },
+  { kind: 'waypoint', x: 15, y: 34, name: base(), color: 6, meters: 44 },
 ];
 function screen() { return SCREENS[state.screen]; }
 function maps(stage, look) {
@@ -103,7 +104,7 @@ function draw() {
     { kind: 'today', title: '今: ワールドマップは板あり、ミニマップは影だけ', ...stage(null),
       note: 'ワールドマップは重なっても全部出します（Rin と Kiri_0817）。ミニマップは重なる名前を出さず、端では枠の中に寄せ、下に入らなければ上に出します。' },
     { kind: 'proposal', title: '案 A: 両方に板', ...stage({ ...common, plate: state.plate }),
-      note: 'ミニマップの名前にもワールドマップと同じ板を付けます。ワールドマップは今のままです。板のぶん地図が隠れます。' },
+      note: 'ミニマップの名前にもワールドマップと同じ板を付けます。ワールドマップは板の濃さが 50 % なら今のままです（濃さの選択は両方の地図に効きます）。板のぶん地図が隠れます。' },
     { kind: 'proposal', title: '案 B: 両方とも板なし（影だけ）', ...stage({ ...common, plate: 0 }),
       note: 'ワールドマップの板を外して、ミニマップと同じ影だけの文字にします。ミニマップは今のままです。明るい地形で読みやすさを比べてください。' },
     { kind: 'proposal', title: '案 C: 両方とも縁取り文字', ...stage({ ...common, plate: 0, shadow: false, outline: true }),
