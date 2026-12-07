@@ -9,6 +9,7 @@
 #include "mc/client/gui/screens/ScreenController.h"
 #include "mc/client/gui/screens/ScreenView.h"
 #include "mc/client/gui/screens/controllers/ContainerScreenController.h"
+#include "mc/client/gui/screens/controllers/BundleHelper.h"
 #include "mc/world/containers/managers/controllers/AnvilContainerManagerController.h"
 #include "mc/world/containers/managers/controllers/ContainerManagerController.h"
 #include "mc/client/game/IClientInstance.h"
@@ -236,14 +237,61 @@ void anvilScreen(ll::event::AfterUIRenderEvent& event) {
     ++screenLines;
     log("probe L-170 anvil cost={}{}", static_cast<int>(static_cast<AnvilContainerManagerController&>(*manager).mCost), held);
 }
+// L-448: the bundle tooltip's state while the pointer and the wheel move: the
+// selected index, the hovered slot and the cached layout (shown, hidden, the
+// shown order's container indices), logged when any of it changes.
+std::string lastBundle;
+unsigned bundleLines = 0;
+// TypedStorage of a trivial type is the type itself; of others a wrapper.
+template <class T>
+decltype(auto) val(T const& v) {
+    if constexpr (requires { v.get(); }) return v.get(); else return (v);
+}
+void bundleScreen(ll::event::AfterUIRenderEvent& event) {
+    auto& view = event.screenView();
+    if (bundleLines >= 600 || !view.mController || !view.mController->_isContainerScreen()) return;
+    auto& screen = static_cast<ContainerScreenController&>(*view.mController);
+    auto const& active = val(val(screen.mBundleHelper).mActiveBundleData);
+    auto const& slot = val(active.mSlotData);
+    auto const selected = val(active.mSelectedCollectionIndex);
+    std::string line = std::format("state={} minimized={} selected={} slot={}[{}]", static_cast<int>(val(active.mBundleState)),
+        val(active.mMinimizedTooltip), selected ? std::to_string(*selected) : std::string{"none"}, val(slot.mCollectionName),
+        val(slot.mCollectionIndex));
+    if (auto const& layout = val(active.mCachedBundleTooltipLayoutData)) {
+        line += std::format(" layout rows={} cols={} shown={} hidden={} hiddenItems={} order=", val(layout->numRows),
+            val(layout->numCols), val(layout->numShownItemStacks), val(layout->numHiddenItemStacks), val(layout->hiddenItemsCount));
+        auto const& map = val(layout->itemOrderToContainerIndexMap);
+        auto const& keys = map.keys();
+        auto const& values = map.values();
+        for (size_t i = 0; i < keys.size() && i < values.size() && i < 64; ++i) line += std::format("{}:{},", keys[i], values[i]);
+    } else {
+        line += " layout=none";
+    }
+    if (auto manager = screen.mContainerManagerController; manager && !val(slot.mCollectionName).empty()) {
+        auto const& bundle = manager->getItemStack(val(slot.mCollectionName), val(slot.mCollectionIndex));
+        if (!bundle.isNull()) {
+            int filled = 0;
+            for (int i = 0; i < 64; ++i)
+                if (!BundleHelper::getItemStackFromBundle(screen, bundle, i).isNull()) ++filled;
+            line += std::format(" item={} stacks={}", bundle.getTypeName(), filled);
+        }
+    }
+    if (line == lastBundle) return;
+    lastBundle = line;
+    ++bundleLines;
+    log("probe L-448 {}", line);
+}
 bool installed = false;
 }
 void start() {
     installed = ProbeHook::hook(true) == 0;
     if (!installed) throw std::runtime_error("Could not install the world probe");
     screenListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::AfterUIRenderEvent>(
-        [](auto& event) { try { anvilScreen(event); } catch (...) {} });
-    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-414; read only)");
+        [](auto& event) {
+            try { anvilScreen(event); } catch (...) {}
+            try { bundleScreen(event); } catch (...) {}
+        });
+    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-414, L-448; read only)");
 }
 void stop() {
     if (screenListener) { ll::event::EventBus::getInstance().removeListener(screenListener); screenListener.reset(); }
