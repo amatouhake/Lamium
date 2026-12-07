@@ -91,6 +91,12 @@ the chat starts at the bottom left, as on Java Edition. Their text,
 backgrounds and fading stay vanilla. The position and days played lines are
 hidden even where a server's world shows them.
 
+### Paper doll always shown
+
+Keeps the game's paper doll shown the whole time in play, not only for a
+while after sneaking, sprinting, swimming or flying. Hiding it (Debug View,
+the Info HUD over it, Game HUD placement, F1) still wins.
+
 ### Target Info
 
 A card for the block or mob you aim at: icon, name, hearts in real health

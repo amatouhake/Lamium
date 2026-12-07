@@ -29,7 +29,7 @@ struct GroupInfo {
 namespace group_members {
 inline constexpr std::string_view camera[] = {"zoom", "freelook", "freecamera"};
 inline constexpr std::string_view look[] = {"nightVision", "hideOffhand", "hideEffects", "connectedTextures"};
-inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", "automationStatus"};
+inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", "paperDoll", "automationStatus"};
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
 inline constexpr std::string_view inWorld[] = {"chunkBorders", "hitboxes", "lightOverlay", "shapes", "blockHighlight"};
@@ -123,6 +123,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"inventoryHud", "feature.inventoryHud", "help.inventoryHud", "information.inventoryHud", false, input::Action::ToggleInventoryHud},
     {"usedSlots", "feature.usedSlots", "help.usedSlots", "information.usedSlots", false, input::Action::ToggleUsedSlots},
     {"gameHud", "feature.gameHud", "help.gameHud", "information.gameHud", false, input::Action::ToggleGameHud},
+    {"paperDoll", "feature.paperDoll", "help.paperDoll", "information.paperDollAlways", false, input::Action::TogglePaperDollAlways},
     {"statusEffects", "feature.statusEffects", "help.statusEffects", "information.effectsHud", false, input::Action::ToggleStatusEffects},
     {"offhandSlot", "feature.offhandSlot", "help.offhandSlot", "information.offhandSlot", false, input::Action::ToggleOffhandSlot},
     {"saturation", "feature.saturation", "help.saturation", "information.saturation", false, input::Action::ToggleSaturation},

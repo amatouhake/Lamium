@@ -14,7 +14,7 @@ enum class Id {
     SchematicBlend, SchematicActorLight, SchematicCreativePick,
     InventoryDiagnostics, LanguageDiagnostics, SneakPlacement, NoteBlockSounds,
     NoteBlockInstrument, BookPastePages, BlockHighlight, PaperDollPosition, ScoreboardPosition, EnchantOrder, BossBarPosition,
-    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, Count
+    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, Count
 };
 enum class Impact { None, Partly, Fully };
 enum class Stage : std::uint8_t { Waiting, Ready, Stopped, Failed };
@@ -85,6 +85,7 @@ inline constexpr auto definitions = std::to_array<Definition>({
     {Id::SearchHighlight, "Search highlight (the screen's slot controls)", "recipes", "capability.SearchHighlight", Impact::Partly, true, true},
     {Id::CreativeTake, "Taking items out in creative (the creative list's cells)", "recipes", "capability.CreativeTake", Impact::Partly, true, true},
     {Id::PlacementAssist, "Schematic placement assist (faked look, hit result and placement)", "schematicAssist", "capability.PlacementAssist", Impact::Fully},
+    {Id::PaperDollAlways, "Paper doll always shown (doll renderer fade time)", "paperDoll", "capability.PaperDollAlways", Impact::Fully},
 });
 inline constexpr size_t count = static_cast<size_t>(Id::Count);
 static_assert(definitions.size() == count);

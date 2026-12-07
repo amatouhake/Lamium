@@ -379,6 +379,8 @@ struct Settings {
         bool hideGamePosition = false, hideGameDays = false;
         bool hidesGamePosition() const { return gameHud && hideGamePosition; }
         bool hidesGameDays() const { return gameHud && hideGameDays; }
+        // L-447: the game's paper doll kept shown in play, not only for a while after an action.
+        bool paperDollAlways = false;
         // Hides the boss bars with nothing else changing: an off group comes on
         // for the boss bars alone, which stay at their place (L-334).
         void hideBossBarsAlone() {
