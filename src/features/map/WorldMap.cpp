@@ -921,7 +921,7 @@ void nameLabel(MinecraftUIRenderContext& context, float cx, float y, std::vector
     bool const marks = ui::labelTraceMarks;
     ui::labelTraceMarks = true;
 #endif
-    ui::plateLabel(context, cx - width / 2, y, width, lines, nameScale);
+    ui::plateLabel(context, std::round(cx - width / 2), std::round(y), width, lines, nameScale);
 #ifdef LAMIUM_LABEL_TRACE
     ui::labelTraceMarks = marks;
 #endif
@@ -1276,13 +1276,13 @@ void drawNames(MinecraftUIRenderContext& context, std::vector<MarkName> const& n
         if (!must && !name.player && !always) continue;
         Shown s{{{name.text, name.color}}, name.cx, name.y, 0, must ? 0 : name.player ? 1 : 2, name.player ? name.meters.value_or(0) : 0};
         if (must && name.meters) s.lines.push_back({ui::translated("waypoint.meters", *name.meters), ui::palette::dim});
-        s.width = ui::plateLabelWidth(context, s.lines, nameScale);
+        s.width = std::ceil(ui::plateLabelWidth(context, s.lines, nameScale)); // Whole units: the plate's sides stay sharp.
         shown.push_back(std::move(s));
     }
     std::stable_sort(shown.begin(), shown.end(), [](Shown const& a, Shown const& b) { return std::pair(a.rank, a.meters) < std::pair(b.rank, b.meters); });
     std::vector<NameAsk> asks;
     for (auto const& s : shown)
-        asks.push_back({s.cx - s.width / 2 - ui::plateSide, s.y - ui::plateEdge, s.width + 2 * ui::plateSide,
+        asks.push_back({std::round(s.cx - s.width / 2) - ui::plateSide, std::round(s.y) - ui::plateEdge, s.width + 2 * ui::plateSide,
                         s.lines.size() * 10 * nameScale + 2 * ui::plateEdge, s.rank == 0});
     auto kept = keepApart(asks);
     // Those that must show last, over the others.

@@ -173,7 +173,8 @@ float textWidthScaled(MinecraftUIRenderContext&, std::string_view text, float sc
 float labelWidth(MinecraftUIRenderContext&, std::string_view text, float scale);
 // A name over a map: its lines centered in `width`, 10 x scale apart, on one
 // dark plate that reaches plateSide beyond the text at the sides and
-// plateEdge above and below (L-457). `left` and `top` are the text's.
+// plateEdge above and below (L-457). `left` and `top` are the text's; the
+// caller rounds them to what it draws on (GUI units, screen pixels).
 struct PlateLine { std::string text; Rgb color = palette::text; };
 inline constexpr float plateSide = 2, plateEdge = 1;
 float plateLabelWidth(MinecraftUIRenderContext&, std::vector<PlateLine> const& lines, float scale);

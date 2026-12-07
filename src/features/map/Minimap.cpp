@@ -1148,10 +1148,12 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                 label.lines.size() * lineH + 2 * ui::plateEdge});
             }
             auto boxes = placeLabels(asks, mapX, mapY, size);
+            // On whole screen pixels, as the marks are, so a plate and its text move together.
+            auto snap = [&](float v) { return static_cast<float>(std::round(v * guiPixels) / guiPixels); };
             for (size_t i = 0; i < labels.size(); ++i)
                 if (boxes[i])
-                    ui::plateLabel(context, boxes[i]->x + ui::plateSide, boxes[i]->y + ui::plateEdge, boxes[i]->width - 2 * ui::plateSide,
-                                   texts[i], scale);
+                    ui::plateLabel(context, snap(boxes[i]->x + ui::plateSide), snap(boxes[i]->y + ui::plateEdge),
+                                   boxes[i]->width - 2 * ui::plateSide, texts[i], scale);
         }
         float center = mapX + size / 2;
         std::vector<inspection::render::IconAt> icons;

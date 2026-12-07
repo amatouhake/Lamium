@@ -233,8 +233,8 @@ float plateLabelWidth(MinecraftUIRenderContext& context, std::vector<PlateLine> 
 void plateLabel(MinecraftUIRenderContext& context, float left, float top, float width, std::vector<PlateLine> const& lines, float scale) {
     if (lines.empty()) return;
     float lineH = 10 * scale;
-    fill(context, std::round(left) - plateSide, top - plateEdge, std::round(width) + 2 * plateSide, lines.size() * lineH + 2 * plateEdge,
-         palette::shade, .5f);
+    // The plate where the text is, not rounded by itself: it shook against its text on a moving map.
+    fill(context, left - plateSide, top - plateEdge, width + 2 * plateSide, lines.size() * lineH + 2 * plateEdge, palette::shade, .5f);
     for (size_t i = 0; i < lines.size(); ++i) {
         float w = textWidthScaled(context, lines[i].text, scale);
         labelScaled(context, left + (width - w) / 2, top + i * lineH, w + 2, lines[i].text, scale, lines[i].color, Align::Left, true);

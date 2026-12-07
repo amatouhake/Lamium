@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map names on a dark plate, distances on the world map (L-457, 2026-12-07)
+
+Build `ee50b5fb` (default options), DLL SHA-256
+`50f1053785337a161739466dfde8d8db7970973aa0fd1c8fc9c1d65377c891d3`,
+1.26.60.05 Dev, by the maintainer, all four checks passed: the enlarged
+minimap shows a waypoint's name and distance as two lines on one dark
+plate; the world map adds the distance under the name of the mark under
+the pointer or selected; with "Always show names" on, overlapping names
+show one of the two and the pointer brings up a left-out one; waypoint
+marks in the world have no plate and read "44 m". Seen wrong: while the
+minimap is enlarged and the player moves, the plates of names in range
+shake sideways against their text. Asked: whether the world map should
+show a name over others where the minimap leaves it out.
+
 ## Players' names without their formatting codes (L-458, 2026-12-07)
 
 A label trace build of `c0e2b3fe` (`label_trace`, DLL SHA-256
