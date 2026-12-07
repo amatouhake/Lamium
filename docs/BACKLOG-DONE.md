@@ -1,5 +1,4 @@
 # Lamium backlog: done and closed
-
 Finished, closed and parked items, one file each in [backlog/done/](backlog/done/); search them by number (`git grep -n "L-166" docs/backlog/done`), do not read them all. Status: [VALIDATION.md](VALIDATION.md), evidence: [VALIDATION-LOG.md](VALIDATION-LOG.md), checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
 
 ## Bugs
@@ -271,6 +270,7 @@ Finished, closed and parked items, one file each in [backlog/done/](backlog/done
 
 ## Design
 
+- [L-457](backlog/done/L-457.md) Map drawing looked at again as a whole
 - [L-453](backlog/done/L-453.md) Players off the minimap point their way from its edge
 - [L-445](backlog/done/L-445.md) World map: switch to custom dimensions
 - [L-413](backlog/done/L-413.md) The plan's held column as what is really held
