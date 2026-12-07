@@ -30,6 +30,7 @@
 #include "mc/entity/components/RawMoveInputComponent.h"
 #include "mc/client/renderer/game/LevelRendererPlayer.h"
 #include "mc/deps/core/math/Vec2.h"
+#include "mc/deps/input/InputMode.h"
 #include "mc/deps/input/MouseAction.h"
 #include "mc/deps/renderer/Camera.h"
 #include "mc/deps/ecs/gamerefs_entity/EntityContext.h"
@@ -80,11 +81,16 @@ LL_TYPE_INSTANCE_HOOK(FreeCameraInterpolatedPosition, ll::memory::HookPriority::
 }
 LL_TYPE_INSTANCE_HOOK(TurnHook, ll::memory::HookPriority::Normal, LocalPlayer,
     &LocalPlayer::_applyTurnDelta, void, Vec2 const& delta) {
+    Vec2 turn = delta;
+    try {
+        auto smoothed = CameraSessions::instance().smoothTurn(*this, delta.x, delta.z);
+        turn = Vec2{static_cast<float>(smoothed.x), static_cast<float>(smoothed.y)};
+    } catch (...) {}
     float scale = CameraSessions::instance().sensitivity(*this);
-    Vec2 applied{delta.x * scale, delta.z * scale};
+    Vec2 applied{turn.x * scale, turn.z * scale};
     // While detached, vanilla still turns the camera; only the copy to the
     // player is withheld (see detachCameras). Zoom slows that path too.
-    if (CameraSessions::instance().turnLook(*this, delta.x, delta.z)) {
+    if (CameraSessions::instance().turnLook(*this, turn.x, turn.z)) {
         // Vanilla's look input also turns the head directly; undo that below.
         auto head = getEntityContext().tryGetComponent<ActorHeadRotationComponent>();
         float before = head ? static_cast<float>(head->mYHeadRot) : 0.f;
@@ -150,6 +156,28 @@ float CameraSessions::fov(IClientInstance const& renderedClient, float base) con
 std::optional<float> CameraSessions::magnification(IClientInstance const& current) const {
     if (!running || client.load() != &current || !state.held()) return {};
     return state.level();
+}
+camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch, float yaw) {
+    using namespace camera::smooth;
+    Turn input{pitch, yaw};
+    auto now = std::chrono::steady_clock::now();
+    double seconds = smoothLast == std::chrono::steady_clock::time_point{} ? gap * 2
+        : std::chrono::duration<double>(now - smoothLast).count();
+    smoothLast = now;
+    if (smoothDrop.exchange(false)) smoother.reset();
+    if (!smoothOn.load() && !(smoothZoom.load() && state.held())) { smoother.reset(); return input; }
+    // Most frames bring no turn and nothing is gathered: no game reads then.
+    if (input.x == 0 && input.y == 0 && smoother.idle()) return input;
+    // Menus, other screens and controller or touch turning go unsmoothed and
+    // drop what was gathered.
+    auto instance = ll::service::getClientInstance();
+    if (!running || !instance || instance->getLocalPlayer() != &player
+        || instance->getCurrentInputMode() != InputMode::Mouse || ui::ownsInput()
+        || !gameplayScreen(instance->getScreenName())) {
+        smoother.reset();
+        return input;
+    }
+    return smoother.step(input, seconds, smoothness.load(), smoothSpeed.load());
 }
 float CameraSessions::sensitivity(LocalPlayer const& player) const {
     auto* current = client.load();
@@ -233,6 +261,10 @@ void CameraSessions::configure(Settings const& settings) {
     state.configure(settings.camera.magnification);
     state.allowWide(settings.camera.zoomWideAngle);
     state.resetEachRelease(settings.camera.zoomResetOnRelease);
+    smoothOn = settings.camera.smoothCamera;
+    smoothZoom = settings.camera.zoomSmooth;
+    smoothness = settings.camera.smoothness;
+    smoothSpeed = settings.camera.smoothMaxSpeed;
 }
 bool CameraSessions::wanted(Session session) const {
     switch (session) {
@@ -248,6 +280,7 @@ void CameraSessions::toggleWanted(Session session) {
 }
 void CameraSessions::suspendInput() {
     state.release();
+    smoothDrop = true;
     { std::lock_guard lock{freeInputMutex}; freeCameraInput = {}; freeCameraSprint.cancel(); hasFreeCameraInput = false; freeMotionTimed = false; }
     if (lookOwner.load() == DetachedOwner::Freelook) cancelLook();
 }

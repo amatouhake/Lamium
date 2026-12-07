@@ -128,6 +128,26 @@ plus two unbound FreeCamera speed actions.
   FreeCamera owns the view; no game option changes.
 - Ends on its key, release (Hold), death, world exit and dimension change.
 
+### Smooth camera (L-435)
+
+- The mouse's turn is gathered and handed to the view over the following
+  frames: each frame turns by a share of what is gathered, set by the time
+  since the last frame (frame-rate independent). Smoothness 1-100 % (40 by
+  default) sets the time constant, .01 s up to .36 s.
+- Max turn speed 0-1440°/s in steps of 30 (0: no limit) caps each frame;
+  the rest stays gathered and follows (provisional: queued, not dropped).
+- Smoothing comes before Zoom's turn correction, so a zoomed view turns
+  slower than the cap. It applies wherever the turn goes: the body's view,
+  Freelook and FreeCamera.
+- Zoom's child "Turn smoothly" (off by default) smooths while Zoom is held
+  with the main switch off; releasing Zoom then drops the gathered turn.
+- Provisional (2026-12-08): the gathered turn is dropped on a menu or any
+  screen other than play, Lamium's screens, focus loss, world exit,
+  dimension change and a frame later than .25 s; controller and touch
+  turning (the client's input mode not Mouse) pass unsmoothed.
+- Pure part: `features/camera/SmoothTurn.h`; the turn hook (`TurnHook`)
+  feeds it. Idle frames with nothing gathered make no game reads.
+
 ### Underground terrain visibility (L-37; implemented 2026-10-07)
 
 Decided 2026-10-07. From inside solid ground FreeCamera shows the loaded

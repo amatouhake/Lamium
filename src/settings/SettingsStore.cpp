@@ -247,7 +247,11 @@ Json encode(Settings const& settings) {
                     {"magnification", settings.camera.magnification},
                     {"zoomWideAngle", settings.camera.zoomWideAngle},
                     {"zoomResetOnRelease", settings.camera.zoomResetOnRelease},
-                    {"showMagnification", settings.camera.showMagnification}}},
+                    {"showMagnification", settings.camera.showMagnification},
+                    {"smoothCamera", settings.camera.smoothCamera},
+                    {"smoothness", settings.camera.smoothness},
+                    {"smoothMaxSpeed", settings.camera.smoothMaxSpeed},
+                    {"zoomSmooth", settings.camera.zoomSmooth}}},
         {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},
@@ -635,6 +639,10 @@ Settings decodeSettings(std::string_view text) {
         value.camera.zoomWideAngle = settingsValue(camera, "zoomWideAngle", value.camera.zoomWideAngle);
         value.camera.zoomResetOnRelease = settingsValue(camera, "zoomResetOnRelease", value.camera.zoomResetOnRelease);
         value.camera.showMagnification = settingsValue(camera, "showMagnification", value.camera.showMagnification);
+        value.camera.smoothCamera = settingsValue(camera, "smoothCamera", value.camera.smoothCamera);
+        value.camera.smoothness = settingsValue(camera, "smoothness", value.camera.smoothness);
+        value.camera.smoothMaxSpeed = settingsValue(camera, "smoothMaxSpeed", value.camera.smoothMaxSpeed);
+        value.camera.zoomSmooth = settingsValue(camera, "zoomSmooth", value.camera.zoomSmooth);
     }
     if (data.contains("map") && data.at("map").is_object()) {
         auto const& map = data.at("map");

@@ -25,6 +25,7 @@ Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Active while t
 | Wide-angle view | Off | Allow the zoom wheel to go below 1x for a wider view. |
 | Reset on release | On | On: every press starts from the set magnification. Off: the wheel's magnification is kept for the next press. |
 | Show magnification | On | Show the current magnification while zooming; place it in the HUD layout. |
+| Turn smoothly | Off | While zoomed, the view turns smoothly as with Smooth camera, using its values, even when Smooth camera is off. |
 
 #### Freelook
 
@@ -53,6 +54,17 @@ Fly the view freely while the player stays in place. Toggle keeps its position t
 | Flight speed | 20 blocks/s | Base flight speed. Sprint while moving forward for twice the horizontal speed. Range: 5 to 100 |
 | Increase speed | — | Runs once per press. |
 | Decrease speed | — | Runs once per press. |
+
+#### Smooth camera
+
+State: Off
+
+The view follows the mouse late and smoothly instead of jumping, for recording. Works for the body's view, Freelook and FreeCamera. A menu, focus loss or world change drops the turn still to come. Mouse only.
+
+| Setting | Default | Description |
+|---|---|---|
+| Smoothness | 40% | How late the view follows the mouse. Higher is smoother and later. Range: 1 to 100 |
+| Max turn speed | 0°/s | The fastest the view turns; a faster flick catches up over the next frames. 0 sets no limit. Range: 0 to 1440 |
 
 ### Look
 

@@ -1,0 +1,58 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+
+// Smooth camera (BACKLOG L-435). Pure: the mouse's turn is gathered and handed
+// to the view over the following frames, so the view follows late and
+// smoothly instead of jumping. Frame-rate independent: the share handed out
+// depends on the time since the last frame, not on the frame count.
+namespace lamium::camera::smooth {
+inline constexpr int minSmoothness = 1, maxSmoothness = 100, defaultSmoothness = 40;
+// Degrees per second; 0: no limit.
+inline constexpr int minSpeed = 0, maxSpeed = 1440, speedStep = 30, defaultSpeed = 0;
+// A frame later than this follows a stall (a menu, a loading screen): the turn
+// still gathered is dropped, not handed out at once.
+inline constexpr double gap = .25;
+// The time constant for a smoothness in percent: 1 % follows within a frame
+// or two, 100 % takes about a second to catch up.
+inline double timeConstant(int smoothness) {
+    double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
+    return .01 + t * t * .35;
+}
+inline int normalizeSmoothness(int value) { return std::clamp(value, minSmoothness, maxSmoothness); }
+inline int normalizeSpeed(int value) {
+    value = std::clamp(value, minSpeed, maxSpeed);
+    return (value + speedStep / 2) / speedStep * speedStep;
+}
+struct Turn { double x = 0, y = 0; };
+class Smoother {
+public:
+    // Adds the turn read this frame and returns what the view turns by now.
+    // `seconds` is the time since the previous frame; `limit` the most it may
+    // turn per second (0: no limit). A turn over the limit stays gathered and
+    // follows in later frames.
+    Turn step(Turn input, double seconds, int smoothness, double limit) {
+        if (!std::isfinite(input.x) || !std::isfinite(input.y)) input = {};
+        if (!std::isfinite(seconds) || seconds > gap) { pending = {}; seconds = gap; }
+        pending.x += input.x;
+        pending.y += input.y;
+        if (!(seconds > 0)) return {};
+        double share = 1 - std::exp(-seconds / timeConstant(smoothness));
+        Turn out{pending.x * share, pending.y * share};
+        if (limit > 0 && std::isfinite(limit)) {
+            double length = std::hypot(out.x, out.y), most = limit * seconds;
+            if (length > most) { out.x *= most / length; out.y *= most / length; }
+        }
+        pending.x -= out.x;
+        pending.y -= out.y;
+        // What is left below a hundredth of a degree is dropped so the view settles.
+        if (input.x == 0 && input.y == 0 && std::abs(pending.x) < .01 && std::abs(pending.y) < .01) pending = {};
+        return out;
+    }
+    void reset() { pending = {}; }
+    Turn left() const { return pending; }
+    bool idle() const { return pending.x == 0 && pending.y == 0; }
+private:
+    Turn pending;
+};
+}
