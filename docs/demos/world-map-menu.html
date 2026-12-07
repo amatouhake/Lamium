@@ -14,7 +14,7 @@
   <div>
     <h1>ワールドマップの右クリックメニュー: 区切り線</h1>
     <p class="lk-lede">左上が今のメニュー（WorldMap.cpp の drawMenu と同じ寸法）、ほかは決まった並び（案 A）に区切りを入れる案です。区切りの線は見出しの下の線と同じもので、上下に 1 単位ずつ空けるので、区切り 1 つでメニューが 3 単位高くなります。</p>
-    <p class="lk-meta">L-460 · 2026-12-07 · 決定: 並びは案 A、区切りは案 3</p>
+    <p class="lk-meta">L-460 · 2026-12-07 · 決定: 並びは案 A、区切りは案 3、ウェイポイントにシードマップは出さない</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
@@ -23,24 +23,19 @@
     <ul>
       <li><b>並び（案 A）</b>: 地面は「ここに追加 → ここにテレポート → 座標をコピー → シード値をコピー → ここを ChunkBase/WKD で開く」、ウェイポイントは「編集 → 隠す → テレポート → 座標をコピー → 削除」。テレポートが出ない世界では、その下の項目が 1 段上がります（受け入れ済み）。</li>
       <li><b>区切り（案 3）</b>: 線は外部サイトの前と削除の前だけ。ゲームの外に出る項目と取り消せない項目だけを離し、ほかの境目は言葉で読み取ります。線は表示中の項目の間にだけ出るので、シードマップのスイッチがオフなら地面のメニューに線はありません。</li>
-    </ul>
-  </section>
-  <section class="lk-box">
-    <h2>確認したいこと</h2>
-    <ul>
-      <li><b>ウェイポイントにもシードマップ</b>: 出すなら座標コピーと削除の間です（上の切り替え）。</li>
-      <li><b>シード値のコピーの置き場所</b>: 右クリックのままにするか、上の「情報」メニューに移すか（このモックでは描いていません）。</li>
+      <li><b>ウェイポイントにシードマップは出さない</b>: マーカーの横の地面から開けます。要望があれば削除の上に足せます。</li>
+      <li><b>シード値のコピーは右クリックのまま</b>: 上の「情報」メニューには移しません。</li>
     </ul>
   </section>
 </main>
 <script>
-const state = { teleport: 'on', seedLink: 'on', site: 'chunkbase', waypointSite: 'off', hover: 'none' };
+const state = { teleport: 'on', seedLink: 'on', site: 'chunkbase', hover: 'none' };
 const COPY_COORDS = Lamium.text(['Copy coordinates', '座標をコピー', '复制坐标', '複製座標']);
 const OPEN_WKD = Lamium.text(['Open this place in WKD', 'ここを WKD で開く', '在 WKD 中打开此处', '在 WKD 中開啟此處']);
 // The agreed order (A) with its group breaks: g between the game's own groups, x before the outside
 // site, d before Delete.
 const GROUND = ['add', 'teleport', '|g', 'coords', 'seed', '|x', 'open'];
-const WAYPOINT = ['edit', 'hide', 'teleport', '|g', 'coords', '|x', 'open', '|d', 'delete'];
+const WAYPOINT = ['edit', 'hide', 'teleport', '|g', 'coords', '|d', 'delete'];
 const LINES = [
   { id: 'none', title: '案 1: 区切りなし', breaks: {},
     note: '並びだけで分けます。メニューは一番低く、今の見た目に一番近いです。グループの境目は項目の意味で読み取ります。' },
@@ -69,7 +64,7 @@ function text(id, kind) {
 function shown(id, kind) {
   if (id === 'teleport') return state.teleport === 'on';
   if (id === 'seed') return state.seedLink === 'on';
-  if (id === 'open') return state.seedLink === 'on' && (kind === 'ground' || state.waypointSite === 'on');
+  if (id === 'open') return state.seedLink === 'on';
   return true;
 }
 // Ids and breaks into menu items. A break shows only between two shown items; two breaks in a row
@@ -105,7 +100,6 @@ function controls() {
   Lamium.page.choice(c, 'テレポート', [['on', '出る（/tp が使える世界）'], ['off', '出ない']], state.teleport, (v) => { state.teleport = v; draw(); });
   Lamium.page.choice(c, 'シードマップのスイッチ', [['on', 'オン'], ['off', 'オフ']], state.seedLink, (v) => { state.seedLink = v; draw(); });
   Lamium.page.choice(c, 'シードマップ', [['chunkbase', 'ChunkBase（標準）'], ['wkd', 'WKD']], state.site, (v) => { state.site = v; draw(); });
-  Lamium.page.choice(c, 'ウェイポイントにもシードマップ（案だけ）', [['off', '出さない'], ['on', '出す']], state.waypointSite, (v) => { state.waypointSite = v; draw(); });
   Lamium.page.choice(c, 'ポインター', [['none', 'なし'], ['coords', '座標をコピー'], ['delete', '削除']], state.hover, (v) => { state.hover = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
