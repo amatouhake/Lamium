@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Redstone, dragon parts and tick range on a local BDS (L-414, L-30, L-249 research, 2026-12-08)
+
+`world_probe` builds on `night/L-414-probe`, the server round on
+`23a4b4a2` (DLL SHA-256
+`fb2462d7b94f81cd377ce7561232b39ba85285db236aef7fa0263f8716132406`),
+1.26.60.05 Dev, by Claude with computer use, in a local Creative world and
+on a local BDS 1.26.60 (its own test world, ports changed for the round and
+put back):
+- L-414: the wire's `redstone_signal` followed the server (lever line
+  0 → 14 → 0, dust by a removed redstone block 15 → 0). A comparator's
+  `ComparatorBlockActor::mOutput` stayed at 15 after its input was removed
+  (block `unpowered_comparator`, dust after it 0), locally and on the BDS;
+  on the BDS it changed only when the chunk was sent again. The client
+  circuit graph held 0 components in both.
+- L-30: in the End, the real dragon's eight part boxes were all read and
+  moved, locally and on the BDS.
+- L-249: `getChunkTickRange()` read 8 in the local world after its
+  simulation distance was set to 8 (then put back to 4); on the BDS 4 at
+  `tick-distance=4` and 8 after a restart at 8; the End read as the
+  Overworld.
+Not seen: other redstone parts' levels, the simulated area's shape.
+
 ## Redstone power on the target card (L-414 research, 2026-12-08)
 
 Build `042b525f` on `night/L-449` (the target card is the same on main),
