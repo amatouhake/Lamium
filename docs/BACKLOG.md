@@ -189,7 +189,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Feature work and research
 
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
-- [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Open, not started; the button's choice is agreed (maintainer 2026-11-20)
+- [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): The game's toggle traced in game (2026-12-08): seen before the game acts, it changes a saved per-player layout; taking or calling it is untried
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Rechecked in code 2026-12-08: all five stand; "make" works with Recipes off (seen in game); three are the maintainer's choice
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
@@ -211,7 +211,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design done; Research first): Planned, nothing built; no step starts until the maintainer says so
 - [L-15](backlog/L-15.md) Breaking and placement restrictions (Design): Breaking shipped in 0.1.8 and stays until replaced; the whole plan is reopened for redesign before placement is built
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
-- [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): Open; next step is the transparent-texture test pack (no code)
+- [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
 - [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
 - [L-30](backlog/L-30.md) Ender Dragon multipart hitboxes on Bedrock (Design): Research done: all eight parts read on a real End dragon, locally and on a local BDS (2026-12-08); waiting for the color choice
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open

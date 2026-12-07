@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Recipe book toggle trace and the pumpkin frame texture (L-368, L-79 research, 2026-12-08)
+
+`world_probe` build `f2ac753b` on `night/L-448-probe` (DLL SHA-256
+`7ddcf674cb6853eca674d68706615285dfc8917f83ef6ef55bb3cca77cc0b5a1`),
+1.26.60.05 Dev, "Lamium anvil test", by Claude with computer use.
+- L-368, Survival inventory: the chest button sent `layout_toggle`
+  (552703756) index 1, the book button index 2, both before the game
+  acted; inside the game's handling the screen's `mLayout` and the
+  player's `mLayoutInv` went 2 to 1 and back. One handler is registered
+  for the id. The toggle was only observed, never taken or called.
+- L-79: a world resource pack with transparent `pumpkinblur` and
+  `spyglass_scope` (made for the test, kept out of the repo): no carved
+  pumpkin frame with it, the frame with it removed and the game
+  restarted. Spyglass not tried. The pumpkin was taken off afterwards and
+  the pack folder moved out of the world.
+
 ## HUD and map recording cost split; "make" with Recipes off (L-428, L-433, L-429, L-450, 2026-12-08)
 
 `frame_profile` build `8247c0bf` on `night/L-428-profile` (DLL SHA-256

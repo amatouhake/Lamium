@@ -203,7 +203,9 @@ frames (continued in L-79):
   `Mesh::renderMesh`.
 - The HUD custom renderers `vignette_rend` (`HudVignetteRenderer`) and
   `camera_renderer` draw every frame.
-- Next step is a texture-substitution test pack (L-79), not more hooks.
+- A texture-substitution test pack (2026-12-08, L-79): a transparent
+  `textures/misc/pumpkinblur.png` hid the carved pumpkin frame; the
+  spyglass was not tried. A hide path would go through the texture.
 
 That tooling was the `effects_trace` build option, removed with L-403;
 git keeps it (`src/features/visuals/EffectTrace.cpp` and the option in
