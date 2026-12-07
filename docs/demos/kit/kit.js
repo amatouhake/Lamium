@@ -1589,6 +1589,74 @@
     return { markPx };
   };
 
+  // ---- The minimap's frame: MapImage.h drawFrame and insideShape, Minimap.cpp's stretch and compass letters ----
+  // minimapFrame(p, x, y, o): the minimap, o.side GUI units a side at o.guiScale screen pixels per GUI unit:
+  //   placeholder terrain in the 256-texel image (o.terrain: 'bright' | 'dark' for unexplored ground), the
+  //   player's arrow, the image stretched to the map's size (o.smooth: blended, else each texel a block of
+  //   pixels; which the game does is not known), compass letters on the edge (o.compass false for none).
+  //   o.round: the round map. o.lines absent: today's frame, in the image (white 35 % over the terrain, then
+  //   near black 90 %, each 256 / side texels). Proposal: o.lines [{color, alpha, px}], outermost first, drawn
+  //   over the stretched image at whole screen pixels.
+  L.minimapFrame = (p, x, y, o = {}) => {
+    const side = o.side || 96, S = o.guiScale || 3, n = 256, half = n / 2, round = !!o.round, blocks = o.blocks || 96;
+    const inside = (px, py, inset = 0) => { // insideShape
+      if (!round) return px >= inset && py >= inset && px < n - inset && py < n - inset;
+      const r = n / 2 - inset, dx = px + .5 - n / 2, dy = py + .5 - n / 2;
+      return dx * dx + dy * dy <= r * r;
+    };
+    const image = document.createElement('canvas');
+    image.width = image.height = n;
+    Object.assign(image.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: side + 'px', height: side + 'px', imageRendering: o.smooth ? 'auto' : 'pixelated' });
+    p.append(image);
+    const g = image.getContext('2d'), img = g.createImageData(n, n), width = Math.max(1, n / Math.max(16, side));
+    const ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6'), sand = rgbOf('map.waypoint2'), stone = rgbOf('map.waypoint10');
+    const over = (c, r, gg, b, a) => [c[0] * (1 - a) + r * a, c[1] * (1 - a) + gg * a, c[2] * (1 - a) + b * a];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (!inside(i, j)) continue;
+      const wx = (i + .5 - half) / n * blocks * 2.2 + 30, wz = (j + .5 - half) / n * blocks * 2.2 - 40;
+      const h = field(wx, wz), shade = (field(wx - 1, wz - 1) - h) * 6;
+      const land = o.terrain === 'bright' ? (h + Math.sin(wx * .09 + wz * .05) * .25 > .15 ? sand : stone) : null;
+      let c = o.terrain === 'dark' ? ground : (h < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55)
+        : land ? land.map((v, k) => v * .8 + ground[k] * .2) : grass.map((v, k) => v * (.38 + h * .12) + ground[k] * (.62 - h * .12))).map((v) => v * (1 - shade));
+      if (!o.lines) { // drawFrame
+        if (!inside(i, j, width)) c = over(c, 255, 255, 255, .35);
+        else if (!inside(i, j, 2 * width)) c = over(c, 20, 20, 20, .9);
+      }
+      const at = (j * n + i) * 4;
+      for (let k = 0; k < 3; k++) img.data[at + k] = Math.max(0, Math.min(255, c[k]));
+      img.data[at + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    // The player's arrow (MapImage.h arrowShape), in the image as the frame is.
+    const marker = n / 216, shape = [[0, -9], [6.5, 7], [0, 3.5], [-6.5, 7]], a = o.angle ?? .5, c0 = Math.cos(a), s0 = Math.sin(a);
+    g.beginPath();
+    shape.forEach(([px, py], i) => { const X = half + (px * c0 - py * s0) * marker, Y = half + (px * s0 + py * c0) * marker; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    g.closePath(); g.lineWidth = 1.5 * marker; g.strokeStyle = L.color('shade'); g.stroke(); g.fillStyle = L.color('white'); g.fill();
+    if (o.lines) {
+      const R = Math.round(side * S), top = document.createElement('canvas');
+      top.width = top.height = R;
+      Object.assign(top.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: side + 'px', height: side + 'px', imageRendering: 'pixelated' });
+      p.append(top);
+      const t = top.getContext('2d');
+      let inset = 0;
+      for (const line of o.lines) {
+        const px = Math.max(1, Math.round(line.px));
+        t.fillStyle = L.color(line.color, line.alpha ?? 1);
+        if (!round) {
+          t.fillRect(inset, inset, R - 2 * inset, px); t.fillRect(inset, R - inset - px, R - 2 * inset, px);
+          t.fillRect(inset, inset + px, px, R - 2 * inset - 2 * px); t.fillRect(R - inset - px, inset + px, px, R - 2 * inset - 2 * px);
+        } else for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+          const d = Math.hypot(i + .5 - R / 2, j + .5 - R / 2);
+          if (d <= R / 2 - inset && d > R / 2 - inset - px) t.fillRect(i, j, 1, 1);
+        }
+        inset += px;
+      }
+    }
+    if (o.compass !== false) [['N', .5, 0], ['E', 1, .5], ['S', .5, 1], ['W', 0, .5]].forEach(([letter, fx, fy]) =>
+      L.labelScaled(p, x + fx * side - 10, y + fy * side - 4.5, 20, letter, 1, { align: 'center' }));
+    return { side };
+  };
+
   // ---- The page around the stages ----
   L.page = {};
   // A row of choices for the reader (案, 言語, 状態). onChange(value) redraws.

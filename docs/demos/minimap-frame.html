@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimap Frame</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ミニマップの縁: 今の二重線と案</h1>
+    <p class="lk-lede">左上が今の縁（MapImage.h の drawFrame、Minimap.cpp の引き伸ばしそのまま）、ほかが案です。地図は既定の大きさ（画面の高さの 4/15）で、後ろは景色の代わりの色です。地形と矢印は仮の絵で、ゲームの絵ではありません。ゲームが引き伸ばしをくっきり描くかなめらかに描くかはコードから読めないので、両方を選べます。実際の画面とはまだ見比べていません。</p>
+    <p class="lk-meta">L-459 · 2026-12-07 · 決めること: 縁の線の色・本数・太さ、画面ピクセルで描くか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="maps"></div>
+  <section class="lk-box">
+    <h2>今の決まり（コードから）</h2>
+    <ul>
+      <li><b>二重線:</b> 外側に白を 35 % で地形に重ね、その内側にほぼ黒（90 %）。太さはそれぞれ 1 GUI 単位（256 テクセルの画像で 256 ÷ 地図の一辺）。丸い地図も同じです。</li>
+      <li><b>描く場所:</b> 地図の画像の中なので、地形や矢印と一緒に地図の大きさへ引き伸ばされます（既定の 1080p では 1.125 倍）。辺によって 1 px 太さが違うことがあります。</li>
+      <li><b>色:</b> 白は地形に重ねるので、下の地形で明るさが変わります（砂の上ではほぼ見えず、暗い地形では灰色）。</li>
+      <li><b>方角の文字:</b> 縁をまたいで半分外に出ます。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <h2>確認したいこと</h2>
+    <ul>
+      <li><b>線:</b> 今のまま、案 A（黒 1 本）、案 B（外が黒・内が白の細い二重線）、案 C（今の 2 本を画面ピクセルで）のどれにするか。</li>
+      <li><b>太さ:</b> 案の線を 1 GUI 単位（画面によって 3〜4 px）にするか、1 px にするか。</li>
+      <li><b>明るい景色と明るい地形:</b> 外が雪や空のとき、地図の境目が十分に見えるか。</li>
+      <li><b>設定:</b> 縁の見た目をプレイヤーが選べるようにするか、一つに決めるか。</li>
+      <li><b>案に共通すること:</b> 縁を地図の画像から外し、画面ピクセルに合わせて画像の上に描きます。描く量はほとんど増えません。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { view: 'zoom', screen: '1080-75', round: false, terrain: 'grass', world: true, smooth: false, thin: false };
+// Screen pixels per GUI unit and the screen's height in pixels; the minimap's side is 4/15 of the height.
+const SCREENS = { '1080-75': { guiScale: 3, px: 1080 }, '1080-100': { guiScale: 4, px: 1080 }, '1440-100': { guiScale: 4, px: 1440 } };
+const PAD = 12;
+
+function screen() { return SCREENS[state.screen]; }
+function side() { const { guiScale, px } = screen(); return Math.round(px * 4 / 15 / guiScale); }
+function lines(look) {
+  const unit = state.thin ? 1 : screen().guiScale;
+  if (look === 'black') return [{ color: 'shade', alpha: 1, px: unit }];
+  if (look === 'double') return [{ color: 'shade', alpha: 1, px: unit }, { color: 'white', alpha: 1, px: unit }];
+  if (look === 'today') return [{ color: 'white', alpha: .35, px: unit }, { color: 'shade', alpha: .9, px: unit }];
+  return null;
+}
+function map(stage, look) {
+  Lamium.minimapFrame(stage, PAD, PAD, { side: side(), guiScale: screen().guiScale, round: state.round, terrain: state.terrain, smooth: state.smooth, lines: lines(look) });
+}
+// 実寸: one screen pixel of the map is one pixel of this monitor. 拡大: a whole number of them, as many as fit
+// the column. Set again after the kit fits the stage to its column (an observer made later runs later).
+function fitStage(stage) {
+  const ratio = window.devicePixelRatio || 1, perUnit = screen().guiScale;
+  const fits = Math.floor(stage.parentElement.clientWidth * ratio / (stage.size.width * perUnit));
+  const scale = (state.view === 'actual' ? 1 : Math.max(1, fits)) * perUnit / ratio;
+  const transform = `scale(${scale})`, height = Math.ceil(stage.size.height * scale) + 'px';
+  if (stage.style.transform !== transform) stage.style.transform = transform;
+  if (stage.parentElement.style.height !== height) stage.parentElement.style.height = height;
+}
+function fitStages() {
+  document.querySelectorAll('#maps .lk-stage').forEach((stage) => {
+    new ResizeObserver(() => fitStage(stage)).observe(stage.parentElement);
+    fitStage(stage);
+  });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '表示', [['zoom', 'ピクセルが見える拡大'], ['actual', '実寸']], state.view, (v) => { state.view = v; draw(); });
+  Lamium.page.choice(c, '画面', [['1080-75', '1920×1080、UI 75 %'], ['1080-100', '1920×1080、UI 100 %'], ['1440-100', '2560×1440、UI 100 %']], state.screen, (v) => { state.screen = v; draw(); });
+  Lamium.page.choice(c, '形', [[false, '四角'], [true, '丸']], state.round, (v) => { state.round = v; draw(); });
+  Lamium.page.choice(c, '地形', [['grass', '草地と水'], ['bright', '明るい（砂・石）'], ['dark', '未探索（暗い）']], state.terrain, (v) => { state.terrain = v; draw(); });
+  Lamium.page.choice(c, '後ろの景色', [[true, '暗め'], ['bright', '明るい（空・草原）']], state.world, (v) => { state.world = v; draw(); });
+  Lamium.page.choice(c, '画像の引き伸ばし', [[false, 'くっきり'], [true, 'なめらか']], state.smooth, (v) => { state.smooth = v; draw(); });
+  Lamium.page.choice(c, '案の線の太さ', [[false, '1 GUI 単位'], [true, '1 px']], state.thin, (v) => { state.thin = v; draw(); });
+}
+function draw() {
+  const size = side() + 2 * PAD, base = { width: size, height: size, world: state.world };
+  const unit = state.thin ? '1 px' : '1 GUI 単位';
+  Lamium.page.compare(document.getElementById('maps'), [
+    { kind: 'today', title: '今: 白 35 % と黒 90 % を画像の中に', ...base, draw: (s) => map(s, null),
+      note: '外側の白は地形に重ねるので、明るい地形ではほとんど見えません。画像と一緒に引き伸ばされ、太さが辺ごとに揃わないことがあります。' },
+    { kind: 'proposal', title: `案 A: 黒い線 1 本（${unit}、不透明）`, ...base, draw: (s) => map(s, 'black'),
+      note: 'いちばん簡単な縁です。暗い景色や未探索の地形の前では境目が弱くなります。' },
+    { kind: 'proposal', title: `案 B: 外が黒、内が白（各 ${unit}、不透明）`, ...base, draw: (s) => map(s, 'double'),
+      note: '外の景色が明るくても暗くても、地図の色が何でも、どちらかの線がはっきり見えます。白い線が地図の一部を隠します。' },
+    { kind: 'proposal', title: `案 C: 今の 2 本を画面ピクセルで（各 ${unit}）`, ...base, draw: (s) => map(s, 'today'),
+      note: '色の作り方は今のまま、太さだけを画面ピクセルに揃えます。白が地形で変わる点は残ります。' },
+  ]);
+  fitStages();
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
