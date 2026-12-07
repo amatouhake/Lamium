@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Entity highlight, box version (L-449, 2026-12-08)
+
+Build `042b525f` on `night/L-449` (default options), DLL SHA-256
+`17e3156a8d722574b093dba349827b1ce8e8b83784b83398c9ffcd8b48f8932c`,
+1.26.60.05 Dev, local Creative world, by Claude with computer use: with fish
+types listed in the settings file, rainbow boxes around the fish, also
+through kelp; the row under World with the Experimental badge, its Through
+walls and Color rows; the aim key bound in the row, pressed on an armor
+stand: the toast names it and a box is drawn around it, pressed again: the
+removal toast and the box is gone. Not seen: a box hidden behind a wall
+with Through walls off, still colors, the toggle key, the 128 limit, the
+Nether and End, Pocket UI, servers.
+
 ## FreeCamera stopping at the loaded edge, then reverted (L-227, 2026-12-08)
 
 Build `93eebed0` (default options), DLL SHA-256
