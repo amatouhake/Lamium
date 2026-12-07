@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The world map's radar with the baked marks (L-458, 2026-12-07)
+
+Build `f7753fd1` (default options), DLL SHA-256
+`884125cb4a90b618a15cc1b8897a514fa85bc81b1826091be9402d577d7b3465`,
+1.26.60.05 Dev, by the maintainer, all three checks passed: faces,
+heads and dots on the world map as on the minimap, Mark size and the
+outline switch working there, names right under their marks. Noted: a
+player's name's dark plate began about 9 GUI units left of its text,
+the right ends level (screenshot at 1920x1080; the name starts with a
+character drawn like an at sign); and marks staying the minimap's size
+at every zoom of the large map may be found hard to see. Not seen: the
+cause of the plate (the label's measure counts a character the font
+reports as zero-wide as a full-width one; not confirmed for this name).
+
 ## The wolf's nose in the middle of its mark (L-458, 2026-12-07)
 
 Build `45d5d784` (default options), DLL SHA-256

@@ -237,7 +237,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
 - [L-457](backlog/L-457.md) Map drawing looked at again as a whole (Design): Open; the radar's marks (L-458) and the minimap's default size are built, the rest waits for the maintainer
-- [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built; the minimap's marks seen in game (2026-12-07), the world map's not yet
+- [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 
 ## Later / parked
 
