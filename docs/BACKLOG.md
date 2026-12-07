@@ -238,7 +238,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-460](backlog/L-460.md) World map menu: copy coordinates, another seed map, item order (Design): Open; the coordinate copy and the WKD choice are agreed, the item order waits for a mockup; a player request (BACKLOG order 2)
+- [L-460](backlog/L-460.md) World map menu: copy coordinates, another seed map, item order (Design): Open; the coordinate copy, the WKD choice and the order are agreed, the lines wait for the mockup; a player request (BACKLOG order 2)
 
 ## Later / parked
 
