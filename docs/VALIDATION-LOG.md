@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Players' names without their formatting codes (L-458, 2026-12-07)
+
+A label trace build of `c0e2b3fe` (`label_trace`, DLL SHA-256
+`5179ed7387e528f513b2e5c3b12f13e3814ba0183c101b7bad13e4627de56849`)
+logged five players' name tags, each beginning with a section sign and
+`e`: the font gives the pair no width, the label drew the sign a
+full-width character wide, then the letter. Build `789f29f6` (default
+options, DLL SHA-256
+`1c6ba0e4aa70acbfd835541490f498a42adf1d32475212b0538b1c89e876ae41`),
+1.26.60.05 Dev, by the maintainer, both checks passed: on the world map
+a player's name shows alone and its plate is as wide as the name; on
+the minimap the name shows alone, right under its mark.
+
 ## The world map's radar with the baked marks (L-458, 2026-12-07)
 
 Build `f7753fd1` (default options), DLL SHA-256
