@@ -481,6 +481,12 @@ std::uint32_t mapColor(BlockSource& region, BlockPos const& pos, Block const& bl
     auto byte = [](float v) { return static_cast<int>(std::lround(std::clamp(v, 0.f, 1.f) * 255)); };
     return packColor(byte(color.r), byte(color.g), byte(color.b));
 }
+#ifdef LAMIUM_FRAME_PROFILE
+bool recordingScan = false; // L-429: the tallies are the recording scan's only.
+#define RECORD_TALLY(name) do { if (recordingScan) LAMIUM_STAGE_TALLY(name, 1); } while (false)
+#else
+#define RECORD_TALLY(name) do {} while (false)
+#endif
 enum class Scan { Done, Waiting };
 // Set by the column scans when a block had not arrived; the column stays unknown.
 bool sawPending = false;
@@ -622,7 +628,10 @@ Scan scanChunk(IClientInstance& client, BlockSource& region, TileCache& cache, C
     if (saved.on && loaded && !stored && (!same || store::needsRevision(saved.layer, key)
                                         || !std::all_of(produced.begin(), produced.end(), [](bool value) { return value; })))
         store::record(saved.layer, key, columns, produced, scanned);
-    if (same) return Scan::Done;
+    if (same) {
+        RECORD_TALLY(Unchanged);
+        return Scan::Done;
+    }
     tile.columns = columns;
     tile.loaded = loaded;
     tile.layer = layer;
@@ -667,14 +676,22 @@ void scan(IClientInstance& client, LocalPlayer& player, TileCache& cache, ScanGr
     state.diagnostics.chunks += scanBatch(grid, center, radius, round, time, layer, tolerance, staleRadius,
         [&](ChunkKey key) -> std::optional<Seen> {
             // The surface view probes incomplete chunks before scanning them.
-            if (auto const* cell = grid.find(key); !cave && cell && probeFirst(*cell) && stillWaiting(client, region, key))
+            if (auto const* cell = grid.find(key); !cave && cell && probeFirst(*cell) && stillWaiting(client, region, key)) {
+                RECORD_TALLY(Probed);
                 return cell->seen;
-            if (scanChunk(client, region, cache, key, cave, layer, time, saved) == Scan::Waiting) return std::nullopt;
+            }
+            if (scanChunk(client, region, cache, key, cave, layer, time, saved) == Scan::Waiting) {
+                RECORD_TALLY(Waiting);
+                return std::nullopt;
+            }
+            RECORD_TALLY(Scanned);
             auto const* tile = cache.find(key);
             return tile ? seenOf(*tile) : Seen::Missing;
         },
         [&] { return now() - start >= budget; });
     state.diagnostics.scanSeconds += now() - start;
+    RECORD_TALLY(Batches);
+    if (now() - start >= budget) RECORD_TALLY(BudgetStops);
     if (time - state.evictedAt > 1) {
         // Around every path's center, not only this one's: the recording
         // follows the player while the display may follow a far camera.
@@ -1212,18 +1229,21 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
             && caveHeightAllowed(view->dimension, layer);
         MapLayer surface = surfaceLayer(view->dimension);
         MapLayer cave = mapLayer(view->dimension, layer, true);
-        if (surfaceWanted) store::frame(place.world, place.mapFolder, surface, view->x, view->z, time);
-        if (caveWanted) store::frame(place.world, place.mapFolder, cave, view->x, view->z, time);
-        if (surfaceWanted)
-            for (auto key : store::takeRevisionReports(surface)) {
-                state.recordGrid.outdated(key);
-                state.surfaceGrid.outdated(key);
-            }
-        if (caveWanted)
-            for (auto key : store::takeRevisionReports(cave)) {
-                state.recordCaveGrid.outdated(key);
-                state.caveGrid.outdated(key);
-            }
+        {
+            LAMIUM_STAGE(RecordStore);
+            if (surfaceWanted) store::frame(place.world, place.mapFolder, surface, view->x, view->z, time);
+            if (caveWanted) store::frame(place.world, place.mapFolder, cave, view->x, view->z, time);
+            if (surfaceWanted)
+                for (auto key : store::takeRevisionReports(surface)) {
+                    state.recordGrid.outdated(key);
+                    state.surfaceGrid.outdated(key);
+                }
+            if (caveWanted)
+                for (auto key : store::takeRevisionReports(cave)) {
+                    state.recordCaveGrid.outdated(key);
+                    state.caveGrid.outdated(key);
+                }
+        }
         if (!scanning || !settings.worldMap || (!surfaceWanted && !caveWanted)) return;
         // Recording follows the view distance (L-206): what the client keeps
         // loaded around the followed point, from the old fixed range up to the game's
@@ -1243,6 +1263,11 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
         auto& cache = scanCave ? state.cave : state.surface;
         auto& grid = scanCave ? state.recordCaveGrid : state.recordGrid;
         Saved saved{true, scanCave ? cave : surface};
+        LAMIUM_STAGE(RecordScan);
+#ifdef LAMIUM_FRAME_PROFILE
+        recordingScan = true;
+        struct Off { ~Off() { recordingScan = false; } } off;
+#endif
         scan(client, *player, cache, grid, view->x, view->z, scanCave, layer, blocks, false, time, saved,
              recordBudgetSeconds, true, recordStaleRadius);
     } catch (std::exception const& error) {
