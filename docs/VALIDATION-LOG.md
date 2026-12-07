@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Redstone power on the target card (L-414 research, 2026-12-08)
+
+Build `042b525f` on `night/L-449` (the target card is the same on main),
+1.26.60.05 Dev, local Creative world, by Claude with computer use: three
+dust in a row beside a redstone block; aimed at the second, the card's
+Power row read 14; the block removed with `/setblock`, it read 0. Not
+seen: a lever, other parts, a server.
+
 ## FreeCamera stopping at the loaded edge, then reverted (L-227, 2026-12-08)
 
 Build `93eebed0` (default options), DLL SHA-256

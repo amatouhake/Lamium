@@ -195,7 +195,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): Research partly done: the client reads the range (4 in a local world); two checks left before the presentation is agreed
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
-- [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; SDK read (2026-12-08): dust power is a block state the client has; next an in-game check; a player request (BACKLOG order 2)
+- [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; the target card's Power row follows dust power in a local world (seen 2026-12-08); next the same on a BDS; a player request (BACKLOG order 2)
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
