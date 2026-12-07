@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map menu snapped to pixels (L-460 follow-up, 2026-12-07)
+
+Build `99bd3d93` (default options), DLL SHA-256
+`66cb32b71e1979d349744620ecdffc971b40387256efc7ee7de0abb8d688df90`,
+1.26.60.05 Dev, by the maintainer: menus near the right and bottom edges
+stay on screen and work, nothing else changed; the "gap" is still there.
+Enlarged screenshots show the frame lying right on the background; what
+reads as a gap is the one-unit band of background between the last row
+(the red armed Delete most clearly) and the bottom frame, which the rows'
+highlights do not have at the sides. The pixel-position guess in the
+entry below was wrong.
+
 ## World map menu: coordinate copy, WKD, order and lines (L-460, 2026-12-07)
 
 Build `398557b7` (default options), DLL SHA-256

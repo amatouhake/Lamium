@@ -2237,10 +2237,10 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
         width = std::max(width, ui::textWidth(context, row.text) + 2 * pad);
         rowsHeight += itemHeight + (row.lineBefore ? lineHeight : 0);
     }
-    float height = 10 + rowsHeight + 3;
+    float height = 10 + rowsHeight + 2; // The last row meets the frame, as the rows meet its sides.
     float x = std::min(m.x, size.x - width - 2), y = std::min(m.y, size.y - bottomHeight - height - 2);
-    // At the pointer's fractional place the fill and the frame's one-unit
-    // lines round to different pixels and a gap shows between them.
+    // On whole pixels, so the one-unit frame and lines keep one width
+    // wherever the pointer puts the menu.
     auto snap = [](float units) { return static_cast<float>(snapToPixel(units, state.pixelsPerUnit)); };
     float right = snap(x + width), bottom = snap(y + height);
     x = snap(x), y = snap(y), width = right - x, height = bottom - y;

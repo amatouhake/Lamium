@@ -412,7 +412,7 @@
       inner += itemH;
     }
     width = Math.ceil(width);
-    const height = 10 + inner + 3;
+    const height = 10 + inner + 2;
     L.fill(p, x, y, width, height, 'panel', S.opacity.floating);
     L.frame(p, x, y, width, height, 'white', .14);
     L.labelScaled(p, x + pad, y + 2, width - 2 * pad, head, .75, { color: 'faint' });
