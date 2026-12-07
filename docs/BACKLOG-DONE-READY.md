@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-460](backlog/done/L-460.md) World map menu: copy coordinates, another seed map, item order
 - [L-451](backlog/done/L-451.md) Player documents in the game's languages
 - [L-437](backlog/done/L-437.md) Placement assist: finish a block's state in the placing press
 - [L-265](backlog/done/L-265.md) Schematic placement assist: place the ghost's block in its state

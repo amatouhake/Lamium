@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map menu: coordinate copy, WKD, order and lines (L-460, 2026-12-07)
+
+Build `398557b7` (default options), DLL SHA-256
+`b0f3a43e65b549e3b446d86f8580696fbe3533e564e15d7def0f0e836b547d51`,
+1.26.60.05 Dev, by the maintainer, all checks passed: the ground menu in
+the agreed order with the line before the seed map; "Copy coordinates"
+pastes `x y z`, and `x ~ z` on unrecorded ground; the waypoint menu in its
+order with the line before Delete, two presses deleting; with WKD chosen
+the site opens with the same seed, the place selected and the dimension,
+the Nether included, at about the map's scale; placed schematic and shape
+menus as before. Seen besides: a gap between the menu's background and its
+frame (the menu sits at the pointer's fractional position; older than this
+build). Not seen: servers (hidden seed, no teleport), the End, the
+ChunkBase link after the change, a scaled display's zoom difference.
+
 ## Review fixes on the map marks (L-458, L-453, 2026-12-07)
 
 Build `d31ce51e` (default options), DLL SHA-256

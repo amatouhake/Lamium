@@ -147,9 +147,8 @@ from the file); never restate them here.
    L-257 FreeCamera culler reads is next (maintainer 2026-12-04).
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
    two of L-436 target card ignore list, L-447 paper doll always visible, L-448 bundle contents,
-   L-449 entity highlight, L-435 smooth camera turning, L-414 redstone
-   power (research first) and L-460 world map menu. Agree open choices
-   before building.
+   L-449 entity highlight, L-435 smooth camera turning and L-414 redstone
+   power (research first). Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -238,7 +237,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-460](backlog/L-460.md) World map menu: copy coordinates, another seed map, item order (Ready): Built, not checked in game; a player request (BACKLOG order 2)
 
 ## Later / parked
 
