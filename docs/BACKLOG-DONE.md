@@ -2,7 +2,6 @@
 Finished, closed and parked items, one file each in [backlog/done/](backlog/done/); search them by number (`git grep -n "L-166" docs/backlog/done`), do not read them all. Status: [VALIDATION.md](VALIDATION.md), evidence: [VALIDATION-LOG.md](VALIDATION-LOG.md), checkpoints: [backlog/done/checkpoints.md](backlog/done/checkpoints.md).
 
 ## Bugs
-
 - [L-456](backlog/done/L-456.md) Map faces and rims drawn on whole GUI units
 - [L-446](backlog/done/L-446.md) The player's eye position is 0.1 off the game's pick ray
 - [L-430](backlog/done/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera
@@ -106,7 +105,6 @@ Finished, closed and parked items, one file each in [backlog/done/](backlog/done
 - [L-84](backlog/done/L-84.md) IME composition leaves its intermediate text in Lamium's text fields
 
 ## Ready
-
 - [L-451](backlog/done/L-451.md) Player documents in the game's languages
 - [L-437](backlog/done/L-437.md) Placement assist: finish a block's state in the placing press
 - [L-265](backlog/done/L-265.md) Schematic placement assist: place the ghost's block in its state
@@ -269,7 +267,7 @@ Finished, closed and parked items, one file each in [backlog/done/](backlog/done
 - [L-259](backlog/done/L-259.md) Book and quill: paste overflow into new pages
 
 ## Design
-
+- [L-459](backlog/done/L-459.md) The minimap's frame
 - [L-457](backlog/done/L-457.md) Map drawing looked at again as a whole
 - [L-453](backlog/done/L-453.md) Players off the minimap point their way from its edge
 - [L-445](backlog/done/L-445.md) World map: switch to custom dimensions
@@ -344,7 +342,6 @@ Finished, closed and parked items, one file each in [backlog/done/](backlog/done
 - [L-32](backlog/done/L-32.md) Hotkey overlap and chord semantics **(strong model)**
 
 ## Research
-
 - [L-363](backlog/done/L-363.md) The game's tooltip and item details for a listed item
 - [L-444](backlog/done/L-444.md) Night Vision under Vibrant Visuals
 - [L-440](backlog/done/L-440.md) Placement assist: switching items and placing feel slow
@@ -378,7 +375,6 @@ Finished, closed and parked items, one file each in [backlog/done/](backlog/done
 - [L-31](backlog/done/L-31.md) Continuous Tool Switch across block transitions
 
 ## Refactor
-
 - [L-402](backlog/done/L-402.md) Check that every feature handles leaving the world, a dimension change and focus loss
 - [L-400](backlog/done/L-400.md) The UI token check sees packed colors
 - [L-403](backlog/done/L-403.md) Diagnostic build options: remove with their item, or keep them compiling
