@@ -181,15 +181,28 @@ struct Settings {
         bool minimap = false;
         int zoom = map::defaultZoomIndex; // Index into map::zoomSteps; saved as blocks ("range").
         // L-337: the HUD scale alone sizes the map; at 100 % its side is this
-        // share of the screen height.
-        static constexpr float sideAtFullScale = .2f;
+        // share of the screen height: 288 px on a 1080 px high screen, three
+        // pixels a block at the default 96 blocks (L-457, maintainer 2026-12-07).
+        static constexpr float sideAtFullScale = 4.f / 15;
+        // It was a fifth (216 px, 128 blocks by default). A file saved then has no
+        // "side" (`sideMark`) and converts once: an untouched map (100 %, 128
+        // blocks) takes the new defaults, any other keeps its side and its blocks.
+        static constexpr float sideBefore = .2f;
+        static constexpr int sideMark = 288, blocksBefore = 128;
+        struct Resized { float scale; int zoom; };
+        static Resized fromSmallerSide(float scale, int blocks) {
+            scale = ui::clampHudScale(scale);
+            if (scale == 100 && blocks == blocksBefore) return {100, map::defaultZoomIndex};
+            return {ui::clampHudScale(std::round(scale * 216 / sideMark / ui::hudScaleStep) * ui::hudScaleStep),
+                    map::zoomIndexFor(blocks)};
+        }
         // Before L-337 "size" (percent of the screen height) multiplied the
         // scale. A file that still has it converts once; the key is removed
         // on the next save, so a converted file has nothing left to convert.
         static float scaleFromLegacySize(float scale, float size) {
             if (!std::isfinite(size) || size <= 0) return ui::clampHudScale(scale);
             size = std::clamp(std::round(size), 10.f, 50.f); // The old row's range.
-            float merged = ui::clampHudScale(scale) * size / (sideAtFullScale * 100);
+            float merged = ui::clampHudScale(scale) * size / (sideBefore * 100);
             return ui::clampHudScale(std::round(merged / ui::hudScaleStep) * ui::hudScaleStep);
         }
         bool rotate = false; // Heading up instead of north up.

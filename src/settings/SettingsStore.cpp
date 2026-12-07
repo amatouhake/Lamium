@@ -331,6 +331,7 @@ Json encode(Settings const& settings) {
                    {"bossBars", encodeHudElement(settings.hud.bossBars)}}},
         {"map", {{"minimap", settings.map.minimap}, {"range", map::blocksAcross(settings.map.zoom)},
                  {"size", nullptr}, // L-337: removed by the merge, see scaleFromLegacySize.
+                 {"side", Settings::Map::sideMark}, // L-457: see Settings::Map::fromSmallerSide.
                  {"textSize", nullptr}, // L-357: removed by the merge once converted to standardText.
                  {"rotate", settings.map.rotate},
                  {"round", settings.map.round}, {"caveView", settings.map.caveView},
@@ -866,6 +867,17 @@ Settings decodeSettings(std::string_view text) {
         if (!minimap || !minimap->contains("standardText"))
             value.hud.minimap.standardText = map::standardTextNearer(value.hud.minimap.scale,
                                                                      settingsValue(data.at("map"), "textSize", 100.f));
+    }
+    // L-457: a minimap saved when its side at 100 % was a fifth of the screen's height.
+    {
+        Json const* map = data.contains("map") && data.at("map").is_object() ? &data.at("map") : nullptr;
+        bool const sized = data.contains("hud") && data.at("hud").is_object() && data.at("hud").contains("minimap");
+        if ((map || sized) && !(map && map->contains("side"))) {
+            bool const ranged = map && (map->contains("range") || map->contains("zoom"));
+            auto const resized = Settings::Map::fromSmallerSide(
+                value.hud.minimap.scale, ranged ? map::blocksAcross(value.map.zoom) : Settings::Map::blocksBefore);
+            value.hud.minimap.scale = resized.scale, value.map.zoom = resized.zoom;
+        }
     }
     value.normalize();
     return value;

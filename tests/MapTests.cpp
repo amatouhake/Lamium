@@ -32,10 +32,10 @@ void geometry() {
           "column index wraps negative coordinates into the chunk");
     check(packKey({-1, 0}) != packKey({0, -1}) && packKey({1, 2}) == packKey({1, 2}), "chunk keys are distinct");
     check(blockFloor(-.5) == -1 && blockFloor(2.9) == 2 && blockFloor(NAN) == 0, "block floor of positions");
-    check(blocksAcross(defaultZoomIndex) == 128, "default zoom shows about 128 blocks");
-    check(blocksAcross(stepZoom(defaultZoomIndex, 1)) == 96 && blocksAcross(stepZoom(defaultZoomIndex, -1)) == 192,
+    check(blocksAcross(defaultZoomIndex) == 96, "default zoom shows about 96 blocks");
+    check(blocksAcross(stepZoom(defaultZoomIndex, 1)) == 64 && blocksAcross(stepZoom(defaultZoomIndex, -1)) == 128,
           "zooming in shows fewer blocks");
-    check(zoomIndexFor(128) == defaultZoomIndex && zoomIndexFor(1000) == 10 && zoomIndexFor(0) == 0 && zoomIndexFor(100) == 5,
+    check(zoomIndexFor(96) == defaultZoomIndex && zoomIndexFor(128) == 6 && zoomIndexFor(1000) == 10 && zoomIndexFor(0) == 0 && zoomIndexFor(100) == 5,
           "saved widths map to the nearest step");
     auto snapped = snapCenter(ViewTransform::northUp(), 10.7, -3.2, .5);
     check(near(snapped.x, 10.5) && near(snapped.z, -3.5), "north up, the center snaps to whole pixels");

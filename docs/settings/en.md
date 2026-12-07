@@ -366,7 +366,7 @@ A small map of the terrain around you, built from the chunks your game has loade
 
 | Setting | Default | Description |
 |---|---|---|
-| Range | 128 blocks | How many blocks the map shows across. The zoom keys change it too. |
+| Range | 96 blocks | How many blocks the map shows across. The zoom keys change it too. |
 | Turn with view | Off | Keep the direction you face at the top. Off: north stays at the top and the arrow turns. |
 | Round | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
 | Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until changed. The world map opens in it too. |

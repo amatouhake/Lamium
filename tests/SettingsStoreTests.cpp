@@ -726,17 +726,41 @@ void settingsStoreTests() {
               && decodeSettings(R"({"hud":{"inventory":{"scale":150}}})").hud.inventory.scale == 135,
               "the converted scale rounds to the 5 % step");
         check(decodeSettings(R"({"map":{"minimap":true}})").hud.inventory.scale == 100, "no saved grid keeps the default");
-        auto none = decodeSettings(R"({"hud":{"minimap":{"scale":120}},"map":{"minimap":true}})");
+        auto none = decodeSettings(R"({"hud":{"minimap":{"scale":120}},"map":{"minimap":true,"side":288}})");
         check(none.hud.minimap.scale == 120, "a file without map.size keeps its scale");
         { std::ofstream file(path, std::ios::trunc); file << R"({"hud":{"minimap":{"scale":120}},"map":{"size":30}})"; }
         auto converted = readSettings(path);
-        check(converted.hud.minimap.scale == 180, "a file with map.size converts on load");
+        check(converted.hud.minimap.scale == 135, "a file with map.size converts on load, then to the larger side (180 %, three quarters)");
         writeSettings(path, converted);
         std::ifstream file(path);
         std::string saved{std::istreambuf_iterator<char>(file), {}};
         file.close();
         check(saved.find("\"size\"") == std::string::npos, "saving removes map.size");
-        check(readSettings(path).hud.minimap.scale == 180, "a converted file does not convert again");
+        check(readSettings(path).hud.minimap.scale == 135, "a converted file does not convert again");
+        // L-457: the side at 100 % went from a fifth of the screen's height to 288 px at 1080p, 96 blocks by default.
+        check(Map::fromSmallerSide(100, 128).scale == 100 && Map::fromSmallerSide(100, 128).zoom == map::defaultZoomIndex,
+              "an untouched minimap takes the new side and range");
+        check(Map::fromSmallerSide(150, 128).scale == 115 && map::blocksAcross(Map::fromSmallerSide(150, 128).zoom) == 128
+                  && Map::fromSmallerSide(100, 64).scale == 75 && map::blocksAcross(Map::fromSmallerSide(100, 64).zoom) == 64
+                  && Map::fromSmallerSide(25, 128).scale == 25 && Map::fromSmallerSide(400, 256).scale == 300,
+              "a changed minimap keeps about its side and its range");
+        auto untouched = decodeSettings(R"({"hud":{"minimap":{"scale":100}},"map":{"minimap":true,"range":128}})");
+        check(untouched.hud.minimap.scale == 100 && map::blocksAcross(untouched.map.zoom) == 96, "an older file's untouched minimap gets the new defaults");
+        auto sized = decodeSettings(R"({"hud":{"minimap":{"scale":150}},"map":{"range":128}})");
+        check(sized.hud.minimap.scale == 115 && map::blocksAcross(sized.map.zoom) == 128, "an older file's enlarged minimap keeps its look");
+        auto ranged = decodeSettings(R"({"map":{"range":64}})");
+        check(ranged.hud.minimap.scale == 75 && map::blocksAcross(ranged.map.zoom) == 64, "an older file's other range keeps the map's side");
+        check(decodeSettings("{}").hud.minimap.scale == 100 && map::blocksAcross(decodeSettings("{}").map.zoom) == 96
+                  && decodeSettings(R"({"camera":true})").hud.minimap.scale == 100,
+              "a new install starts at the new defaults");
+        writeSettings(path, sized);
+        auto again = readSettings(path);
+        check(again.hud.minimap.scale == 115 && map::blocksAcross(again.map.zoom) == 128, "the side converts once");
+        Settings chosen;
+        chosen.hud.minimap.scale = 100, chosen.map.zoom = map::zoomIndexFor(128);
+        writeSettings(path, chosen);
+        check(readSettings(path).hud.minimap.scale == 100 && map::blocksAcross(readSettings(path).map.zoom) == 128,
+              "100 % and 128 blocks chosen after the change are kept");
     }
     {
         // L-357: standard-size text, off unless chosen (maintainer 2026-11-30).

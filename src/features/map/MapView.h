@@ -29,7 +29,7 @@ inline int blockFloor(double value) {
 
 // Blocks shown across the map, from close to far.
 inline constexpr std::array<int, 11> zoomSteps{16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512};
-inline constexpr int defaultZoomIndex = 6;
+inline constexpr int defaultZoomIndex = 5; // 96 blocks
 inline constexpr int clampZoomIndex(int index) { return std::clamp(index, 0, static_cast<int>(zoomSteps.size()) - 1); }
 // Zoom in (+1) shows fewer blocks.
 inline constexpr int stepZoom(int index, int direction) { return clampZoomIndex(clampZoomIndex(index) - direction); }
