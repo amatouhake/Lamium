@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Review fixes on the map marks (L-458, L-453, 2026-12-07)
+
+Build `d31ce51e` (default options), DLL SHA-256
+`5218d18bd98d1eea94a665fb70ffbc032122f988cbc4aadd42315ee2c79661ca`,
+1.26.60.05 Dev, by the maintainer, all checks passed: minimap faces and
+dots follow moving mobs without lag, offset or flicker now that they no
+longer recompose the map; the enlarged minimap's name and distance plates
+and edge heads as before; the world map's faces and heads as before.
+Not seen: a full mark atlas, an older settings file's text conversion
+and a data merge with custom dimensions (unit tests only).
+
 ## A new minimap's text at the standard size (L-457, 2026-12-07)
 
 Build `4ab8f562` (default options), DLL SHA-256
