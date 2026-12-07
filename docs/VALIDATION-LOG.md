@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## FreeCamera at the loaded edge, trace round 2 (L-227, 2026-12-08)
+
+Trace build: `25237d49` plus the uncommitted round 2 of
+`freecamera_edge_trace` (DLL SHA-256
+`99ffa6b11b9d1e31d8c90a87c2059eacb71202a95e9866692ea8283af89f9f23`),
+1.26.60.05 Dev, local world, by the maintainer, all checks passed: flown
+north past the edge and back twice, turned toward and away from the player
+outside, flown diagonally past the edge and back. Mobs still drew outside;
+only the terrain went. The maintainer placed the edge about a chunk past
+the drawn terrain (not checked with chunk borders).
+- Seen in the log (every frame for ten frames after each crossing, before
+  and after the original): the terrain queues are emptied and refilled by
+  each `preRenderUpdate`; they stay empty from the frame the camera's
+  column has no chunk and fill from the frame it has one, with culler 3
+  and 5. Outside, the frame id counts on, the last camera and face sort
+  positions follow, the culler type is requested twice a frame. Straight
+  north the edge was chunk dz 6 from the player, diagonally dx 5, dz 5,
+  inside the view area's square (side 13). The culler objects carry no
+  RTTI; types 3 and 5 have different vtables.
+- Not seen: whether the culler walk ran; what `cullerIsVisible` tests (true
+  throughout); the camera direction (`mLastCameraDir` stays 0).
+
 ## FreeCamera at the loaded edge, trace round 1 (L-227, 2026-12-07)
 
 Trace build: `3f330e54` plus the uncommitted `freecamera_edge_trace`
