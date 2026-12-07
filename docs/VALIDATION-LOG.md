@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Beacon level and tick shape on a local BDS (L-173, L-249 research, 2026-12-08)
+
+`world_probe` build `fed8c572` on `night/L-448-probe` (DLL SHA-256
+`9e98a173af6bb708daaf7e4d5f1c7ac4eec24a989172f9a0e4cd42921cdd0618`),
+1.26.60.05 Dev, joined to a local BDS 1.26.60.6 (`tick-distance=4`, its
+own test world) by Claude with computer use; no other server joined.
+- L-249: player near the middle of a chunk; commands reached chunk
+  offsets (4,1), (3,2), (-4,-1) and answered "outside the world" at
+  (3,3), (4,2), (5,0), the same as the local world at range 4.
+- L-173: a level 2 pyramid built with `fill`; the client read
+  `levels=2 levelsSet=2`, then `levels=1` a pulse after the lower layer
+  was removed (`levelsSet` stayed 2). No effect was paid. Pyramid and
+  beacon removed afterwards.
+- Not seen: other tick distances on a server, the player away from the
+  chunk middle.
+
 ## Beacon levels, tick shape at range 8, actor shaders, glide and move input (L-173, L-249, L-449, L-71, L-153 research, 2026-12-08)
 
 `world_probe` builds on `night/L-448-probe`, 1.26.60.05 Dev, local
