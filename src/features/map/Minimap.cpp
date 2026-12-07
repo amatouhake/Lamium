@@ -1010,7 +1010,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             || !(std::abs(overlay.angle - shown.angle) < .004) || !(std::abs(overlay.x - shown.x) < .25)
             || !(std::abs(overlay.y - shown.y) < .25) || overlay.camera != shown.camera
             || !(std::abs(overlay.cameraAngle - shown.cameraAngle) < .004) || overlay.slime != shown.slime
-            || overlay.dots != shown.dots || overlay.marks != shown.marks
+            || overlay.marks != shown.marks
             || overlay.outlines != shown.outlines;
         if (redraw && !state.terrain.empty()) {
             state.image = state.terrain;
@@ -1107,8 +1107,11 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         // The radar's marks (L-458): faces, heads and dots baked at screen pixels, every one the same size,
         // which follows the screen's height and the Mark size setting, not the minimap. One draw for the
         // marks of a frame (L-427). A face that cannot be drawn this frame is skipped.
+        // Read from this frame's overlay, not the uploaded one: marks are not in the image, and a dot that
+        // moves or a distance that changes must not compose the map again.
+        auto const& radarDots = state.uploaded ? overlay.dots : state.shown.dots;
         std::vector<faces::Mark> shownMarks;
-        for (auto const& dot : state.shown.dots) {
+        for (auto const& dot : radarDots) {
             float fx = mapX + static_cast<float>(dot.px + .5) * size / pixels, fy = mapY + static_cast<float>(dot.py + .5) * size / pixels;
             shownMarks.push_back({dot.face, dotColor(dot.kind), fx, fy, dot.alpha,
                                   settings.radarKindOutline && dot.face >= 0 ? dotColor(dot.kind) : faceOutline});
@@ -1122,7 +1125,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             // On a dark plate (L-457), which is the box that must fit the map and stay clear of the others.
             struct Label { float x, y, gap; std::vector<std::string> lines; bool distant; int meters; };
             std::vector<Label> players, labels;
-            for (auto const& dot : state.shown.dots) {
+            for (auto const& dot : radarDots) {
                 if (dot.name.empty() || (!enlarged && (dot.edge || !settings.radarNames))) continue;
                 Label label{mapX + static_cast<float>(dot.px + .5) * size / pixels, mapY + static_cast<float>(dot.py + .5) * size / pixels,
                             static_cast<float>((markPx / 2.0 + 1) / guiPixels + 2 * baseSize / 216), {dot.name}, dot.distant, dot.meters};
