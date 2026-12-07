@@ -400,9 +400,9 @@
   };
   // ---- World map right-click menu: WorldMap.cpp drawMenu (item height 11, pad 4, head at 0.75) ----
   // worldMapMenu(p, x, y, {head, items: [{text, danger, armed, hover} | {rule: true, line}]}) -> {width, height}.
-  // A danger item (Delete) is red while armed and red text under the pointer. {rule: true} is not in the
-  // game yet: a proposal's line between groups, the same line as under the head, with 1 unit either side;
-  // line: false leaves the 3-unit gap without the line.
+  // A danger item (Delete) is red while armed and red text under the pointer. {rule: true} is the line
+  // before a group (L-460), the same line as under the head, with 1 unit either side; line: false leaves
+  // the 3-unit gap without the line (a proposal only).
   L.worldMapMenu = (p, x, y, { head = '', items = [] } = {}) => {
     const itemH = 11, pad = 4, ruleH = 3;
     let width = L.textWidth(head) * .75 + 2 * pad, inner = 0;

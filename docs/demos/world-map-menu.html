@@ -30,8 +30,6 @@
 </main>
 <script>
 const state = { teleport: 'on', seedLink: 'on', site: 'chunkbase', hover: 'none' };
-const COPY_COORDS = Lamium.text(['Copy coordinates', '座標をコピー', '复制坐标', '複製座標']);
-const OPEN_WKD = Lamium.text(['Open this place in WKD', 'ここを WKD で開く', '在 WKD 中打开此处', '在 WKD 中開啟此處']);
 // The agreed order (A) with its group breaks: g between the game's own groups, x before the outside
 // site, d before Delete.
 const GROUND = ['add', 'teleport', '|g', 'coords', 'seed', '|x', 'open'];
@@ -50,8 +48,8 @@ const LINES = [
 function text(id, kind) {
   switch (id) {
     case 'add': return Lamium.t('worldMap.addHere');
-    case 'coords': return Lamium.pick(COPY_COORDS);
-    case 'open': return state.site === 'wkd' ? Lamium.pick(OPEN_WKD) : Lamium.t('worldMap.openSeedMap');
+    case 'coords': return Lamium.t('worldMap.copyCoordinates');
+    case 'open': return state.site === 'wkd' ? Lamium.t('worldMap.openWkd') : Lamium.t('worldMap.openSeedMap');
     case 'seed': return Lamium.t('worldMap.copySeed');
     case 'teleport': return Lamium.t(kind === 'ground' ? 'worldMap.teleportHere' : 'worldMap.teleport');
     case 'edit': return Lamium.t('worldMap.edit');
