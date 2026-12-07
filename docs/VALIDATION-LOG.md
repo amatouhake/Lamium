@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The wolf's nose in the middle of its mark (L-458, 2026-12-07)
+
+Build `45d5d784` (default options), DLL SHA-256
+`dd5139d17bcf41b9f149597f89af3abd064b079a08a786f8f943fca79c5312e9`,
+1.26.60.05 Dev, by the maintainer, both checks passed: the wolf's nose
+is in the middle of its minimap mark with its ears and eyes whole, and
+other wolves (kinds, collars) look right too. Not seen: the world map
+and the player list, which keep the face with the nose to one side.
+
 ## Minimap 288 px and 96 blocks by default (L-457, 2026-12-07)
 
 Build `f13d319c` (default options), DLL SHA-256
