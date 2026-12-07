@@ -71,7 +71,7 @@ inline bool faceLayer(std::string_view part) {
 struct FaceRecipe {
     std::vector<std::string_view> parts{"head"}; // none: the kind stays a dot
     bool children = true;  // the parts hanging from those, as a head's nose and ears
-    double yaw = 0;        // degrees turned before it is seen: 90 shows its +x side, its front on the right
+    double yaw = 0;        // degrees turned before it is seen: 90 shows its right side, its front on the right
     double pitch = 0;      // degrees tipped toward the viewer, to see its top
     int rows = 0, columns = 0; // at most this many model units from the top, and from the front (0: all)
     std::vector<std::string_view> leftOut;           // parts the game hides on this kind (a horse's mule ears)
@@ -307,10 +307,9 @@ inline std::optional<Face> composeFace(std::uint8_t const* rgba, int width, int 
     std::vector<std::uint32_t> full(static_cast<size_t>(fullW) * fullH, 0);
     std::stable_sort(boxes.begin(), boxes.end(), [](FaceBox const& a, FaceBox const& b) { return a.z > b.z; });
     for (auto const& b : boxes) {
-        // A mob faces north (-z): seen from the front, +x is on the viewer's
-        // left, as the front texture is laid out.
-        int px0 = static_cast<int>(std::lround((maxX - b.x1) * texelsPerUnit));
-        int px1 = static_cast<int>(std::lround((maxX - b.x0) * texelsPerUnit));
+        // A model's +x is its left: seen from the front, on the viewer's right (projectFace).
+        int px0 = static_cast<int>(std::lround((b.x0 - minX) * texelsPerUnit));
+        int px1 = static_cast<int>(std::lround((b.x1 - minX) * texelsPerUnit));
         int py0 = static_cast<int>(std::lround((maxY - b.y1) * texelsPerUnit));
         int py1 = static_cast<int>(std::lround((maxY - b.y0) * texelsPerUnit));
         if (px1 <= px0 || py1 <= py0) continue;
@@ -371,7 +370,7 @@ inline void faceCorners(FaceSide side, Vec3d a, Vec3d b, Vec3d out[3]) {
     case sideDown: out[0] = {b.x, a.y, a.z}; out[1] = {a.x, a.y, a.z}; out[2] = {b.x, a.y, b.z}; break;
     }
 }
-// How the picture is taken: turned by `yaw` degrees (90 shows the +x side, the front on the right) and
+// How the picture is taken: turned by `yaw` degrees (90 shows the mob's right side, the model's -x, the front on the right) and
 // tipped by `pitch`, then seen from the front; cut to at most `rows` model units from the top and `columns`
 // from the front (0: all). The picture's grid starts on whole units, which spreads a model built on half units
 // over one row or column more (a wolf's head stands from 7.5 to 13.5: six rows of texels over seven, its
@@ -396,7 +395,14 @@ inline std::optional<Face> projectFace(std::uint8_t const* rgba, int width, int 
     double const cy = std::cos(yaw), sy = std::sin(yaw), cp = std::cos(pitch), sp = std::sin(pitch);
     std::vector<Quad> quads;
     double minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-    for (auto const& box : boxes) {
+    for (auto box : boxes) {
+        // The game's models have +x on the mob's left, the viewer's right from the front, and call the face
+        // there west (a zombified piglin's one ear is its left, seen in game 2026-12-07; a box's east face has
+        // the strip left of its front's). The steps below are a world's, +x east and on the viewer's left, so
+        // the box's place and its turns about y and z are taken mirrored in x; its faces keep their names.
+        std::swap(box.from.x, box.to.x);
+        box.from.x = -box.from.x, box.to.x = -box.to.x;
+        for (auto& t : box.turns) t.pivot.x = -t.pivot.x, t.angles.y = -t.angles.y, t.angles.z = -t.angles.z;
         FaceRect faces[6];
         std::copy(std::begin(box.faces), std::end(box.faces), faces);
         if (box.mirrored) {

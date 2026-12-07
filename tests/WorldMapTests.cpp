@@ -283,8 +283,8 @@ void radarFaces() {
     auto behind = composeFace(image.data(), 8, 4, 1, {{0, 0, 2, 1, 5, 4, 0, 2, 1}, {0, 0, 2, 3, 0, 1, 0, 2, 3}});
     check(behind && channel(behind->pixels[4], 0) == 100, "a box behind the face is covered by it");
     auto wide = composeFace(image.data(), 8, 4, 1, {{0, 0, 2, 3, 0, 1, 0, 2, 3}, {2, 2, 3, 3, 0, 4, 0, 1, 1}});
-    check(wide && wide->width == 3 && channel(wide->pixels[0], 1) == 200 && !(wide->pixels[3] >> 24),
-          "a box beside the head widens the face; seen from the front +x lies left; gaps stay clear");
+    check(wide && wide->width == 3 && channel(wide->pixels[2], 1) == 200 && !(wide->pixels[5] >> 24),
+          "a box beside the head widens the face; seen from the front +x lies right; gaps stay clear");
     check(!composeFace(image.data(), 8, 4, 1, {{0, 0, 1, 1, 0, 7, 3, 1, 1}}), "a see-through front has no face");
     image[static_cast<size_t>((3 * 8 + 6) * 4 + 3)] = 40; // A mask alpha, as sheep and cats have.
     auto masked = composeFace(image.data(), 8, 4, 1, {{0, 0, 1, 1, 0, 6, 3, 1, 1}});
@@ -501,7 +501,18 @@ void modelFaces() {
           "a part pitched down by +90° shows its top from the front (hoglin, goat)");
     check(turned({0, 0, -1}, {{0, 0, 0}, {.8726646, 0, 0}}).y < 0, "a positive pitch lowers what is in front");
     auto side = projectFace(image.data(), 8, 8, 1, {box(sideEast, blue)}, {90});
-    check(side && channel(side->pixels[0], 2) == 255, "seen from the side, the +x face shows (fish, parrots)");
+    check(side && channel(side->pixels[0], 2) == 255, "seen from the side, the east face shows (fish, parrots)");
+    {
+        // A head with one ear on its +x side, the mob's left: seen from the front it is on the viewer's right.
+        ModelBox ear{{2, 0, 0}, {3, 2, 2}, false, {}, {}};
+        ear.faces[sideNorth] = FaceRect{4, 0, 1, 2, true};
+        auto eared = projectFace(image.data(), 8, 8, 1, {box(sideNorth, green), ear});
+        check(eared && eared->width == 3 && channel(eared->pixels[2], 2) == 255 && channel(eared->pixels[0], 1) == 255,
+              "a box on the mob's left is on the viewer's right (a zombified piglin's ear)");
+        // The front's texture is not mirrored: its left texel stays on the left.
+        auto halves = projectFace(image.data(), 8, 8, 1, {box(sideNorth, FaceRect{1, 0, 2, 2, true})});
+        check(halves && channel(halves->pixels[0], 0) == 255 && channel(halves->pixels[1], 1) == 255, "a face's texture reads left to right");
+    }
     // A white then black row read left to right; mirrored, right to left.
     ModelBox row{{0, 0, 0}, {2, 1, 1}, false, {}, {}};
     row.faces[sideNorth] = {6, 0, 2, 1, true};
