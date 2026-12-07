@@ -2326,7 +2326,7 @@ Request press(float x, float y, bool right) {
     bool const sameSideField = hit && ((hit->target == Target::Name && state.editingName)
         || (hit->target == Target::Coordinate && hit->item == state.editingAxis));
     if ((state.editingHeight || state.editingName || state.editingAxis >= 0) && !heightField && !sameSideField) commitName();
-    // The cave panel sits above the map; its controls consume the press.
+    // A custom dimension's tab or row, and the "+N" button and its panel, consume the press.
     if (hit && (hit->target == Target::OtherDimension)) {
         if (!right) showDimension(hit->item);
         state.otherPanel = false;
@@ -2336,6 +2336,7 @@ Request press(float x, float y, bool right) {
         if (!right && hit->target == Target::OtherDimensions) act(hit->target);
         return request;
     }
+    // The cave panel sits above the map; its controls consume the press.
     if (hit && (hit->target == Target::CaveButton || cavePanelTarget(hit->target) || infoPanelTarget(hit->target))) {
         // A right click steps the height down and presses nothing else.
         if (!right) act(hit->target);
