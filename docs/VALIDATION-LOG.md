@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Recipe book toggle taken and called (L-368 research, 2026-12-08)
+
+`world_probe` build `6375ef74` on `night/L-448-probe` (DLL SHA-256
+`19f5f8b3b471393439df139071ddebedda4d3315eefa5b4325ce445c9e5747d7`),
+1.26.60.05 Dev, "Lamium anvil test" in Survival, by Claude with computer
+use. The probe swallowed the first `layout_toggle` press of each
+inventory screen (returned `ConsumeEvent` without the game's handling)
+and about 1.5 s later called the registered handler itself.
+- Swallowed (chest button, book shown): nothing changed, the window and
+  the button pictures stayed as they were; `mLayout` and `mLayoutInv`
+  stayed 2.
+- Called with index 1: the handler returned 1 (Refresh) and both values
+  went to 1, but the open window kept the book and the book button's
+  picture. Closed and reopened, the inventory opened without the book
+  (layout 1).
+- Same the other way: swallowed book press, then the call with index 2
+  set both to 2 while the narrow window stayed narrow. The next press of
+  the book button, passed to the game, widened the window at once,
+  though the values were 2 before and after.
+- Not seen: what the server receives, the Pocket UI, Creative.
+
 ## Recipe book toggle trace and the pumpkin frame texture (L-368, L-79 research, 2026-12-08)
 
 `world_probe` build `f2ac753b` on `night/L-448-probe` (DLL SHA-256
