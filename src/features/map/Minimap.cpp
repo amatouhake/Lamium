@@ -826,7 +826,7 @@ std::vector<Dot> collectDots(IClientInstance& client, double centerX, double cen
             }
         }
         else if (withFaces && *kind != DotKind::Item) face = faces::faceOf(client, *actor);
-        dots.push_back({*kind, p.x, p.z, p.y - playerY, *kind == DotKind::Player ? actor->getNameTag() : std::string{}, face, false,
+        dots.push_back({*kind, p.x, p.z, p.y - playerY, *kind == DotKind::Player ? plainName(actor->getNameTag()) : std::string{}, face, false,
                         actor->getVehicle() != nullptr});
     }
     distantPlayers(*player, loadedPlayers, dots, centerX, centerZ, playerReach, playerY, withFaces);

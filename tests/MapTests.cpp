@@ -531,6 +531,9 @@ void cave() {
     check(pixels[0] == frame.unknown, "unknown ground gets the fill");
 }
 void radar() {
+    check(plainName("\xc2\xa7" "egutt9339") == "gutt9339" && plainName("a\xc2\xa7" "lb\xc2\xa7" "r") == "ab" && plainName("plain") == "plain"
+              && plainName("\xc2\xa7") == "" && plainName("\xc2\xa7\xe3\x81\x82" "x") == "x" && plainName("\xe3\x81\x82\xc2\xa7" "a") == "\xe3\x81\x82",
+          "a name tag's formatting codes are left out of its name");
     check(classify(true, false, false, true) == DotKind::Player && classify(false, true, false, false) == DotKind::Item
           && classify(false, false, true, true) == DotKind::Hostile && classify(false, false, false, true) == DotKind::Passive
           && !classify(false, false, false, false), "actors sort into players, items, hostile and passive mobs");

@@ -47,6 +47,22 @@ inline double dotScale(double blocks) {
     if (!(blocks > 0)) return 1;
     return std::clamp(std::sqrt(128.0 / blocks), .5, 1.0);
 }
+// A name tag as plain text: the game's formatting codes (a section sign and the character after it) left
+// out. A player's tag may begin with one (a yellow name was drawn as the sign, its letter and the name, seen
+// 2026-12-07); Lamium's labels draw text as it is.
+inline std::string plainName(std::string_view tag) {
+    std::string out;
+    for (size_t i = 0; i < tag.size(); ++i) {
+        if (static_cast<unsigned char>(tag[i]) == 0xC2 && i + 1 < tag.size() && static_cast<unsigned char>(tag[i + 1]) == 0xA7) {
+            // The sign's two bytes and the code after it, whole when it is not ASCII.
+            i += 2;
+            while (i + 1 < tag.size() && (static_cast<unsigned char>(tag[i + 1]) & 0xC0) == 0x80) ++i;
+            continue;
+        }
+        out.push_back(tag[i]);
+    }
+    return out;
+}
 // Dots this far above or below the player are drawn fainter.
 inline constexpr double faintHeight = 8;
 inline float dotAlpha(double dy) { return std::abs(dy) >= faintHeight ? .4f : 1.f; }
