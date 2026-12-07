@@ -586,6 +586,12 @@ void modelFaces() {
           "one-sided, a pixel centred on an edge is taken once: the snout is three wide (a wolf's one-texel nose)");
     check(oneSided && oneSided->width == 6 && oneSided->pixels[3 * 6 + 4] == packColor(0, 0, 0) && oneSided->pixels[3 * 6 + 1] != packColor(0, 0, 0),
           "one-sided, the snout's spare column is on the right, the way horses face (2026-11-27)");
+    auto fine = projectFace(fur.data(), 16, 8, 1, {skull, muzzle}, {0, 0, 0, 0, false, false, maxFaceSide, false, false, 2});
+    check(fine && fine->width == 12 && fine->height == 12 && black(*fine, 5) == 0 && black(*fine, 6) == 6 && black(*fine, 11) == 6
+              && fine->pixels[6 * 12 + 3] == packColor(0, 0, 0) && fine->pixels[6 * 12 + 8] == packColor(0, 0, 0)
+              && fine->pixels[6 * 12 + 2] != packColor(0, 0, 0) && fine->pixels[6 * 12 + 9] != packColor(0, 0, 0),
+          "at two pixels a texel the snout is in the middle of the head, and the picture is not reduced");
+    check(faceRecipe("minecraft:wolf").fine == 2 && faceRecipe("minecraft:cat").fine == 1, "a wolf's mark is baked from the finer picture");
     // A sheep's head under its tinted wool: the wool grown around the face, opaque texels tinted, a nearly
     // clear one (an eye) not.
     std::vector<std::uint8_t> fleece(16 * 8 * 4, 255);

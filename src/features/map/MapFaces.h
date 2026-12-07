@@ -86,6 +86,9 @@ struct FaceRecipe {
     // game inflates over the head (a sheep's wool), which the model's boxes do not keep.
     double grow = 0;
     int grownFrom = 0;
+    // The picture a radar mark is baked from is taken at this many pixels a texel (FaceShot::fine): a mark has
+    // the pixels to put a wolf's snout in the middle, which the face at one a texel gives to one side (L-458).
+    int fine = 1;
 };
 // `sheared`: a snow golem without its pumpkin shows the head under it, a sheep without its wool its skin. `elder`: a guardian with the elder's look.
 inline FaceRecipe faceRecipe(std::string_view renderer, bool sheared = false, bool elder = false) {
@@ -122,7 +125,7 @@ inline FaceRecipe faceRecipe(std::string_view renderer, bool sheared = false, bo
     // Its head is the trunk's two boxes, then flat boards of branches to both sides.
     else if (kind == "creaking") r.cubes = 2;
     // Heads built on half units; a wolf's snout is three wide on a head six wide and keeps its one-texel nose.
-    else if (kind == "wolf") r.aligned = r.oneSided = true;
+    else if (kind == "wolf") r.aligned = r.oneSided = true, r.fine = 2;
     else if (kind == "cat" || kind == "ocelot" || kind == "allay" || kind == "vex" || kind == "polar_bear") r.aligned = true;
     else if (kind == "warden") r.leftOutContaining = {"tendril"}, r.side = wholeFaceSide;
     else if (kind == "frog") r.parts = {"body"}; // the whole frog: its face is its eyes over its mouth and feet
@@ -384,6 +387,9 @@ struct FaceShot {
     bool aligned = false, oneSided = false;
     int side = maxFaceSide;
     bool picked = false, centered = false;
+    // Picture pixels a texel, each way: above 1 the picture is left as it is, not reduced, for a part on half a
+    // texel to sit where it is (a wolf's snout in the middle of its head; RadarFaces keeps it as the face's source).
+    int fine = 1;
 };
 // The picture of `boxes` at `texelsPerUnit` image pixels per model unit, cropped to what is drawn and to the
 // shot's cut. Reduced as composeFace's to fit the shot's side.
@@ -448,8 +454,9 @@ inline std::optional<Face> projectFace(std::uint8_t const* rgba, int width, int 
         y0 = start(std::min({big->ay, big->ay + big->e1y, big->ay + big->e2y}), minY);
         x1 = x0 + std::ceil(maxX - x0 - 1e-6), y1 = y0 + std::ceil(maxY - y0 - 1e-6);
     }
-    int const gridW = static_cast<int>(std::lround((x1 - x0) * texelsPerUnit));
-    int const gridH = static_cast<int>(std::lround((y1 - y0) * texelsPerUnit));
+    double const gridPer = texelsPerUnit * std::max(1, shot.fine);
+    int const gridW = static_cast<int>(std::lround((x1 - x0) * gridPer));
+    int const gridH = static_cast<int>(std::lround((y1 - y0) * gridPer));
     if (gridW <= 0 || gridH <= 0 || gridW > 512 || gridH > 512) return std::nullopt;
     std::vector<std::uint32_t> grid(static_cast<size_t>(gridW) * gridH, 0);
     std::vector<double> depth(grid.size(), 1e18);
@@ -461,8 +468,8 @@ inline std::optional<Face> projectFace(std::uint8_t const* rgba, int width, int 
     for (auto const& q : quads)
         for (int gy = 0; gy < gridH; ++gy)
             for (int gx = 0; gx < gridW; ++gx) {
-                double const dx = toward(x0 + (gx + .5) / texelsPerUnit, midX, -1e-7) - q.ax,
-                             dy = toward(y0 + (gy + .5) / texelsPerUnit, midY, 1e-7) - q.ay;
+                double const dx = toward(x0 + (gx + .5) / gridPer, midX, -1e-7) - q.ax,
+                             dy = toward(y0 + (gy + .5) / gridPer, midY, 1e-7) - q.ay;
                 double const s = (dx * q.e2y - dy * q.e2x) / q.det, t = (q.e1x * dy - q.e1y * dx) / q.det;
                 if (s < 0 || s >= 1 || t < 0 || t >= 1) continue;
                 double const z = q.az + s * q.e1z + t * q.e2z - (q.onTop ? 1e6 : 0);
@@ -486,13 +493,14 @@ inline std::optional<Face> projectFace(std::uint8_t const* rgba, int width, int 
             if (grid[static_cast<size_t>(y) * gridW + x] >> 24) left = std::min(left, x), right = std::max(right, x), top = std::min(top, y), bottom = std::max(bottom, y);
     if (right < 0) return std::nullopt;
     int h = bottom - top + 1;
-    if (shot.rows > 0) h = std::min(h, static_cast<int>(std::lround(shot.rows * texelsPerUnit)));
+    if (shot.rows > 0) h = std::min(h, static_cast<int>(std::lround(shot.rows * gridPer)));
     // From the front: on the right when its side is seen (yaw > 0), else the whole width.
-    if (shot.columns > 0 && shot.yaw > 0) left = std::max(left, right + 1 - static_cast<int>(std::lround(shot.columns * texelsPerUnit)));
+    if (shot.columns > 0 && shot.yaw > 0) left = std::max(left, right + 1 - static_cast<int>(std::lround(shot.columns * gridPer)));
     int const drawn = right - left + 1, pad = shot.centered && drawn % 2 ? 1 : 0, w = drawn + pad;
     std::vector<std::uint32_t> cut(static_cast<size_t>(w) * h, 0);
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < drawn; ++x) cut[static_cast<size_t>(y) * w + pad + x] = grid[static_cast<size_t>(top + y) * gridW + left + x];
+    if (shot.fine > 1) return Face{w, h, std::move(cut)};
     return reduceFace(cut, w, h, texelsPerUnit, shot.side, shot.picked);
 }
 

@@ -241,9 +241,14 @@ std::optional<Face> load(IClientInstance& client, DataDrivenRenderer& dataDriven
     int width = image->width, height = image->height;
     // Textures may be finer than the model's texture units.
     double texels = boxes->textureWidth > 0 ? width / boxes->textureWidth : 1;
-    return projectFace(image->rgba.data(), width, height, texels, boxes->boxes,
-                       {recipe.yaw, recipe.pitch, recipe.rows, recipe.columns, recipe.aligned, recipe.oneSided, recipe.side, recipe.picked,
-                        recipe.centered});
+    auto face = projectFace(image->rgba.data(), width, height, texels, boxes->boxes,
+                            {recipe.yaw, recipe.pitch, recipe.rows, recipe.columns, recipe.aligned, recipe.oneSided, recipe.side, recipe.picked,
+                             recipe.centered});
+    if (face && recipe.fine > 1)
+        if (auto fine = projectFace(image->rgba.data(), width, height, texels, boxes->boxes,
+                                    {recipe.yaw, recipe.pitch, recipe.rows, recipe.columns, false, false, recipe.side, false, false, recipe.fine}))
+            keepSource(*face, fine->pixels, fine->width, fine->height);
+    return face;
 }
 std::optional<Face> load(IClientInstance& client, Actor& actor, std::string const& renderer, std::string const& variant, bool sheared,
                          bool elder, std::uint32_t tint) {
