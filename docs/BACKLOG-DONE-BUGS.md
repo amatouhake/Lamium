@@ -1,0 +1,105 @@
+# Lamium backlog done: Bugs
+
+Finished, closed and parked Bugs items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
+
+- [L-456](backlog/done/L-456.md) Map faces and rims drawn on whole GUI units
+- [L-446](backlog/done/L-446.md) The player's eye position is 0.1 off the game's pick ray
+- [L-430](backlog/done/L-430.md) Schematic entity ghosts change brightness with daylight, Night Vision and the camera
+- [L-419](backlog/done/L-419.md) Enchantment Order: planner and anvil panel slips
+- [L-415](backlog/done/L-415.md) Mouse bindings act while a field is typed
+- [L-439](backlog/done/L-439.md) Overwritten schematic keeps its old placement outline
+- [L-438](backlog/done/L-438.md) Placement assist outlines a door ghost white where it cannot stand
+- [L-425](backlog/done/L-425.md) Japanese labels with Latin text lean right and lose spaces
+- [L-342](backlog/done/L-342.md) Lower findings of the 2026-11-14 review, kept for later
+- [L-390](backlog/done/L-390.md) Findings of the 2026-11-23 review of the changes since 0.7.0
+- [L-358](backlog/done/L-358.md) Realms joined through a friend share one data set
+- [L-365](backlog/done/L-365.md) The world behind a server, Realm or friend's world can change
+- [L-343](backlog/done/L-343.md) A server's map, waypoints and placements are lost when its address changes
+- [L-243](backlog/done/L-243.md) Large terrain gaps that only reload when the player comes near
+- [L-410](backlog/done/L-410.md) Sneak Placement "Send only" lets the client open a door the server keeps shut
+- [L-409](backlog/done/L-409.md) The item list leaves an empty dark strip at the screen's edge
+- [L-394](backlog/done/L-394.md) Target card banner icon shows its color but not its patterns
+- [L-393](backlog/done/L-393.md) Target card icon loses the item's data (glint, dye, modded icons)
+- [L-339](backlog/done/L-339.md) Toasts and the settings screen
+- [L-324](backlog/done/L-324.md) Map: custom blocks are drawn in a dirt-like brown
+- [L-344](backlog/done/L-344.md) English Search does not find enchanted books by enchantment name
+- [L-335](backlog/done/L-335.md) Rows under a switched-off feature are dimmed only in the middle
+- [L-331](backlog/done/L-331.md) Connected Textures: glass pane edges are uneven in less simple arrangements
+- [L-322](backlog/done/L-322.md) Fake Offhand: a key of its own does nothing while its slot is selected
+- [L-177](backlog/done/L-177.md) Schematic mismatch highlight appears at the wrong position
+- [L-192](backlog/done/L-192.md) Glass ghost brightness changes by section with the camera position
+- [L-193](backlog/done/L-193.md) Glass ghosts of two adjacent placements flicker at their border
+- [L-276](backlog/done/L-276.md) A temporary waypoint whose removal cannot be saved is never announced again
+- [L-274](backlog/done/L-274.md) Ghost pick cannot tell a refused pick from an accepted one
+- [L-306](backlog/done/L-306.md) Glass pane keeps its tile edge at a one-sided join
+- [L-313](backlog/done/L-313.md) The world map records nothing on a BDS server
+- [L-314](backlog/done/L-314.md) Silent crash when Minecraft exits on 1.26.60
+- [L-312](backlog/done/L-312.md) A shape radius above 100 loses its decimal place
+- [L-307](backlog/done/L-307.md) Structures saved by 1.26.60 do not load
+- [L-302](backlog/done/L-302.md) A ghost's contents are missing when its block draws them through a block actor
+- [L-303](backlog/done/L-303.md) The schematic check ignores block entity data
+- [L-304](backlog/done/L-304.md) A real liquid behind a ghost wins the target card
+- [L-300](backlog/done/L-300.md) Block entity data never reaches the target card
+- [L-290](backlog/done/L-290.md) A filled bucket in the main hand stops the Fake Offhand entirely
+- [L-285](backlog/done/L-285.md) Ghost pick loses to the block at the player's feet
+- [L-291](backlog/done/L-291.md) Hand Restock leaves a consumption remainder as its own stack
+- [L-289](backlog/done/L-289.md) Schematic materials count flowing water as water to place
+- [L-288](backlog/done/L-288.md) A Fake Offhand key that is not right click still acts as one
+- [L-248](backlog/done/L-248.md) Shapes creation uses the body instead of the active camera
+- [L-247](backlog/done/L-247.md) Status effects HUD reorders rapidly under beacon effects
+- [L-279](backlog/done/L-279.md) "None" outlines still drew the entity ghosts' outlines
+- [L-278](backlog/done/L-278.md) Real liquids come before a ghost when the target option is on
+- [L-277](backlog/done/L-277.md) Flowing lava reads "4 / 3" from an out-of-range depth
+- [L-275](backlog/done/L-275.md) A ghost without an item lets vanilla pick the real block behind it
+- [L-273](backlog/done/L-273.md) Ghost pick ignores the data value and picks another variant
+- [L-250](backlog/done/L-250.md) Edge Guard makes the game feel very heavy
+- [L-271](backlog/done/L-271.md) Glass pane inside edge stops at a T or cross junction
+- [L-270](backlog/done/L-270.md) Glass pane inside edge ignores the inside-corner option
+- [L-269](backlog/done/L-269.md) 3D preview: a waterlogged block's water fights with its faces
+- [L-268](backlog/done/L-268.md) Schematic cross-plant ghosts flicker
+- [L-267](backlog/done/L-267.md) Schematic door ghosts: upper and lower halves face different ways
+- [L-260](backlog/done/L-260.md) Connected Textures: missing-texture checkerboard with a ray tracing pack
+- [L-229](backlog/done/L-229.md) Holding the schematic menu opener closes the menu
+- [L-207](backlog/done/L-207.md) FreeCamera halves the frame rate
+- [L-225](backlog/done/L-225.md) Incomplete map chunks stop getting whole rescans after eight retries
+- [L-226](backlog/done/L-226.md) Recording drops the minimap's tiles while FreeCamera flies far away
+- [L-224](backlog/done/L-224.md) Target card shows what is behind a ghost at a ghost's edge
+- [L-222](backlog/done/L-222.md) Target card can show a ghost above the outlined block
+- [L-221](backlog/done/L-221.md) Chat sample shows through the HUD layout editor's lines list
+- [L-217](backlog/done/L-217.md) Target View names the block above the aimed one
+- [L-215](backlog/done/L-215.md) World map stays black at other scales while the player moves
+- [L-213](backlog/done/L-213.md) FreeCamera underground view turns itself off mid-session
+- [L-211](backlog/done/L-211.md) World map goes dark when zooming out until coarse images are built
+- [L-210](backlog/done/L-210.md) World map: black gaps inside the recorded area
+- [L-212](backlog/done/L-212.md) Hiding distance fog keeps far chunks from being built
+- [L-205](backlog/done/L-205.md) Carpets do not draw with their colors on the world map
+- [L-197](backlog/done/L-197.md) Make long settings descriptions fully readable
+- [L-203](backlog/done/L-203.md) Keep chat position stable when returning from chat input
+- [L-202](backlog/done/L-202.md) Share compatibility, availability and failure reasons
+- [L-198](backlog/done/L-198.md) Fake Offhand blocks primary use and misses secondary instant use
+- [L-199](backlog/done/L-199.md) Waypoint distance stays at the body during FreeCamera
+- [L-200](backlog/done/L-200.md) FreeCamera underground visibility regressed after loader update
+- [L-201](backlog/done/L-201.md) World map opens but cannot close with Mouse 5 binding
+- [L-195](backlog/done/L-195.md) Separate the Done and Shown headers in the Placed list
+- [L-182](backlog/done/L-182.md) Intermittent settings crash during schematic checking
+- [L-178](backlog/done/L-178.md) Schematic piston face texture does not match geometry
+- [L-180](backlog/done/L-180.md) Auto Elytra does not trigger on Riptide travel
+- [L-176](backlog/done/L-176.md) Preserve Chunk Borders and Hitboxes line colors in Vibrant Visuals
+- [L-179](backlog/done/L-179.md) Schematic ghost orientation for shulker boxes and similar blocks
+- [L-162](backlog/done/L-162.md) Edge Guard: fall after a server correction re-runs recent ticks
+- [L-156](backlog/done/L-156.md) Low bookshelves above glass become dark under Vibrant Visuals
+- [L-157](backlog/done/L-157.md) Chunk Borders are intermittently hard to see
+- [L-161](backlog/done/L-161.md) Edge Guard: refuse slab merges that push the player off an edge
+- [L-160](backlog/done/L-160.md) Edge Guard lets the player fall on BDS
+- [L-155](backlog/done/L-155.md) Connected Textures action shows its translation key in search
+- [L-142](backlog/done/L-142.md) Enchanted items lost their glint in Lamium's icons (0.1.9)
+- [L-141](backlog/done/L-141.md) Ghosts of two schematic placements on the same cells flicker
+- [L-119](backlog/done/L-119.md) Fence gates show no icon where Lamium draws item icons
+- [L-121](backlog/done/L-121.md) Night Vision darkens areas around light sources at low Brightness
+- [L-113](backlog/done/L-113.md) Numbers sit higher than Japanese text in the settings screen
+- [L-122](backlog/done/L-122.md) Fake Offhand fires a firework when placing blocks or opening doors
+- [L-110](backlog/done/L-110.md) Overlay faces z-fight with the blocks they cover
+- [L-108](backlog/done/L-108.md) Target card text overflows the card during its resize animation
+- [L-107](backlog/done/L-107.md) Lamium HUD elements remain visible with F1
+- [L-106](backlog/done/L-106.md) In-world waypoint markers remain visible with F1
+- [L-84](backlog/done/L-84.md) IME composition leaves its intermediate text in Lamium's text fields

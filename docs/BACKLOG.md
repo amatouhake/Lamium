@@ -36,7 +36,7 @@ is parked. Each bug still has a kind that decides who picks it up.
 This file is the index: policy, execution order and one line per open item.
 Each item is its own file, `backlog/L-<n>.md`; read the index, then only the
 item you work on. Finished, closed and parked items move to `backlog/done/`
-([BACKLOG-DONE.md](BACKLOG-DONE.md) lists them). An `L-` number that is not
+([BACKLOG-DONE.md](BACKLOG-DONE.md) links their lists by kind). An `L-` number that is not
 in `backlog/` is in `backlog/done/`; `git grep -n "L-166" docs/backlog`
 finds either.
 

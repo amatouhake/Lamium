@@ -150,7 +150,8 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
 - Update the relevant docs in the same or next commit, as the current state.
   A game result goes on top of VALIDATION-LOG.md (build, hash, what was and
   was not seen) and overwrites the feature's VALIDATION.md row. A finished item's file moves to
-  `docs/backlog/done/` (and its line to BACKLOG-DONE.md); what is left for
+  `docs/backlog/done/` (and its line to the top of its kind's list, linked
+  from BACKLOG-DONE.md); what is left for
   the release goes to `docs/backlog/pre-release-checks.md`.
 
 ## When to stop and escalate

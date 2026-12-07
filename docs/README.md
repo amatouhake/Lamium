@@ -14,7 +14,7 @@ The [agent guide](../AGENTS.md) is the working manual and the
 | What should be worked on next, and what is still open? | [BACKLOG.md](BACKLOG.md): the index (release policy, execution order, one line per item); each item is `backlog/L-<n>.md` |
 | What was actually checked in Minecraft? | [VALIDATION.md](VALIDATION.md): current coverage per feature |
 | Which build and observation support a result? | [VALIDATION-LOG.md](VALIDATION-LOG.md): append-only evidence, newest first |
-| What happened to a finished or closed L-item? | [BACKLOG-DONE.md](BACKLOG-DONE.md): the list of `backlog/done/` files, with their history |
+| What happened to a finished or closed L-item? | [BACKLOG-DONE.md](BACKLOG-DONE.md): the lists of `backlog/done/` files by kind, with their history |
 | How is Lamium packaged, updated and released? | [DISTRIBUTION.md](DISTRIBUTION.md): package contract and release checklist |
 | How does each feature handle world exit, dimension change and focus loss? | [LIFECYCLE.md](LIFECYCLE.md): one line per feature (script-checked) |
 | What does Lamium rely on in the game, and what to do on a game update? | [GAME-UPDATES.md](GAME-UPDATES.md): gated capabilities, update playbook and the hook inventory (script-checked) |

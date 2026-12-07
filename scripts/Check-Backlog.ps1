@@ -1,6 +1,6 @@
 # Keeps the backlog readable in one pass (BACKLOG.md "How items are kept"):
-# the index lists every open item file once and nothing else, BACKLOG-DONE.md
-# lists every finished one, each open item has its Kind and Status lines, and
+# the index lists every open item file once and nothing else, the lists by kind
+# that BACKLOG-DONE.md links (BACKLOG-DONE-*.md) together list every finished one, each open item has its Kind and Status lines, and
 # the index and the items stay short. Each index line is generated from its
 # item (title, kind, status): -Update rewrites them after an item changes.
 # A Ready item has no Open section: an open choice makes it Design.
@@ -12,8 +12,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $docs = Join-Path (Split-Path $PSScriptRoot -Parent) 'docs'
 $problems = @()
-function Check-Listing([string]$indexFile, [string]$folder, [string]$prefix) {
-    $text = Get-Content -LiteralPath (Join-Path $docs $indexFile) -Raw
+function Check-Listing([string[]]$indexFiles, [string]$folder, [string]$prefix) {
+    $indexFile = $indexFiles -join ' + '
+    $text = ($indexFiles | ForEach-Object { Get-Content -LiteralPath (Join-Path $docs $_) -Raw }) -join "`n"
     $links = [regex]::Matches($text, '\]\(' + [regex]::Escape($prefix) + '(L-\d+[a-z]?)\.md\)') | ForEach-Object { $_.Groups[1].Value }
     $files = Get-ChildItem -LiteralPath (Join-Path $docs $folder) -Filter 'L-*.md' -File | ForEach-Object { $_.BaseName }
     $out = @()
@@ -23,7 +24,10 @@ function Check-Listing([string]$indexFile, [string]$folder, [string]$prefix) {
     return $out
 }
 $problems += Check-Listing 'BACKLOG.md' 'backlog' 'backlog/'
-$problems += Check-Listing 'BACKLOG-DONE.md' 'backlog/done' 'backlog/done/'
+$doneLists = @(Get-ChildItem -LiteralPath $docs -Filter 'BACKLOG-DONE-*.md' -File | ForEach-Object { $_.Name })
+$doneIndex = Get-Content -LiteralPath (Join-Path $docs 'BACKLOG-DONE.md') -Raw
+foreach ($list in $doneLists) { if ($doneIndex -notmatch ('\]\(' + [regex]::Escape($list) + '\)')) { $problems += "$list is not linked from BACKLOG-DONE.md" } }
+$problems += Check-Listing $doneLists 'backlog/done' 'backlog/done/'
 $indexPath = Join-Path $docs 'BACKLOG.md'
 $index = [IO.File]::ReadAllLines($indexPath)
 $changed = $false

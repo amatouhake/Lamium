@@ -1,0 +1,77 @@
+# Lamium backlog done: Design
+
+Finished, closed and parked Design items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
+
+- [L-459](backlog/done/L-459.md) The minimap's frame
+- [L-457](backlog/done/L-457.md) Map drawing looked at again as a whole
+- [L-453](backlog/done/L-453.md) Players off the minimap point their way from its edge
+- [L-445](backlog/done/L-445.md) World map: switch to custom dimensions
+- [L-413](backlog/done/L-413.md) The plan's held column as what is really held
+- [L-359](backlog/done/L-359.md) Material plan across features, from the game's recipes
+- [L-422](backlog/done/L-422.md) Schematic materials of a file before placing
+- [L-411](backlog/done/L-411.md) Radar faces that are hard to read
+- [L-384](backlog/done/L-384.md) HUD: a wider scale range and placement past the screen edge
+- [L-330](backlog/done/L-330.md) Radar: mob icons that draw wrongly, then icons by default
+- [L-398](backlog/done/L-398.md) The recipe key hints as a tooltip of their own
+- [L-360](backlog/done/L-360.md) Take items out of the item list in creative
+- [L-371](backlog/done/L-371.md) Recipe screens: groundwork before the next features
+- [L-378](backlog/done/L-378.md) Light up the game's slots that match the search
+- [L-379](backlog/done/L-379.md) A recipe's own controls and crafting onto the pointer
+- [L-383](backlog/done/L-383.md) Schematic Materials: drop the raw view, call it "材料"
+- [L-382](backlog/done/L-382.md) One way into the Recipes window, and the panels around the game's window
+- [L-380](backlog/done/L-380.md) Place a recipe at every station
+- [L-381](backlog/done/L-381.md) Place a recipe while the pointer holds something
+- [L-361](backlog/done/L-361.md) Brewing in the recipe view
+- [L-377](backlog/done/L-377.md) Search syntax and a key for the search field
+- [L-376](backlog/done/L-376.md) Recipe view tabs per process, stations named once
+- [L-375](backlog/done/L-375.md) The band layout editor
+- [L-374](backlog/done/L-374.md) Bands built from regions and pages
+- [L-373](backlog/done/L-373.md) Recipes, Plan and Stores as three features
+- [L-367](backlog/done/L-367.md) Game-like controls on the recipe windows; wanted items down to 0 by the wheel
+- [L-366](backlog/done/L-366.md) Recipe screens look like the game's window and tooltip
+- [L-320](backlog/done/L-320.md) Highlight designated block types in the world
+- [L-236](backlog/done/L-236.md) Rebuild only the ghost sections whose visible layer changed
+- [L-334](backlog/done/L-334.md) Game HUD: hide each part, from the settings and HUD layout
+- [L-321](backlog/done/L-321.md) Rework the HUD layout editor
+- [L-309](backlog/done/L-309.md) Place and scale the paper doll
+- [L-318](backlog/done/L-318.md) Tool Switch: pick a Silk Touch tool when only Silk Touch recovers the block
+- [L-296](backlog/done/L-296.md) Map follow-ups seen while checking L-295
+- [L-294](backlog/done/L-294.md) Water icons in Lamium screens draw untinted white
+- [L-264](backlog/done/L-264.md) Target View: schematic water and flowing water
+- [L-258](backlog/done/L-258.md) Fuller schematic check controls (reporter's request)
+- [L-238](backlog/done/L-238.md) One set of schematic operations for the menu and the keys
+- [L-234](backlog/done/L-234.md) Replace the six-direction layer model with a cut plane
+- [L-231](backlog/done/L-231.md) Make schematic controls easier to find and review directional keys
+- [L-111](backlog/done/L-111.md) Integration between features — 0.2.0 plan; the optional rest closed 2026-12-04
+- [L-154](backlog/done/L-154.md) Additional inventory transfer gestures
+- [L-219](backlog/done/L-219.md) Info HUD coordinate lines and the aimed block's position
+- [L-214](backlog/done/L-214.md) FreeCamera: how the underground view switches
+- [L-204](backlog/done/L-204.md) Placements and shapes in the world map's side panel list
+- [L-146](backlog/done/L-146.md) Layer switches on the world map (with the next integration review)
+- [L-175](backlog/done/L-175.md) Lamium settings outside a world (title screen)
+- [L-171](backlog/done/L-171.md) Calculator
+- [L-147](backlog/done/L-147.md) Status Effects HUD
+- [L-150](backlog/done/L-150.md) Arrow-count HUD
+- [L-120](backlog/done/L-120.md) Entity counts by kind in Debug View
+- [L-127](backlog/done/L-127.md) Inventory HUD and slot counter
+- [L-95](backlog/done/L-95.md) Fake Offhand beyond block placement
+- [L-97](backlog/done/L-97.md) Tool Switch and Weapon Switch: fetch into a fixed hotbar slot
+- [L-94](backlog/done/L-94.md) Swap the held item with the offhand, including items the offhand cannot hold
+- [L-100](backlog/done/L-100.md) Contribution guide, issue forms and PR template
+- [L-67](backlog/done/L-67.md) Switch to the best weapon when attacking
+- [L-83](backlog/done/L-83.md) Settings screen consistency review
+- [L-42](backlog/done/L-42.md) Hide visual effects without changing game state
+- [L-28](backlog/done/L-28.md) Third-person underground camera
+- [L-69](backlog/done/L-69.md) Tool Switch and weapon switch from the main inventory
+- [L-70](backlog/done/L-70.md) Put on an elytra automatically when gliding starts
+- [L-52](backlog/done/L-52.md) Settings and keymap information architecture review
+- [L-27](backlog/done/L-27.md) FreeCamera keeps its position through menus
+- [L-46](backlog/done/L-46.md) Reset settings to defaults
+- [L-47](backlog/done/L-47.md) Enable momentary features by their key alone
+- [L-39](backlog/done/L-39.md) Freelook starts in third person
+- [L-48](backlog/done/L-48.md) Camera activation options
+- [L-49](backlog/done/L-49.md) Fake Offhand / Placement Switch
+- [L-41](backlog/done/L-41.md) Inventory drag and wheel transfer
+- [L-54](backlog/done/L-54.md) Debug View as its own Java-F3-style element
+- [L-16](backlog/done/L-16.md) Light overlay redesign
+- [L-32](backlog/done/L-32.md) Hotkey overlap and chord semantics **(strong model)**

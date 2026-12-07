@@ -1,0 +1,164 @@
+# Lamium backlog done: Ready
+
+Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
+
+- [L-451](backlog/done/L-451.md) Player documents in the game's languages
+- [L-437](backlog/done/L-437.md) Placement assist: finish a block's state in the placing press
+- [L-265](backlog/done/L-265.md) Schematic placement assist: place the ghost's block in its state
+- [L-443](backlog/done/L-443.md) Enchantment planner: the plan's item beside a different held item
+- [L-417](backlog/done/L-417.md) Keyboard and Esc behave alike on every page
+- [L-441](backlog/done/L-441.md) Permanent Sprint: remember it is on
+- [L-434](backlog/done/L-434.md) World map opens in the minimap's Cave view choice
+- [L-427](backlog/done/L-427.md) Radar: draw the faces of a frame in one batch
+- [L-424](backlog/done/L-424.md) Schematic ghost look settings: size, opacity, outline width
+- [L-423](backlog/done/L-423.md) Schematic menu: go from an item to its key setting
+- [L-387](backlog/done/L-387.md) One way of writing counts in the recipe tips
+- [L-412](backlog/done/L-412.md) One overlap check for bindings, fixed presses and the game's keys
+- [L-372](backlog/done/L-372.md) Hotkeys: where and on what each action works
+- [L-396](backlog/done/L-396.md) Target Info settings: one order and one way of naming the rows
+- [L-395](backlog/done/L-395.md) Target card grows too large for signs and patterned banners
+- [L-385](backlog/done/L-385.md) Make a plan's steps from its "to make" tab
+- [L-386](backlog/done/L-386.md) Trace an "any" ingredient past its kind (planks to logs)
+- [L-319](backlog/done/L-319.md) Item details: Work Penalty first, then the unshown rest
+- [L-170](backlog/done/L-170.md) Enchantment order planner
+- [L-340](backlog/done/L-340.md) Settings grouping
+- [L-369](backlog/done/L-369.md) Recipe screens: open fixes of the look
+- [L-364](backlog/done/L-364.md) Draw "one of several" the agreed way on the other screens
+- [L-392](backlog/done/L-392.md) Settings sidebar: what its numbers mean, and categories of uneven size
+- [L-391](backlog/done/L-391.md) The plan's "Gather": liquids, and natural stones it would craft
+- [L-389](backlog/done/L-389.md) How to make: one way to offer an item's and a group's choices
+- [L-357](backlog/done/L-357.md) HUD elements: their size and their text size apart
+- [L-356](backlog/done/L-356.md) Save shapes per server, like waypoints and placements
+- [L-33](backlog/done/L-33.md) Mob growth and breeding states in the target card
+- [L-352](backlog/done/L-352.md) More on and off forms as a wrong state
+- [L-338](backlog/done/L-338.md) When a death layout ends
+- [L-355](backlog/done/L-355.md) Color tokens for the schematic check's wrong state and not placed
+- [L-354](backlog/done/L-354.md) Drags that outlive a quick click or a focus loss in the settings
+- [L-183](backlog/done/L-183.md) Disregard selected schematic check mismatches
+- [L-190](backlog/done/L-190.md) Select several rows at once in list screens
+- [L-351](backlog/done/L-351.md) One wording for press-again confirmations
+- [L-350](backlog/done/L-350.md) Waypoint distance: 3D by default, horizontal as an option
+- [L-337](backlog/done/L-337.md) Minimap: one size setting instead of two
+- [L-317](backlog/done/L-317.md) Forcing the Surface view leaves the minimap nearly useless in the Nether
+- [L-325](backlog/done/L-325.md) Zoom: return to the set magnification on release
+- [L-349](backlog/done/L-349.md) Settings and HUD follow-ups from the 2026-11-15 check
+- [L-336](backlog/done/L-336.md) HUD layout: choose each element's contents in the editor
+- [L-348](backlog/done/L-348.md) Hide the game's position and days played lines
+- [L-333](backlog/done/L-333.md) Death waypoints: which one is the latest
+- [L-332](backlog/done/L-332.md) Death points: grow them as their own feature, or make them simpler
+- [L-328](backlog/done/L-328.md) The death point still reads as a third kind of waypoint
+- [L-327](backlog/done/L-327.md) Death layout restore: say how long it lasts and when it ends
+- [L-326](backlog/done/L-326.md) The death point follows the waypoint kinds
+- [L-305](backlog/done/L-305.md) Move to Minecraft 1.26.60.05 and LeviLamina 26.60
+- [L-298](backlog/done/L-298.md) Attach release assets from the tag's CI run
+- [L-263](backlog/done/L-263.md) Pick the aimed ghost block from the inventory
+- [L-311](backlog/done/L-311.md) Keep a shape's centre on the player
+- [L-308](backlog/done/L-308.md) Show the distance to the aimed block
+- [L-310](backlog/done/L-310.md) Shorten the in-world game-language interval
+- [L-297](backlog/done/L-297.md) Map layers as marks and information
+- [L-295](backlog/done/L-295.md) Rethink which map layers the minimap shows
+- [L-232](backlog/done/L-232.md) Slime chunk indicator (Bedrock slime chunks do not depend on the seed)
+- [L-293](backlog/done/L-293.md) Place on interactive blocks as if sneaking, with a toggle
+- [L-292](backlog/done/L-292.md) A Fake Offhand key that is not right click uses the Fake Offhand
+- [L-286](backlog/done/L-286.md) Show the FreeCamera heading on the minimap with the world map's arrow
+- [L-253](backlog/done/L-253.md) Make the minimap cave view a persisted three-way option the key cycles
+- [L-280](backlog/done/L-280.md) Auto Elytra: put the elytra on after a Riptide launch only when the player can fly
+- [L-281](backlog/done/L-281.md) Auto Elytra: landing in water starts the return delay
+- [L-246](backlog/done/L-246.md) Option to trigger Auto Elytra with Fake Offhand fireworks
+- [L-255](backlog/done/L-255.md) Connected Textures: edges on the inside of glass pane corners
+- [L-251](backlog/done/L-251.md) Choose whether Hand Restock refills shulker boxes and buckets
+- [L-266](backlog/done/L-266.md) Schematic follow-up batch (0.3.1)
+- [L-252](backlog/done/L-252.md) Hide the schematic mistake marks in the world
+- [L-254](backlog/done/L-254.md) Turn the light-blue schematic ghost outlines off
+- [L-262](backlog/done/L-262.md) Schematic check: ignore redstone signal, lit/unlit variants and plant growth
+- [L-261](backlog/done/L-261.md) Temporary waypoints
+- [L-241](backlog/done/L-241.md) Pre-0.3.0 review: settings, map and schematic fixes
+- [L-242](backlog/done/L-242.md) Map and minor follow-ups from the pre-0.3.0 review
+- [L-206](backlog/done/L-206.md) World map recording range is a fixed radius instead of the view distance
+- [L-239](backlog/done/L-239.md) Leaving "All" returns to the last layer mode
+- [L-230](backlog/done/L-230.md) Move schematics with view-directed steps
+- [L-237](backlog/done/L-237.md) Report a missing schematic structure without selecting it
+- [L-235](backlog/done/L-235.md) Key settings truncate long binding names and hide the full chord
+- [L-93](backlog/done/L-93.md) Schematic: load, place, project, verify and list materials (experimental)
+- [L-191](backlog/done/L-191.md) Hide the hand and HUD in FreeCamera, and what can be operated there
+- [L-216](backlog/done/L-216.md) World map region file format for the long term
+- [L-228](backlog/done/L-228.md) Reconsider what cave and Nether maps should show
+- [L-223](backlog/done/L-223.md) Position labels follow the game's own wording
+- [L-218](backlog/done/L-218.md) Info HUD lines have no descriptions
+- [L-220](backlog/done/L-220.md) Calculator leaves the settings sidebar
+- [L-208](backlog/done/L-208.md) Connected Textures: edges where glass turns a corner
+- [L-169](backlog/done/L-169.md) Item Transfer — 0.2.2 part
+- [L-189](backlog/done/L-189.md) Fake Offhand fallback when primary right-click has no useful action
+- [L-187](backlog/done/L-187.md) Increase the world map's maximum zoom-out
+- [L-188](backlog/done/L-188.md) Let the settings key toggle the settings screen closed
+- [L-174](backlog/done/L-174.md) Chat messages placed like Java Edition, through the HUD layout
+- [L-172](backlog/done/L-172.md) Text fields: caret movement, paste and click
+- [L-159](backlog/done/L-159.md) Find actions by key in Hotkeys
+- [L-135](backlog/done/L-135.md) Leave the PDB out of the release ZIP (with 0.2.0)
+- [L-139](backlog/done/L-139.md) Map layers (0.2.0, L-111 B)
+- [L-145](backlog/done/L-145.md) Info HUD hides the game's paper doll where it covers it
+- [L-144](backlog/done/L-144.md) The game's hotbar in the HUD layout editor
+- [L-143](backlog/done/L-143.md) Debug View hides the game's position line and paper doll
+- [L-140](backlog/done/L-140.md) Zoom: Wide-angle view as a setting (0.2.0)
+- [L-131](backlog/done/L-131.md) Player list: players in other dimensions and permission marks
+- [L-128](backlog/done/L-128.md) Player list while a key is held
+- [L-130](backlog/done/L-130.md) Search recipes and items by English names too
+- [L-129](backlog/done/L-129.md) Villager trades of every level
+- [L-126](backlog/done/L-126.md) Leave FreeCamera when the body is hit (option)
+- [L-125](backlog/done/L-125.md) Waypoints at the current position use the camera during FreeCamera
+- [L-124](backlog/done/L-124.md) Camera and player position and facing during FreeCamera
+- [L-60](backlog/done/L-60.md) Map: minimap, waypoints and world map (experimental)
+- [L-57](backlog/done/L-57.md) Client info counters
+- [L-109](backlog/done/L-109.md) Restore the death-time hotbar and inventory layout on pickup
+- [L-112](backlog/done/L-112.md) Readable block state names in the target card
+- [L-90](backlog/done/L-90.md) Simplified Chinese localization
+- [L-118](backlog/done/L-118.md) Hide distance fog
+- [L-104](backlog/done/L-104.md) Map follow-ups: biome foliage, relief and teleport
+- [L-102](backlog/done/L-102.md) Hand Restock: refill threshold and source stack order
+- [L-103](backlog/done/L-103.md) Inventory Transfer in the inventory screen
+- [L-98](backlog/done/L-98.md) HUD density: line spacing and per-line backgrounds
+- [L-99](backlog/done/L-99.md) Zoom below 2x
+- [L-101](backlog/done/L-101.md) Show the Lamium version in the settings screen
+- [L-92](backlog/done/L-92.md) Inventory readouts inside the vanilla item tooltip
+- [L-64](backlog/done/L-64.md) Food values in the inventory
+- [L-63](backlog/done/L-63.md) Saturation on the vanilla hunger bar
+- [L-75](backlog/done/L-75.md) Offhand slot beside the hotbar
+- [L-88](backlog/done/L-88.md) Target health hearts use absolute HP
+- [L-80](backlog/done/L-80.md) Zoom magnification setting and wheel have different lower limits
+- [L-81](backlog/done/L-81.md) Out-of-range number warning outlives its edit
+- [L-74](backlog/done/L-74.md) Shape type icons for the newer presets
+- [L-78](backlog/done/L-78.md) Opening Lamium views resets FreeCamera position
+- [L-77](backlog/done/L-77.md) FreeCamera world reference jitters during rapid body movement
+- [L-58](backlog/done/L-58.md) Target View icons fail for targets without a directly renderable item
+- [L-50](backlog/done/L-50.md) Settings search results cannot be expanded
+- [L-51](backlog/done/L-51.md) Hitboxes lag behind moving mobs
+- [L-35](backlog/done/L-35.md) Container previews play the item pickup animation
+- [L-36](backlog/done/L-36.md) Breaking does not resume after a forbidden block
+- [L-17](backlog/done/L-17.md) Hand Restock does not replenish
+- [L-37](backlog/done/L-37.md) FreeCamera cannot see caves from underground
+- [L-14](backlog/done/L-14.md) Hidden offhand still shows a shield
+- [L-61](backlog/done/L-61.md) Held-item durability HUD
+- [L-76](backlog/done/L-76.md) FreeCamera world position reference
+- [L-26](backlog/done/L-26.md) FreeCamera flight speed and sprint acceleration
+- [L-72](backlog/done/L-72.md) Product icon on GitHub, Bedrinth and LeviLauncher
+- [L-53](backlog/done/L-53.md) More Info HUD lines (wave 1)
+- [L-45](backlog/done/L-45.md) Zoom level feedback
+- [L-56](backlog/done/L-56.md) Info HUD default lines follow DESIGN
+- [L-01](backlog/done/L-01.md) Settings key
+- [L-23](backlog/done/L-23.md) Lamium owns all key bindings
+- [L-22](backlog/done/L-22.md) Never leave the settings action without a key
+- [L-24](backlog/done/L-24.md) Remove the unused action-label localization hook
+- [L-02](backlog/done/L-02.md) Replace gameplay key hints with an "Open Hotkeys" action
+- [L-03](backlog/done/L-03.md) Toggle toast
+- [L-04](backlog/done/L-04.md) HUD elements (split into L-04a to L-04c)
+- [L-05](backlog/done/L-05.md) More Info HUD lines (providers only)
+- [L-07](backlog/done/L-07.md) More target information (providers only)
+- [L-08](backlog/done/L-08.md) Target card **(strong model)**
+- [L-09](backlog/done/L-09.md) Colored line batches in the world overlay
+- [L-10](backlog/done/L-10.md) Chunk borders like Java F3+G
+- [L-11](backlog/done/L-11.md) Hitboxes like Java F3+B
+- [L-13](backlog/done/L-13.md) More shape types
+- [L-38](backlog/done/L-38.md) Zoom up to 50x with a proportional, smooth wheel
+- [L-43](backlog/done/L-43.md) Permanent Sprint
+- [L-55](backlog/done/L-55.md) Target armor icons
+- [L-259](backlog/done/L-259.md) Book and quill: paste overflow into new pages
