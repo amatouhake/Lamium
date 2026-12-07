@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Radar marks kept in proportion (L-458, 2026-12-07)
+
+Build `93da48ac` (default options), DLL SHA-256
+`ecfd0ea1dee8133303e084d4eb79715a7f43adfe78ec65ccb4af157178c4e4c4`, 1.26.60.05
+Dev, by the maintainer, all four checks passed: marks' sizes beside one
+another, Mark size, the outline switch, dots. Noted: a zombified
+piglin's one ear was on the wrong side of its mark (in game it is on the
+viewer's right), and whether ears are wanted at all is asked; the wolf's
+nose still sits to one side; faces much wider or taller than they are
+high or wide (the phantom) are easier to see than before but still hard;
+a minimap at about 150 % and marks at about 135 % looked easier to
+read, with round values by texels, blocks or chunks suggested (16 px for
+the many 8x8 faces). Not seen: other GUI scales and resolutions, the
+world map and the player list, which keep the old faces.
+
 ## Radar marks baked at screen pixels (L-458, 2026-12-06)
 
 Build `5fa99c87` (default options), DLL SHA-256
