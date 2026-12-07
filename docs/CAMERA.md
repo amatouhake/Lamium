@@ -127,7 +127,8 @@ plus two unbound FreeCamera speed actions.
   while the camera's own column has none. A move into one keeps the
   horizontal axis that stays loaded, so the camera slides along the edge;
   height is never held. A camera whose column unloads under it (World
-  reference, the player walking away) moves freely and can come back.
+  reference, the player carried away by a minecart, a boat or a fall)
+  moves freely and can come back.
   No setting; `keepInLoaded` (`FreeCameraPosition.h`).
 - Hide while flying (decided 2026-10-15): the hand is the first-person item
   pass; the whole HUD skips the HUD screen's draw as F1 does, Lamium's HUD
