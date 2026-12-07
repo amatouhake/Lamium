@@ -874,8 +874,12 @@ Settings decodeSettings(std::string_view text) {
         bool const sized = data.contains("hud") && data.at("hud").is_object() && data.at("hud").contains("minimap");
         if ((map || sized) && !(map && map->contains("side"))) {
             bool const ranged = map && (map->contains("range") || map->contains("zoom"));
+            float const before = ui::clampHudScale(value.hud.minimap.scale);
             auto const resized = Settings::Map::fromSmallerSide(
                 value.hud.minimap.scale, ranged ? map::blocksAcross(value.map.zoom) : Settings::Map::blocksBefore);
+            // Text that followed the old scale keeps about its size: the nearer of the two choices, as L-357's.
+            if (!value.hud.minimap.standardText && resized.scale != before)
+                value.hud.minimap.standardText = std::abs(100 - before) < std::abs(resized.scale - before);
             value.hud.minimap.scale = resized.scale, value.map.zoom = resized.zoom;
         }
     }

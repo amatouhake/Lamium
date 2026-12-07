@@ -750,6 +750,8 @@ void settingsStoreTests() {
         check(sized.hud.minimap.scale == 115 && map::blocksAcross(sized.map.zoom) == 128, "an older file's enlarged minimap keeps its look");
         auto ranged = decodeSettings(R"({"map":{"range":64}})");
         check(ranged.hud.minimap.scale == 75 && map::blocksAcross(ranged.map.zoom) == 64, "an older file's other range keeps the map's side");
+        check(ranged.hud.minimap.standardText && !sized.hud.minimap.standardText && !untouched.hud.minimap.standardText,
+              "a converted minimap's text keeps about its size: standard from 100 %, else still following the scale");
         check(decodeSettings("{}").hud.minimap.scale == 100 && map::blocksAcross(decodeSettings("{}").map.zoom) == 96
                   && decodeSettings(R"({"camera":true})").hud.minimap.scale == 100,
               "a new install starts at the new defaults");

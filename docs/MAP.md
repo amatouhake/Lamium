@@ -79,7 +79,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   and follows the player; its held height moves only when the player is more
   than 3 blocks away; the roof check uses most of the 3x3 columns around.
 - HUD element, default top right; its HUD scale alone sizes it: at 100 % the
-  side is 4/15 of the screen height, 288 px at 1080p (L-457; older files convert once, `fromSmallerSide`). Its text
+  side is 4/15 of the screen height, 288 px at 1080p (L-457; older files convert once, `fromSmallerSide`, text that followed the scale taking the nearer choice). Its text
   (compass letters with their margin, lines below, player names) keeps the
   standard size or follows the scale by HUD layout's Look (L-357; standard on a new or reset
   minimap, L-457; a saved one as saved; an old Text size takes the nearer choice); the box grows
