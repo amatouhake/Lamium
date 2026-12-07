@@ -32,7 +32,7 @@ inline constexpr std::string_view look[] = {"nightVision", "hideOffhand", "hideE
 inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", "automationStatus"};
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
-inline constexpr std::string_view inWorld[] = {"chunkBorders", "hitboxes", "lightOverlay", "shapes", "blockHighlight"};
+inline constexpr std::string_view inWorld[] = {"chunkBorders", "hitboxes", "lightOverlay", "shapes", "blockHighlight", "entityHighlight"};
 inline constexpr std::string_view map[] = {"minimap", "mapText", "mapMarks", "radar", "slimeChunks", "waypoints", "worldMap"};
 inline constexpr std::string_view schematics[] = {"schematic", "schematicMenu", "schematicRepeat", "schematicLook", "schematicCheck", "schematicAssist", "schematicHud",
     "schematicMove", "schematicPlacement", "schematicLayers", "schematicShow", "schematicSave", "schematicScreen"};
@@ -87,6 +87,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"hideEffects", "feature.hideEffects", "help.hideEffects", "visuals.hideEffects", false, input::Action::ToggleHideEffects},
     {"connectedTextures", "feature.connectedTextures", "help.connectedTextures", "visuals.connectedTextures", false, input::Action::ToggleConnectedTextures},
     {"blockHighlight", "feature.blockHighlight", "help.blockHighlight", "visuals.blockHighlight", false, input::Action::ToggleBlockHighlight},
+    {"entityHighlight", "feature.entityHighlight", "help.entityHighlight", "visuals.entityHighlight", true, input::Action::ToggleEntityHighlight},
     {"previews", "feature.previews", "help.previews", "inspection.containerPreviews", false, input::Action::TogglePreviews},
     // The lines Lamium adds to an item's tooltip: each kind of line a switch of its own, kept while the main
     // switch is off (L-319).

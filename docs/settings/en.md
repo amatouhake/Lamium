@@ -356,6 +356,18 @@ Make the block types you pick glow in rainbow colors or one color, so they stand
 | Highlight the aimed block type (again to remove) | — | Runs once per press. |
 | Open the block highlight list | — | Runs once per press. |
 
+#### Entity highlight *Exp.*
+
+State: Off
+
+Draw a box around the entities of the types you pick, up to the render distance, so they stand out far away and in the dark. Aim at an entity and press the key to add or remove its type.
+
+| Setting | Default | Description |
+|---|---|---|
+| Through walls | On | Also show the boxes of entities behind walls. |
+| Color | Rainbow | Rainbow moves through the colors; a single color stays still. |
+| Highlight the aimed entity type (again to remove) | — | Runs once per press. |
+
 ### Map
 
 #### Minimap *Exp.*

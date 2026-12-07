@@ -239,6 +239,64 @@ void drawLines(BaseActorRenderContext& context, std::span<Line const> lines, boo
     if (!hitboxes) { single.r = .2f; single.g = .85f; single.b = 1.f; }
     drawLines(context, std::span<LineBatch const>{&single, 1});
 }
+// Entity highlight (BACKLOG L-449): a box around each client entity of a
+// listed type, up to the render distance, the nearest maxBoxes. Through walls
+// moves every corner along its ray to just in front of the eye
+// (BlockHighlight.h throughWall), so no terrain hides it; the rainbow's hue
+// is quantized so a frame needs at most a dozen line draws.
+void drawEntityHighlight(BaseActorRenderContext& context, IClientInstance& client, LocalPlayer& player,
+                         Settings::Visuals const& visuals) {
+    namespace eh = visuals::entity_highlight;
+    if (!context.mImpl) return;
+    Vec3 const camera = context.mImpl->mCameraPosition;
+    Point const eye{camera.x, camera.y, camera.z};
+    double const range = std::max(1, client.getOptions().getViewDistanceChunks()) * 16.0;
+    auto const& dimension = player.getDimension();
+    float const alpha = context.mFrameAlpha;
+    std::vector<eh::Seen> seen;
+    for (auto* actor : player.getLevel().getRuntimeActorList()) {
+        if (!actor || actor == &player || &actor->getDimension() != &dimension) continue;
+        if (!eh::listed(visuals.highlightEntities, actor->getTypeName())) continue;
+        auto const& bounds = actor->getAABB();
+        Vec3 const simulated = actor->getPosition();
+        Vec3 const rendered = actor->getInterpolatedPosition(alpha);
+        Point const offset = hitboxRenderOffset({simulated.x, simulated.y, simulated.z}, {rendered.x, rendered.y, rendered.z});
+        Point min = moveHitboxPoint({bounds.min.x, bounds.min.y, bounds.min.z}, offset);
+        Point max = moveHitboxPoint({bounds.max.x, bounds.max.y, bounds.max.z}, offset);
+        if (!hitboxInRange(min, max, eye, range)) continue;
+        double dx = (min.x + max.x) * .5 - eye.x, dy = (min.y + max.y) * .5 - eye.y, dz = (min.z + max.z) * .5 - eye.z;
+        seen.push_back({min, max, dx * dx + dy * dy + dz * dz});
+    }
+    if (seen.empty()) return;
+    eh::keepNearest(seen, eh::maxBoxes);
+    constexpr size_t hues = 12;
+    std::array<std::vector<Line>, hues> byHue;
+    bool const animated = visuals::highlight::animated(visuals.entityHighlightColor);
+    double const seconds = std::fmod(std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), 3600.0);
+    for (auto const& box : seen) {
+        size_t slot = 0;
+        if (animated) {
+            Cell const cell{static_cast<int>(std::floor(box.min.x)), static_cast<int>(std::floor(box.min.y)), static_cast<int>(std::floor(box.min.z))};
+            slot = static_cast<size_t>(visuals::highlight::rainbowHue(seconds, cell) * hues) % hues;
+        }
+        for (auto line : wireBox(box.min, box.max)) {
+            if (visuals.entityThroughWalls)
+                for (auto* p : {&line.from, &line.to}) {
+                    auto q = visuals::highlight::throughWall({p->x - eye.x, p->y - eye.y, p->z - eye.z});
+                    *p = {eye.x + q.x, eye.y + q.y, eye.z + q.z};
+                }
+            byHue[slot].push_back(line);
+        }
+    }
+    std::vector<LineBatch> batches;
+    for (size_t i = 0; i < hues; ++i) {
+        if (byHue[i].empty()) continue;
+        auto [r, g, b] = animated ? visuals::highlight::hueColor((static_cast<float>(i) + .5f) / hues)
+                                  : visuals::highlight::lookColor(visuals.entityHighlightColor);
+        batches.push_back({byHue[i], r, g, b});
+    }
+    drawLines(context, batches);
+}
 // Light overlay (BACKLOG L-16). Per chunk column: the markers read last and a
 // mesh of spawn tints and filled numbers, rebuilt only when the markers, the
 // viewing quarter, the number mode or the face material change. Owned by the
@@ -643,7 +701,9 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     auto const stores = settings->inventory.stores && settings->inventory.storeMarks
         ? recipes::state::storeMarks() : nullptr;
     bool const storesShown = stores && !stores->empty();
-    if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !breaking && !shapesShown && !glowShown && !storesShown) return;
+    bool const entitiesShown = visuals.entityHighlight && !visuals.highlightEntities.empty();
+    if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !breaking && !shapesShown && !glowShown && !storesShown
+        && !entitiesShown) return;
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
     if (!player) return;
@@ -730,6 +790,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
         auto& dimension = player->getDimension();
         if (preferences.light) drawLightOverlay(context, client, *player, preferences);
         if (glowShown) drawHighlightGlow(context, client, *player, visuals);
+        if (entitiesShown) drawEntityHighlight(context, client, *player, visuals);
         if (preferences.chunkBorders) {
             auto const& range = dimension.mHeightRange;
             Vec3 const position = player->getPosition();

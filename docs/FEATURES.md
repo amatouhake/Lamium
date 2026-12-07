@@ -166,6 +166,12 @@ them, and adds any block type by searching its name or ID. Matching uses the
 block name only, so deepslate ores are their own types. With many blocks in view, only the nearest glow.
 Some servers may treat Through walls as unfair.
 
+### Entity highlight
+
+Experimental. The entity types you pick get a box, up to the render
+distance and through walls, so they are easy to find. Aim at an entity and
+press the key to add its type, or remove it if it is listed.
+
 ### Map
 
 Waypoints and the death point also show in the world while both maps are

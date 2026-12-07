@@ -223,6 +223,10 @@ Json encode(Settings const& settings) {
                      {"highlightThroughWalls", settings.visuals.highlightThroughWalls},
                      {"highlightColor", visuals::highlight::lookNames[static_cast<size_t>(settings.visuals.highlightColor)]},
                      {"highlightStrength", settings.visuals.highlightStrength},
+                     {"entityHighlight", settings.visuals.entityHighlight},
+                     {"highlightEntities", settings.visuals.highlightEntities},
+                     {"entityThroughWalls", settings.visuals.entityThroughWalls},
+                     {"entityHighlightColor", visuals::highlight::lookNames[static_cast<size_t>(settings.visuals.entityHighlightColor)]},
                      {"hideWeather", settings.visuals.hideWeather}, {"hideParticles", settings.visuals.hideParticles},
                      {"hideNausea", settings.visuals.hideNausea},
                      {"hideWater", settings.visuals.hideWater}, {"hideLava", settings.visuals.hideLava},
@@ -562,6 +566,17 @@ Settings decodeSettings(std::string_view text) {
                 if (item.is_object() && item.contains("name") && item.at("name").is_string())
                     value.visuals.highlightBlocks.push_back({item.at("name").get<std::string>(), settingsValue(item, "color", 0)});
             visuals::highlight::normalize(value.visuals.highlightBlocks);
+        }
+        value.visuals.entityHighlight = settingsValue(visuals, "entityHighlight", value.visuals.entityHighlight);
+        value.visuals.entityThroughWalls = settingsValue(visuals, "entityThroughWalls", value.visuals.entityThroughWalls);
+        auto entityColor = settingsValue(visuals, "entityHighlightColor", std::string("rainbow"));
+        for (size_t i = 0; i < visuals::highlight::lookNames.size(); ++i)
+            if (visuals::highlight::lookNames[i] == entityColor) value.visuals.entityHighlightColor = static_cast<visuals::highlight::Look>(i);
+        if (visuals.contains("highlightEntities") && visuals.at("highlightEntities").is_array()) {
+            value.visuals.highlightEntities.clear();
+            for (auto const& item : visuals.at("highlightEntities"))
+                if (item.is_string()) value.visuals.highlightEntities.push_back(item.get<std::string>());
+            visuals::entity_highlight::normalize(value.visuals.highlightEntities);
         }
         value.visuals.skipServerPacks = settingsValue(visuals, "skipServerPacks", value.visuals.skipServerPacks);
         value.visuals.hideWeather = settingsValue(visuals, "hideWeather", value.visuals.hideWeather);

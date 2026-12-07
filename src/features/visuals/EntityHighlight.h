@@ -1,0 +1,52 @@
+#pragma once
+#include "overlay/Geometry.h"
+#include <algorithm>
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Entity highlight (BACKLOG L-449). Pure: the listed entity types and which
+// of the entities in view get a box. The glue (WorldOverlay.cpp) reads the
+// client's entities each frame and draws the boxes.
+namespace lamium::visuals::entity_highlight {
+inline constexpr size_t maxTypes = 32;
+// Boxes drawn at most in one frame, nearest first (as Block highlight keeps
+// the nearest faces).
+inline constexpr size_t maxBoxes = 128;
+enum class Change { Added, Removed, Full, Invalid };
+// Adds the type, or removes it when already listed.
+inline Change toggle(std::vector<std::string>& types, std::string_view name) {
+    if (name.empty()) return Change::Invalid;
+    auto found = std::find(types.begin(), types.end(), name);
+    if (found != types.end()) { types.erase(found); return Change::Removed; }
+    if (types.size() >= maxTypes) return Change::Full;
+    types.emplace_back(name);
+    return Change::Added;
+}
+// Drops empty and repeated names, keeps the first of each and at most maxTypes.
+inline void normalize(std::vector<std::string>& types) {
+    std::vector<std::string> out;
+    for (auto& name : types) {
+        if (name.empty() || out.size() >= maxTypes || std::find(out.begin(), out.end(), name) != out.end()) continue;
+        out.push_back(std::move(name));
+    }
+    types = std::move(out);
+}
+inline bool listed(std::vector<std::string> const& types, std::string_view name) {
+    return std::find(types.begin(), types.end(), name) != types.end();
+}
+// An entity seen this frame: its box and its squared distance to the eye.
+struct Seen {
+    overlay::Point min, max;
+    double distanceSquared = 0;
+};
+// Keeps the nearest `limit` boxes (reorders `seen`); true when some were left out.
+inline bool keepNearest(std::vector<Seen>& seen, size_t limit) {
+    if (seen.size() <= limit) return false;
+    std::nth_element(seen.begin(), seen.begin() + static_cast<std::ptrdiff_t>(limit), seen.end(),
+                     [](Seen const& a, Seen const& b) { return a.distanceSquared < b.distanceSquared; });
+    seen.resize(limit);
+    return true;
+}
+}

@@ -196,6 +196,20 @@ the eye marker adds an interpolated, actor-specific eye offset sampled from
 multipart damage boxes are not guessed
 ([L-30 Ender Dragon multipart hitboxes on Bedrock](backlog/L-30.md)).
 
+### Entity highlight (L-449)
+
+Experimental, default off. A box from each listed entity's bounds, at the
+same interpolated render position as Hitboxes, for every client entity of a
+listed type up to the render distance, the nearest 128. The key on an aimed
+entity (also through a detached view's crosshair) adds its type or removes
+it; the list holds up to 32 types by identifier with namespace, global for
+every world and server. Through walls (default on) moves each corner along
+its ray to just in front of the eye (`throughWall`, as Block highlight), so
+no terrain hides it. Rainbow (default) or one still color; the rainbow's hue
+is quantized to twelve line draws a frame. No list screen yet: a type is
+removed by aiming at one of its entities again. Provisional on
+`night/L-449` (2026-12-08); a model outline or glow is L-449's research.
+
 ### Line drawing
 
 Chunk Borders and Hitboxes submit grouped per-color line batches through the

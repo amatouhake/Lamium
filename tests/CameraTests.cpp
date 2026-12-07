@@ -73,6 +73,8 @@ int main() try {
     connectedTexturesTests();
     extern void blockHighlightTests();
     blockHighlightTests();
+    extern void entityHighlightTests();
+    entityHighlightTests();
     extern void textEditTests();
     textEditTests();
     extern void calculatorTests();
