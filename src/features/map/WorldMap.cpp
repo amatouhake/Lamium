@@ -2285,7 +2285,7 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
     constexpr float pad = ui::tipPad, lineHeight = 10;
     float pw = 0;
     for (auto const& line : lines) pw = std::max(pw, ui::textWidth(context, line));
-    pw += 2 * pad;
+    pw += 2 * pad + 3; // The measured width falls short of the drawn text (seen 2026-12-09).
     float ph = static_cast<float>(lines.size()) * lineHeight + 2 * pad - 1;
     float const top = state.top + 2, bottom = size.y - bottomHeight - 2;
     float px = std::clamp(x0, 2.f, std::max(2.f, size.x - state.panelWidth - pw - 2)), py = y0 + h + 3;
