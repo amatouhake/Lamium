@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smooth camera winning over Smooth zoom (L-435, 2026-12-08)
+
+`04bc759a` on `night/L-435` (DLL SHA-256
+`3af5356da9ad30eee1b15089c6b7a072f6f478ebf278113d13c30761bc22d1ff`),
+1.26.60.05 Dev, by the maintainer, all four OK, no remarks: Smooth camera
+alone eases Zoom and the zoomed turn with its own Zoom smoothness (100 %);
+Smooth zoom alone at 50 % is gentler, for everyday use; with both on
+Smooth camera's value applies; every smoothness row moves in steps of 5.
+Not seen: Freelook, a server.
+
 ## Smooth zoom split from Smooth camera (L-435, 2026-12-08)
 
 `db1505f5` on `night/L-435` (DLL SHA-256
