@@ -153,7 +153,7 @@ void smoothTurnTests() {
           "turning reaches .6 s with .16 s in the middle; Zoom keeps its curve");
     check(normalizeSmoothness(37) == 35 && normalizeSmoothness(38) == 40 && normalizeFlight(2) == 0 && normalizeFlight(3) == 5,
           "smoothness rows snap to steps of 5");
-    check(defaultZoomSmoothness == 50 && defaultRecordingZoomSmoothness == 100 && normalizeSmoothness(defaultSmoothness) == defaultSmoothness
+    check(defaultZoomSmoothness == 0 && defaultRecordingZoomSmoothness == 100 && normalizeSmoothness(defaultSmoothness) == defaultSmoothness
               && normalizeFlight(defaultFlight) == defaultFlight,
-          "the defaults sit on the steps; everyday Zoom is gentler than recording");
+          "the defaults sit on the steps; Zoom's own row starts off");
 }

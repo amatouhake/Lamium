@@ -5,8 +5,8 @@
 // Smooth camera (BACKLOG L-435). Pure: the mouse's turn is gathered and handed
 // to the view over the following frames, so the view follows late and
 // smoothly instead of jumping. Flight smoothness eases FreeCamera's velocity
-// (DetachedCameraMotion); Zoom's Smooth zoom eases Zoom (ZoomState) and the
-// turn while zoomed with its own smoothness, on a gentler curve than turning
+// (DetachedCameraMotion); Zoom's own Zoom smoothness eases Zoom (ZoomState)
+// and the turn while zoomed, on a gentler curve than turning
 // (turnTimeConstant). Frame-rate independent: the
 // share handed out depends on the time since the last frame, not on the
 // frame count.
@@ -16,8 +16,9 @@ inline constexpr int smoothnessStep = 5;
 // Every smoothness row runs 0-100 %, 0 easing nothing; turn smoothness sits in
 // the middle by default (maintainer, 2026-12-08).
 inline constexpr int minSmoothness = 0, maxSmoothness = 100, defaultSmoothness = 50;
-// 100 % suits Zoom while recording, too strong for everyday Smooth zoom (maintainer, 2026-12-08).
-inline constexpr int defaultZoomSmoothness = 50, defaultRecordingZoomSmoothness = 100;
+// Zoom's own row is off by default, a single slider with no switch; 100 % suits
+// Zoom while recording (maintainer, 2026-12-08).
+inline constexpr int defaultZoomSmoothness = 0, defaultRecordingZoomSmoothness = 100;
 // Flight smoothness in percent; 0 moves at once.
 inline constexpr int minFlight = 0, maxFlight = 100, defaultFlight = 50;
 // Degrees per second; 0: no limit.

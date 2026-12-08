@@ -71,10 +71,10 @@ plus two unbound FreeCamera speed actions.
   Toggle switches on at the press and off at the release of a plain tap, and
   a hold that used the wheel leaves Zoom on.
 - Pressing and releasing switch at once, whatever the Animations setting;
-  only wheel changes ease (decided 2026-10-06). Smooth zoom is the
-  exception, switched on by choice:
-- Smooth zoom (L-435, off by default) with Zoom smoothness 0-100 % (50 by
-  default, about .1 s; up to about .36 s at 100 %):
+  only wheel changes ease (decided 2026-10-06). Zoom smoothness is the
+  exception, raised by choice:
+- Zoom smoothness (L-435) 0-100 %, 0 by default (off; one slider, no
+  switch, as it has no toggle key); 50 % is about .1 s, 100 % about .36 s:
   Zoom eases in from 1x on the press, back to 1x after the release, slower
   on the wheel, as a critically damped spring (the speed carries over
   between notches, so a pause between finger strokes does not stop and
@@ -158,10 +158,10 @@ plus two unbound FreeCamera speed actions.
   direction by 90 degrees at once. The body's own movement stays the
   game's. A menu or other screen, focus loss and world exit stop
   FreeCamera at once.
-- Smooth camera also eases Zoom as Smooth zoom does (below), with its own
-  Zoom smoothness (100 % by default, for recording), and it wins over
-  Smooth zoom: while it is on, its Zoom smoothness sets Zoom's easing and
-  the turn while zoomed; Smooth zoom applies only with it off.
+- Smooth camera also eases Zoom as Zoom's own Zoom smoothness does
+  (below), with its own Zoom smoothness (100 % by default, for recording),
+  and it wins: while it is on, its row sets Zoom's easing and the turn
+  while zoomed; Zoom's own row applies only with it off.
 - Provisional (2026-12-08): the gathered turn is dropped on a menu or any
   screen other than play, Lamium's screens, focus loss, world exit,
   dimension change and a frame later than .25 s; controller and touch

@@ -166,9 +166,9 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
     smoothLast = now;
     if (smoothDrop.exchange(false)) smoother.reset();
     // While zoomed the turn takes a Zoom smoothness: Smooth camera's when it is
-    // on (it wins), else Smooth zoom's.
+    // on (it wins), else Zoom's own.
     bool on = smoothOn.load(), zoomed = state.showing();
-    if (!on && !(zoomed && smoothZoom.load())) { smoother.reset(); return input; }
+    if (!on && !(zoomed && zoomSmoothness.load() > 0)) { smoother.reset(); return input; }
     // Most frames bring no turn and nothing is gathered: no game reads then.
     if (input.x == 0 && input.y == 0 && smoother.idle()) return input;
     // Menus, other screens and controller or touch turning go unsmoothed and
@@ -270,13 +270,12 @@ void CameraSessions::configure(Settings const& settings) {
     smoothOn = settings.camera.smoothCamera;
     smoothness = settings.camera.smoothness;
     smoothSpeed = settings.camera.smoothMaxSpeed;
-    smoothZoom = settings.camera.smoothZoom;
     zoomSmoothness = settings.camera.zoomSmoothness;
     flightSmoothness = settings.camera.flightSmoothness;
     recordingZoom = settings.camera.smoothCameraZoom;
-    // Smooth camera, the narrower use, wins over Smooth zoom (maintainer, 2026-12-08).
+    // Smooth camera, the narrower use, wins over Zoom's own Zoom smoothness (maintainer, 2026-12-08).
     state.smooth(settings.camera.smoothCamera ? camera::smooth::timeConstant(settings.camera.smoothCameraZoom)
-        : settings.camera.smoothZoom ? camera::smooth::timeConstant(settings.camera.zoomSmoothness) : 0.0);
+        : camera::smooth::timeConstant(settings.camera.zoomSmoothness));
 }
 bool CameraSessions::wanted(Session session) const {
     switch (session) {

@@ -253,7 +253,6 @@ Json encode(Settings const& settings) {
                     {"smoothMaxSpeed", settings.camera.smoothMaxSpeed},
                     {"flightSmoothness", settings.camera.flightSmoothness},
                     {"smoothCameraZoom", settings.camera.smoothCameraZoom},
-                    {"smoothZoom", settings.camera.smoothZoom},
                     {"zoomSmoothness", settings.camera.zoomSmoothness}}},
         {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
@@ -647,8 +646,9 @@ Settings decodeSettings(std::string_view text) {
         value.camera.smoothMaxSpeed = settingsValue(camera, "smoothMaxSpeed", value.camera.smoothMaxSpeed);
         value.camera.flightSmoothness = settingsValue(camera, "flightSmoothness", value.camera.flightSmoothness);
         value.camera.smoothCameraZoom = settingsValue(camera, "smoothCameraZoom", value.camera.smoothCameraZoom);
-        value.camera.smoothZoom = settingsValue(camera, "smoothZoom", value.camera.smoothZoom);
         value.camera.zoomSmoothness = settingsValue(camera, "zoomSmoothness", value.camera.zoomSmoothness);
+        // Before the switch became 0 % (night/L-435 only), an off switch kept a strength.
+        if (!settingsValue(camera, "smoothZoom", true)) value.camera.zoomSmoothness = 0;
     }
     if (data.contains("map") && data.at("map").is_object()) {
         auto const& map = data.at("map");

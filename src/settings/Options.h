@@ -487,7 +487,6 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::camera, &Settings::Camera::zoomWideAngle>("camera.zoomWideAngle", "zoom", "zoomWideAngle"),
     toggle<&Settings::camera, &Settings::Camera::zoomResetOnRelease>("camera.zoomResetOnRelease", "zoom", "zoomResetOnRelease"),
     toggle<&Settings::camera, &Settings::Camera::showMagnification>("camera.showMagnification", "zoom", "showMagnification"),
-    toggle<&Settings::camera, &Settings::Camera::smoothZoom>("camera.smoothZoom", "zoom", "smoothZoom"),
     {"camera.zoomSmoothness", "zoom", "zoomSmoothness",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.camera.zoomSmoothness); },
         [](Settings& s, int direction) { s.camera.zoomSmoothness += direction * 5; s.normalize(); },

@@ -27,6 +27,11 @@ void settingsStoreTests() {
                   && bands.regions[Top].size() == 1 && bands.regions[Top][0].share == 100,
               "the bands load by region and page, leaving out what is unknown or malformed");
     }
+    check(decodeSettings("{}").camera.zoomSmoothness == 0
+              && decodeSettings(R"({"camera":{"zoomSmoothness":60}})").camera.zoomSmoothness == 60
+              && decodeSettings(R"({"camera":{"smoothZoom":true,"zoomSmoothness":60}})").camera.zoomSmoothness == 60
+              && decodeSettings(R"({"camera":{"smoothZoom":false,"zoomSmoothness":60}})").camera.zoomSmoothness == 0,
+          "Zoom smoothness starts off, and an old off Smooth zoom switch reads as 0 % (L-435)");
     check(decodeSettings("{}").information.targetSchematic
           && !decodeSettings(R"({"information":{"targetSchematic":false}})").information.targetSchematic,
           "schematic information on the target card is on unless turned off");

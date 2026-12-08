@@ -71,7 +71,6 @@ struct Settings {
         bool zoomResetOnRelease = true; // L-325: each press starts from magnification; on for new installs.
         bool showMagnification = true;
         // L-435: Zoom's press, release and wheel eased, and the turn while zoomed smoothed.
-        bool smoothZoom = false;
         int zoomSmoothness = camera::smooth::defaultZoomSmoothness;
         // L-435: the mouse's turn handed to the view over the following frames.
         bool smoothCamera = false;

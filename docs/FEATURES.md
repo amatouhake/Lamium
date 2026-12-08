@@ -59,8 +59,8 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 - FreeCamera's movement eases in and out with its own Flight smoothness
   (up to about 3 seconds), so a recording has no sudden starts or stops.
 - Zoom eases too while Smooth camera is on, with Smooth camera's own Zoom
-  smoothness. Zoom's Smooth zoom does the same for everyday use with a
-  gentler default; Smooth camera wins while it is on.
+  smoothness. Zoom's own Zoom smoothness (off by default) does the same
+  for everyday use; Smooth camera wins while it is on.
 - A menu, focus loss, world exit and dimension change drop the turn still
   to come. Controller and touch turning are left as they are.
 

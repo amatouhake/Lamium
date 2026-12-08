@@ -25,8 +25,7 @@ Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Active while t
 | Wide-angle view | Off | Allow the zoom wheel to go below 1x for a wider view. |
 | Reset on release | On | On: every press starts from the set magnification. Off: the wheel's magnification is kept for the next press. |
 | Show magnification | On | Show the current magnification while zooming; place it in the HUD layout. |
-| Smooth zoom | Off | Zoom eases in and out, the wheel changes the magnification gradually, and the view turns smoothly while zoomed. Smooth camera's values win while it is on. |
-| Zoom smoothness | 50% | How late Smooth zoom follows, for the zoom and the turn while zoomed. Higher is smoother and later; 0 zooms and turns at once. Range: 0 to 100 |
+| Zoom smoothness | 0% | Eases Zoom in and out and the wheel's magnification changes, and turns the view smoothly while zoomed. Higher is smoother and later; 0 (the default) eases nothing. Smooth camera's values win while it is on. Range: 0 to 100 |
 
 #### Freelook
 
@@ -66,7 +65,7 @@ The view follows the mouse late and smoothly instead of jumping, and FreeCamera'
 |---|---|---|
 | Turn smoothness | 50% | How late the view follows the mouse. Higher is smoother and later; 0 follows at once. Range: 0 to 100 |
 | Flight smoothness | 50% | How slowly FreeCamera's movement starts, stops and changes speed, up to about 3 seconds. 0 moves at once. Range: 0 to 100 |
-| Zoom smoothness | 100% | How late Zoom and the turn while zoomed follow while Smooth camera is on; it wins over Smooth zoom. Higher is smoother and later; 0 zooms and turns at once. Range: 0 to 100 |
+| Zoom smoothness | 100% | How late Zoom and the turn while zoomed follow while Smooth camera is on; it wins over Zoom's own Zoom smoothness. Higher is smoother and later; 0 zooms and turns at once. Range: 0 to 100 |
 | Max turn speed | 0°/s | The fastest the view turns; a faster flick catches up over the next frames. 0 sets no limit. Range: 0 to 360 |
 
 ### Look
