@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バンドルの中身をひとつの枠で</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>バンドルの中身をひとつの枠で（L-448）</h1>
+    <p class="lk-lede">インベントリでバンドルにポインターを乗せたところです。<b>枠の上でマウスホイールを回すと</b>、ゲームと同じように取り出すものが変わります（<b>白い枠 = ホイールで選んでいるもの</b>）。下の紫の枠がゲームのツールチップ、上の灰色の枠が Lamium のプレビューです。アイテムの絵は仮の絵で、ゲームの絵ではありません。</p>
+    <p class="lk-meta">L-448 · 2026-12-08 · 決めること: 今のまま / 案 1 / 案 2（2a・2b）/ 案 3 のどれにするか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>見るときの注意</b>
+    <ul>
+      <li>ゲームのツールチップはゲームが描く UI なので、ここでは<b>略図</b>です。幅 90、4 列、13 個以上なら 10 個と「+n」を出すこと、新しく入れたものが先に来ることは 2026-12-08 に調べた値です。色やマスの見た目、高さは実物と違います。</li>
+      <li>Lamium のプレビューは今のコード（PreviewLayout.h・BundleContents.h）と同じ寸法で描いています。</li>
+      <li>ホイールが届くのは、ゲームが表示している最初の 10 個だけです（調べた結果）。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li>どの案にするか。案 1 は小さく済みますが、隠れた分は選べないままです。案 2b だけが「全部見えて全部選べる」ですが、ゲームのメモリへの書き込みが要ります。そのうえ、右クリックで本当にそのスタックが出てくるかはまだ確かめていません（Lamium の操作では右クリックが届かないので、手で確かめていただく必要があります）。</li>
+      <li>案 2 の場合: 選んでいるものの印（ここでは白い枠）と、一番上に名前を出すかどうか。</li>
+      <li>案 2 の場合: 並び順をゲームに合わせるか（新しいものが先。ホイールの順番と一致します）、今の Lamium のプレビューに合わせるか（入れた順）。</li>
+      <li>案 3 はゲームのパネルの行数・列数を決める関数が呼べないので、作れる見込みが薄いです。比べるために載せています。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// ---- Placeholder pictures (8 x 8, two units a pixel; palette tokens only) ----
+const picture = (rows, pal) => (p, x, y) => {
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (pal[ch]) Lamium.fill(p, x + i * 2, y + j * 2, 2, 2, pal[ch]); }));
+};
+const KINDS = [
+  { name: Lamium.text(['Dirt', '土', '泥土', '泥土']), icon: picture(['AAAAAAAA', 'ABAAABAA', 'AAAAAAAA', 'AAABAAAB', 'AAAAAAAA', 'ABAAAABA', 'AAAAAAAA', 'AAAABAAA'], { A: 'vanilla.brewingFuel', B: 'faint' }) },
+  { name: Lamium.text(['Cobblestone', '丸石', '圆石', '鵝卵石']), icon: picture(['AABAAABA', 'ABBBABBB', 'BAAABAAA', 'AABAAABA', 'ABBBABBB', 'BAAABAAA', 'AABAAABA', 'ABBBABBB'], { A: 'dim', B: 'faint' }) },
+  { name: Lamium.text(['Oak Log', 'オークの原木', '橡木原木', '橡木原木']), icon: picture(['.AAAAAA.', 'ABBBBBBA', 'ABAAAABA', 'ABABBABA', 'ABABBABA', 'ABAAAABA', 'ABBBBBBA', '.AAAAAA.'], { A: 'vanilla.brewingFuel', B: 'shapeYellow' }) },
+  { name: Lamium.text(['Torch', '松明', '火把', '火把']), icon: picture(['...AA...', '...AA...', '...BB...', '...BB...', '...BB...', '...BB...', '...BB...', '...BB...'], { A: 'warning', B: 'vanilla.brewingFuel' }) },
+  { name: Lamium.text(['Arrow', '矢', '箭', '箭']), icon: picture(['.....AAA', '......AA', '.....B.A', '....B...', '...B....', 'CCB.....', 'CC......', 'C.C.....'], { A: 'shapeWhite', B: 'dim', C: 'shapeWhite' }) },
+  { name: Lamium.text(['Redstone Dust', 'レッドストーンダスト', '红石粉', '紅石粉']), icon: picture(['........', '..A..A..', '.AAA.AA.', '..AAAA..', '.AAAAA..', '..AA.AA.', '.A....A.', '........'], { A: 'vanilla.heart' }) },
+  { name: Lamium.text(['Diamond', 'ダイヤモンド', '钻石', '鑽石']), icon: picture(['..AAAA..', '.ABBBBA.', 'ABBAABBA', '.ABBBBA.', '..ABBA..', '...AA...', '........', '........'], { A: 'info', B: 'shapeCyan' }) },
+];
+const BUNDLE = picture(['...AA...', '..A..A..', '.BBBBBB.', 'BBCBBBBB', 'BBBBBBBB', 'BBBBBCBB', '.BBBBBB.', '........'], { A: 'vanilla.windowShadow', B: 'vanilla.brewingFuel', C: 'shapeYellow' });
+// Stacks in the order they were put in; the game lists them the other way round.
+const COUNTS = [32, 64, 12, 7, 16, 48, 3, 20, 64, 5, 9, 1, 40, 24, 2, 60, 11, 30, 6];
+const added = (n) => Array.from({ length: n }, (_, i) => ({ ...KINDS[i % KINDS.length], count: COUNTS[i] }));
+
+const STAGE = { width: 260, height: 240 };
+const POINTER = { x: 61, y: 119 }; // over the bundle in the third hotbar slot
+const state = { count: 19, sel: 0 }; // sel: index in the game's order (most recent first)
+const COUNTS_CHOICE = [[8, '8 スタック'], [19, '19 スタック']];
+
+const tr = (strings) => Lamium.pick(Lamium.text(strings));
+const NOT_REACHED = ['The wheel does not reach this one', 'ホイールではここまで届かない', '滚轮够不到这里', '滾輪到不了這裡'];
+
+function scene(p) {
+  Lamium.gameWindow(p, 6, 100, 178, 38);
+  for (let i = 0; i < 9; i++) {
+    const x = 7 + i * 18 + 2, y = 110;
+    Lamium.fill(p, x, y, 18, 18, 'vanilla.slot');
+    Lamium.fill(p, x, y, 18, 1, 'vanilla.slotDark'); Lamium.fill(p, x, y, 1, 18, 'vanilla.slotDark');
+    Lamium.fill(p, x + 1, y + 17, 17, 1, 'vanilla.slotLight'); Lamium.fill(p, x + 17, y + 1, 1, 17, 'vanilla.slotLight');
+  }
+  BUNDLE(p, 7 + 2 * 18 + 3, 111);
+}
+function cursor(p) {
+  const { x, y } = POINTER;
+  for (let i = 0; i < 7; i++) { Lamium.fill(p, x, y + i, 1, 1, 'shade'); Lamium.fill(p, x + 1, y + i, Math.max(0, i - 1), 1, 'white'); Lamium.fill(p, x + i, y + i, 1, 1, 'shade'); }
+  Lamium.fill(p, x, y + 7, 4, 1, 'shade');
+}
+function gameOrder() { return added(state.count).slice().reverse(); }
+function warnIfFar(p, reach) {
+  if (state.sel >= reach) Lamium.label(p, 6, 226, 248, tr(NOT_REACHED), { color: 'warning' });
+}
+// Way 2: one box in the game's tooltip look at the game panel's place; the chosen stack's name on top.
+function oneBox(p, reach) {
+  const stacks = gameOrder(), g = Lamium.bundleGrid(stacks.length);
+  const name = Lamium.pick(stacks[Math.min(state.sel, reach - 1)].name);
+  const w = Math.max(g.columns * 18 + 10, Lamium.textWidth(name) + 10), h = 10 + g.rows * 18 + 10;
+  const x = POINTER.x + 10, y = POINTER.y + 10, gx = x + 5;
+  Lamium.gameTooltip(p, x, y, w, h);
+  Lamium.label(p, x + 5, y + 5, w - 10, state.sel < reach ? name : '');
+  stacks.forEach((s, i) => {
+    const cx = gx + (i % g.columns) * 18, cy = y + 15 + Math.floor(i / g.columns) * 18;
+    Lamium.fill(p, cx + 1, cy + 1, 16, 16, 'vanilla.slotDark');
+    s.icon(p, cx + 1, cy + 1);
+    if (s.count > 1) Lamium.slotCount(p, cx, cy, String(s.count));
+    if (i >= reach) Lamium.fill(p, cx + 1, cy + 1, 16, 16, 'shade', .55);
+    if (i === state.sel && i < reach) Lamium.frame(p, cx, cy, 18, 18, 'white');
+  });
+}
+function wheel(stage) {
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.sel = (state.sel + (e.deltaY > 0 ? 1 : -1) + state.count) % state.count;
+    draw();
+  }, { passive: false });
+}
+const CASES = () => {
+  const hidden = state.count > 12, reach = Math.min(state.count, 10);
+  const today = (p) => {
+    const stacks = gameOrder(), box = Lamium.gameBundleTooltip(p, POINTER, stacks, state.sel < reach ? state.sel : -1);
+    const g = Lamium.bundleGrid(state.count);
+    Lamium.containerPreview(p, POINTER, g.columns, g.rows, added(state.count), box);
+    warnIfFar(p, reach);
+  };
+  return [
+    { kind: 'today', title: 'ゲームのツールチップ＋Lamium のプレビュー', draw: today,
+      note: '二つの枠が出ます。下（ゲーム）は 12 個までしか並べず、ホイールで選べるのは最初の 10 個。上（Lamium）は全部出ますが、選べず、並びも逆（入れた順）です。' },
+    { kind: 'proposal', title: '案 1: 隠れた分があるときだけ Lamium の枠',
+      draw: (p) => { if (hidden) today(p); else { Lamium.gameBundleTooltip(p, POINTER, gameOrder(), state.sel); warnIfFar(p, reach); } },
+      note: '12 スタックまでならゲームの枠だけになり、二重表示がなくなります。13 個以上は今と同じで、隠れた分は選べません。ゲームのメモリは触りません。' },
+    { kind: 'proposal', title: '案 2a: Lamium が一つの枠を描く（ホイールは 10 個まで）',
+      draw: (p) => { oneBox(p, reach); warnIfFar(p, reach); },
+      note: 'ゲームのパネルを隠し、ゲームのツールチップの見た目で全部を一つの枠に並べます。選択はゲームから読むだけなので、11 個目以降は見えても選べません（暗く表示）。' },
+    { kind: 'proposal', title: '案 2b: Lamium が一つの枠を描く（全部選べる）',
+      draw: (p) => oneBox(p, state.count),
+      note: '2a と同じ見た目で、ホイールで全部に届きます。Lamium がゲームの選択を書き換えるので、ゲームのバージョンを確かめられたときだけ動き、確かめられなければ今の表示に戻ります。右クリックでそのスタックが出るかは未確認です。' },
+    { kind: 'proposal', title: '案 3: ゲームのパネルが全部を並べる',
+      draw: (p) => { Lamium.gameBundleTooltip(p, POINTER, gameOrder(), state.sel, { showAll: true }); },
+      note: 'ゲーム自身の枠に全部を出させます。行数・列数を決めるゲームの関数が Lamium からは呼べないため、今のところ作る手段がありません。' },
+  ].map((c) => ({ ...c, ...STAGE, draw: (stage) => { scene(stage); c.draw(stage); cursor(stage); wheel(stage); } }));
+};
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '中身', COUNTS_CHOICE, state.count, (v) => { state.count = v; state.sel = 0; draw(); });
+  Lamium.page.choice(c, 'ホイール', [['prev', '前へ'], ['next', '次へ']], null, (v) => {
+    state.sel = (state.sel + (v === 'next' ? 1 : -1) + state.count) % state.count; draw();
+  });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() { Lamium.page.compare(document.getElementById('view'), CASES()); }
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

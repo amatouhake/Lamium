@@ -984,6 +984,65 @@
   // recipes/CountText.h slotCountText: as it is to 999, then "2k", "749k", "1.2M", "12M", "++".
   L.slotCountText = (n) => (n < 1000 ? String(n) : n < 1e6 ? Math.floor(n / 1000) + 'k'
     : n < 1e7 ? Math.floor(n / 1e6) + '.' + (Math.floor(n / 1e5) % 10) + 'M' : n < 1e9 ? Math.floor(n / 1e6) + 'M' : '++');
+
+  // ---- Container previews and the game's item tooltip (inspection/, VanillaFrame.h) ----
+  // VanillaFrame.h tooltip(): the opaque dark fill and the purple line one unit in (Widgets.cpp gameTooltipBox).
+  L.gameTooltip = (p, x, y, w, h) => {
+    const r = (rx, ry, rw, rh, c) => L.fill(p, x + rx, y + ry, rw, rh, c);
+    const F = 'vanilla.tooltipFill', B = 'vanilla.tooltipLine';
+    r(2, 0, w - 5, 1, F); r(1, 1, w - 3, 1, F); r(0, 2, w - 1, 1, F); r(0, 3, w, h - 6, F);
+    r(1, h - 3, w - 1, 1, F); r(2, h - 2, w - 3, 1, F); r(3, h - 1, w - 5, 1, F);
+    r(2, 1, w - 5, 1, B); r(w - 4, 2, 2, 1, B); r(w - 3, 3, 2, 1, B); r(w - 2, 4, 1, h - 6, B);
+    r(1, 2, 1, h - 5, B); r(2, h - 4, 1, 1, B); r(2, h - 3, 2, 1, B); r(3, h - 2, w - 5, 1, B);
+  };
+  // BundleContents.h BundleGrid::forFilled: square-ish, 3 to 8 columns, columns grow before rows.
+  L.bundleGrid = (filled) => {
+    for (let c = 3; c <= 8; c++) if (filled <= c * c) return { columns: c, rows: Math.max(1, Math.ceil(filled / c)) };
+    return { columns: 8, rows: Math.ceil(filled / 8) };
+  };
+  // PreviewLayout.h + PreviewRenderer.cpp: 18-unit cells, 4 units of padding, a dark frame with the tooltip's
+  // line, a 16x16 face per slot. The frame's 0.10 grey and the slot's 0.23 grey are literals in
+  // PreviewRenderer.cpp; the kit stands in panel and vanilla.slotDark. Placed above-right of the pointer,
+  // then right above the bundle's tooltip box when there is one (clearOf, attach, 2 units apart).
+  // containerPreview(p, pointer {x, y}, columns, rows, stacks [{icon(p, x, y), count}], tooltipBox {x, y}) -> frame
+  L.previewLayout = (pointer, columns, rows, tooltipBox) => {
+    const w = columns * 18 + 8, h = rows * 18 + 8, x = pointer.x + 8;
+    const y = tooltipBox ? tooltipBox.y - 2 - h : pointer.y - 8 - h;
+    return { x, y, w, h, cell: (i) => ({ x: x + 4 + (i % columns) * 18, y: y + 4 + Math.floor(i / columns) * 18 }) };
+  };
+  L.containerPreview = (p, pointer, columns, rows, stacks, tooltipBox) => {
+    const l = L.previewLayout(pointer, columns, rows, tooltipBox);
+    L.fill(p, l.x, l.y, l.w, l.h, 'panel', .92);
+    for (let i = 0; i < columns * rows; i++) { const c = l.cell(i); L.fill(p, c.x + 1, c.y + 1, 16, 16, 'vanilla.slotDark'); }
+    L.frame(p, l.x, l.y, l.w, l.h, 'vanilla.tooltipLine');
+    stacks.forEach((s, i) => {
+      const c = l.cell(i);
+      s.icon(p, c.x + 1, c.y + 1);
+      if (s.count > 1) L.slotCount(p, c.x, c.y, String(s.count));
+    });
+    return l;
+  };
+  // A sketch of the game's bundle tooltip (the UI panel bundle_cursor_tooltip), not Lamium's drawing: at the
+  // pointer + (10, 10), 90 units wide; from L-448 Known: up to 12 stacks all shown, more as 10 shown, a "+n"
+  // cell and an empty one in 3 rows of 4 (showAll: every stack, L-448 way 3), the most recently added first,
+  // the wheel's choice framed (selected < 0: none). Its fill,
+  // cell look and height are drawn with the item tooltip's look and are not measured.
+  L.gameBundleTooltip = (p, pointer, stacks, selected, { showAll = false } = {}) => {
+    const cols = 4, all = showAll || stacks.length <= 12, shown = all ? stacks.length : 10;
+    const cells = all ? stacks.length : 12, rows = Math.max(1, Math.ceil(cells / cols));
+    const x = pointer.x + 10, y = pointer.y + 10, w = 90, h = rows * 18 + 10, gx = x + (w - cols * 18) / 2;
+    L.gameTooltip(p, x, y, w, h);
+    for (let i = 0; i < cells; i++) {
+      const cx = gx + (i % cols) * 18, cy = y + 5 + Math.floor(i / cols) * 18;
+      L.fill(p, cx + 1, cy + 1, 16, 16, 'vanilla.slotDark');
+      if (i < shown) {
+        stacks[i].icon(p, cx + 1, cy + 1);
+        if (stacks[i].count > 1) L.slotCount(p, cx, cy, String(stacks[i].count));
+        if (i === selected) L.frame(p, cx, cy, 18, 18, 'white');
+      } else if (i === shown && !all) L.label(p, cx, cy + 5, 18, '+' + (stacks.length - shown), { align: 'center' });
+    }
+    return { x, y, w, h };
+  };
   // ListViewWidgets.cpp amountText: chests of 27 stacks, stacks, items.
   L.amountText = (n, stack = 64) => {
     const chest = 27 * stack, chests = Math.floor(n / chest), stacks = Math.floor((n % chest) / stack), items = n % stack, parts = [];
