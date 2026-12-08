@@ -146,7 +146,7 @@ from the file); never restate them here.
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
    two of L-436 target card ignore list, L-448 bundle contents and L-414
-   redstone power (research first); L-435 smooth camera turning, L-447
+   redstone power (dust digits, small choices left); L-435 smooth camera turning, L-447
    paper doll always visible and L-449 entity highlight are done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
@@ -195,7 +195,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
-- [L-414](backlog/L-414.md) Redstone power level overlay (Design): Research done (2026-12-08): dust power follows the server, a comparator's level and the client circuit graph do not; what to show is the maintainer's choice; a player request (BACKLOG order 2)
+- [L-414](backlog/L-414.md) Redstone power level overlay (Design): Waiting for the maintainer: the switch, range, zero and color (dust digits like the light overlay decided 2026-12-08); a player request (BACKLOG order 2)
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
@@ -229,11 +229,12 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design): Research done (2026-12-08): the game's wheel reaches only the stacks its tooltip shows; the maintainer chooses the way; asked for on Discord (2026-12-03)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
-- [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
+- [L-462](backlog/L-462.md) World map: save an area as an image (Design): Open, not started (asked for by a player, recorded 2026-12-08)
 
 ## Later / parked
 
+- [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Parked (maintainer 2026-12-08): not started while it means changing state on the integrated server (asked for on Discord 2026-12-04)
 - [L-461](backlog/L-461.md) Entity highlight: a model outline or glow (Research): Parked (maintainer 2026-12-08): Entity highlight keeps its box; reopen with a new way to draw the model flat or outlined
 - [L-166](backlog/L-166.md) Villager trade helpers: favorites and assisted trading (Design): Part 1 (Shift + right-click repeated trading) shipped in 0.2.1; part 2 parked (maintainer 2026-12-04), not approved to build
 - [L-167](backlog/L-167.md) Change the language and resource packs from inside a world (Research): Partly done: Game language and Skip server resource packs shipped in 0.2.1; the global pack work parked (maintainer 2026-12-04)
