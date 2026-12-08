@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smooth camera easing FreeCamera and Zoom (L-435, 2026-12-08)
+
+`8798f0a0` on `night/L-435` (DLL SHA-256
+`1f606811fe4db4cda377920e5b91b7cd8a4cccf804968a928ad0e35112f0560e`),
+1.26.60.05 Dev, by the maintainer, all four checks OK:
+- FreeCamera eases, but even at 100 % it still feels jerky: keyboard
+  moves turn by 90 degrees and the inertia is weak.
+- Zoom on, off and the wheel feel right at 100 %; below that the zoom is
+  quick and a wheel change ends between two finger strokes, so the change
+  stops unnaturally.
+- The cap's 0-360°/s range in steps of 15 and the removed Zoom child
+  seen; a menu stops FreeCamera and ends Zoom at once.
+- Remarks: the switch mixes two uses (smooth zoom, and a recording
+  camera); both should stay off by default, whether to mix them is open.
+  FreeCamera's redraw when the eye enters and leaves terrain would disturb
+  recording.
+
 ## Smooth camera turning tried by the maintainer (L-435, 2026-12-08)
 
 `b0674cd1` on `night/L-435` (DLL SHA-256
