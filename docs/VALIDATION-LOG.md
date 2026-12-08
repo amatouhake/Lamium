@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map area image, shulker grid in the tooltip, bundle panel probe (L-462, L-463, L-448, 2026-12-09)
+
+`a0ba2a32` on main with `world_probe` (DLL SHA-256
+`216c41c6972d1b21017facd3cd878ba72d27df7810e4aeda262c2998e08c959c`),
+1.26.60.05 Dev, local world, by the maintainer. One build for three
+sessions' changes after the probe deploy had overwritten the L-462 one.
+- L-462 OK: Shift + left drag draws the rectangle, the plate stays, the
+  marks inside are selected, Esc clears; "Save as image" saves a PNG of the
+  terrain shown with transparent unrecorded parts and "Open folder" opens
+  `map-images/`. Remark: the plate's text has almost no right padding. Not
+  seen: the size limit and quitting during a large save (no large recorded
+  area yet).
+- L-463 NG: over a shulker box with contents the tooltip gets its empty
+  room but no grid and no items are drawn. The long name and the recipe
+  list tooltip showed no extra gap; the empty box case was not judged.
+- Settings: the previews' three rows OK.
+- L-448 probe OK: the game's panel hides every other 3 s, the wheel still
+  moves the choice while hidden, no flicker; while shown, the vanilla
+  panel's chosen cell look and name line change with the wheel.
+- Nothing else changed (map panning, wheel and menus; the backdrop's 5 %
+  steps reach 50 %).
+
 ## Recipe panels' backdrop opacity (L-454, 2026-12-08)
 
 `0161ba3e` on main (DLL SHA-256
