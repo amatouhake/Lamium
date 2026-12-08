@@ -243,7 +243,7 @@ void drawLines(BaseActorRenderContext& context, std::span<Line const> lines, boo
 // listed type, up to the render distance, the nearest maxBoxes. Through walls
 // moves every corner along its ray to just in front of the eye
 // (BlockHighlight.h throughWall), so no terrain hides it; the rainbow's hue
-// is quantized so a frame needs at most a dozen line draws.
+// is quantized so a frame needs at most rainbowSteps line draws.
 void drawEntityHighlight(BaseActorRenderContext& context, IClientInstance& client, LocalPlayer& player,
                          Settings::Visuals const& visuals) {
     namespace eh = visuals::entity_highlight;
@@ -269,7 +269,7 @@ void drawEntityHighlight(BaseActorRenderContext& context, IClientInstance& clien
     }
     if (seen.empty()) return;
     eh::keepNearest(seen, eh::maxBoxes);
-    constexpr size_t hues = 12;
+    constexpr size_t hues = eh::rainbowSteps;
     std::array<std::vector<Line>, hues> byHue;
     bool const animated = visuals::highlight::animated(visuals.entityHighlightColor);
     double const seconds = std::fmod(std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), 3600.0);

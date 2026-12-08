@@ -14,6 +14,10 @@ inline constexpr size_t maxTypes = 32;
 // Boxes drawn at most in one frame, nearest first (as Block highlight keeps
 // the nearest faces).
 inline constexpr size_t maxBoxes = 128;
+// The rainbow's hue is quantized to this many colors, one line draw each; with
+// the 3 s turn a box changes color 16 times a second (12 showed steps, the
+// maintainer 2026-12-08).
+inline constexpr size_t rainbowSteps = 48;
 enum class Change { Added, Removed, Full, Invalid };
 // Adds the type, or removes it when already listed.
 inline Change toggle(std::vector<std::string>& types, std::string_view name) {
