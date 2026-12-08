@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Grey redstone 0; preview cells in the bundle cell color (L-414, L-448, 2026-12-08)
+
+`10463be5` on main (DLL SHA-256
+`947f4c1c289fbbfe903d491143013fc5f5e52d67dce3a4a4ac43ff6b2e324397`),
+1.26.60.05 Dev, local world, by the maintainer, all OK: unpowered dust's 0
+in grey at full ink is told apart from the white 1-15 at a glance; bundle
+and shulker box previews draw their cells in the game's bundle cell color
+(#211a23), empty cells still told apart with "Show empty" on; nothing else
+changed. `b5198aaa` (the cell color alone, deployed just before) was
+marked OK on the same items and is contained in this build.
+
 ## Redstone digits raised; container previews in the tooltip box (L-414, L-448, 2026-12-08)
 
 `7343822a` on main (DLL SHA-256
