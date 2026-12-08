@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Entity highlight rainbow in 48 steps (L-449, 2026-12-08)
+
+`64da9500` on `night/L-449` (DLL SHA-256
+`1825db0a2de15def440f418758f36feacdca4b6e2ba8059829f9068b2360bc95`),
+1.26.60.05 Dev, by the maintainer, all three OK: the rainbow changes
+smoothly enough; many boxes (many summoned cows) do not slow the game;
+nothing else changed. Also seen: still colors, the toggle key and the aim
+key, the Nether and a server. The 128 limit seemed to work, but no toast
+said so, unlike Block highlight's. Not seen: the End, Pocket UI.
+
 ## Entity highlight box and list, tried by the maintainer (L-449, 2026-12-08)
 
 `0d7cde2b` on `night/L-449` (DLL SHA-256
