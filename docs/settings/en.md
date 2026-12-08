@@ -665,11 +665,9 @@ Inspect shulker box or bundle contents on hover.
 
 | Setting | Default | Description |
 |---|---|---|
-| Shulker box previews | On | Show shulker box contents when container previews are enabled. |
-| Show empty shulker boxes | On | Show the preview even when the shulker box is empty; requires Shulker box previews. |
-| Hide shulker box contents text | On | Hide vanilla contents text only while Shulker box previews are enabled. |
+| Shulker box previews | On | Show a shulker box's contents inside its tooltip, in place of the game's list. |
 | Bundle previews | On | Show Bundle contents when container previews are enabled. |
-| Show empty Bundles | On | Show the preview even when the Bundle is empty; requires Bundle previews. |
+| Show empty ones | On | Show the empty cells of an empty shulker box or Bundle too. |
 
 #### Item details
 

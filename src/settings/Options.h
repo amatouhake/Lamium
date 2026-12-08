@@ -517,10 +517,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::lighting, &Settings::Lighting::nightVisionEven>("lighting.nightVisionEven", "nightVision", "nightVisionEven"),
     toggle<&Settings::inspection, &Settings::Inspection::containerPreviews>("inspection.containerPreviews", "previews", "previews"),
     toggle<&Settings::inspection, &Settings::Inspection::shulkerPreviews>("inspection.shulkerPreviews", "previews", "shulkerPreviews"),
-    toggle<&Settings::inspection, &Settings::Inspection::emptyShulkerPreviews>("inspection.emptyShulkerPreviews", "previews", "emptyShulkerPreviews"),
-    toggle<&Settings::inspection, &Settings::Inspection::hideShulkerContents>("inspection.hideShulkerContents", "previews", "hideShulkerContents"),
     toggle<&Settings::inspection, &Settings::Inspection::bundlePreviews>("inspection.bundlePreviews", "previews", "bundlePreviews"),
-    toggle<&Settings::inspection, &Settings::Inspection::emptyBundlePreviews>("inspection.emptyBundlePreviews", "previews", "emptyBundlePreviews"),
+    toggle<&Settings::inspection, &Settings::Inspection::emptyPreviews>("inspection.emptyPreviews", "previews", "emptyPreviews"),
     // One heading, a switch per kind of line, in the tooltip's order (L-319).
     toggle<&Settings::inspection, &Settings::Inspection::itemTooltip>("inspection.itemTooltip", "itemDetails", "itemTooltip"),
     toggle<&Settings::inspection, &Settings::Inspection::durability>("inspection.durability", "itemDetails", "durability"),

@@ -192,7 +192,7 @@ LL_TYPE_INSTANCE_HOOK(ShulkerContentsText, ll::memory::HookPriority::Normal, Shu
     int glyphs = 0;
     try {
         if (runtime.enabled() && preferences.containerPreviews && preferences.shulkerPreviews
-            && (preferences.emptyShulkerPreviews || holdsItems(stack)))
+            && (preferences.emptyPreviews || holdsItems(stack)))
             glyphs = tooltip::gridGlyphs(glyphUnits.load());
     } catch (...) {
         glyphs = 0;
@@ -518,7 +518,7 @@ bool start() {
             if (!contents || shulker || !settings->inspection.containerPreviews) return;
             auto const& preferences = settings->inspection;
             if (!preferences.bundlePreviews) return;
-            if (contents->filledSlotCount() == 0 && contents->skippedSlotCount == 0 && !preferences.emptyBundlePreviews) return;
+            if (contents->filledSlotCount() == 0 && contents->skippedSlotCount == 0 && !preferences.emptyPreviews) return;
             std::optional<render::HoverTextBox> hoverText;
             if (tooltipBox && tooltipBox->frame == frame) hoverText = tooltipBox->box;
             if (auto box = bundleTooltipBox(event.screenView())) {

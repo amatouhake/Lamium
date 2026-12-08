@@ -365,8 +365,9 @@ build them.
 ### Container previews and Item details
 
 Inside the game's item tooltip. With Item details off the tooltip is the game's own and
-its switches keep their values; Container previews' "Hide shulker box contents text"
-still applies then.
+its switches keep their values; a Shulker Box's contents grid still shows then. Container
+previews has three switches: Shulker Box previews, Bundle previews and one "Show empty
+ones" for both.
 
 - A Shulker Box's contents inside the game's tooltip, under its text, as the box's 3 x 9
   grid in place of the game's list. A Bundle's contents in the game's tooltip box right

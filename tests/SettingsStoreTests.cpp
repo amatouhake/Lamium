@@ -630,9 +630,6 @@ void settingsStoreTests() {
           "OpenHotkeys is unbound by default");
     check(decodeSettings(R"({"interface":{"gameplayHints":false}})").ui.automationStatus,
           "removed gameplay hints key loads without error");
-    check(old.inspection.hideShulkerContents
-          && !decodeSettings(R"({"inspection":{"hideShulkerContents":false}})").inspection.hideShulkerContents,
-          "the shulker box contents text is hidden unless a saved choice keeps it");
     check(!old.inspection.itemDetailsTags && !old.inspection.itemDetailsNbt, "item tags and NBT stay out of tooltips until asked for (L-319)");
     {
         auto off = decodeSettings(R"({"inspection":{"itemDetails":false}})").inspection;
@@ -643,9 +640,14 @@ void settingsStoreTests() {
               && split.itemDetailsStew && split.itemDetailsId && !split.itemDetails,
               "a file from before the stew's effect and the ID had switches keeps what Item details showed (L-319)");
     }
-    check(old.inspection.shulkerPreviews && old.inspection.emptyShulkerPreviews
-          && old.inspection.bundlePreviews && old.inspection.emptyBundlePreviews,
+    check(old.inspection.shulkerPreviews && old.inspection.bundlePreviews && old.inspection.emptyPreviews,
           "older files retain the existing preview behavior including empty containers");
+    check(decodeSettings(R"({"inspection":{"emptyShulkerPreviews":true,"emptyBundlePreviews":true}})").inspection.emptyPreviews
+              && !decodeSettings(R"({"inspection":{"emptyShulkerPreviews":false}})").inspection.emptyPreviews
+              && !decodeSettings(R"({"inspection":{"emptyBundlePreviews":false,"emptyShulkerPreviews":true}})").inspection.emptyPreviews
+              && decodeSettings(R"({"inspection":{"emptyBundlePreviews":false,"emptyPreviews":true}})").inspection.emptyPreviews
+              && decodeSettings(R"({"inspection":{"hideShulkerContents":false}})").inspection.emptyPreviews,
+          "the two old Show empty switches load into the one, hidden if either hid them; the one's own key wins (L-448)");
     auto partial = decodeSettings(R"({"camera":{"magnification":6}})");
     check(!old.visuals.hideOffhand, "existing settings keep the offhand visible");
     check(partial.camera.magnification == 6 && !partial.camera.zoomToggle, "missing fields use defaults");

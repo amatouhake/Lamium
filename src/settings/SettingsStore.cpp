@@ -265,10 +265,10 @@ Json encode(Settings const& settings) {
         {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},
-                        {"emptyShulkerPreviews", settings.inspection.emptyShulkerPreviews},
-                        {"hideShulkerContents", settings.inspection.hideShulkerContents},
                         {"bundlePreviews", settings.inspection.bundlePreviews},
-                        {"emptyBundlePreviews", settings.inspection.emptyBundlePreviews},
+                        {"emptyPreviews", settings.inspection.emptyPreviews},
+                        // Merged into emptyPreviews, and the contents text is always replaced (L-448, L-463).
+                        {"emptyShulkerPreviews", nullptr}, {"emptyBundlePreviews", nullptr}, {"hideShulkerContents", nullptr},
                         {"itemTooltip", settings.inspection.itemTooltip},
                         {"durability", settings.inspection.durability},
                         {"foodValues", settings.inspection.foodValues},
@@ -781,10 +781,11 @@ Settings decodeSettings(std::string_view text) {
         value.inspection.lockedTrades = settingsValue(data.at("inspection"), "lockedTrades", value.inspection.lockedTrades);
         value.inspection.englishSearch = settingsValue(data.at("inspection"), "englishSearch", value.inspection.englishSearch);
         value.inspection.shulkerPreviews = settingsValue(data.at("inspection"), "shulkerPreviews", value.inspection.shulkerPreviews);
-        value.inspection.emptyShulkerPreviews = settingsValue(data.at("inspection"), "emptyShulkerPreviews", value.inspection.emptyShulkerPreviews);
-        value.inspection.hideShulkerContents = settingsValue(data.at("inspection"), "hideShulkerContents", value.inspection.hideShulkerContents);
         value.inspection.bundlePreviews = settingsValue(data.at("inspection"), "bundlePreviews", value.inspection.bundlePreviews);
-        value.inspection.emptyBundlePreviews = settingsValue(data.at("inspection"), "emptyBundlePreviews", value.inspection.emptyBundlePreviews);
+        // An older file's two "Show empty" switches: empty ones stay hidden if either kind hid them.
+        bool const emptyShulker = settingsValue(data.at("inspection"), "emptyShulkerPreviews", value.inspection.emptyPreviews);
+        bool const emptyBundle = settingsValue(data.at("inspection"), "emptyBundlePreviews", value.inspection.emptyPreviews);
+        value.inspection.emptyPreviews = settingsValue(data.at("inspection"), "emptyPreviews", emptyShulker && emptyBundle);
     }
     if (data.contains("inventory") && data.at("inventory").is_object()) {
         value.inventory.sorting = settingsValue(data.at("inventory"), "sorting", value.inventory.sorting);

@@ -87,10 +87,8 @@ struct Settings {
     struct Inspection {
         bool containerPreviews = true;
         bool shulkerPreviews = true;
-        bool emptyShulkerPreviews = true;
-        bool hideShulkerContents = true; // The preview shows the same contents (2026-11-13).
         bool bundlePreviews = true;
-        bool emptyBundlePreviews = true;
+        bool emptyPreviews = true; // One for both kinds (L-448, 2026-12-08)
         bool durability = true;
         bool foodValues = true; // Hunger and saturation gain on hovered food (L-64)
         bool workPenalty = true; // An item's anvil work penalty in its tooltip (L-319)

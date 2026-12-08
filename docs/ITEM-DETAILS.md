@@ -32,8 +32,8 @@ ID and technical lines, not this switch).
 - Main switch off: the hook returns the game's text untouched and the
   children keep their values; their rows are dimmed as
   [DESIGN.md](DESIGN.md) "Screens" says. Its use is comparing with the game's own tooltip.
-  "Hide shulker box contents text" (Container previews) still applies while
-  it is off, and its help says so (maintainer 2026-11-15).
+  A shulker box's grid (Container previews) still replaces the game's
+  contents list while it is off.
 - Each child works alone: tags and NBT do not need Property values on.
 - A settings file without `itemDetailsStew` or `itemDetailsId` takes the
   file's `inspection.itemDetails` for them, so a file from before the split
@@ -198,7 +198,7 @@ long as the button is).
 ## Limits
 
 - "Main switch off leaves the game's own tooltip" holds for the lines above
-  only; "Hide shulker box contents text" stays in force (L-319 Open).
+  only; a shulker box's grid stays (L-319 Open).
 - With "Show NBT" on, a small entry (under 32 tags, no long string or
   array) is still serialised whole (`toSnbt`) and cut to 60 characters
   afterwards; the locked-trades tip asks for the text every frame (L-319
