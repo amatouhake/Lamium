@@ -141,6 +141,7 @@ enum class Target {
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
     InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
     NoticeFolder, // The saved image notice's Open folder (L-462).
+    AreaPlate, AreaSave, // The chosen area's size plate and its Save as image button (L-462).
     // The side panel: its background, header buttons, list and editor.
     Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
@@ -2277,24 +2278,37 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto clampY = [&](double v) { return std::clamp(static_cast<float>(std::round(v)), -2.f, size.y + 2); };
     float x0 = clampX(view.screenX(a.x0)), y0 = clampY(view.screenY(a.z0));
     float w = std::max(clampX(view.screenX(a.x1)) - x0, 1.f), h = std::max(clampY(view.screenY(a.z1)) - y0, 1.f);
-    bool const fits = area_image::fits(a);
+    bool const fits = area_image::fits(a), dragging = state.area->dragging;
     ui::fill(context, x0, y0, w, h, ui::palette::accent, .12f);
     ui::frame(context, x0, y0, w, h, fits ? ui::palette::accent : ui::palette::warning);
-    std::vector<std::string> lines{ui::translated("worldMap.areaPixels", a.width(), a.height(), a.width(), a.height())};
-    if (!fits) lines.push_back(ui::translated("worldMap.areaTooLarge", area_image::limitSide, area_image::limitSide));
-    constexpr float pad = ui::tipPad, lineHeight = 10;
-    float pw = 0;
-    for (auto const& line : lines) pw = std::max(pw, ui::textWidth(context, line));
-    pw += 2 * pad + 3; // The measured width falls short of the drawn text (seen 2026-12-09).
-    float ph = static_cast<float>(lines.size()) * lineHeight + 2 * pad - 1;
+    // The plate: the size, the Save as image button once the drag ends, and
+    // under them why it cannot be saved now (L-462).
+    auto const sizeText = ui::translated("worldMap.areaPixels", a.width(), a.height(), a.width(), a.height());
+    auto const saveText = ui::translated("worldMap.saveImage");
+    auto const refusal = areaRefusal();
+    constexpr float pad = ui::tipPad, rowHeight = 15, lineHeight = 10, buttonHeight = 11;
+    // The measured width falls short of the drawn text (seen 2026-12-09).
+    float const textW = ui::textWidth(context, sizeText) + 3, bw = ui::textWidth(context, saveText) + 8;
+    float pw = pad + textW + (dragging ? pad : 6 + bw + 2);
+    if (refusal) pw = std::max(pw, ui::textWidth(context, *refusal) + 3 + 2 * pad);
+    float const ph = refusal ? rowHeight - 1 + lineHeight + pad : rowHeight;
     float const top = state.top + 2, bottom = size.y - bottomHeight - 2;
     float px = std::clamp(x0, 2.f, std::max(2.f, size.x - state.panelWidth - pw - 2)), py = y0 + h + 3;
     if (py + ph > bottom) py = y0 - 3 - ph;
     if (py < top) py = std::clamp(y0 + 3, top, std::max(top, bottom - ph));
     ui::drawTipBox(context, px, py, pw, ph, !fits);
-    for (size_t i = 0; i < lines.size(); ++i)
-        ui::label(context, px + pad, py + pad - 1 + static_cast<float>(i) * lineHeight + ui::boxTextInset(), pw - 2 * pad, lines[i],
-                  i ? ui::palette::warning : ui::palette::text);
+    state.hits.push_back({px, py, pw, ph, Target::AreaPlate});
+    ui::label(context, px + pad, py + 2 + ui::boxTextInset(), textW, sizeText, ui::palette::text);
+    if (!dragging) {
+        float const bx = px + pw - bw - 2, by = py + 2;
+        bool const enabled = !refusal;
+        ui::drawButton(context, bx, by, bw, buttonHeight, saveText, enabled && hovering(bx, by, bw, buttonHeight),
+                       ui::ButtonKind::Primary, enabled);
+        if (enabled) state.hits.push_back({bx, by, bw, buttonHeight, Target::AreaSave});
+    }
+    if (refusal)
+        ui::label(context, px + pad, py + rowHeight - 1 + ui::boxTextInset(), pw - 2 * pad, *refusal,
+                  fits ? ui::palette::faint : ui::palette::warning);
 }
 void drawKindMenu(MinecraftUIRenderContext& context) {
     if (!state.kindMenu || state.panelWidth <= 0) return;
@@ -2551,6 +2565,8 @@ Request press(float x, float y, bool right) {
     if (hit) {
         switch (hit->target) {
         case Target::Close: request.kind = Request::Kind::Close; return request;
+        case Target::AreaPlate: return request;
+        case Target::AreaSave: saveArea(); return request;
         case Target::NoticeFolder:
             if (!image_export::openFolder()) say(ui::translated("worldMap.openFolderError"), true);
             return request;
