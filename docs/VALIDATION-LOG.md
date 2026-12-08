@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Eased Zoom as a spring (L-435, 2026-12-08)
+
+`459ffcab` on `night/L-435` (DLL SHA-256
+`9ddd4999f116fabed2bf795e43ca53a9a4f62f1a58fb07d5075d2b61bd123f41`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: with Smooth
+camera or Smooth zoom on, the magnification keeps moving between wheel
+strokes and does not speed up at the next notch; Zoom on and off start
+and stop gently without overshoot; with both off Zoom is as before.
+
 ## Smooth camera winning over Smooth zoom (L-435, 2026-12-08)
 
 `04bc759a` on `night/L-435` (DLL SHA-256
