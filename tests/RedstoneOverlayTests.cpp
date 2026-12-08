@@ -25,8 +25,8 @@ void redstoneOverlayTests() {
         check(!quads.empty(), "every power has a digit");
         for (auto const& quad : quads)
             for (auto p : quad.corners)
-                check(p.x > -1 && p.x < 0 && p.z > -16 && p.z < -15 && p.y - -64 > digitLift && p.y < -63.9,
-                      "dust digits stay in their cell, above the light overlay's digit height");
+                check(p.x > -1 && p.x < 0 && p.z > -16 && p.z < -15 && p.y - -64 > 1.0 / 16 && p.y < -63.9,
+                      "dust digits stay in their cell, above a sixteenth of a block (the dust)");
         std::vector<Line> lines;
         appendRedstoneLines(lines, {{0, 0, 0}, power}, Facing::North);
         check(!lines.empty() && lines.front().from.y > redstoneDigitLift, "line digits sit above the filled ones");

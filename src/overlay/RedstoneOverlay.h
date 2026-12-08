@@ -28,10 +28,11 @@ std::vector<RedstoneMarker> sampleRedstoneBox(Cell low, Cell high, Sample&& samp
     return result;
 }
 // The dust lies in its own cell, a little above the floor: the digits sit
-// above it so the dust's face does not cover them.
-inline constexpr double redstoneDigitLift = .03, redstoneLineLift = .033;
-// Unpowered dust still reads 0, fainter, so it is told from dust out of range.
-inline constexpr float redstoneZeroShare = .45f;
+// above a sixteenth of a block so the dust's face does not cover them (at
+// 3 cm it did from some angles, 2026-12-08).
+inline constexpr double redstoneDigitLift = .07, redstoneLineLift = .073;
+// Unpowered dust still reads 0, a little fainter (45 % was hard to see).
+inline constexpr float redstoneZeroShare = .75f;
 inline float redstoneInk(unsigned power, float ink) { return power ? ink : ink * redstoneZeroShare; }
 inline void appendRedstoneQuads(std::vector<Quad>& quads, RedstoneMarker const& marker, Facing facing) {
     for (auto r : lightDigitRects(marker.power))

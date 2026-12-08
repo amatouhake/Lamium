@@ -57,10 +57,10 @@ default off, toggle key `redstoneoverlay`, unbound; `overlays.redstoneRange`
 - Only redstone dust: its `redstone_signal` block state (0-15), which follows
   the server. Comparators, repeaters and other parts get no number; a
   comparator's level is not current on the client (L-414 Known).
-- The digits lie on the dust, 3 cm above the floor (the dust's face covered
-  the light overlay's 12 mm), white like the light digits, and always turn
-  toward the view (no fixed direction setting). Unpowered dust shows a 0 at
-  45 % of the ink.
+- The digits lie on the dust, 7 cm above the floor (at 3 cm the dust's face
+  covered them from some angles), white like the light digits, and always
+  turn toward the view (no fixed direction setting). Unpowered dust shows a
+  0 at 75 % of the ink (45 % was hard to see).
 - The same per-column scheme as the light overlay: a bounded number of
   columns read per frame, meshes rebuilt nearest first within a budget,
   released when switched off, on world exit and on a dimension or range change.
