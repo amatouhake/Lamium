@@ -906,8 +906,9 @@ void drawItemList(Frame& f) {
         auto nameAt = [&](int cell) -> std::string const& { return names[static_cast<size_t>(visible[static_cast<size_t>(first + cell)])]; };
         if (hovered >= 0 && first + hovered < count) hoverItem = nameAt(hovered);
         // A dimmed panel to the screen's edge: the game dims the world too little for bare icons.
-        fill(context, layout.left, layout.top, layout.width, layout.height, palette::panel, .5f);
-        if (!itemsPanel->first) fill(context, layout.left + 3, layout.top, layout.width - 6, 1, palette::white, .2f);
+        int const backdrop = prefs->inventory.recipesBackdrop;
+        fill(context, layout.left, layout.top, layout.width, layout.height, palette::panel, band::backdropAlpha(backdrop));
+        if (!itemsPanel->first) fill(context, layout.left + 3, layout.top, layout.width - 6, 1, palette::white, band::backdropRuleAlpha(backdrop));
         // The pager at the bar's right end; the wheel turns pages too.
         auto const pager = drawPager(context, layout.left + layout.width - 3, layout.top + 1, page, pages, px, py);
         if (leftPress && took({pager.prevX, pager.y, Pager::size, Pager::size})) page = std::max(0, page - 1);
@@ -989,7 +990,7 @@ void drawBands(Frame& f) {
     frame.taking = taking;
     for (auto const& panel : placed) {
         if (panel.page == band::Page::Items) continue;
-        bandPages::ground(frame, panel.box, !panel.first);
+        bandPages::ground(frame, panel.box, !panel.first, prefs->inventory.recipesBackdrop);
         bandBoxes.push_back({panel.box.x, panel.box.y, panel.box.w, panel.box.h});
         if (panel.page == band::Page::Favorites) {
             favoritesBox = {panel.box.x, panel.box.y, panel.box.w, panel.box.h};

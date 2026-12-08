@@ -20,11 +20,11 @@ SideList sideList = SideList::Gather;
 constexpr float smallIcon = .625f;
 }
 void showWanted() { sideList = SideList::Wanted; }
-void ground(Frame& frame, band::Box box, bool rule) {
+void ground(Frame& frame, band::Box box, bool rule, int backdrop) {
     using namespace lamium::ui;
     // A dimmed panel to the screen's edge: the game dims the world too little for bare icons.
-    fill(frame.context, box.x, box.y, box.w, box.h, palette::panel, .5f);
-    if (rule) fill(frame.context, box.x + 3, box.y, box.w - 6, 1, palette::white, .2f);
+    fill(frame.context, box.x, box.y, box.w, box.h, palette::panel, band::backdropAlpha(backdrop));
+    if (rule) fill(frame.context, box.x + 3, box.y, box.w - 6, 1, palette::white, band::backdropRuleAlpha(backdrop));
 }
 void favorites(Frame& frame, SideLayout const& panel) {
     using namespace lamium::ui;

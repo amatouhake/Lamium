@@ -37,6 +37,9 @@ after using the first build. What is still open is in the L-item.
   lines carry item icons; what else it shows is decided with the plan).
 - Both side lists lie on a dimmed panel that runs to the screen's edge, with
   no frame and no margin: the game dims the world too little for bare icons.
+  "Background opacity" (`inventory.recipesBackdrop`, 0-100 %, default 50 %,
+  the HUD's word and step) sets it for every panel; 0 % leaves the world as
+  the game draws it, and the thin rule between panels fades with it (L-454).
   The item list's and the favorites' cells stand in the middle of their
   panel, the width that holds no whole cell half on each side (L-409).
 - The favorite key puts the hovered item in or takes it out, wherever it

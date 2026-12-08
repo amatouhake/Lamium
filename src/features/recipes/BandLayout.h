@@ -11,6 +11,10 @@
 // its length (top to bottom beside, left to right above and below) by their shares. Pure.
 namespace lamium::recipes::band {
 enum class Page { Items, Favorites, Plan };
+// L-454: the panels' dimmed backdrop as a percentage, as the HUD's background opacity; the thin rule
+// between panels fades with it below today's 50 %, so 0 % leaves the world as the game draws it.
+inline float backdropAlpha(int percent) { return static_cast<float>(std::clamp(percent, 0, 100)) / 100.f; }
+inline float backdropRuleAlpha(int percent) { return .2f * std::min(1.f, backdropAlpha(percent) * 2); }
 inline constexpr int pageCount = 3;
 inline constexpr std::array<std::string_view, pageCount> pageNames{"items", "favorites", "plan"};
 inline std::optional<Page> pageNamed(std::string_view name) {

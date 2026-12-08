@@ -40,7 +40,7 @@ struct Frame {
     }
 };
 // The panel's ground; `rule`: a line at its top, where it follows another panel of its region.
-void ground(Frame& frame, band::Box box, bool rule);
+void ground(Frame& frame, band::Box box, bool rule, int backdrop); // backdrop: percent (L-454)
 void favorites(Frame& frame, SideLayout const& panel);
 // `openPlan`: the window on a tab, in front of the recipe view.
 void plan(Frame& frame, SideLayout const& panel, LocalPlayer& player, std::vector<Handed> const& handed,

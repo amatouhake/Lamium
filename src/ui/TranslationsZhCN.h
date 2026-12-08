@@ -136,6 +136,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"recipesFavorites", "收藏: {}"},
     {"help.inventory.recipesFavorites", "将收藏的物品显示在游戏窗口左侧面板中，并启用将指针所指物品加入收藏的按键。"},
     {"searchHighlight", "在物品栏中突出显示搜索结果: {}"},
+    {"help.inventory.recipesBackdrop", "游戏窗口旁的面板（物品列表、收藏和计划）背景的深浅。设为 0% 时，后面的景色按游戏原样显示。"},
     {"help.inventory.searchHighlight", "搜索栏中有文字时，将当前界面中不匹配的格子变暗。也可用搜索栏旁的按钮切换。"},
     {"recipes.highlight", "在物品栏中突出显示: {}"},
     {"feature.plan", "计划"},

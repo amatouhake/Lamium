@@ -139,6 +139,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"recipesFavorites", "Favorites: {}", "お気に入り: {}"},
     {"help.inventory.recipesFavorites", "Items kept as favorites, in the panel left of the game's window, and the key that keeps the item under the pointer as one.", "お気に入りにしたアイテムをゲームのウィンドウの左のパネルに並べ、カーソルのアイテムをお気に入りにするキーを使えるようにします。"},
     {"searchHighlight", "Highlight search matches in the inventory: {}", "検索に合うアイテムをインベントリで目立たせる: {}"},
+    {"help.inventory.recipesBackdrop", "How dark the panels beside the game's window are (the item list, favorites and the plan). At 0% the world behind shows as the game draws it.", "ゲームのウィンドウの横のパネル（アイテム一覧・お気に入り・計画）の背景をどれだけ暗くするか。0% にすると後ろの景色がゲームの表示のまま見えます。"},
     {"help.inventory.searchHighlight", "While the search field holds text, the slots of the open screen whose items do not match are darkened. The button beside the field switches it too.", "検索欄に文字があるとき、開いている画面のスロットのうち一致しないものを暗くします。検索欄の横のボタンでも切り替えられます。"},
     {"recipes.highlight", "Highlight in the inventory: {}", "インベントリをハイライト: {}"},
     {"feature.plan", "Plan", "計画"},

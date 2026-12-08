@@ -22,6 +22,10 @@ void settingsStoreTests() {
     {
         using namespace recipes::band;
         check(decodeSettings("{}").inventory.bands == defaultLayout(), "the bands start as today's (L-374)");
+        check(decodeSettings("{}").inventory.recipesBackdrop == 50
+                  && decodeSettings(R"({"inventory":{"recipesBackdrop":0}})").inventory.recipesBackdrop == 0
+                  && decodeSettings(R"({"inventory":{"recipesBackdrop":300}})").inventory.recipesBackdrop == 100,
+              "the panels' backdrop starts at today's 50 %, loads 0 and clamps (L-454)");
         auto bands = decodeSettings(R"({"inventory":{"bands":{"right":[{"page":"items","share":60},{"page":"plan","share":40},{"page":"nope"}],"top":[{"page":"favorites"}],"left":"x"}}})").inventory.bands;
         check(bands.regions[Left].empty() && bands.regions[Right].size() == 2 && bands.regions[Right][1] == Panel{Page::Plan, 40}
                   && bands.regions[Top].size() == 1 && bands.regions[Top][0].share == 100,

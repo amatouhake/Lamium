@@ -113,6 +113,7 @@ struct Settings {
         bool plan = false, stores = false, storeMarks = true;
         recipes::band::Layout bands = recipes::band::defaultLayout(); // the item screens' bands (L-374)
         bool searchHighlight = false; // the game's slots that do not match the search darkened (L-378)
+        int recipesBackdrop = 50; // Percent, the dimmed panels on the item screens' bands (L-454)
         bool massCraft = false; // The key that crafts and throws out an item's recipe, while held (L-165)
         float massCraftDelay = .3f; // Seconds the key is held before it starts
         bool deathRestoreAll = false; // Also the main inventory; off: the hotbar, armor and offhand
@@ -479,6 +480,7 @@ struct Settings {
         information.debugEntityTypes = std::clamp(information.debugEntityTypes, 0, 2);
         ui.hudRowHeight = std::clamp(ui.hudRowHeight, 9, 16);
         ui.hudBackgroundOpacity = std::clamp(ui.hudBackgroundOpacity, 0, 100);
+        inventory.recipesBackdrop = std::clamp(inventory.recipesBackdrop, 0, 100);
         information.durabilityLook = std::clamp(information.durabilityLook, 0, 2);
         ui.animations = std::clamp(ui.animations, 0, 2);
         information.targetGrowth = std::clamp(information.targetGrowth, 0, 1);

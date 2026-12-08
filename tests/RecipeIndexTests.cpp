@@ -1059,6 +1059,9 @@ void recipeIndexTests() {
         check(regions.boxes[Left] == Box{0, 0, 206, 360} && regions.boxes[Right] == Box{434, 0, 206, 360}
               && regions.boxes[Top] == Box{210, 0, 220, 95} && regions.boxes[Bottom] == Box{210, 265, 220, 65},
               "regions lie beside the window to the screen's edges, and above and below it");
+        check(backdropAlpha(50) == .5f && backdropRuleAlpha(50) == .2f && backdropAlpha(0) == 0 && backdropRuleAlpha(0) == 0
+                  && backdropAlpha(100) == 1 && backdropRuleAlpha(100) == .2f && backdropAlpha(400) == 1,
+              "the backdrop follows its percentage, today's look at 50 %, nothing at 0 % (L-454)");
         std::array<bool, pageCount> const all{true, true, true};
         auto placed = place(defaultLayout(), regions, all);
         auto const* favorites = find(placed, Page::Favorites);
