@@ -229,7 +229,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-447](backlog/L-447.md) Keep the paper doll always visible (Research): Open; asked for on Discord (2026-12-03), nothing looked at in game
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design / Research): Open; asked for on Discord (2026-12-03), nothing looked at in game
 - [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Open, not started (asked for on Discord 2026-12-04; the maintainer takes it up)
-- [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): Built on night/L-435 (provisional); every check OK through `e67d2f44` (maintainer, 2026-12-08); 0-100 % on every smoothness row waits for the maintainer's check; a player request (BACKLOG order 2)
+- [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): Built on night/L-435 (provisional); every check OK through `644352a8` (maintainer, 2026-12-08); Smooth zoom as one slider is open; a player request (BACKLOG order 2)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)

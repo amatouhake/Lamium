@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smoothness rows down to 0 (L-435, 2026-12-08)
+
+`644352a8` on `night/L-435` (DLL SHA-256
+`6ece2ffc7614c83a2a56b25b580b285868f0c3a6d8f9e929abddfaf83597d349`),
+1.26.60.05 Dev, by the maintainer, all four OK: the four smoothness rows
+run 0-100 %; Turn smoothness 0 turns at once with flight and Zoom still
+eased; Smooth camera's Zoom smoothness 0 switches Zoom and turns at once;
+50 % and 100 % unchanged. Remark: Smooth zoom's switch and its Zoom
+smoothness could be one slider, 0 % for off, as it has no toggle key.
+
 ## Turn smoothness on its own curve (L-435, 2026-12-08)
 
 `e67d2f44` on `night/L-435` (DLL SHA-256
