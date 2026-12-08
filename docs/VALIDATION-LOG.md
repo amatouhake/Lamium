@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Turn smoothness on its own curve (L-435, 2026-12-08)
+
+`e67d2f44` on `night/L-435` (DLL SHA-256
+`190d98d85de037c9ecba6e57b78d2f5510673254d7fe96338f2b1fecee8a765c`),
+1.26.60.05 Dev, by the maintainer, all four OK: Turn smoothness 50 %
+follows like the old 65 %; 100 % lags clearly more (about .6 s); the row
+reads 回転のなめらかさ and Smooth camera's help ends with the redraw
+note; Zoom and Flight smoothness unchanged. Remark: the smoothness rows'
+ranges differ (Flight starts at 0, the others at 5), which feels off.
+
 ## Eased Zoom as a spring (L-435, 2026-12-08)
 
 `459ffcab` on `night/L-435` (DLL SHA-256
