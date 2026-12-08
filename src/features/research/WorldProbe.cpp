@@ -8,7 +8,16 @@
 #include "mc/client/gui/controls/VisualTree.h"
 #include "mc/client/gui/screens/ScreenController.h"
 #include "mc/client/gui/screens/ScreenView.h"
+#include "mc/client/gui/screens/ScreenEvent.h"
+#include "mc/client/gui/screens/controllers/CraftingScreenController.h"
+#include "mc/client/gui/screens/ToggleChangeEventData.h"
+#include "mc/client/gui/controls/UIPropertyBag.h"
+#include "mc/deps/json/Value.h"
+#include "mc/world/inventory/InventoryOptions.h"
+#include "ll/api/service/TargetedBedrock.h"
+#include "mc/client/game/ClientInstance.h"
 #include "mc/client/gui/screens/controllers/ContainerScreenController.h"
+#include "mc/client/gui/screens/controllers/BundleHelper.h"
 #include "mc/world/containers/managers/controllers/AnvilContainerManagerController.h"
 #include "mc/world/containers/managers/controllers/ContainerManagerController.h"
 #include "mc/client/game/IClientInstance.h"
@@ -27,6 +36,31 @@
 #include "mc/world/item/enchanting/EnchantUtils.h"
 #include "mc/world/item/enchanting/EnchantmentInstance.h"
 #include "mc/world/level/Level.h"
+#include "mc/world/level/BlockPos.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/VanillaStates.h"
+#include "mc/world/level/block/actor/BlockActor.h"
+#include "mc/world/level/block/actor/ComparatorBlockActor.h"
+#include "mc/world/level/block/actor/BeaconBlockActor.h"
+#include "mc/world/level/dimension/Dimension.h"
+#include "mc/world/redstone/circuit/CircuitSystem.h"
+#include "mc/world/redstone/circuit/CircuitSceneGraph.h"
+#include "mc/world/redstone/circuit/components/BaseCircuitComponent.h"
+#include "mc/client/renderer/ActorShaderManager.h"
+#include "mc/client/renderer/BaseActorRenderContext.h"
+#include "mc/common/Brightness.h"
+#include "mc/deps/core/math/Vec4.h"
+#include <optional>
+#include "mc/deps/core/math/Color.h"
+#include "mc/deps/vanilla_components/ActorDataFlagComponent.h"
+#include "mc/entity/components/PlayerInputRequestComponent.h"
+#include "mc/input/MoveInputState.h"
+#include "mc/world/actor/provider/MobGliding.h"
+#include "mc/world/actor/provider/PlayerMovement.h"
+#include "mc/deps/shared_types/legacy/actor/ArmorSlot.h"
+#include <cmath>
+#include <map>
 #include "mc/world/phys/AABB.h"
 #include <chrono>
 #include <format>
@@ -35,7 +69,8 @@
 
 // What the client can read, every 5 s and bounded; nothing is written:
 // L-249 the client level's chunk tick range, L-33 the age and breeding
-// components of nearby actors, L-30 the Ender Dragon's part boxes.
+// components of nearby actors, L-30 the Ender Dragon's part boxes, L-414 the
+// redstone near the player as the client holds it.
 namespace lamium::researchTrace::worldProbe {
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -73,10 +108,149 @@ void listEnchants(LocalPlayer& player) {
             static_cast<int>(static_cast<EnchantResultType>(answer.result)), conflicts);
     }
 }
+// L-414: within 4 blocks, each redstone part's block state, a comparator's
+// block actor output and the client dimension's circuit graph strength.
+void redstone(LocalPlayer& player) {
+    auto& region = player.getDimensionBlockSource();
+    auto& dimension = player.getDimension();
+    CircuitSystem* circuit = dimension.mCircuitSystem.get();
+    auto* all = circuit ? &circuit->mSceneGraph->mAllComponents : nullptr;
+    ++lines;
+    log("probe L-414 circuitSystem={} components={}", circuit != nullptr, all ? all->size() : 0);
+    Vec3 const here = player.getPosition();
+    BlockPos const base{static_cast<int>(std::floor(here.x)), static_cast<int>(std::floor(here.y)) - 1,
+                        static_cast<int>(std::floor(here.z))};
+    int found = 0;
+    for (int dy = -2; dy <= 2; ++dy)
+        for (int dx = -4; dx <= 4; ++dx)
+            for (int dz = -4; dz <= 4; ++dz) {
+                BlockPos const pos{base.x + dx, base.y + dy, base.z + dz};
+                Block const& block = region.getBlock(pos);
+                std::string const name{block.getTypeName()};
+                bool const comparator = name.find("comparator") != std::string::npos;
+                if (!comparator && name.find("redstone") == std::string::npos && name.find("repeater") == std::string::npos
+                    && name.find("lever") == std::string::npos)
+                    continue;
+                if (++found > 16) return;
+                int const signal = block.getState<int>(VanillaStates::RedstoneSignal()).value_or(-1);
+                int output = -1;
+                if (comparator)
+                    if (auto const* actor = static_cast<BlockSource const&>(region).getBlockEntity(pos))
+                        output = static_cast<ComparatorBlockActor const*>(actor)->mOutput;
+                int strength = -1, oldStrength = -1;
+                if (all)
+                    if (auto it = all->find(pos); it != all->end() && it->second) {
+                        strength = it->second->mStrength;
+                        oldStrength = it->second->mOldStrength;
+                    }
+                ++lines;
+                log("probe L-414 at={},{},{} block={} signal={} comparatorOutput={} graphStrength={} graphOld={}", pos.x, pos.y,
+                    pos.z, name, signal, output, strength, oldStrength);
+            }
+}
+// TypedStorage of a trivial type is the type itself; of others a wrapper.
+template <class T>
+decltype(auto) val(T const& v) {
+    if constexpr (requires { v.get(); }) return v.get(); else return (v);
+}
+// L-449: which actor shader paths the level's renderer calls, per actor type.
+std::map<std::string, unsigned> overlayCalls, setupCalls, staticCalls;
+std::string hookResults;
+unsigned constantsCalls = 0;
+void countCall(std::map<std::string, unsigned>& calls, Actor& actor) noexcept {
+    try { if (calls.size() < 64) ++calls[std::string{actor.getTypeName()}]; else ++calls["(more)"]; } catch (...) {}
+}
+std::string drain(std::map<std::string, unsigned>& calls) {
+    std::string text;
+    for (auto const& [name, count] : calls) text += std::format("{}:{} ", name, count);
+    calls.clear();
+    return text;
+}
+// L-71: glide intent, gliding flag, fall-fly ticks and the worn chest item, logged when they change.
+std::string lastGlide;
+unsigned glideLines = 0;
+void glide(LocalPlayer& player) {
+    auto request = player.getEntityContext().tryGetComponent<PlayerInputRequestComponent>();
+    std::string const chest{player.getArmor(SharedTypes::Legacy::ArmorSlot::Torso).getTypeName()};
+    auto line = std::format("intent={} fly={} gliding={} fallFlyTicks={} onGround={} chest={}",
+        request ? static_cast<int>(val(request->mHasGlideIntent)) : -1,
+        request ? static_cast<int>(val(request->mHasFlyIntent)) : -1, player.isGliding(),
+        MobGliding::getFallFlyTicks(player.getEntityContext()), player.isOnGround(), chest);
+    if (line == lastGlide || glideLines >= 600) return;
+    lastGlide = line;
+    ++glideLines;
+    log("probe L-71 {}", line);
+}
+// L-153: the direction flags the move vector is made from and the result, logged when they change.
+std::string lastMove;
+unsigned moveLines = 0;
+LL_STATIC_HOOK(ProbeMoveHook, ll::memory::HookPriority::Low, &PlayerMovement::calculateMoveVector, Vec2,
+    MoveInputState const& state, bool flying, ActorDataFlagComponent const& data, bool water, SneakingComponent const* sneak) {
+    auto move = origin(state, flying, data, water, sneak);
+    try {
+        auto const& flags = val(state.mFlagValues);
+        auto bit = [&](MoveInputState::Flag f) { return flags.test(static_cast<size_t>(f)) ? 1 : 0; };
+        Vec2 const analog = val(state.mAnalogMoveVector);
+        auto line = std::format("up={} down={} left={} right={} upLeft={} upRight={} analog={:.2f},{:.2f} move={:.2f},{:.2f}",
+            bit(MoveInputState::Flag::Up), bit(MoveInputState::Flag::Down), bit(MoveInputState::Flag::Left),
+            bit(MoveInputState::Flag::Right), bit(MoveInputState::Flag::UpLeft), bit(MoveInputState::Flag::UpRight),
+            analog.x, analog.y, move.x, move.y);
+        if (line != lastMove && moveLines < 600) { lastMove = line; ++moveLines; log("probe L-153 {}", line); }
+    } catch (...) {}
+    return move;
+}
+LL_TYPE_INSTANCE_HOOK(ProbeOverlayHook, ll::memory::HookPriority::Low, ActorShaderManager,
+    &ActorShaderManager::$_getOverlayColor, mce::Color, Actor& actor, float a) {
+    countCall(overlayCalls, actor);
+    return origin(actor, a);
+}
+using ActorSetup = void (ActorShaderManager::*)(ScreenContext&, BaseActorRenderContext&, Actor&, float) const;
+LL_TYPE_INSTANCE_HOOK(ProbeSetupHook, ll::memory::HookPriority::Low, ActorShaderManager,
+    static_cast<ActorSetup>(&ActorShaderManager::setupShaderParameters), void, ScreenContext& screen,
+    BaseActorRenderContext& context, Actor& actor, float a) {
+    countCall(setupCalls, actor);
+    origin(screen, context, actor, a);
+}
+using SetupA = void (*)(ScreenContext&, BaseActorRenderContext&, Actor&, mce::Color const&, float, Vec4 const&);
+LL_STATIC_HOOK(ProbeSetupA, ll::memory::HookPriority::Low, static_cast<SetupA>(&ActorShaderManager::setupShaderParameters), void,
+    ScreenContext& s, BaseActorRenderContext& c, Actor& actor, mce::Color const& o, float f, Vec4 const& uv) {
+    countCall(staticCalls, actor); origin(s, c, actor, o, f, uv);
+}
+using SetupD = void (*)(ScreenContext&, BaseActorRenderContext&, Actor&, mce::Color const&, mce::Color const&,
+    mce::Color const&, Vec4 const&, float, float, bool);
+LL_STATIC_HOOK(ProbeSetupD, ll::memory::HookPriority::Low, static_cast<SetupD>(&ActorShaderManager::setupShaderParameters), void,
+    ScreenContext& s, BaseActorRenderContext& c, Actor& actor, mce::Color const& o, mce::Color const& t, mce::Color const& t2,
+    Vec4 const& uv, float br, float f, bool enchanted) {
+    countCall(staticCalls, actor); origin(s, c, actor, o, t, t2, uv, br, f, enchanted);
+}
+// L-173: a nearby beacon's pyramid level as the client's block actor holds it.
+void beacons(LocalPlayer& player) {
+    auto const& region = static_cast<BlockSource const&>(player.getDimensionBlockSource());
+    Vec3 const here = player.getPosition();
+    BlockPos const base{static_cast<int>(std::floor(here.x)), static_cast<int>(std::floor(here.y)) - 1,
+                        static_cast<int>(std::floor(here.z))};
+    for (int dy = -4; dy <= 2; ++dy)
+        for (int dx = -6; dx <= 6; ++dx)
+            for (int dz = -6; dz <= 6; ++dz) {
+                BlockPos const pos{base.x + dx, base.y + dy, base.z + dz};
+                if (region.getBlock(pos).getTypeName() != "minecraft:beacon") continue;
+                auto const* actor = region.getBlockEntity(pos);
+                ++lines;
+                if (!actor) { log("probe L-173 beacon at={},{},{} actor=null", pos.x, pos.y, pos.z); continue; }
+                auto const& beacon = *static_cast<BeaconBlockActor const*>(actor);
+                log("probe L-173 beacon at={},{},{} levels={} levelsSet={}", pos.x, pos.y, pos.z, val(beacon.mNumLevels),
+                    val(beacon.mNumLevelsSet));
+            }
+}
 void probe(LocalPlayer& player) {
+    try { glide(player); } catch (...) {}
     if (Clock::now() - last < std::chrono::seconds(5) || lines >= 4000) return;
     last = Clock::now();
     if (!enchantsListed) { enchantsListed = true; listEnchants(player); }
+    redstone(player);
+    beacons(player);
+    ++lines;
+    log("probe L-449 hooks={} overlayColor=[{}] setup=[{}] static=[{}]", hookResults, drain(overlayCalls), drain(setupCalls), drain(staticCalls));
     auto& level = player.getLevel();
     ++lines;
     log("probe L-249 chunkTickRange={} dimension={}", level.getChunkTickRange(), static_cast<int>(player.getDimensionId()));
@@ -94,8 +268,8 @@ void probe(LocalPlayer& player) {
         if (!dragon && (dx * dx + dy * dy + dz * dz > 24 * 24 || (plain && listed >= 4))) continue;
         if (plain) ++listed;
         ++lines;
-        log("probe L-33 actor={} baby={} ageable={} age={} breedable={} loveTimer={} breedCooldown={}",
-            actor->getTypeName(), actor->isBaby(), static_cast<bool>(age), age ? static_cast<int>(age->mAge) : 0,
+        log("probe L-33 highlighted={} actor={} baby={} ageable={} age={} breedable={} loveTimer={} breedCooldown={}",
+            static_cast<bool>(val(actor->mHighlightedThisFrame)), actor->getTypeName(), actor->isBaby(), static_cast<bool>(age), age ? static_cast<int>(age->mAge) : 0,
             static_cast<bool>(breed), breed ? static_cast<int>(breed->mLoveTimer) : 0,
             breed ? static_cast<int>(breed->mBreedCooldown) : 0);
         if (!dragon) continue;
@@ -183,17 +357,155 @@ void anvilScreen(ll::event::AfterUIRenderEvent& event) {
     ++screenLines;
     log("probe L-170 anvil cost={}{}", static_cast<int>(static_cast<AnvilContainerManagerController&>(*manager).mCost), held);
 }
+// L-448: the bundle tooltip's state while the pointer and the wheel move: the
+// selected index, the hovered slot and the cached layout (shown, hidden, the
+// shown order's container indices), logged when any of it changes.
+std::string lastBundle;
+unsigned bundleLines = 0;
+void bundleScreen(ll::event::AfterUIRenderEvent& event) {
+    auto& view = event.screenView();
+    if (bundleLines >= 600 || !view.mController || !view.mController->_isContainerScreen()) return;
+    auto& screen = static_cast<ContainerScreenController&>(*view.mController);
+    auto const& active = val(val(screen.mBundleHelper).mActiveBundleData);
+    auto const& slot = val(active.mSlotData);
+    auto const selected = val(active.mSelectedCollectionIndex);
+    std::string line = std::format("state={} minimized={} selected={} slot={}[{}]", static_cast<int>(val(active.mBundleState)),
+        val(active.mMinimizedTooltip), selected ? std::to_string(*selected) : std::string{"none"}, val(slot.mCollectionName),
+        val(slot.mCollectionIndex));
+    if (auto const& layout = val(active.mCachedBundleTooltipLayoutData)) {
+        line += std::format(" layout rows={} cols={} shown={} hidden={} hiddenItems={} order=", val(layout->numRows),
+            val(layout->numCols), val(layout->numShownItemStacks), val(layout->numHiddenItemStacks), val(layout->hiddenItemsCount));
+        auto const& map = val(layout->itemOrderToContainerIndexMap);
+        auto const& keys = map.keys();
+        auto const& values = map.values();
+        for (size_t i = 0; i < keys.size() && i < values.size() && i < 64; ++i) line += std::format("{}:{},", keys[i], values[i]);
+    } else {
+        line += " layout=none";
+    }
+    if (auto manager = screen.mContainerManagerController; manager && !val(slot.mCollectionName).empty()) {
+        auto const& bundle = manager->getItemStack(val(slot.mCollectionName), val(slot.mCollectionIndex));
+        if (!bundle.isNull()) {
+            int filled = 0;
+            for (int i = 0; i < 64; ++i)
+                if (!BundleHelper::getItemStackFromBundle(screen, bundle, i).isNull()) ++filled;
+            line += std::format(" item={} stacks={}", bundle.getTypeName(), filled);
+        }
+    }
+    if (line == lastBundle) return;
+    lastBundle = line;
+    ++bundleLines;
+    log("probe L-448 {}", line);
+}
+// L-368: the game's recipe book toggle on the inventory screen, before and
+// after the game handles it. The controller is kept as an identity only.
+void const* inventoryController = nullptr;
+void const* bookViewOf = nullptr;
+unsigned bookLines = 0;
+// Per inventory screen: the first press of the book's toggle is swallowed
+// (step 1), about a second later Lamium calls the game's handler itself
+// (step 2), later presses pass.
+int bookStep = 0;
+std::chrono::steady_clock::time_point bookSwallowed;
+std::string layoutText(ScreenController& self) {
+    std::string text;
+    if (&self == inventoryController) {
+        auto& crafting = static_cast<CraftingScreenController&>(self);
+        text += std::format("layout={} saved={}", static_cast<int>(crafting.mLayout), static_cast<int>(crafting.mSavedLayout));
+    }
+    if (auto client = ll::service::getClientInstance())
+        if (auto* player = client->getLocalPlayer()) {
+            InventoryOptions const& options = player->mInventoryOptions;
+            text += std::format(" options inv={} craft={} left={} right={} filtering={}", static_cast<int>(options.mLayoutInv),
+                static_cast<int>(options.mLayoutCraft), static_cast<int>(options.mLeftInventoryTab),
+                static_cast<int>(options.mRightInventoryTab), static_cast<bool>(options.mFiltering));
+        }
+    return text;
+}
+void bookScreen(ll::event::AfterUIRenderEvent& event) {
+    auto& view = event.screenView();
+    if (!view.mHasFocus || !view.mController) return;
+    std::string const name = view.getScreenName();
+    if (name.find("inventory") == std::string::npos && name.find("crafting") == std::string::npos) return;
+    inventoryController = &*view.mController;
+    if (bookViewOf == &view || bookLines >= 300) return;
+    bookViewOf = &view;
+    bookStep = 0;
+    ++bookLines;
+    log("probe L-368 screen={} handlers(layout_toggle)={} {}", name,
+        view.mController->mToggleChangeEventCallbackMap->count(552703756u), layoutText(*view.mController));
+}
+LL_TYPE_INSTANCE_HOOK(ProbeBookHook, ll::memory::HookPriority::Normal, ScreenController, &ScreenController::$handleEvent,
+    ::ui::ViewRequest, ScreenEvent& event) {
+    bool traced = false;
+    try {
+        if (bookLines < 300 && event.type == ScreenEventType::ToggleChangeEvent) {
+            traced = true;
+            ++bookLines;
+            auto const& toggle = event.data->toggle.get();
+            log("probe L-368 toggle id={} index={} state={} clicked={} inventory={} handlers={} {}", static_cast<unsigned>(toggle.id),
+                static_cast<int>(toggle.index), static_cast<bool>(toggle.state), static_cast<bool>(toggle.toggledByButtonClick),
+                this == inventoryController, mToggleChangeEventCallbackMap->count(toggle.id), layoutText(*this));
+        } else if (bookLines < 300 && event.type == ScreenEventType::ButtonEvent && this == inventoryController) {
+            auto const& button = event.data->button.get();
+            traced = true;
+            ++bookLines;
+            log("probe L-368 button id={} state={} {}", static_cast<unsigned>(button.id), static_cast<int>(button.state),
+                layoutText(*this));
+        }
+        if (traced && bookStep == 0 && this == inventoryController && event.type == ScreenEventType::ToggleChangeEvent
+            && event.data->toggle.get().id == 552703756u) {
+            bookStep = 1;
+            bookSwallowed = std::chrono::steady_clock::now();
+            log("probe L-368 swallowed {}", layoutText(*this));
+            return ::ui::ViewRequest::ConsumeEvent;
+        }
+        if (bookStep == 1 && this == inventoryController
+            && std::chrono::steady_clock::now() - bookSwallowed > std::chrono::milliseconds(1500)) {
+            bookStep = 2;
+            auto& crafting = static_cast<CraftingScreenController&>(static_cast<ScreenController&>(*this));
+            int const index = static_cast<int>(crafting.mLayout) == 2 ? 1 : 2;
+            auto found = mToggleChangeEventCallbackMap->find(552703756u);
+            if (found != mToggleChangeEventCallbackMap->end() && !found->second.empty()) {
+                UIPropertyBag bag;
+                ToggleChangeEventData data{};
+                data.id = 552703756u;
+                data.index = index;
+                data.state = true;
+                data.toggledByButtonClick = true;
+                data.properties = &bag;
+                log("probe L-368 call index={} before {}", index, layoutText(*this));
+                auto request = found->second.front()(data);
+                log("probe L-368 call result={} after {}", static_cast<int>(request), layoutText(*this));
+            }
+        }
+    } catch (...) {}
+    auto result = origin(event);
+    if (traced) try { log("probe L-368 after result={} {}", static_cast<int>(result), layoutText(*this)); } catch (...) {}
+    return result;
+}
 bool installed = false;
 }
 void start() {
     installed = ProbeHook::hook(true) == 0;
+    hookResults = std::format("book:{} move:{} overlay:{} setup:{} a:{} d:{} ", ProbeBookHook::hook(true), ProbeMoveHook::hook(true),
+        ProbeOverlayHook::hook(true), ProbeSetupHook::hook(true), ProbeSetupA::hook(true),
+        ProbeSetupD::hook(true));
     if (!installed) throw std::runtime_error("Could not install the world probe");
     screenListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::AfterUIRenderEvent>(
-        [](auto& event) { try { anvilScreen(event); } catch (...) {} });
-    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30; read only)");
+        [](auto& event) {
+            try { anvilScreen(event); } catch (...) {}
+            try { bundleScreen(event); } catch (...) {}
+            try { bookScreen(event); } catch (...) {}
+        });
+    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-71, L-153, L-173, L-368, L-414, L-448, L-449; read only)");
 }
 void stop() {
     if (screenListener) { ll::event::EventBus::getInstance().removeListener(screenListener); screenListener.reset(); }
+    ProbeMoveHook::unhook(true);
+    ProbeBookHook::unhook(true);
+    ProbeOverlayHook::unhook(true);
+    ProbeSetupHook::unhook(true);
+    ProbeSetupA::unhook(true); ProbeSetupD::unhook(true);
     if (installed && ProbeHook::unhook(true)) installed = false;
 }
 }

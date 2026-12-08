@@ -251,7 +251,15 @@ Json encode(Settings const& settings) {
                     {"magnification", settings.camera.magnification},
                     {"zoomWideAngle", settings.camera.zoomWideAngle},
                     {"zoomResetOnRelease", settings.camera.zoomResetOnRelease},
-                    {"showMagnification", settings.camera.showMagnification}}},
+                    {"showMagnification", settings.camera.showMagnification},
+                    {"smoothCamera", settings.camera.smoothCamera},
+                    {"smoothness", settings.camera.smoothness},
+                    {"flightSmoothness", settings.camera.flightSmoothness},
+                    {"smoothCameraZoom", settings.camera.smoothCameraZoom},
+                    {"zoomSmoothness", settings.camera.zoomSmoothness},
+                    // Removed by the merge: night/L-435's switches (an old off smoothZoom would zero the slider on
+                    // every load) and Max turn speed, removed 2026-12-08.
+                    {"smoothZoom", nullptr}, {"zoomSmooth", nullptr}, {"smoothMaxSpeed", nullptr}}},
         {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},
@@ -650,6 +658,13 @@ Settings decodeSettings(std::string_view text) {
         value.camera.zoomWideAngle = settingsValue(camera, "zoomWideAngle", value.camera.zoomWideAngle);
         value.camera.zoomResetOnRelease = settingsValue(camera, "zoomResetOnRelease", value.camera.zoomResetOnRelease);
         value.camera.showMagnification = settingsValue(camera, "showMagnification", value.camera.showMagnification);
+        value.camera.smoothCamera = settingsValue(camera, "smoothCamera", value.camera.smoothCamera);
+        value.camera.smoothness = settingsValue(camera, "smoothness", value.camera.smoothness);
+        value.camera.flightSmoothness = settingsValue(camera, "flightSmoothness", value.camera.flightSmoothness);
+        value.camera.smoothCameraZoom = settingsValue(camera, "smoothCameraZoom", value.camera.smoothCameraZoom);
+        value.camera.zoomSmoothness = settingsValue(camera, "zoomSmoothness", value.camera.zoomSmoothness);
+        // Before the switch became 0 % (night/L-435 only), an off switch kept a strength.
+        if (!settingsValue(camera, "smoothZoom", true)) value.camera.zoomSmoothness = 0;
     }
     if (data.contains("map") && data.at("map").is_object()) {
         auto const& map = data.at("map");

@@ -12,6 +12,156 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Turn lag blended with Zoom's progress (L-435, 2026-12-08)
+
+`66938118` on main (DLL SHA-256
+`f8743a90040ae7555788e655d9c4e399eb65b92f567a5cea15a488b277582607`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: turning while
+Zoom closes at 75-100 % does not speed up once Zoom is back; pressing Zoom
+while turning does not brake the view at once; the same with Smooth
+camera off and only Zoom's own Zoom smoothness.
+
+## Stronger Zoom curve and shorter helps (L-435, 2026-12-08)
+
+`295825e9` on main (DLL SHA-256
+`a376914b2c6cc3a316393b8683b38a1aa08c57a508d988a3b77f34d30b3cfc09`),
+1.26.60.05 Dev, by the maintainer, all three OK: Smooth camera's Zoom
+smoothness at 50 % zooms like the old 100 %; 100 % zooms much slower and
+Zoom's own 25 % matches the old everyday 50 %; the Smooth camera and Zoom
+smoothness helps are one sentence within the footer. Remark: turning
+while Zoom closes, at a high Zoom smoothness the view speeds up suddenly
+once Zoom is fully back (the turn lag switched from Zoom's to the turn's
+there).
+
+## Smooth camera without Max turn speed (L-435, 2026-12-08)
+
+`38863193` on main (DLL SHA-256
+`a78fb3337d4710d24aaa1d5c9f92c9582c61ae093bdc327f6398fc4191a78dca`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: Smooth
+camera shows only Turn, Flight and Zoom smoothness; a big flick at Turn
+smoothness 100 % slows down smoothly without a kink and turns all the way
+to where the mouse pointed; turning while zoomed and FreeCamera flight
+unchanged.
+
+## Max turn speed with No limit at the right end (L-435, 2026-12-08)
+
+`d9e0c5d2` on main (DLL SHA-256
+`cdd15c57a9826a857be992aff4b1da159c17defad850ea2631373647b5ba2206`),
+1.26.60.05 Dev, by the maintainer, all three OK: the full slider reads
+制限なし without clipping; 15°/s to 360°/s then No limit, Left at 15 stays;
+typing 0 picks No limit and the help says 15 to 360. Remark: Max turn
+speed together with Turn smoothness moves oddly; is the row needed?
+
+## Smooth camera review answers (L-435, 2026-12-08)
+
+`3bec5d41` on main (DLL SHA-256
+`b7b46a02014835c5e06302f47c69959d62e48d3be5d32fbda2d949f8116f7ec7`),
+1.26.60.05 Dev, by the maintainer, all four OK, no remarks: a flick at
+high magnification released at once does not overshoot; Toggle Zoom
+comes back at once after the inventory, a key press still eases; at
+15°/s the view stops about a second after the mouse; Zoom smoothness
+60 % survives a restart and the body's view does not keep turning after
+Freelook ends. The same two fixes were also OK on the merge `fb1f1f29`
+(SHA-256 `377dfa1e9b50938299e6c35f70c967bf32b819d8ce30157c60c0ecc185ab3765`).
+
+## Zoom smoothness as one slider (L-435, 2026-12-08)
+
+`796de028` on `night/L-435` (DLL SHA-256
+`59d57fb3fd3c2d80b0b68342edaf3d5ed685203e4418442bbd4759c31e1dc5dd`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: Zoom shows
+one Zoom smoothness slider and no switch, read as 0 % from the old off
+switch; 50 % eases Zoom and the wheel with Smooth camera off, 0 % switches
+at once; with Smooth camera on its Zoom smoothness (100 %) wins.
+
+## Smoothness rows down to 0 (L-435, 2026-12-08)
+
+`644352a8` on `night/L-435` (DLL SHA-256
+`6ece2ffc7614c83a2a56b25b580b285868f0c3a6d8f9e929abddfaf83597d349`),
+1.26.60.05 Dev, by the maintainer, all four OK: the four smoothness rows
+run 0-100 %; Turn smoothness 0 turns at once with flight and Zoom still
+eased; Smooth camera's Zoom smoothness 0 switches Zoom and turns at once;
+50 % and 100 % unchanged. Remark: Smooth zoom's switch and its Zoom
+smoothness could be one slider, 0 % for off, as it has no toggle key.
+
+## Turn smoothness on its own curve (L-435, 2026-12-08)
+
+`e67d2f44` on `night/L-435` (DLL SHA-256
+`190d98d85de037c9ecba6e57b78d2f5510673254d7fe96338f2b1fecee8a765c`),
+1.26.60.05 Dev, by the maintainer, all four OK: Turn smoothness 50 %
+follows like the old 65 %; 100 % lags clearly more (about .6 s); the row
+reads 回転のなめらかさ and Smooth camera's help ends with the redraw
+note; Zoom and Flight smoothness unchanged. Remark: the smoothness rows'
+ranges differ (Flight starts at 0, the others at 5), which feels off.
+
+## Eased Zoom as a spring (L-435, 2026-12-08)
+
+`459ffcab` on `night/L-435` (DLL SHA-256
+`9ddd4999f116fabed2bf795e43ca53a9a4f62f1a58fb07d5075d2b61bd123f41`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: with Smooth
+camera or Smooth zoom on, the magnification keeps moving between wheel
+strokes and does not speed up at the next notch; Zoom on and off start
+and stop gently without overshoot; with both off Zoom is as before.
+
+## Smooth camera winning over Smooth zoom (L-435, 2026-12-08)
+
+`04bc759a` on `night/L-435` (DLL SHA-256
+`3af5356da9ad30eee1b15089c6b7a072f6f478ebf278113d13c30761bc22d1ff`),
+1.26.60.05 Dev, by the maintainer, all four OK, no remarks: Smooth camera
+alone eases Zoom and the zoomed turn with its own Zoom smoothness (100 %);
+Smooth zoom alone at 50 % is gentler, for everyday use; with both on
+Smooth camera's value applies; every smoothness row moves in steps of 5.
+Not seen: Freelook, a server.
+
+## Smooth zoom split from Smooth camera (L-435, 2026-12-08)
+
+`db1505f5` on `night/L-435` (DLL SHA-256
+`a11e337d3e970298ed3d91cd961335b53d1533c5bfd60bdadd7e399f056fe511`),
+1.26.60.05 Dev, by the maintainer, all four checks OK:
+- Smooth zoom alone at 100 % feels as before; zoomed turning smooth,
+  unzoomed as usual. 100 % suited recording, too strong for everyday use.
+- Smooth camera alone leaves Zoom instant, as built.
+- Flight smoothness gives more inertia; 100 % about 3 s, 0 at once.
+- Both on: the zoomed turn takes Zoom smoothness, as built.
+- Remarks: Zoom smoothness 50 % by default; recording may want Zoom eased
+  while everyday Zoom stays instant; Smooth camera, the narrower use,
+  should win over Smooth zoom; 1 % steps seem finer than needed.
+
+## Smooth camera easing FreeCamera and Zoom (L-435, 2026-12-08)
+
+`8798f0a0` on `night/L-435` (DLL SHA-256
+`1f606811fe4db4cda377920e5b91b7cd8a4cccf804968a928ad0e35112f0560e`),
+1.26.60.05 Dev, by the maintainer, all four checks OK:
+- FreeCamera eases, but even at 100 % it still feels jerky: keyboard
+  moves turn by 90 degrees and the inertia is weak.
+- Zoom on, off and the wheel feel right at 100 %; below that the zoom is
+  quick and a wheel change ends between two finger strokes, so the change
+  stops unnaturally.
+- The cap's 0-360°/s range in steps of 15 and the removed Zoom child
+  seen; a menu stops FreeCamera and ends Zoom at once.
+- Remarks: the switch mixes two uses (smooth zoom, and a recording
+  camera); both should stay off by default, whether to mix them is open.
+  FreeCamera's redraw when the eye enters and leaves terrain would disturb
+  recording.
+
+## Smooth camera turning tried by the maintainer (L-435, 2026-12-08)
+
+`b0674cd1` on `night/L-435` (DLL SHA-256
+`366e2c9fb991816876347d96bb4e99759f1d280749a0cb83f09acb4ef259b4d0`),
+1.26.60.05 Dev, by the maintainer: the smoothed turning feels good. Seen
+as not smoothed: FreeCamera's movement, Zoom switching on and off, the
+wheel's magnification change. The maintainer questioned the 1440°/s top
+of the speed cap. Not reported: Freelook, a server.
+
+## Smooth camera rows, no drift (L-435, 2026-12-08)
+
+`8ff43ba9` on `night/L-435` (DLL SHA-256
+`c170bc8cb7284bae28be4a70ae351400c69838f8fdf44c4a84900c3b116dc454`),
+1.26.60.05 Dev, local world, by Claude with computer use: the Smooth camera
+rows show in the settings; with the switch on and the mouse at
+rest the view stays still and the frame rate is unchanged. Not seen: any
+turn (synthetic mouse moves do not turn the game's view), Zoom, Freelook,
+FreeCamera, a server.
+
 ## Entity highlight, box version (L-449, 2026-12-08)
 
 Build `042b525f` on `night/L-449` (default options), DLL SHA-256
@@ -24,6 +174,171 @@ stand: the toast names it and a box is drawn around it, pressed again: the
 removal toast and the box is gone. Not seen: a box hidden behind a wall
 with Through walls off, still colors, the toggle key, the 128 limit, the
 Nether and End, Pocket UI, servers.
+
+## Recipe book toggle taken and called (L-368 research, 2026-12-08)
+
+`world_probe` build `6375ef74` on `night/L-448-probe` (DLL SHA-256
+`19f5f8b3b471393439df139071ddebedda4d3315eefa5b4325ce445c9e5747d7`),
+1.26.60.05 Dev, "Lamium anvil test" in Survival, by Claude with computer
+use. The probe swallowed the first `layout_toggle` press of each
+inventory screen (returned `ConsumeEvent` without the game's handling)
+and about 1.5 s later called the registered handler itself.
+- Swallowed (chest button, book shown): nothing changed, the window and
+  the button pictures stayed as they were; `mLayout` and `mLayoutInv`
+  stayed 2.
+- Called with index 1: the handler returned 1 (Refresh) and both values
+  went to 1, but the open window kept the book and the book button's
+  picture. Closed and reopened, the inventory opened without the book
+  (layout 1).
+- Same the other way: swallowed book press, then the call with index 2
+  set both to 2 while the narrow window stayed narrow. The next press of
+  the book button, passed to the game, widened the window at once,
+  though the values were 2 before and after.
+- Not seen: what the server receives, the Pocket UI, Creative.
+
+## Recipe book toggle trace and the pumpkin frame texture (L-368, L-79 research, 2026-12-08)
+
+`world_probe` build `f2ac753b` on `night/L-448-probe` (DLL SHA-256
+`7ddcf674cb6853eca674d68706615285dfc8917f83ef6ef55bb3cca77cc0b5a1`),
+1.26.60.05 Dev, "Lamium anvil test", by Claude with computer use.
+- L-368, Survival inventory: the chest button sent `layout_toggle`
+  (552703756) index 1, the book button index 2, both before the game
+  acted; inside the game's handling the screen's `mLayout` and the
+  player's `mLayoutInv` went 2 to 1 and back. One handler is registered
+  for the id. The toggle was only observed, never taken or called.
+- L-79: a world resource pack with transparent `pumpkinblur` and
+  `spyglass_scope` (made for the test, kept out of the repo): no carved
+  pumpkin frame with it, the frame with it removed and the game
+  restarted. Spyglass not tried. The pumpkin was taken off afterwards and
+  the pack folder moved out of the world.
+
+## HUD and map recording cost split; "make" with Recipes off (L-428, L-433, L-429, L-450, 2026-12-08)
+
+`frame_profile` build `8247c0bf` on `night/L-428-profile` (DLL SHA-256
+`f58bedf6a638480fbae5e5a9728c1b64cea721c39c69342edcae4e3e17e7dcd1`),
+1.26.60.05 Dev, "Lamium anvil test", by Claude with computer use. Minimap
+and radar off, VSync off, windows a minute or more after entry with no
+input. The first launch hung at 97 % of loading before any Lamium feature
+started (0 CPU, closed by hand); the next three started normally.
+- At -886 62 6327 over the sea, 5-chunk render distance: HUD 0.59 ms
+  with Debug View off (info lines 0.41, target card 0.12), 2.1 with it on
+  (drawing the panel 1.95-2.00, reading 0.03, building 0.08); the same
+  with 200 actors (170 summoned cows, removed afterwards).
+- At 64 chunks (options.txt edited, put back to 5 afterwards): the
+  recording scan stopped at its 1 ms budget in every frame, standing three
+  minutes and after a 600-block teleport; most scanned chunks came out
+  unchanged; range 13,485 chunks of which 8,831 partial (minimap on for a
+  minute to read its line).
+- L-450: Survival, Recipes off, Plan on: a crafting table wanted at 2
+  with 1 held; "Make all" made 4 planks and the table. Left in the world:
+  1 oak log and 2 crafting tables in the inventory; the glass block was
+  removed.
+- Not seen: the schematic HUD part, a server.
+
+## Beacon level and tick shape on a local BDS (L-173, L-249 research, 2026-12-08)
+
+`world_probe` build `fed8c572` on `night/L-448-probe` (DLL SHA-256
+`9e98a173af6bb708daaf7e4d5f1c7ac4eec24a989172f9a0e4cd42921cdd0618`),
+1.26.60.05 Dev, joined to a local BDS 1.26.60.6 (`tick-distance=4`, its
+own test world) by Claude with computer use; no other server joined.
+- L-249: player near the middle of a chunk; commands reached chunk
+  offsets (4,1), (3,2), (-4,-1) and answered "outside the world" at
+  (3,3), (4,2), (5,0), the same as the local world at range 4.
+- L-173: a level 2 pyramid built with `fill`; the client read
+  `levels=2 levelsSet=2`, then `levels=1` a pulse after the lower layer
+  was removed (`levelsSet` stayed 2). No effect was paid. Pyramid and
+  beacon removed afterwards.
+- Not seen: other tick distances on a server, the player away from the
+  chunk middle.
+
+## Beacon levels, tick shape at range 8, actor shaders, glide and move input (L-173, L-249, L-449, L-71, L-153 research, 2026-12-08)
+
+`world_probe` builds on `night/L-448-probe`, 1.26.60.05 Dev, local
+Creative world "Lamium anvil test", by Claude with computer use:
+`b5e3b0cb` (DLL SHA-256
+`f1e0a37022781c095792030be099a6f13ab459b6f37260b0d45166c84994dba5`) and
+`fed8c572` (DLL SHA-256
+`9e98a173af6bb708daaf7e4d5f1c7ac4eec24a989172f9a0e4cd42921cdd0618`).
+- L-173: a level 3 pyramid, then layers removed. The client's
+  `mNumLevels` read 3, 2, 1 (`mNumLevelsSet` stayed 3). Effect edges east:
+  level 3 in at 40.75, out at 41.0; level 2 in at 30.75, out at 31.0.
+  Level 1 reached +30 and +118 above. Beacon, pyramid and glass removed.
+- L-249 at range 8 (world setting changed, put back to 4 afterwards):
+  commands reached (8,0), (8,1), (-8,-1), (5,4), (4,4), not (9,0), (8,2),
+  (7,4), (-7,-4), (6,5), (6,6), (5,5); falling sand fell at (5,4), and at
+  range 4 at (4,1) and (-4,0). Three sand blocks are left on the sea floor.
+- L-449: a cow in view and hit never went through `$_getOverlayColor`,
+  the member `setupShaderParameters` or the two static actor overloads
+  without `Brightness`; those ran for the player's held item only. Two
+  intermediate builds that also hooked the overloads taking `Brightness`
+  crashed the game from the held-item draw (crash traces 03-32-28 and
+  03-35-20, Lamium's own probe hooks).
+- L-71: in survival with a worn elytra, a held jump press in mid-air set
+  gliding and fall-fly ticks 1 on the same frame; a second press ended it.
+  `PlayerInputRequestComponent` is absent on the client player. One death
+  on the way (a fall onto the pyramid) dropped the test world's hotbar.
+- L-153: W alone reached `calculateMoveVector` as up=1, analog (0, 0),
+  move (0, 1). W and S together not tried (one key at a time).
+
+## Beacon range and simulated chunk shape (L-173, L-249 research, 2026-12-08)
+
+Vanilla behavior, seen on `world_probe` build `e6ec9644` (DLL SHA-256
+`98c0303da8fd7d61695d580354e94ac464f0131f37b2de70c2c8a87701dc84ff`),
+1.26.60.05 Dev, local Creative world, Simulation distance 4, by Claude with
+computer use and commands:
+- L-173: a beacon over open sea with a level 4 and then a level 1 pyramid;
+  effect after `effect @s clear` and one pulse, standing on glass. Level 4
+  reached |x or z - beacon block| 50.5, not 51.5, a spot on the diagonal
+  inside, feet 52 below (not 53) and +118 above; level 1 20.5, not 21.5,
+  and feet 22 below (not 23). Level 1 upward and levels 2 and 3 not seen.
+  Pyramid, beacon and glass removed afterwards.
+- L-249: from the player's chunk, commands reached offsets up to
+  dx² + dz² = 17 ((4,0), (4,1), (3,2) and their mirrors) and not 18 or
+  more ((3,3), (4,2), (5,0) and mirrors); at (3,3) a beacon also gave no
+  effect. Not seen: other ranges, a server, another place in the chunk.
+
+## Bundle tooltip and wheel selection (L-448 research, 2026-12-08)
+
+`world_probe` build `e6ec9644` on `night/L-448-probe` (DLL SHA-256
+`98c0303da8fd7d61695d580354e94ac464f0131f37b2de70c2c8a87701dc84ff`),
+1.26.60.05 Dev, local Creative world, by Claude with computer use (pointer
+moves and split left clicks; tooltips showed once the pointer moved in
+small steps). A bundle of 19 single stacks: the game's tooltip showed 10
+and "+9", the layout read `shown=10 hidden=9`; the wheel stepped the
+selected index 1 → 10 and wrapped to 1, never past the shown stacks. A
+bundle of 12: all 12 shown, `hidden=0`. The game lists the newest stack
+first, Lamium's preview the oldest. Not seen: a right click taking out
+the selected stack (synthetic right clicks do not register), a server.
+
+## Redstone, dragon parts and tick range on a local BDS (L-414, L-30, L-249 research, 2026-12-08)
+
+`world_probe` builds on `night/L-414-probe`, the server round on
+`23a4b4a2` (DLL SHA-256
+`fb2462d7b94f81cd377ce7561232b39ba85285db236aef7fa0263f8716132406`),
+1.26.60.05 Dev, by Claude with computer use, in a local Creative world and
+on a local BDS 1.26.60 (its own test world, ports changed for the round and
+put back):
+- L-414: the wire's `redstone_signal` followed the server (lever line
+  0 → 14 → 0, dust by a removed redstone block 15 → 0). A comparator's
+  `ComparatorBlockActor::mOutput` stayed at 15 after its input was removed
+  (block `unpowered_comparator`, dust after it 0), locally and on the BDS;
+  on the BDS it changed only when the chunk was sent again. The client
+  circuit graph held 0 components in both.
+- L-30: in the End, the real dragon's eight part boxes were all read and
+  moved, locally and on the BDS.
+- L-249: `getChunkTickRange()` read 8 in the local world after its
+  simulation distance was set to 8 (then put back to 4); on the BDS 4 at
+  `tick-distance=4` and 8 after a restart at 8; the End read as the
+  Overworld.
+Not seen: other redstone parts' levels, the simulated area's shape.
+
+## Redstone power on the target card (L-414 research, 2026-12-08)
+
+Build `042b525f` on `night/L-449` (the target card is the same on main),
+1.26.60.05 Dev, local Creative world, by Claude with computer use: three
+dust in a row beside a redstone block; aimed at the second, the card's
+Power row read 14; the block removed with `/setblock`, it read 0. Not
+seen: a lever, other parts, a server.
 
 ## FreeCamera stopping at the loaded edge, then reverted (L-227, 2026-12-08)
 

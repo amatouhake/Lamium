@@ -1,4 +1,5 @@
 #include "ui/Widgets.h"
+#include "app/FrameStages.h"
 #include "ui/KeycapLines.h"
 #include "ui/TextFit.h"
 #include "ui/VanillaFrame.h"
@@ -84,9 +85,11 @@ float measured(Font& font, std::string_view text, float size) {
 }
 }
 float textWidth(MinecraftUIRenderContext& context, std::string_view text) {
+    LAMIUM_TEXT_STAGE(Measure);
     return measured(defaultFont(context), text, 1.0f);
 }
 float textWidthScaled(MinecraftUIRenderContext& context, std::string_view text, float size) {
+    LAMIUM_TEXT_STAGE(Measure);
     if (!(size > 0) || !std::isfinite(size)) size = 1;
     return measured(defaultFont(context), text, size);
 }
@@ -103,6 +106,7 @@ DrawTrace takeDrawTrace() { return std::exchange(drawTrace, {}); }
 #endif
 void fill(MinecraftUIRenderContext& context, float x, float y, float width, float height, Rgb value, float opacity) {
     if (width <= 0 || height <= 0 || currentOpacity <= 0) return;
+    LAMIUM_TEXT_STAGE(Fill);
 #ifdef LAMIUM_UI_DRAW_TRACE
     ++drawTrace.fills;
     DrawTimer timer{drawTrace.fillMs};
@@ -113,6 +117,7 @@ void fill(MinecraftUIRenderContext& context, float x, float y, float width, floa
 }
 void fills(MinecraftUIRenderContext& context, std::vector<ImageRect> const& rects, Rgb value, float opacity) {
     if (rects.empty() || currentOpacity <= 0) return;
+    LAMIUM_TEXT_STAGE(Fill);
 #ifdef LAMIUM_UI_DRAW_TRACE
     drawTrace.batchRects += static_cast<long>(rects.size());
     DrawTimer timer{drawTrace.batchMs};
@@ -174,6 +179,7 @@ float rowTextLift() {
     return translations::localeFor(code) == translations::Locale::English ? 0.f : 1.f;
 }
 float labelWidth(MinecraftUIRenderContext& context, std::string_view text, float size) {
+    LAMIUM_TEXT_STAGE(Measure);
     if (!(size > 0) || !std::isfinite(size)) size = 1;
     auto& font = defaultFont(context);
     bool latin = std::any_of(text.begin(), text.end(), [](unsigned char ch) { return ch < 0x80 && ch != ' '; });
@@ -253,6 +259,7 @@ void plateLabel(MinecraftUIRenderContext& context, float left, float top, float 
 }
 void labelScaled(MinecraftUIRenderContext& context, float x, float y, float width, std::string text, float size,
                  Rgb value, Align align, bool shadow) {
+    LAMIUM_TEXT_STAGE(Draw);
     if (!(size > 0) || !std::isfinite(size)) size = 1;
     auto& font = defaultFont(context);
     auto measure = [&](std::string_view part) { return measured(font, part, size); };

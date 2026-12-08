@@ -75,6 +75,8 @@ int main() try {
     blockHighlightTests();
     extern void entityHighlightTests();
     entityHighlightTests();
+    extern void smoothTurnTests();
+    smoothTurnTests();
     extern void textEditTests();
     textEditTests();
     extern void calculatorTests();

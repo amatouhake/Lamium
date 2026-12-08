@@ -31,6 +31,8 @@ constexpr std::size_t noteCount = static_cast<std::size_t>(Note::Count);
 // Stages run on the client thread; atomics only so a stray caller cannot tear a sum.
 std::array<std::atomic<std::uint64_t>, stageCount> spent{}, runs{};
 std::array<std::atomic<std::uint64_t>, noteCount> notes{};
+constexpr std::size_t tallyCount = static_cast<std::size_t>(Tally::Count);
+std::array<std::atomic<std::uint64_t>, tallyCount> tallies{};
 research::FrameProfile<stageCount> profile;
 Clock::time_point lastFrame{}, windowStart{};
 // The thread that ends frames, for the stages a local world's server thread also runs.
@@ -164,6 +166,26 @@ void report(double seconds) {
         ms(Stage::Hud), ms(Stage::GhostPass), ms(Stage::GhostBlend), ms(Stage::Overlay), ms(Stage::Radar), hud,
         noted(Note::Actors), noted(Note::ViewChunks), noted(Note::Placements), noted(Note::GhostSections),
         noted(Note::Skipped), place(Note::X), place(Note::Y), place(Note::Z), place(Note::Pitch), place(Note::Yaw), on);
+    // L-428, L-433, L-429: ms per frame inside the parts above; calls per frame where it matters.
+    std::string text;
+    for (int i = 0; i < 9; ++i) {
+        auto piece = [&](Text kind) {
+            return ms(static_cast<Stage>(static_cast<std::size_t>(Stage::TextFirst) + static_cast<std::size_t>(i) * 3
+                                         + static_cast<std::size_t>(kind)));
+        };
+        text += std::format("{}{} {:.2f}/{:.2f}/{:.2f}", i ? ", " : "", parts[i], piece(Text::Measure), piece(Text::Draw),
+                            piece(Text::Fill));
+    }
+    auto took = [](Tally tally) { return tallies[static_cast<std::size_t>(tally)].exchange(0, std::memory_order_relaxed); };
+    auto const batches = took(Tally::Batches), stops = took(Tally::BudgetStops), scanned = took(Tally::Scanned),
+               unchanged = took(Tally::Unchanged), probed = took(Tally::Probed), waiting = took(Tally::Waiting);
+    Runtime::instance().self().getLogger().info(
+        "Frame profile split: debug read {:.2f}, counters again {:.2f}, build {:.2f}, draw {:.2f}; counters {:.2f} x{:.2f}; "
+        "target read {:.2f}; info read {:.2f} | text measure/draw/fill by HUD part: {} | recording: store {:.2f}, scan {:.2f}; "
+        "in {:.1f} s {} batches, {} at budget, {} chunks scanned ({} unchanged), {} probes still waiting, {} waits for resources",
+        ms(Stage::DebugRead), ms(Stage::DebugCounters), ms(Stage::DebugBuild), ms(Stage::DebugDraw), ms(Stage::Counters),
+        per(Stage::Counters), ms(Stage::TargetRead), ms(Stage::InfoRead), text, ms(Stage::RecordStore), ms(Stage::RecordScan),
+        seconds, batches, stops, scanned, unchanged, probed, waiting);
 }
 }
 
@@ -175,6 +197,10 @@ void add(Stage stage, std::uint64_t nanoseconds) noexcept {
 }
 void note(Note note, std::uint64_t value) noexcept {
     if (auto const index = static_cast<std::size_t>(note); index < noteCount) notes[index].store(value, std::memory_order_relaxed);
+}
+void tally(Tally tally, std::uint64_t count) noexcept {
+    if (auto const index = static_cast<std::size_t>(tally); index < tallyCount)
+        tallies[index].fetch_add(count, std::memory_order_relaxed);
 }
 void frameEnd() noexcept {
     // The line's context, read at the end of a frame on the client thread.

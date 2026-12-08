@@ -454,8 +454,8 @@ void settingsRowsTests() {
 
     // A category shows only its features, headed by its groups when it has several.
     rows = ui::buildSettingsRows(false, "section.view", query, expanded, translate);
-    check(rows.size() == 9 && rows[0].kind == RowKind::Section && rows[0].group == "group.camera"
-        && rows[4].kind == RowKind::Section && rows[4].group == "group.look", "a category of several groups heads each");
+    check(rows.size() == 10 && rows[0].kind == RowKind::Section && rows[0].group == "group.camera"
+        && rows[5].kind == RowKind::Section && rows[5].group == "group.look", "a category of several groups heads each");
     for (auto const& row : rows) check(row.section == "section.view", "category filters features");
     rows = ui::buildSettingsRows(false, "section.interface", query, expanded, translate);
     check(rows.size() > 1 && rows[0].kind == RowKind::Section && rows[0].group == "section.interface"
