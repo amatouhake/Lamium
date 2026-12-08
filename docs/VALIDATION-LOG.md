@@ -23,6 +23,19 @@ teleports to fill a wide area, by the maintainer.
 - Not seen: the size-limit warning (the area recorded still did not let
   the map zoom out far enough for a box over 8192 x 8192).
 
+## Shulker grid measurement (L-463, 2026-12-09)
+
+`16b8034b` on main (DLL SHA-256
+`e9b56fc4726859709d6b660491b5dabaf157ec82707465945f3616e0f971c186`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-463 NG as expected for a log build: no grid with the recipe list
+  closed or open. The log showed the cause: the hover text was built with
+  six rows of 40 glyphs, but the renderer's text and the drawn text end
+  the sixth row with 6 more bytes (126, the codes the game adds after the
+  hover text), so no block of six was found. Not replayed, one text call,
+  box 169x98 as the nine lines give, max width 0 (no wrapping).
+- Food values icons in the game's tooltip as before.
+
 ## Shulker grid rows, map plate padding (L-463, L-462, 2026-12-09)
 
 `b1931db0` on main (DLL SHA-256
