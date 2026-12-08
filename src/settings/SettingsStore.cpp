@@ -250,7 +250,10 @@ Json encode(Settings const& settings) {
                     {"showMagnification", settings.camera.showMagnification},
                     {"smoothCamera", settings.camera.smoothCamera},
                     {"smoothness", settings.camera.smoothness},
-                    {"smoothMaxSpeed", settings.camera.smoothMaxSpeed}}},
+                    {"smoothMaxSpeed", settings.camera.smoothMaxSpeed},
+                    {"flightSmoothness", settings.camera.flightSmoothness},
+                    {"smoothZoom", settings.camera.smoothZoom},
+                    {"zoomSmoothness", settings.camera.zoomSmoothness}}},
         {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},
@@ -641,6 +644,9 @@ Settings decodeSettings(std::string_view text) {
         value.camera.smoothCamera = settingsValue(camera, "smoothCamera", value.camera.smoothCamera);
         value.camera.smoothness = settingsValue(camera, "smoothness", value.camera.smoothness);
         value.camera.smoothMaxSpeed = settingsValue(camera, "smoothMaxSpeed", value.camera.smoothMaxSpeed);
+        value.camera.flightSmoothness = settingsValue(camera, "flightSmoothness", value.camera.flightSmoothness);
+        value.camera.smoothZoom = settingsValue(camera, "smoothZoom", value.camera.smoothZoom);
+        value.camera.zoomSmoothness = settingsValue(camera, "zoomSmoothness", value.camera.zoomSmoothness);
     }
     if (data.contains("map") && data.at("map").is_object()) {
         auto const& map = data.at("map");

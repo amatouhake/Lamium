@@ -71,8 +71,14 @@ plus two unbound FreeCamera speed actions.
   Toggle switches on at the press and off at the release of a plain tap, and
   a hold that used the wheel leaves Zoom on.
 - Pressing and releasing switch at once, whatever the Animations setting;
-  only wheel changes ease (decided 2026-10-06). Smooth camera, switched on
-  for recording, eases them too (below).
+  only wheel changes ease (decided 2026-10-06). Smooth zoom is the
+  exception, switched on by choice:
+- Smooth zoom (L-435, off by default) with Zoom smoothness 1-100 % (100 by
+  default, the same curve as Smooth camera's smoothness: up to .36 s):
+  Zoom eases in from 1x on the press, back to 1x after the release, slower
+  on the wheel (the larger of .04 s and its time constant), and the view
+  turns smoothly while zoomed (Smooth camera's turn smoother). A menu or
+  other screen, focus loss and world exit end it at once.
 - The magnification shows as "×12.5" in its own HUD element (small, dimmed,
   below the crosshair by default, movable in HUD layout).
 - The toggle toast's default sits above the armor and absorption rows
@@ -141,13 +147,15 @@ plus two unbound FreeCamera speed actions.
 - Smoothing comes before Zoom's turn correction, so a zoomed view turns
   slower than the cap. It applies wherever the turn goes: the body's view,
   Freelook and FreeCamera.
-- For recording, the same time constant eases what else moves the view
-  (decided 2026-12-08): FreeCamera's velocity follows the keys (start,
-  stop, speed keys, sprint), and Zoom eases in from 1x on the press, back
-  to 1x after the release and slower on the wheel (the larger of .04 s and
-  the time constant). The body's own movement stays the game's. A menu or
-  other screen, focus loss and world exit stop FreeCamera and end Zoom at
-  once.
+- Flight smoothness 0-100 % (50 by default) eases FreeCamera's velocity
+  toward the keys (start, stop, speed keys, sprint): 0 moves at once, 1 %
+  about .05 s, 100 % about 3 s, longer than turning because keys turn the
+  direction by 90 degrees at once. The body's own movement stays the
+  game's. A menu or other screen, focus loss and world exit stop
+  FreeCamera at once.
+- Smooth camera leaves Zoom alone; Zoom's own Smooth zoom (below) eases
+  it. While zoomed with Smooth zoom on, the turn uses Smooth zoom's
+  smoothness (Smooth camera's cap still applies when it is on).
 - Provisional (2026-12-08): the gathered turn is dropped on a menu or any
   screen other than play, Lamium's screens, focus loss, world exit,
   dimension change and a frame later than .25 s; controller and touch

@@ -70,10 +70,14 @@ struct Settings {
         bool zoomWideAngle = false; // L-140: the wheel may go below 1x.
         bool zoomResetOnRelease = true; // L-325: each press starts from magnification; on for new installs.
         bool showMagnification = true;
+        // L-435: Zoom's press, release and wheel eased, and the turn while zoomed smoothed.
+        bool smoothZoom = false;
+        int zoomSmoothness = camera::smooth::defaultZoomSmoothness;
         // L-435: the mouse's turn handed to the view over the following frames.
         bool smoothCamera = false;
         int smoothness = camera::smooth::defaultSmoothness; // percent: how late the view follows
         int smoothMaxSpeed = camera::smooth::defaultSpeed; // degrees per second, 0: no limit
+        int flightSmoothness = camera::smooth::defaultFlight; // percent, 0: FreeCamera moves at once
         bool operator==(Camera const&) const = default;
     } camera;
     struct Lighting {
@@ -542,6 +546,8 @@ struct Settings {
         camera.freelookStartPerspective = std::clamp(camera.freelookStartPerspective, 0, 2);
         camera.smoothness = camera::smooth::normalizeSmoothness(camera.smoothness);
         camera.smoothMaxSpeed = camera::smooth::normalizeSpeed(camera.smoothMaxSpeed);
+        camera.zoomSmoothness = camera::smooth::normalizeSmoothness(camera.zoomSmoothness);
+        camera.flightSmoothness = camera::smooth::normalizeFlight(camera.flightSmoothness);
     }
 };
 }

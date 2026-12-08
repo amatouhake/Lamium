@@ -73,9 +73,15 @@ void smoothTurnTests() {
             return (*motion.snapshot())[2];
         };
         check(std::abs(flown(0, 60, true) - 20) < 1e-6, "without smoothing FreeCamera flies at full speed at once");
-        double tau = timeConstant(defaultSmoothness);
+        check(flightTimeConstant(0) == 0 && std::abs(flightTimeConstant(100) - 3) < 1e-9
+              && flightTimeConstant(defaultFlight) > timeConstant(maxSmoothness),
+              "flight smoothness reaches about 3 s, its default past turning's longest");
+        check(normalizeFlight(-3) == 0 && normalizeFlight(400) == maxFlight, "flight smoothness stays in range");
+        check(std::abs(flown(flightTimeConstant(0), 60, true) - 20) < 1e-6, "flight smoothness 0 moves at once");
+        double tau = flightTimeConstant(defaultFlight);
         check(flown(tau, 6, true) < 20 * 6 / 60.0 * .7, "smoothed FreeCamera starts slower");
-        check(flown(tau, 600, true) > 20 * 10 - 20 * tau * 1.1, "smoothed FreeCamera reaches full speed");
+        check(flown(tau, 600, true) > 20 * 10 - 20 * tau * 1.1 && flown(tau, 600, true) < 20 * 10 - 20 * tau * .9,
+              "smoothed FreeCamera reaches full speed after its lag");
         lamium::DetachedCameraMotion motion;
         motion.begin(1);
         for (int i = 0; i < 120; ++i) motion.advance(1, V{0, 0, 1}, right, up, forward, 20, 1 / 60.0, false, tau);

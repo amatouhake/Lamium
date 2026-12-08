@@ -165,7 +165,9 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         : std::chrono::duration<double>(now - smoothLast).count();
     smoothLast = now;
     if (smoothDrop.exchange(false)) smoother.reset();
-    if (!smoothOn.load()) { smoother.reset(); return input; }
+    // While zoomed, Smooth zoom's own smoothness wins; Smooth camera's cap still applies.
+    bool zoomed = smoothZoom.load() && state.showing();
+    if (!smoothOn.load() && !zoomed) { smoother.reset(); return input; }
     // Most frames bring no turn and nothing is gathered: no game reads then.
     if (input.x == 0 && input.y == 0 && smoother.idle()) return input;
     // Menus, other screens and controller or touch turning go unsmoothed and
@@ -177,7 +179,8 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         smoother.reset();
         return input;
     }
-    return smoother.step(input, seconds, smoothness.load(), smoothSpeed.load());
+    return smoother.step(input, seconds, zoomed ? zoomSmoothness.load() : smoothness.load(),
+        smoothOn.load() ? smoothSpeed.load() : 0);
 }
 float CameraSessions::sensitivity(LocalPlayer const& player) const {
     auto* current = client.load();
@@ -264,7 +267,10 @@ void CameraSessions::configure(Settings const& settings) {
     smoothOn = settings.camera.smoothCamera;
     smoothness = settings.camera.smoothness;
     smoothSpeed = settings.camera.smoothMaxSpeed;
-    state.smooth(settings.camera.smoothCamera ? camera::smooth::timeConstant(settings.camera.smoothness) : 0.0);
+    smoothZoom = settings.camera.smoothZoom;
+    zoomSmoothness = settings.camera.zoomSmoothness;
+    flightSmoothness = settings.camera.flightSmoothness;
+    state.smooth(settings.camera.smoothZoom ? camera::smooth::timeConstant(settings.camera.zoomSmoothness) : 0.0);
 }
 bool CameraSessions::wanted(Session session) const {
     switch (session) {
@@ -661,7 +667,7 @@ bool CameraSessions::freeCameraView(IClientInstance const& renderedClient, mce::
     constexpr DetachedCameraMotion::Vector up{0, 1, 0};
     double speed = freeSpeed.load();
     auto owner = freeMotionOwner.load();
-    double smoothing = smoothOn.load() ? camera::smooth::timeConstant(smoothness.load()) : 0.0;
+    double smoothing = smoothOn.load() ? camera::smooth::flightTimeConstant(flightSmoothness.load()) : 0.0;
     if (!owner || !motion.advance(owner, input, right, up, forward, speed, seconds, sprint, smoothing)) {
         camera::trace::freeCamera(2, 0, 0, 0);
         return false;

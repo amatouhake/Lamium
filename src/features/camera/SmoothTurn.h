@@ -4,11 +4,17 @@
 
 // Smooth camera (BACKLOG L-435). Pure: the mouse's turn is gathered and handed
 // to the view over the following frames, so the view follows late and
-// smoothly instead of jumping. The same time constant eases FreeCamera's
-// velocity (DetachedCameraMotion) and Zoom (ZoomState). Frame-rate independent: the share handed out
-// depends on the time since the last frame, not on the frame count.
+// smoothly instead of jumping. Flight smoothness eases FreeCamera's velocity
+// (DetachedCameraMotion); Zoom's Smooth zoom eases Zoom (ZoomState) and the
+// turn while zoomed with its own smoothness. Frame-rate independent: the
+// share handed out depends on the time since the last frame, not on the
+// frame count.
 namespace lamium::camera::smooth {
 inline constexpr int minSmoothness = 1, maxSmoothness = 100, defaultSmoothness = 40;
+// Smooth zoom: the maintainer found 100 % right for Zoom (2026-12-08).
+inline constexpr int defaultZoomSmoothness = 100;
+// Flight smoothness in percent; 0 moves at once.
+inline constexpr int minFlight = 0, maxFlight = 100, defaultFlight = 50;
 // Degrees per second; 0: no limit.
 inline constexpr int minSpeed = 0, maxSpeed = 360, speedStep = 15, defaultSpeed = 0;
 // A frame later than this follows a stall (a menu, a loading screen): the turn
@@ -21,6 +27,15 @@ inline double timeConstant(int smoothness) {
     return .01 + t * t * .35;
 }
 inline int normalizeSmoothness(int value) { return std::clamp(value, minSmoothness, maxSmoothness); }
+// Flight needs a longer lag than turning: keys turn the direction by 90
+// degrees at once, and .36 s still felt jerky (maintainer, 2026-12-08).
+// 0 % none, 1 % about .05 s, 100 % about 3 s.
+inline double flightTimeConstant(int smoothness) {
+    if (smoothness <= minFlight) return 0;
+    double t = std::min(smoothness, maxFlight) / 100.0;
+    return .05 + t * t * 2.95;
+}
+inline int normalizeFlight(int value) { return std::clamp(value, minFlight, maxFlight); }
 inline int normalizeSpeed(int value) {
     value = std::clamp(value, minSpeed, maxSpeed);
     return (value + speedStep / 2) / speedStep * speedStep;

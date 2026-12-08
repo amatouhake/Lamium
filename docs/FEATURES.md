@@ -56,8 +56,10 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
   view, Freelook and FreeCamera alike. Smoothness sets how late; Max turn
   speed caps how fast the view turns (0: no cap), and a faster flick
   catches up over the next frames.
-- FreeCamera's movement and Zoom (on, off and the wheel) ease in and out
-  with the same smoothness, so a recording has no sudden starts or jumps.
+- FreeCamera's movement eases in and out with its own Flight smoothness
+  (up to about 3 seconds), so a recording has no sudden starts or stops.
+- Zoom's Smooth zoom eases zooming in and out and the wheel, and smooths
+  the turn while zoomed, with its own Zoom smoothness.
 - A menu, focus loss, world exit and dimension change drop the turn still
   to come. Controller and touch turning are left as they are.
 
