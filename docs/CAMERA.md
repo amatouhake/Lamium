@@ -76,7 +76,9 @@ plus two unbound FreeCamera speed actions.
 - Smooth zoom (L-435, off by default) with Zoom smoothness 5-100 % (50 by
   default, about .1 s; the same curve as Smooth camera's smoothness):
   Zoom eases in from 1x on the press, back to 1x after the release, slower
-  on the wheel (the larger of .04 s and its time constant), and the view
+  on the wheel, as a critically damped spring (the speed carries over
+  between notches, so a pause between finger strokes does not stop and
+  restart the zoom; 2 / time constant as its rate), and the view
   turns smoothly while zoomed (Smooth camera's turn smoother). A menu or
   other screen, focus loss and world exit end it at once.
 - The magnification shows as "×12.5" in its own HUD element (small, dimmed,

@@ -116,6 +116,23 @@ void smoothTurnTests() {
         check(zoom.level() > 1 && zoom.level() < 4, "smoothed Zoom eases out");
         for (int i = 0; i < 300; ++i) zoom.advance(t += 1 / 60.0);
         check(!zoom.showing() && zoom.fov(70) == 70, "smoothed Zoom ends at 1x");
+        // A new notch mid-ease does not jump the zoom's speed (a plain ease more than doubles it).
+        zoom.smooth(.36);
+        zoom.press();
+        for (int i = 0; i < 300; ++i) zoom.advance(t += 1 / 60.0);
+        zoom.wheel(1);
+        float before = 0, previous = zoom.level();
+        for (int i = 0; i < 10; ++i) {
+            zoom.advance(t += 1 / 60.0);
+            before = std::log(zoom.level() / previous);
+            previous = zoom.level();
+        }
+        zoom.wheel(1);
+        zoom.advance(t += 1 / 60.0);
+        float after = std::log(zoom.level() / previous);
+        check(before > 0 && after > before && after < before * 1.3f, "smoothed Zoom carries its speed over between notches");
+        zoom.releaseNow();
+        zoom.smooth(timeConstant(defaultSmoothness));
         zoom.press();
         for (int i = 0; i < 3; ++i) zoom.advance(t += 1 / 60.0);
         zoom.releaseNow();

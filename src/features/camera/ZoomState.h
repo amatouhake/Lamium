@@ -16,6 +16,10 @@ class ZoomState {
     // release too; after a release the view eases back to 1x while closing.
     std::atomic<double> smoothing{0.0};
     std::atomic<bool> closing{false};
+    // Log-magnification per second while smoothed: a critically damped
+    // spring carries the speed over between wheel notches, so a pause
+    // between finger strokes does not stop and restart the zoom (2026-12-08).
+    std::atomic<double> speed{0.0};
     // The latest unzoomed FOV, so the wheel knows where maxFov is reached.
     mutable std::atomic<float> lastBase{0.0f};
 public:
@@ -59,7 +63,7 @@ public:
         // A level left at exactly 1x would reopen as no zoom at all; start from the setting instead.
         if (target.load() == 1.0f) target = initial.load();
         if (smoothing.load() <= 0.0) shown = target.load();
-        else if (!closing.load()) shown = 1.0f;
+        else if (!closing.load()) { shown = 1.0f; speed = 0.0; }
         closing = false;
         last = -1.0;
         active = true;
@@ -74,6 +78,7 @@ public:
     void releaseNow() {
         active = false;
         closing = false;
+        speed = 0.0;
         if (resetOnRelease.load()) target = initial.load();
         shown = target.load();
     }
@@ -105,10 +110,23 @@ public:
         bool back = closing.load();
         float goal = back ? 1.0f : target.load();
         float current = shown.load();
-        double constant = std::max(ease, smoothing.load());
-        float remaining = static_cast<float>(std::exp(-std::min(now - previous, 0.25) / constant));
-        float next = goal * std::pow(current / goal, remaining);
-        if (std::abs(std::log(next / goal)) < 1e-3f) next = goal;
+        double step = std::min(now - previous, 0.25), constant = smoothing.load();
+        float next;
+        if (constant > 0.0) {
+            // Critically damped toward the goal in log space; 2 / constant
+            // reaches about the same share as the plain ease at the same time.
+            double rate = 2.0 / std::max(constant, ease), offset = std::log(current / goal), v = speed.load();
+            double decay = std::exp(-rate * step), pull = (v + rate * offset) * step;
+            offset = (offset + pull) * decay;
+            v = (v - rate * pull) * decay;
+            if (std::abs(offset) < 1e-3 && std::abs(v) < 1e-2) { offset = 0; v = 0; }
+            speed = v;
+            next = goal * static_cast<float>(std::exp(offset));
+        } else {
+            float remaining = static_cast<float>(std::exp(-step / ease));
+            next = goal * std::pow(current / goal, remaining);
+            if (std::abs(std::log(next / goal)) < 1e-3f) next = goal;
+        }
         shown = next;
         if (back && next == goal) { closing = false; shown = target.load(); }
     }
