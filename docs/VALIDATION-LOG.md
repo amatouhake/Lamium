@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Entity highlight box and list, tried by the maintainer (L-449, 2026-12-08)
+
+`0d7cde2b` on `night/L-449` (DLL SHA-256
+`3c90a8bcca46404c84e13fe11b25638d41a01161563e1058d50cbdb87154f6b0`),
+1.26.60.05 Dev, by the maintainer, all four OK: a type added with the key
+gets a box on every entity of it, Through walls off hides those behind
+walls; the row's Open shows the list with icon, name and nearby count, and
+Remove pressed twice drops the type and its boxes; searching "ヤギ" or
+"goat" finds the goat and a click adds it, the empty search offers the
+suggestions; Block highlight's list unchanged. Remark: the rainbow moves
+in visible steps (its hue is quantized to twelve line draws a frame); if
+it costs more than Block highlight's, the maintainer doubts it is needed.
+Not seen: still colors, the 128 limit, the Nether and End, servers.
+
 ## Paper doll always shown, tried by the maintainer (L-447, 2026-12-08)
 
 `ace0b807` on `night/L-447` (main merged in; DLL SHA-256
