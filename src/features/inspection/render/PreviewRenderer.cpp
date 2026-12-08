@@ -46,7 +46,8 @@ constexpr auto kTooltipFill = ui::palette::vanilla::tooltipFill;
 constexpr auto kTooltipLine = ui::palette::vanilla::tooltipLine;
 constexpr mce::Color kFrameFill{kTooltipFill.r, kTooltipFill.g, kTooltipFill.b, 1.0f};
 constexpr mce::Color kFrameLine{kTooltipLine.r, kTooltipLine.g, kTooltipLine.b, 1.0f};
-constexpr mce::Color kSlotBackground{0.23f, 0.23f, 0.23f, 1.0f};
+constexpr auto kCell = ui::palette::vanilla::bundleCell; // as the game's bundle tooltip draws a stack's cell
+constexpr mce::Color kSlotBackground{kCell.r, kCell.g, kCell.b, 1.0f};
 constexpr mce::Color kCountText{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr mce::Color kWhite{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr mce::Color kDurabilityBackground{0.0f, 0.0f, 0.0f, 1.0f};

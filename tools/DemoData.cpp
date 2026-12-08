@@ -62,7 +62,7 @@ json palette() {
         TOKEN(shapeWhite), TOKEN(mapGround)};
     using namespace ui::palette::vanilla;
     json game = {TOKEN(heart), TOKEN(heartEmpty), TOKEN(armor), TOKEN(curse), TOKEN(window), TOKEN(windowInk), TOKEN(windowFaint),
-        TOKEN(windowEdge), TOKEN(windowLight), TOKEN(windowShadow), TOKEN(tooltipFill), TOKEN(tooltipLine), TOKEN(buttonShadow),
+        TOKEN(windowEdge), TOKEN(windowLight), TOKEN(windowShadow), TOKEN(tooltipFill), TOKEN(tooltipLine), TOKEN(bundleCell), TOKEN(buttonShadow),
         TOKEN(switchTrack), TOKEN(tabBack), TOKEN(tabRim), {"controlEdge", hex(ui::palette::vanilla::controlEdge)}, TOKEN(brewingFuel),
         TOKEN(brewingFuelLight), TOKEN(windowSunk), TOKEN(closeHover), TOKEN(closeMark), TOKEN(slot), TOKEN(slotDark),
         TOKEN(slotLight), TOKEN(slotMissing)};

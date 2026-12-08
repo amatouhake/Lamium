@@ -93,7 +93,7 @@ function oneBox(p, reach) {
   Lamium.label(p, x + 5, y + 5, w - 10, state.sel < reach ? name : '');
   stacks.forEach((s, i) => {
     const cx = gx + (i % g.columns) * 18, cy = y + 15 + Math.floor(i / g.columns) * 18;
-    Lamium.fill(p, cx + 1, cy + 1, 16, 16, 'vanilla.slotDark');
+    Lamium.fill(p, cx + 1, cy + 1, 16, 16, 'vanilla.bundleCell');
     s.icon(p, cx + 1, cy + 1);
     if (s.count > 1) Lamium.slotCount(p, cx, cy, String(s.count));
     if (i >= reach) Lamium.fill(p, cx + 1, cy + 1, 16, 16, 'shade', .55);

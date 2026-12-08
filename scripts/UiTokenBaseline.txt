@@ -6,7 +6,7 @@ packed src/features/information/Saturation.h 2
 packed src/features/inspection/LockedTrades.cpp 4
 packed src/features/inspection/render/HeldItem.cpp 1
 packed src/features/inspection/render/ItemIcon.cpp 1
-packed src/features/inspection/render/PreviewRenderer.cpp 4
+packed src/features/inspection/render/PreviewRenderer.cpp 3
 packed src/features/map/MapCave.h 2
 packed src/features/map/MapFaces.h 17
 packed src/features/map/MapRadar.h 4

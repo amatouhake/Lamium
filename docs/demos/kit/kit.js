@@ -1078,8 +1078,7 @@
     return { columns: 8, rows: Math.ceil(filled / 8) };
   };
   // PreviewLayout.h + PreviewRenderer.cpp: 18-unit cells, 4 units of padding, the game's tooltip box (L-448,
-  // 2026-12-08), a 16x16 face per slot. The slot's 0.23 grey is a literal in PreviewRenderer.cpp; the kit
-  // stands in vanilla.slotDark. Placed above-right of the pointer,
+  // 2026-12-08), a 16x16 face per slot in the game's bundle cell color (the grey look had a 0.23 grey face). Placed above-right of the pointer,
   // then right above the bundle's tooltip box when there is one (clearOf, attach, 2 units apart).
   // containerPreview(p, pointer {x, y}, columns, rows, stacks [{icon(p, x, y), count}], tooltipBox {x, y}) -> frame
   L.previewLayout = (pointer, columns, rows, tooltipBox) => {
@@ -1092,7 +1091,7 @@
     const l = L.previewLayout(pointer, columns, rows, tooltipBox);
     if (look === 'tooltip') L.gameTooltip(p, l.x, l.y, l.w, l.h);
     else L.fill(p, l.x, l.y, l.w, l.h, 'panel', .92);
-    for (let i = 0; i < columns * rows; i++) { const c = l.cell(i); L.fill(p, c.x + 1, c.y + 1, 16, 16, 'vanilla.slotDark'); }
+    for (let i = 0; i < columns * rows; i++) { const c = l.cell(i); L.fill(p, c.x + 1, c.y + 1, 16, 16, look === 'tooltip' ? 'vanilla.bundleCell' : 'vanilla.slotDark'); }
     if (look !== 'tooltip') L.frame(p, l.x, l.y, l.w, l.h, 'vanilla.tooltipLine');
     stacks.forEach((s, i) => {
       const c = l.cell(i);
@@ -1104,8 +1103,8 @@
   // A sketch of the game's bundle tooltip (the UI panel bundle_cursor_tooltip), not Lamium's drawing: at the
   // pointer + (10, 10), 90 units wide; from L-448 Known: up to 12 stacks all shown, more as 10 shown, a "+n"
   // cell and an empty one in 3 rows of 4 (showAll: every stack, L-448 way 3), the most recently added first,
-  // the wheel's choice framed (selected < 0: none). Its fill,
-  // cell look and height are drawn with the item tooltip's look and are not measured.
+  // the wheel's choice framed (selected < 0: none). Its fill and cells (vanilla.bundleCell behind a stack,
+  // none when empty) are as seen 2026-12-08; its name line and fullness bar are not drawn here.
   L.gameBundleTooltip = (p, pointer, stacks, selected, { showAll = false } = {}) => {
     const cols = 4, all = showAll || stacks.length <= 12, shown = all ? stacks.length : 10;
     const cells = all ? stacks.length : 12, rows = Math.max(1, Math.ceil(cells / cols));
@@ -1113,8 +1112,8 @@
     L.gameTooltip(p, x, y, w, h);
     for (let i = 0; i < cells; i++) {
       const cx = gx + (i % cols) * 18, cy = y + 5 + Math.floor(i / cols) * 18;
-      L.fill(p, cx + 1, cy + 1, 16, 16, 'vanilla.slotDark');
       if (i < shown) {
+        L.fill(p, cx + 1, cy + 1, 16, 16, 'vanilla.bundleCell');
         stacks[i].icon(p, cx + 1, cy + 1);
         if (stacks[i].count > 1) L.slotCount(p, cx, cy, String(stacks[i].count));
         if (i === selected) L.frame(p, cx, cy, 18, 18, 'white');

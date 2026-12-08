@@ -58,6 +58,8 @@ inline constexpr Rgb heart{.878f,.314f,.235f}, heartEmpty{.227f,.122f,.11f},
     windowEdge{0,0,0}, windowLight{1,1,1}, windowShadow{.333f,.333f,.333f},
     // The item tooltip: its opaque fill and the purple line inside its edge (L-366).
     tooltipFill{.106f,.047f,.106f}, tooltipLine{.173f,.031f,.388f},
+    // A stack's cell in the game's bundle tooltip (#211a23, sampled 2026-12-08, L-448); container preview slots.
+    bundleCell{.129f,.102f,.137f},
     // The game's controls on its window (L-367): a raised button's shadow, a switch's empty track, a tab
     // not chosen and the light along its top.
     buttonShadow{.392f,.392f,.392f}, switchTrack{.498f,.498f,.498f}, tabBack{.384f,.384f,.384f}, tabRim{.769f,.769f,.769f},

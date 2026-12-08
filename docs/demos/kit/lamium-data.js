@@ -64,6 +64,7 @@ window.LAMIUM_DATA = {
   "windowShadow": "#555555",
   "tooltipFill": "#1b0c1b",
   "tooltipLine": "#2c0863",
+  "bundleCell": "#211a23",
   "buttonShadow": "#646464",
   "switchTrack": "#7f7f7f",
   "tabBack": "#626262",
