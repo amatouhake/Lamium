@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker grid rows, map plate padding (L-463, L-462, 2026-12-09)
+
+`b1931db0` on main (DLL SHA-256
+`e7892b5f45d3fa6e09c547a8dae451e268cb0267c9bc0e56f62dad713e8abae5`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-463 NG again: over a shulker box with contents the tooltip keeps the
+  grid's empty room and draws nothing in it, on hovering again and on other
+  boxes. The log has no "Shulker grid" line; the drawn text had glyph rows
+  but no block of six (the food path's "matches none" line, on the tooltip
+  replayed after the recipe list). The 40-glyph rows did not help, so the
+  game wrapping 41 was not the cause.
+- "Show empty ones" OK both ways: on, an empty box gets the empty grid
+  room; off, nothing. Category entries in the creative list show only
+  their name either way, which the maintainer calls right.
+- L-462 OK: the size plate has room on its right. Not seen: the size limit
+  and quitting during a large save.
+- Bundles unchanged: the game's panel shows and no longer hides.
+- From the earlier probe build: while the game's panel was hidden every
+  3 s, Lamium's bundle preview sometimes floated in an unrelated place, as
+  if placed for a panel that was not there (L-448).
+
 ## Map area image, shulker grid in the tooltip, bundle panel probe (L-462, L-463, L-448, 2026-12-09)
 
 `a0ba2a32` on main with `world_probe` (DLL SHA-256
