@@ -5,6 +5,10 @@
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/render/UIRenderEvent.h"
 #include "mc/client/gui/controls/UIControl.h"
+#include "mc/client/gui/controls/TextComponent.h"
+#include "mc/client/gui/controls/SpriteComponent.h"
+#include "mc/client/gui/VisibilityFlag.h"
+#include "mc/deps/core/resource/ResourceLocation.h"
 #include "mc/client/gui/controls/VisualTree.h"
 #include "mc/client/gui/screens/ScreenController.h"
 #include "mc/client/gui/screens/ScreenView.h"
@@ -362,6 +366,7 @@ void anvilScreen(ll::event::AfterUIRenderEvent& event) {
 // shown order's container indices), logged when any of it changes.
 std::string lastBundle;
 unsigned bundleLines = 0;
+bool bundleHidePhase() { return std::chrono::duration_cast<std::chrono::seconds>(Clock::now().time_since_epoch()).count() / 3 % 2 == 1; }
 void bundleScreen(ll::event::AfterUIRenderEvent& event) {
     auto& view = event.screenView();
     if (bundleLines >= 600 || !view.mController || !view.mController->_isContainerScreen()) return;
@@ -391,10 +396,91 @@ void bundleScreen(ll::event::AfterUIRenderEvent& event) {
             line += std::format(" item={} stacks={}", bundle.getTypeName(), filled);
         }
     }
+    if (val(active.mBundleState) == ActiveBundleData::BundleState::Hovered) line += std::format(" hidden={}", bundleHidePhase());
     if (line == lastBundle) return;
     lastBundle = line;
     ++bundleLines;
     log("probe L-448 {}", line);
+}
+// L-448 round 2: the bundle panel's controls (visible ones, relative to the panel), and the texts and sprites its
+// parts drew this frame, logged when they change: what the game draws for the chosen cell and the name line.
+bool underPanel(UIControl& control) {
+    std::shared_ptr<UIControl> at = control.mParent.lock();
+    if (*control.mName == "bundle_cursor_tooltip") return true;
+    for (int depth = 0; at && depth < 14; ++depth, at = at->mParent.lock())
+        if (*at->mName == "bundle_cursor_tooltip") return true;
+    return false;
+}
+std::string panelDrawn, lastPanelDrawn, lastPanelTree;
+unsigned panelLines = 0;
+glm::vec2 panelAt{};
+void panelTree(UIControl const& control, int depth, std::string& out) {
+    if (depth > 10 || out.size() > 6000 || (static_cast<int>(control.mVisible) & 1) == 0) return;
+    glm::vec2 const at = *control.mCachedPosition - panelAt, size = *control.mSize;
+    out += std::format(" | {}{} {:.0f},{:.0f} {:.0f}x{:.0f} a={:.2f}", std::string(static_cast<size_t>(depth), '.'), *control.mName, at.x, at.y,
+        size.x, size.y, static_cast<float>(control.mAlpha));
+    for (auto const& child : *control.mChildren)
+        if (child) panelTree(*child, depth + 1, out);
+}
+void bundlePanel(ll::event::AfterUIRenderEvent& event) {
+    auto& view = event.screenView();
+    if (panelLines >= 400 || !view.mVisualTree) return;
+    auto panel = view.mVisualTree->getControlByName("bundle_cursor_tooltip", true);
+    std::string drawn = std::exchange(panelDrawn, {});
+    if (!panel || (static_cast<int>(panel->mVisible) & 1) == 0) return;
+    panelAt = *panel->mCachedPosition;
+    std::string tree;
+    panelTree(*panel, 0, tree);
+    if (tree != lastPanelTree) {
+        lastPanelTree = tree;
+        ++panelLines;
+        log("probe L-448 panel at={:.0f},{:.0f} hidden={} tree{}", panelAt.x, panelAt.y, bundleHidePhase(), tree);
+    }
+    if (!drawn.empty() && drawn != lastPanelDrawn) {
+        lastPanelDrawn = drawn;
+        ++panelLines;
+        log("probe L-448 panel drew{}", drawn);
+    }
+}
+LL_TYPE_INSTANCE_HOOK(ProbePanelText, ll::memory::HookPriority::Normal, TextComponent, &TextComponent::$render, void,
+    UIRenderContext& context) {
+    try {
+        UIControl& owner = mOwner;
+        if (panelDrawn.size() < 4000 && underPanel(owner))
+            panelDrawn += std::format(" | text {} '{}' {:.0f},{:.0f}", *owner.mName, *mLabel, owner.mCachedPosition->x - panelAt.x,
+                owner.mCachedPosition->y - panelAt.y);
+    } catch (...) {}
+    origin(context);
+}
+LL_TYPE_INSTANCE_HOOK(ProbePanelSprite, ll::memory::HookPriority::Normal, SpriteComponent, &SpriteComponent::render, void,
+    UIRenderContext& context) {
+    try {
+        UIControl& owner = mOwner;
+        if (panelDrawn.size() < 4000 && underPanel(owner))
+            panelDrawn += std::format(" | sprite {} {} {:.0f},{:.0f} {:.0f}x{:.0f}", *owner.mName, mResourceLocation->mPath->value,
+                owner.mCachedPosition->x - panelAt.x, owner.mCachedPosition->y - panelAt.y, owner.mSize->x, owner.mSize->y);
+    } catch (...) {}
+    origin(context);
+}
+// Every other 3 s the panel is invisible for the screen's draw and restored right after, as FreeCamera hides the
+// hotbar (L-191): whether it goes, and whether the wheel still chooses while it is gone.
+LL_TYPE_INSTANCE_HOOK(ProbeBundleHide, ll::memory::HookPriority::Normal, ScreenView, &ScreenView::render, void,
+    UIRenderContext& context) {
+    std::shared_ptr<UIControl> panel;
+    auto was = ::ui::VisibilityFlag::None;
+    try {
+        if (bundleHidePhase() && mVisualTree)
+            if ((panel = mVisualTree->getControlByName("bundle_cursor_tooltip", true))) {
+                was = static_cast<::ui::VisibilityFlag>(panel->mVisible);
+                panel->mVisible = ::ui::VisibilityFlag::None;
+            }
+    } catch (...) { panel.reset(); }
+    struct Restore {
+        std::shared_ptr<UIControl>& panel;
+        ::ui::VisibilityFlag was;
+        ~Restore() { if (panel) panel->mVisible = was; }
+    } restore{panel, was};
+    origin(context);
 }
 // L-368: the game's recipe book toggle on the inventory screen, before and
 // after the game handles it. The controller is kept as an identity only.
@@ -490,14 +576,16 @@ void start() {
     hookResults = std::format("book:{} move:{} overlay:{} setup:{} a:{} d:{} ", ProbeBookHook::hook(true), ProbeMoveHook::hook(true),
         ProbeOverlayHook::hook(true), ProbeSetupHook::hook(true), ProbeSetupA::hook(true),
         ProbeSetupD::hook(true));
+    hookResults += std::format("panel:{}{}{} ", ProbePanelText::hook(true), ProbePanelSprite::hook(true), ProbeBundleHide::hook(true));
     if (!installed) throw std::runtime_error("Could not install the world probe");
     screenListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::AfterUIRenderEvent>(
         [](auto& event) {
             try { anvilScreen(event); } catch (...) {}
             try { bundleScreen(event); } catch (...) {}
+            try { bundlePanel(event); } catch (...) {}
             try { bookScreen(event); } catch (...) {}
         });
-    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-71, L-153, L-173, L-368, L-414, L-448, L-449; read only)");
+    Runtime::instance().self().getLogger().warn("World probe enabled (L-249, L-33, L-30, L-71, L-153, L-173, L-368, L-414, L-448, L-449; read only but the bundle panel, hidden every other 3 s)");
 }
 void stop() {
     if (screenListener) { ll::event::EventBus::getInstance().removeListener(screenListener); screenListener.reset(); }
@@ -506,6 +594,7 @@ void stop() {
     ProbeOverlayHook::unhook(true);
     ProbeSetupHook::unhook(true);
     ProbeSetupA::unhook(true); ProbeSetupD::unhook(true);
+    ProbePanelText::unhook(true); ProbePanelSprite::unhook(true); ProbeBundleHide::unhook(true);
     if (installed && ProbeHook::unhook(true)) installed = false;
 }
 }

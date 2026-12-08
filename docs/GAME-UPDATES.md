@@ -838,12 +838,15 @@ Hooks: `FovSampleHook`
 Trace.
 
 ### `src/features/research/WorldProbe.cpp`
-Hooks: `ProbeHook`
+Hooks: `ProbeHook`, `ProbePanelText`, `ProbePanelSprite`, `ProbeBundleHide`
 Trace (`world_probe`). Read-only: the client level's chunk tick range (L-249), nearby
 actors' `AgeableComponent`/`BreedableComponent` (L-33) and the eight `EnderDragon` part
 boxes (L-30, a class-layout read); once per run the `Enchant::mEnchants()` registry and
 `EnchantUtils::canEnchant` on the held item (L-170); on the anvil screen its control boxes,
-slot contents and `AnvilContainerManagerController::mCost` (L-170, a class-layout read).
+slot contents and `AnvilContainerManagerController::mCost` (L-170, a class-layout read). Not read-only for L-448: every other
+3 s `ProbeBundleHide` makes the `bundle_cursor_tooltip` control invisible for one
+`ScreenView::render` and restores it; `TextComponent::$render` and `SpriteComponent::render`
+log the panel's texts (`mLabel`) and sprites (`mResourceLocation`) with its visible controls.
 
 ### `src/features/research/CraftTrace.cpp`
 Hooks: `CraftSlotHovered`, `CraftAutoPlace`, `CraftTakePlace`, `CraftPlaceOne`, `CraftEvacuate`, `CraftServerAction`, `CraftTick`, `CraftResponse`, `BookScreenSelect`, `BookManagerSelect`, `BookAutoCraft`, `StoneHovered`, `StoneTakeAmount`

@@ -36,7 +36,7 @@ option_end()
 option("world_probe")
     set_default(false)
     set_showmenu(true)
-    set_description("Read-only probes for L-249, L-33, L-30, L-414 and L-448: log the chunk tick range, nearby actors' age and breeding components, the dragon's part boxes and nearby redstone every 5 s, and the bundle tooltip's state")
+    set_description("Read-only probes for L-249, L-33, L-30, L-414 and L-448: log the chunk tick range, nearby actors' age and breeding components, the dragon's part boxes and nearby redstone every 5 s, and the bundle tooltip's state; hides the bundle panel every other 3 s and logs its parts")
 option_end()
 
 option("item_screen_probe")
