@@ -27,7 +27,8 @@ it was not a full re-run of every entry.
   room; off, nothing. Category entries in the creative list show only
   their name either way, which the maintainer calls right.
 - L-462 OK: the size plate has room on its right. Not seen: the size limit
-  and quitting during a large save.
+  (no area large enough yet) and quitting during a large save (the save
+  finished too fast).
 - Bundles unchanged: the game's panel shows and no longer hides.
 - From the earlier probe build: while the game's panel was hidden every
   3 s, Lamium's bundle preview sometimes floated in an unrelated place, as
