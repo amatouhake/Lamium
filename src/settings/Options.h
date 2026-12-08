@@ -334,6 +334,7 @@ inline constexpr auto options = std::to_array<Option>({
     hudNumeric<ui::HudElementId::BossBars, &ui::HudElement::scale>("hud.bossBars.scale", "gameHud", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
     toggle<&Settings::information, &Settings::Information::hideGamePosition>("information.hideGamePosition", "gameHud", "hideGamePosition"),
     toggle<&Settings::information, &Settings::Information::hideGameDays>("information.hideGameDays", "gameHud", "hideGameDays"),
+    toggle<&Settings::information, &Settings::Information::paperDollAlways>("information.paperDollAlways", "paperDoll", "paperDollAlways"),
     toggle<&Settings::information, &Settings::Information::effectsHud>("information.effectsHud", "statusEffects", "statusEffects"),
     toggle<&Settings::information, &Settings::Information::effectsNames>("information.effectsNames", "statusEffects", "effectsNames"),
     toggle<&Settings::information, &Settings::Information::effectsWarning>("information.effectsWarning", "statusEffects", "effectsWarning"),

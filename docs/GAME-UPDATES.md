@@ -127,6 +127,7 @@ the package/SDK loader-policy alignment in CI.
 | Scoreboard position (HUD control positions) | `ScoreboardPosition.cpp` | vanilla scoreboard position | the setting, key and layout preview; the other parts of Game HUD placement |
 | Boss bar position (HUD control positions) | `BossBarPosition.cpp` | vanilla boss bar position | the setting, key and layout preview; Hide boss bars; the other parts of Game HUD placement |
 | Paper doll position (HUD control position) | `DebugVanillaHud.cpp` `DollPlacement` (the `hud_player` control's cached position and size, restored after the draw) | the doll where the game puts it | the setting, key and layout preview; hiding the doll; the other parts of Game HUD placement |
+| Paper doll always shown (doll renderer fade time) | `DebugVanillaHud.cpp` `dollAlways` (`HudPlayerRenderer::mRenderTime` set to 1 before the draw) | the doll fades as vanilla | the setting and key (no effect); placing and hiding the doll |
 | FreeCamera hide (hand pass) | `FreeCameraHide.cpp` | hand drawn | FreeCamera and independent HUD paths |
 | FreeCamera hide (HUD pass) | `FreeCameraHide.cpp` | whole HUD drawn | FreeCamera and hand hiding |
 | Hide effects (particle passes) | `HideEffects.cpp` | particles drawn | independent hide selections |
@@ -361,7 +362,13 @@ doll position on (gated, L-309) the same hook draws the doll where the HUD
 layout puts it: `HudPlayerRenderer` centers the doll in `hud_player` and
 sizes it by the control, so the control's cached position and, for a scale
 other than 100 %, its size are set for the one call and restored at once; a dirty cached position, a
-renamed control or bad geometry leaves the doll vanilla.
+renamed control or bad geometry leaves the doll vanilla. With Paper doll
+always shown (gated, L-447) the hook sets `HudPlayerRenderer::mRenderTime`
+to 1 before the draw: the fade the doll is drawn with, 1 while an action
+shows it and counted down to 0 by the renderer's (unlinkable) `update`; the
+draw runs every frame whether the doll shows or not (read in game
+2026-12-08). If the field moves, the doll keeps fading as vanilla or, at
+worst, a float in the renderer is overwritten each frame.
 
 ### `src/features/information/StatusEffectsVanilla.cpp`
 Hooks: `VanillaEffectIcons`

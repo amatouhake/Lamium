@@ -54,6 +54,7 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     case Id::BlockHighlight: return v.blockHighlight && !v.highlightBlocks.empty();
     case Id::ChatPosition: return s.information.placesChat();
     case Id::PaperDollPosition: return s.information.placesPaperDoll();
+    case Id::PaperDollAlways: return s.information.paperDollAlways;
     case Id::ScoreboardPosition: return s.information.placesScoreboard();
     case Id::BossBarPosition: return s.information.placesBossBars();
     case Id::RepeatedTrades: return s.inventory.repeatTrades;

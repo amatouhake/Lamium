@@ -14,6 +14,9 @@
 namespace lamium::information::debugVanilla {
 namespace {
 bool installedSprite = false, installedText = false, installedDoll = false;
+// The fade the doll is drawn with, 1 while an action shows it; the game counts
+// it down to 0 in update (seen 2026-12-08, L-447). Each draw sets it to 1.
+constexpr float dollShown = 1.f;
 std::atomic<bool> dollCovered{false}, positionCovered{false};
 std::atomic<bool> dollPlaced{false};
 std::atomic<float> dollX{0}, dollY{0}, dollScale{1};
@@ -70,6 +73,14 @@ bool dollHidden() noexcept {
             && versionSensitiveAllowed(capabilities::Id::PaperDollPosition);
     } catch (...) { return false; }
 }
+// L-447: the doll kept shown. Hiding (above) still wins.
+bool dollAlways() noexcept {
+    try {
+        auto& runtime = Runtime::instance();
+        return runtime.enabled() && runtime.snapshot()->information.paperDollAlways
+            && versionSensitiveAllowed(capabilities::Id::PaperDollAlways);
+    } catch (...) { return false; }
+}
 VanillaLine lineOf(UIControl& owner) noexcept {
     try {
         std::string const& name = *owner.mName;
@@ -105,6 +116,7 @@ LL_TYPE_INSTANCE_HOOK(DebugPaperDoll, ll::memory::HookPriority::Normal, HudPlaye
     if (hidingCovered(dollCovered) || dollHidden()) return;
     DollPlacement placement;
     try { placement.prepare(owner); } catch (...) {}
+    if (dollAlways()) mRenderTime = dollShown;
     origin(context, client, owner, pass);
 }
 void infoCovers(bool doll, bool position) {
@@ -117,6 +129,7 @@ void placeDoll(std::optional<paperDoll::Point> center, float scale) {
 }
 void start() noexcept {
     capabilities::begin(capabilities::Id::PaperDollPosition);
+    capabilities::begin(capabilities::Id::PaperDollAlways);
     try {
         if (!installedSprite) installedSprite = DebugPositionSprite::hook(true) == 0;
         if (!installedText) installedText = DebugPositionText::hook(true) == 0;
@@ -124,10 +137,15 @@ void start() noexcept {
         if (!installedSprite || !installedText || !installedDoll)
             Runtime::instance().self().getLogger().warn("Cannot hide the game's position, days played or paper doll; they stay drawn");
         capabilities::hooks(capabilities::Id::PaperDollPosition, installedDoll);
-    } catch (...) { capabilities::hooks(capabilities::Id::PaperDollPosition, false); }
+        capabilities::hooks(capabilities::Id::PaperDollAlways, installedDoll);
+    } catch (...) {
+        capabilities::hooks(capabilities::Id::PaperDollPosition, false);
+        capabilities::hooks(capabilities::Id::PaperDollAlways, false);
+    }
 }
 void stop() {
     capabilities::stop(capabilities::Id::PaperDollPosition);
+    capabilities::stop(capabilities::Id::PaperDollAlways);
     dollPlaced = false;
     dollCovered = positionCovered = false;
     if (installedDoll && DebugPaperDoll::unhook(true)) installedDoll = false;
