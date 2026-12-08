@@ -74,7 +74,7 @@ plus two unbound FreeCamera speed actions.
   only wheel changes ease (decided 2026-10-06). Smooth zoom is the
   exception, switched on by choice:
 - Smooth zoom (L-435, off by default) with Zoom smoothness 5-100 % (50 by
-  default, about .1 s; the same curve as Smooth camera's smoothness):
+  default, about .1 s; up to about .36 s at 100 %):
   Zoom eases in from 1x on the press, back to 1x after the release, slower
   on the wheel, as a critically damped spring (the speed carries over
   between notches, so a pause between finger strokes does not stop and
@@ -141,9 +141,10 @@ plus two unbound FreeCamera speed actions.
 
 - The mouse's turn is gathered and handed to the view over the following
   frames: each frame turns by a share of what is gathered, set by the time
-  since the last frame (frame-rate independent). Smoothness 5-100 % in
-  steps of 5 (40 by default) sets the time constant, about .01 s up to
-  .36 s; every smoothness row moves in steps of 5.
+  since the last frame (frame-rate independent). Turn smoothness 5-100 %
+  in steps of 5 (50 by default, about .16 s) sets the time constant, up to
+  about .6 s at 100 %; Zoom's rows use a gentler curve (100 % about .36 s).
+  Every smoothness row moves in steps of 5.
 - Max turn speed 0-360°/s in steps of 15 (0: no limit) caps each frame;
   the rest stays gathered and follows (provisional: queued, not dropped).
   A saved value above 360 reads as 360.
@@ -300,6 +301,9 @@ another path.
 
 - Below 1x the held item drifts toward the screen center (the hand follows
   the wider projection); accepted for now.
+- Smooth camera does not hide FreeCamera's redraw when it enters or leaves
+  terrain; Keep underground view "Always" avoids it at a frame-rate cost,
+  so the choice is the player's (a note in Smooth camera's help, L-435).
 - Past the edge of the loaded area, where the client holds no chunk under
   the camera, the game queues no terrain at all, loaded terrain included;
   mobs and the sky still draw. A known issue, no restriction

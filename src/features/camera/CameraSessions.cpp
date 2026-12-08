@@ -180,8 +180,10 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         smoother.reset();
         return input;
     }
-    int strength = !zoomed ? smoothness.load() : on ? recordingZoom.load() : zoomSmoothness.load();
-    return smoother.step(input, seconds, strength, on ? smoothSpeed.load() : 0);
+    using camera::smooth::Lag;
+    Lag lag = !zoomed ? Lag{turnTimeConstant(smoothness.load())}
+        : Lag{timeConstant(on ? recordingZoom.load() : zoomSmoothness.load())};
+    return smoother.step(input, seconds, lag, on ? smoothSpeed.load() : 0);
 }
 float CameraSessions::sensitivity(LocalPlayer const& player) const {
     auto* current = client.load();

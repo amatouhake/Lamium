@@ -13,7 +13,7 @@ double run(double rate, double total, double moving, double seconds, int smoothn
     int frames = static_cast<int>(std::lround(seconds * rate)), movingFrames = static_cast<int>(std::lround(moving * rate));
     for (int i = 0; i < frames; ++i) {
         Turn in{0, i < movingFrames ? total / movingFrames : 0};
-        out += smoother.step(in, frame, smoothness, limit).y;
+        out += smoother.step(in, frame, Lag{turnTimeConstant(smoothness)}, limit).y;
     }
     return out;
 }
@@ -21,7 +21,7 @@ double run(double rate, double total, double moving, double seconds, int smoothn
 void smoothTurnTests() {
     {
         Smoother smoother;
-        auto out = smoother.step({}, 1 / 500.0, defaultSmoothness, 0);
+        auto out = smoother.step({}, 1 / 500.0, Lag{turnTimeConstant(defaultSmoothness)}, 0);
         check(out.x == 0 && out.y == 0 && smoother.idle(), "no turn in hands out exactly none (no drift while idle)");
     }
     check(std::abs(run(144, 90, .1, 3, defaultSmoothness) - 90) < .02, "the view catches up with the whole turn");
@@ -32,10 +32,10 @@ void smoothTurnTests() {
     {
         Smoother smoother;
         double frame = 1 / 100.0, most = 0;
-        smoother.step({30, 40}, frame, 1, 0);
+        smoother.step({30, 40}, frame, Lag{turnTimeConstant(1)}, 0);
         smoother.reset();
         for (int i = 0; i < 100; ++i) {
-            auto out = smoother.step({i == 0 ? 30.0 : 0, i == 0 ? 40.0 : 0}, frame, 1, 90);
+            auto out = smoother.step({i == 0 ? 30.0 : 0, i == 0 ? 40.0 : 0}, frame, Lag{turnTimeConstant(1)}, 90);
             most = std::max(most, std::hypot(out.x, out.y));
         }
         check(most <= 90 * frame + 1e-9, "a frame never turns faster than the limit");
@@ -43,20 +43,20 @@ void smoothTurnTests() {
     }
     {
         Smoother smoother;
-        smoother.step({10, 10}, 1 / 500.0, 100, 0);
+        smoother.step({10, 10}, 1 / 500.0, Lag{turnTimeConstant(100)}, 0);
         smoother.reset();
         check(smoother.idle(), "reset drops the gathered turn");
-        smoother.step({10, 10}, 1 / 500.0, 100, 0);
-        auto out = smoother.step({}, 1.0, 100, 0);
+        smoother.step({10, 10}, 1 / 500.0, Lag{turnTimeConstant(100)}, 0);
+        auto out = smoother.step({}, 1.0, Lag{turnTimeConstant(100)}, 0);
         check(out.x == 0 && out.y == 0 && smoother.idle(), "a frame after a stall drops the gathered turn instead of jumping");
-        out = smoother.step({0, 5}, 1.0, 1, 0);
+        out = smoother.step({0, 5}, 1.0, Lag{turnTimeConstant(1)}, 0);
         check(out.y > 4.9, "the first turn after a stall still turns");
     }
     {
         Smoother smoother;
-        smoother.step({0, 5}, 0, defaultSmoothness, 0);
+        smoother.step({0, 5}, 0, Lag{turnTimeConstant(defaultSmoothness)}, 0);
         check(std::abs(smoother.left().y - 5) < 1e-9, "a turn read with no time passed is kept for the next frame");
-        smoother.step({0, NAN}, 1 / 60.0, defaultSmoothness, 0);
+        smoother.step({0, NAN}, 1 / 60.0, Lag{turnTimeConstant(defaultSmoothness)}, 0);
         check(std::isfinite(smoother.left().y), "a broken read is ignored");
     }
     check(normalizeSpeed(-5) == 0 && normalizeSpeed(37) == 30 && normalizeSpeed(38) == 45 && normalizeSpeed(1440) == 360
@@ -139,6 +139,9 @@ void smoothTurnTests() {
         check(!zoom.showing() && zoom.fov(70) == 70, "a menu or focus loss ends smoothed Zoom at once");
     }
     check(normalizeSmoothness(0) == minSmoothness && normalizeSmoothness(500) == maxSmoothness, "smoothness stays in range");
+    check(std::abs(turnTimeConstant(defaultSmoothness) - .16) < .001 && std::abs(turnTimeConstant(maxSmoothness) - .61) < .001
+              && std::abs(timeConstant(maxSmoothness) - .36) < .001,
+          "turning reaches .6 s with .16 s in the middle; Zoom keeps its curve");
     check(normalizeSmoothness(37) == 35 && normalizeSmoothness(38) == 40 && normalizeFlight(2) == 0 && normalizeFlight(3) == 5,
           "smoothness rows snap to steps of 5");
     check(defaultZoomSmoothness == 50 && defaultRecordingZoomSmoothness == 100 && normalizeSmoothness(defaultSmoothness) == defaultSmoothness

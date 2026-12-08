@@ -6,13 +6,15 @@
 // to the view over the following frames, so the view follows late and
 // smoothly instead of jumping. Flight smoothness eases FreeCamera's velocity
 // (DetachedCameraMotion); Zoom's Smooth zoom eases Zoom (ZoomState) and the
-// turn while zoomed with its own smoothness. Frame-rate independent: the
+// turn while zoomed with its own smoothness, on a gentler curve than turning
+// (turnTimeConstant). Frame-rate independent: the
 // share handed out depends on the time since the last frame, not on the
 // frame count.
 namespace lamium::camera::smooth {
 // Percent rows move in steps of 5; 1 % was finer than needed (maintainer, 2026-12-08).
 inline constexpr int smoothnessStep = 5;
-inline constexpr int minSmoothness = 5, maxSmoothness = 100, defaultSmoothness = 40;
+// Turn smoothness sits in the middle by default (maintainer, 2026-12-08).
+inline constexpr int minSmoothness = 5, maxSmoothness = 100, defaultSmoothness = 50;
 // 100 % suits Zoom while recording, too strong for everyday Smooth zoom (maintainer, 2026-12-08).
 inline constexpr int defaultZoomSmoothness = 50, defaultRecordingZoomSmoothness = 100;
 // Flight smoothness in percent; 0 moves at once.
@@ -22,12 +24,20 @@ inline constexpr int minSpeed = 0, maxSpeed = 360, speedStep = 15, defaultSpeed 
 // A frame later than this follows a stall (a menu, a loading screen): the turn
 // still gathered is dropped, not handed out at once.
 inline constexpr double gap = .25;
-// The time constant for a smoothness in percent: 1 % follows within a frame
-// or two, 100 % takes about a second to catch up.
+// Zoom's time constant for a smoothness in percent: 5 % follows within a
+// frame or two, 100 % is about .36 s (both Zoom rows were judged on it).
 inline double timeConstant(int smoothness) {
     double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
     return .01 + t * t * .35;
 }
+// Turning reaches further: 50 % about .16 s (the maintainer's liked 65 % of
+// the Zoom curve), 100 % about .6 s, nearly two seconds to catch up.
+inline double turnTimeConstant(int smoothness) {
+    double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
+    return .01 + t * t * .6;
+}
+// A time constant in seconds, kept apart from percent so the two never mix.
+struct Lag { double seconds; };
 inline int snapSmoothness(int value) { return (value + smoothnessStep / 2) / smoothnessStep * smoothnessStep; }
 inline int normalizeSmoothness(int value) { return snapSmoothness(std::clamp(value, minSmoothness, maxSmoothness)); }
 // Flight needs a longer lag than turning: keys turn the direction by 90
@@ -50,13 +60,13 @@ public:
     // `seconds` is the time since the previous frame; `limit` the most it may
     // turn per second (0: no limit). A turn over the limit stays gathered and
     // follows in later frames.
-    Turn step(Turn input, double seconds, int smoothness, double limit) {
+    Turn step(Turn input, double seconds, Lag lag, double limit) {
         if (!std::isfinite(input.x) || !std::isfinite(input.y)) input = {};
         if (!std::isfinite(seconds) || seconds > gap) { pending = {}; seconds = gap; }
         pending.x += input.x;
         pending.y += input.y;
         if (!(seconds > 0)) return {};
-        double share = 1 - std::exp(-seconds / timeConstant(smoothness));
+        double share = 1 - std::exp(-seconds / std::max(lag.seconds, .001));
         Turn out{pending.x * share, pending.y * share};
         if (limit > 0 && std::isfinite(limit)) {
             double length = std::hypot(out.x, out.y), most = limit * seconds;
