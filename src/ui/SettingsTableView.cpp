@@ -858,7 +858,7 @@ std::string baseDescription() {
         auto text = help != helpKey ? help : translated(entry.feature->description);
         if (entry.option->numeric) {
             auto const& range = *entry.option->numeric;
-            text += "\n" + translated("numberRangeLine", range.minimum, range.lastNumber());
+            text += "\n" + translated("numberRangeLine", range.minimum, range.maximum);
         }
         // The setting's own help stays readable under the note.
         if (effectsPaused(entry.feature->id,Runtime::instance().preferences())) text = translated("help.effectsPaused") + "\n" + text;
@@ -1600,10 +1600,8 @@ bool editingNumber() { return editingNumber_ != nullptr; }
 void applyNumber() {
     if (!editingNumber_) return;
     auto const& range = *editingNumber_->numeric;
-    auto parsed = screen::number().parsed(range.minimum, range.lastNumber());
-    // 0 picks a named top end (No limit), as the saved value says.
-    if (!parsed && !range.topName.empty() && screen::number().parsed(0, 0)) parsed = range.maximum;
-    if (!parsed) { screen::warnRange(translated("numberRange", range.minimum, range.lastNumber())); return; }
+    auto parsed = screen::number().parsed(range.minimum, range.maximum);
+    if (!parsed) { screen::warnRange(translated("numberRange", range.minimum, range.maximum)); return; }
     auto value = Runtime::instance().preferences();
     if (std::get<float>(editingNumber_->read(value)) == *parsed) { screen::clearMessage(); return; }
     range.write(value, *parsed);

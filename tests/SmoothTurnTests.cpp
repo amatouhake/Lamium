@@ -7,13 +7,13 @@ namespace {
 using namespace lamium::camera::smooth;
 // Feeds `total` degrees of yaw spread over the first `moving` seconds at `rate`
 // frames per second, then runs to `seconds`; returns the yaw handed out.
-double run(double rate, double total, double moving, double seconds, int smoothness, double limit = 0) {
+double run(double rate, double total, double moving, double seconds, int smoothness) {
     Smoother smoother;
     double frame = 1 / rate, out = 0;
     int frames = static_cast<int>(std::lround(seconds * rate)), movingFrames = static_cast<int>(std::lround(moving * rate));
     for (int i = 0; i < frames; ++i) {
         Turn in{0, i < movingFrames ? total / movingFrames : 0};
-        out += smoother.step(in, frame, Lag{turnTimeConstant(smoothness)}, limit).y;
+        out += smoother.step(in, frame, Lag{turnTimeConstant(smoothness)}).y;
     }
     return out;
 }
@@ -21,7 +21,7 @@ double run(double rate, double total, double moving, double seconds, int smoothn
 void smoothTurnTests() {
     {
         Smoother smoother;
-        auto out = smoother.step({}, 1 / 500.0, Lag{turnTimeConstant(defaultSmoothness)}, 0);
+        auto out = smoother.step({}, 1 / 500.0, Lag{turnTimeConstant(defaultSmoothness)});
         check(out.x == 0 && out.y == 0 && smoother.idle(), "no turn in hands out exactly none (no drift while idle)");
     }
     check(std::abs(run(144, 90, .1, 3, defaultSmoothness) - 90) < .02, "the view catches up with the whole turn");
@@ -31,40 +31,22 @@ void smoothTurnTests() {
     check(run(144, 90, .05, .1, 1) > 85, "the lowest smoothness follows almost at once");
     {
         Smoother smoother;
-        double frame = 1 / 100.0, most = 0;
-        smoother.step({30, 40}, frame, Lag{turnTimeConstant(1)}, 0);
-        smoother.reset();
-        for (int i = 0; i < 100; ++i) {
-            auto out = smoother.step({i == 0 ? 30.0 : 0, i == 0 ? 40.0 : 0}, frame, Lag{turnTimeConstant(1)}, 90);
-            most = std::max(most, std::hypot(out.x, out.y));
-        }
-        check(most <= 90 * frame + 1e-9, "a frame never turns faster than the limit");
-        check(smoother.idle() || std::hypot(smoother.left().x, smoother.left().y) < 1, "a turn over the limit follows in later frames");
-    }
-    {
-        Smoother smoother;
-        smoother.step({10, 10}, 1 / 500.0, Lag{turnTimeConstant(100)}, 0);
+        smoother.step({10, 10}, 1 / 500.0, Lag{turnTimeConstant(100)});
         smoother.reset();
         check(smoother.idle(), "reset drops the gathered turn");
-        smoother.step({10, 10}, 1 / 500.0, Lag{turnTimeConstant(100)}, 0);
-        auto out = smoother.step({}, 1.0, Lag{turnTimeConstant(100)}, 0);
+        smoother.step({10, 10}, 1 / 500.0, Lag{turnTimeConstant(100)});
+        auto out = smoother.step({}, 1.0, Lag{turnTimeConstant(100)});
         check(out.x == 0 && out.y == 0 && smoother.idle(), "a frame after a stall drops the gathered turn instead of jumping");
-        out = smoother.step({0, 5}, 1.0, Lag{turnTimeConstant(1)}, 0);
+        out = smoother.step({0, 5}, 1.0, Lag{turnTimeConstant(1)});
         check(out.y > 4.9, "the first turn after a stall still turns");
     }
     {
         Smoother smoother;
-        smoother.step({0, 5}, 0, Lag{turnTimeConstant(defaultSmoothness)}, 0);
+        smoother.step({0, 5}, 0, Lag{turnTimeConstant(defaultSmoothness)});
         check(std::abs(smoother.left().y - 5) < 1e-9, "a turn read with no time passed is kept for the next frame");
-        smoother.step({0, NAN}, 1 / 60.0, Lag{turnTimeConstant(defaultSmoothness)}, 0);
+        smoother.step({0, NAN}, 1 / 60.0, Lag{turnTimeConstant(defaultSmoothness)});
         check(std::isfinite(smoother.left().y), "a broken read is ignored");
     }
-    check(normalizeSpeed(-5) == 0 && normalizeSpeed(37) == 30 && normalizeSpeed(38) == 45 && normalizeSpeed(1440) == 360
-              && maxSpeed == 360 && speedStep == 15,
-          "the speed limit snaps to 15 degree steps up to 360");
-    check(shownSpeed(0) == 375 && shownSpeed(15) == 15 && shownSpeed(360) == 360 && savedSpeed(375) == 0 && savedSpeed(0) == 0
-              && savedSpeed(15) == 15 && savedSpeed(360) == 360 && savedSpeed(7) == 15,
-          "Max turn speed shows no limit one step past 360 and saves it as 0");
     {
         // FreeCamera's velocity eases toward the keys while Smooth camera is on.
         using V = lamium::DetachedCameraMotion::Vector;
@@ -149,27 +131,15 @@ void smoothTurnTests() {
           "0 % eases nothing on every smoothness row");
     {
         Smoother s;
-        Turn out = s.step({10, -4}, .016, Lag{turnTimeConstant(0)}, 0);
+        Turn out = s.step({10, -4}, .016, Lag{turnTimeConstant(0)});
         check(out.x == 10 && out.y == -4 && s.idle(), "turn smoothness 0 hands the whole turn over in the same frame");
-        out = s.step({90, 0}, .1, Lag{0}, 300);
-        check(std::abs(out.x - 30) < 1e-9 && std::abs(s.left().x - 60) < 1e-9, "the speed cap still holds at 0 %");
     }
     {
         // A flick read at 10x keeps that sensitivity while Zoom eases back to 1x.
         Smoother s;
-        double total = s.step({90, 0}, .016, Lag{.6}, 0, .1).x * .1;
-        for (int i = 0; i < 400; ++i) total += s.step({}, .016, Lag{.6}, 0, 1).x;
+        double total = s.step({90, 0}, .016, Lag{.6}, .1).x * .1;
+        for (int i = 0; i < 400; ++i) total += s.step({}, .016, Lag{.6}, 1).x;
         check(std::abs(total - 9) < .05 && s.idle(), "a gathered turn is scaled when read, not when handed out");
-        Smoother capped;
-        double zoomed = capped.step({0, 50}, .1, Lag{0}, 100, .1).y * .1;
-        check(std::abs(zoomed - 1) < 1e-9, "the cap scales with Zoom's sensitivity as before");
-    }
-    {
-        // With a cap at most a second of turning stays gathered.
-        Smoother s;
-        double total = s.step({180, 0}, .016, Lag{0}, 15).x;
-        for (int i = 0; i < 70; ++i) total += s.step({}, .016, Lag{0}, 15).x;
-        check(s.idle() && total > 15 && total < 15.5, "a flick over the cap stops about a second after the mouse");
     }
     check(std::abs(turnTimeConstant(defaultSmoothness) - .16) < .001 && std::abs(turnTimeConstant(maxSmoothness) - .61) < .001
               && std::abs(timeConstant(maxSmoothness) - .36) < .001,

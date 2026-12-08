@@ -574,8 +574,6 @@ std::string optionValueText(settings::Option const& option, settings::OptionValu
     try {
         if (auto choice = std::get_if<settings::ChoiceValue>(&value)) return std::string(translate(choice->label));
         if (auto number = std::get_if<float>(&value)) {
-            if (option.numeric && !option.numeric->topName.empty() && *number > option.numeric->lastNumber())
-                return std::string(translate(option.numeric->topName));
             if (option.numeric && option.numeric->names)
                 return std::string(translate(option.numeric->names[static_cast<size_t>(
                     std::clamp(std::lround(*number - option.numeric->minimum), 0L,

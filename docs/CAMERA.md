@@ -147,17 +147,13 @@ plus two unbound FreeCamera speed actions.
   in steps of 5 (50 by default, about .16 s) sets the time constant, up to
   about .6 s at 100 %; Zoom's rows use a gentler curve (100 % about .36 s).
   Every smoothness row runs 0-100 % in steps of 5, and 0 eases nothing:
-  under Smooth camera that switches its part off (the cap still holds).
-- Max turn speed 15-360°/s in steps of 15, then No limit at the right end
-  (the default; saved as 0, typed as 0), caps each frame;
-  the rest stays gathered and follows, at most one second of turning at
-  the cap; beyond that it is dropped, so the view stops about a second
-  after the mouse.
-  A saved value above 360 reads as 360.
-- A turn is scaled by Zoom's sensitivity when it is read, and the cap by
-  the sensitivity at the time, so a turn gathered at 10x does not
-  overshoot as Zoom eases out and a zoomed view turns slower than the cap. It applies wherever the turn goes: the body's view,
-  Freelook and FreeCamera.
+  under Smooth camera that switches its part off.
+- No maximum turn speed: a cap was tried and removed, as it bent the ease
+  into a constant pan with a kink (maintainer, 2026-12-08); the saved
+  `smoothMaxSpeed` is dropped on the next save.
+- A turn is scaled by Zoom's sensitivity when it is read, so a turn
+  gathered at 10x does not overshoot as Zoom eases out. It applies
+  wherever the turn goes: the body's view, Freelook and FreeCamera.
 - Flight smoothness 0-100 % (50 by default) eases FreeCamera's velocity
   toward the keys (start, stop, speed keys, sprint): 0 moves at once, 5 %
   about .06 s, 100 % about 3 s, longer than turning because keys turn the

@@ -14,10 +14,6 @@ struct NumericOption {
     float step = 0; // > 0: shown as a slider that snaps to this step
     float secondary = 0; // > 0: the label also formats value * secondary (ticks -> seconds)
     std::string_view const* names = nullptr; // set: whole values from minimum up shown by these translation keys
-    // Set: the maximum, one step past the last number, is shown by this translation key
-    // ("No limit"), and typing 0 picks it; the slider runs from slow to unlimited.
-    std::string_view topName = {};
-    float lastNumber() const { return topName.empty() ? maximum : maximum - step; }
 };
 struct Option {
     std::string_view id;
@@ -508,16 +504,6 @@ inline constexpr auto options = std::to_array<Option>({
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.camera.smoothCameraZoom); },
         [](Settings& s, int direction) { s.camera.smoothCameraZoom += direction * camera::smooth::smoothnessStep; s.normalize(); },
         NumericOption{camera::smooth::minSmoothness, 100, [](Settings& s, float v) { s.camera.smoothCameraZoom = static_cast<int>(std::lround(v)); s.normalize(); }, camera::smooth::smoothnessStep}},
-    // No limit (saved as 0) sits at the right end, one step past 360°/s (maintainer, 2026-12-08).
-    {"camera.smoothMaxSpeed", "smoothCamera", "smoothMaxSpeed",
-        [](Settings const& s) -> OptionValue { return static_cast<float>(camera::smooth::shownSpeed(s.camera.smoothMaxSpeed)); },
-        [](Settings& s, int direction) {
-            using namespace camera::smooth;
-            s.camera.smoothMaxSpeed = savedSpeed(std::clamp(shownSpeed(s.camera.smoothMaxSpeed) + direction * speedStep, speedStep, maxSpeed + speedStep));
-        },
-        NumericOption{camera::smooth::speedStep, camera::smooth::maxSpeed + camera::smooth::speedStep,
-            [](Settings& s, float v) { s.camera.smoothMaxSpeed = camera::smooth::savedSpeed(static_cast<int>(std::lround(v))); },
-            camera::smooth::speedStep, 0, nullptr, "smoothMaxSpeed.none"}},
     toggle<&Settings::lighting, &Settings::Lighting::nightVision>("lighting.nightVision", "nightVision", "nightVision"),
     toggle<&Settings::lighting, &Settings::Lighting::nightVisionEven>("lighting.nightVisionEven", "nightVision", "nightVisionEven"),
     toggle<&Settings::inspection, &Settings::Inspection::containerPreviews>("inspection.containerPreviews", "previews", "previews"),

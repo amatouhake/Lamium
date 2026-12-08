@@ -185,7 +185,7 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         : Lag{timeConstant(on ? recordingZoom.load() : zoomSmoothness.load())};
     // The turn is scaled by Zoom's sensitivity when read, not when handed out:
     // a flick at 10x released at once must not overshoot (review, 2026-12-08).
-    return smoother.step(input, seconds, lag, on ? smoothSpeed.load() : 0, sensitivity(player));
+    return smoother.step(input, seconds, lag, sensitivity(player));
 }
 float CameraSessions::sensitivity(LocalPlayer const& player) const {
     auto* current = client.load();
@@ -271,7 +271,6 @@ void CameraSessions::configure(Settings const& settings) {
     state.resetEachRelease(settings.camera.zoomResetOnRelease);
     smoothOn = settings.camera.smoothCamera;
     smoothness = settings.camera.smoothness;
-    smoothSpeed = settings.camera.smoothMaxSpeed;
     zoomSmoothness = settings.camera.zoomSmoothness;
     flightSmoothness = settings.camera.flightSmoothness;
     recordingZoom = settings.camera.smoothCameraZoom;
