@@ -339,6 +339,7 @@ bool CameraSessions::beginLook(IClientInstance& current) {
     if (lookToggle) look.release();
     if (!look.begin(player->getRotation().x, player->getRotation().z, player->getRuntimeID().rawID)) return false;
     lookOwner.store(DetachedOwner::Freelook);
+    smoothDrop = true; // a turn gathered for the body never turns the detached view
 #ifdef LAMIUM_CAMERA_TRACE
     camera::trace::look(camera::trace::LookStage::Begin, player->getRotation().x, player->getRotation().z);
     try { Runtime::instance().self().getLogger().info("Freelook body: begin head={}", player->getYHeadRot()); } catch (...) {}
@@ -490,6 +491,7 @@ bool CameraSessions::beginFreeCameraSession(IClientInstance& current, LocalPlaye
     look.release();
     if (!look.begin(player.getRotation().x, player.getRotation().z, ownerId)) return false;
     lookOwner.store(DetachedOwner::FreeCamera);
+    smoothDrop = true;
     { std::lock_guard lock{freeInputMutex}; freeCameraInput = {}; freeCameraSprint.reset(); hasFreeCameraInput = false; freeMoveSamples = 0; freeMotionTimed = false; }
     // The displacement session never survives a previous one; a stale session
     // cancels the whole activation rather than flying from a wrong origin.
@@ -611,6 +613,7 @@ void CameraSessions::releaseLook() {
     auto owner = lookOwner.load();
     look.release();
     lookOwner.store(DetachedOwner::None);
+    smoothDrop = true; // what the detached view still had gathered must not turn the body
     endFreeCameraMotion(owner == DetachedOwner::FreeCamera);
     endLookCamera();
 }
@@ -618,6 +621,7 @@ void CameraSessions::cancelLook() {
     auto owner = lookOwner.load();
     look.cancel();
     lookOwner.store(DetachedOwner::None);
+    smoothDrop = true;
     endFreeCameraMotion(owner == DetachedOwner::FreeCamera);
     endLookCamera();
 }

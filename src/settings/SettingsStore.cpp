@@ -253,7 +253,9 @@ Json encode(Settings const& settings) {
                     {"smoothMaxSpeed", settings.camera.smoothMaxSpeed},
                     {"flightSmoothness", settings.camera.flightSmoothness},
                     {"smoothCameraZoom", settings.camera.smoothCameraZoom},
-                    {"zoomSmoothness", settings.camera.zoomSmoothness}}},
+                    {"zoomSmoothness", settings.camera.zoomSmoothness},
+                    // Removed by the merge: night/L-435's switches; an old off smoothZoom would zero the slider on every load.
+                    {"smoothZoom", nullptr}, {"zoomSmooth", nullptr}}},
         {"lighting", {{"nightVision", settings.lighting.nightVision}, {"nightVisionEven", settings.lighting.nightVisionEven}}},
         {"inspection", {{"containerPreviews", settings.inspection.containerPreviews},
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},

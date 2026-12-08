@@ -164,7 +164,8 @@ plus two unbound FreeCamera speed actions.
   while zoomed; Zoom's own row applies only with it off.
 - Provisional (2026-12-08): the gathered turn is dropped on a menu or any
   screen other than play, Lamium's screens, focus loss, world exit,
-  dimension change and a frame later than .25 s; controller and touch
+  dimension change, Freelook or FreeCamera starting or ending and a frame
+  later than .25 s; controller and touch
   turning (the client's input mode not Mouse) pass unsmoothed.
 - Pure part: `features/camera/SmoothTurn.h`; the turn hook (`TurnHook`)
   feeds it. Idle frames with nothing gathered make no game reads.

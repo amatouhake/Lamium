@@ -795,6 +795,15 @@ void settingsStoreTests() {
         check(readSettings(path).hud.minimap.standardText, "a converted text choice survives a save and does not convert again");
     }
     {
+        // L-435: a file from before Zoom smoothness lost its switch keeps a chosen strength after a save.
+        { std::ofstream file(path, std::ios::trunc); file << R"({"camera":{"smoothZoom":false,"zoomSmooth":false,"zoomSmoothness":50}})"; }
+        Settings chosen = readSettings(path);
+        check(chosen.camera.zoomSmoothness == 0, "an old off switch reads as 0 %");
+        chosen.camera.zoomSmoothness = 60;
+        writeSettings(path, chosen);
+        check(readSettings(path).camera.zoomSmoothness == 60, "a strength chosen after the change survives the next load");
+    }
+    {
         Settings target;
         target.information.targetSchematic = false;
         writeSettings(path, target);
