@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Turn lag blended with Zoom's progress (L-435, 2026-12-08)
+
+`66938118` on main (DLL SHA-256
+`f8743a90040ae7555788e655d9c4e399eb65b92f567a5cea15a488b277582607`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: turning while
+Zoom closes at 75-100 % does not speed up once Zoom is back; pressing Zoom
+while turning does not brake the view at once; the same with Smooth
+camera off and only Zoom's own Zoom smoothness.
+
 ## Stronger Zoom curve and shorter helps (L-435, 2026-12-08)
 
 `295825e9` on main (DLL SHA-256
