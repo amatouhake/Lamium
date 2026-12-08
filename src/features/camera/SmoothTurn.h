@@ -4,12 +4,13 @@
 
 // Smooth camera (BACKLOG L-435). Pure: the mouse's turn is gathered and handed
 // to the view over the following frames, so the view follows late and
-// smoothly instead of jumping. Frame-rate independent: the share handed out
+// smoothly instead of jumping. The same time constant eases FreeCamera's
+// velocity (DetachedCameraMotion) and Zoom (ZoomState). Frame-rate independent: the share handed out
 // depends on the time since the last frame, not on the frame count.
 namespace lamium::camera::smooth {
 inline constexpr int minSmoothness = 1, maxSmoothness = 100, defaultSmoothness = 40;
 // Degrees per second; 0: no limit.
-inline constexpr int minSpeed = 0, maxSpeed = 1440, speedStep = 30, defaultSpeed = 0;
+inline constexpr int minSpeed = 0, maxSpeed = 360, speedStep = 15, defaultSpeed = 0;
 // A frame later than this follows a stall (a menu, a loading screen): the turn
 // still gathered is dropped, not handed out at once.
 inline constexpr double gap = .25;

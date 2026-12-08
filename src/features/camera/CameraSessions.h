@@ -77,7 +77,7 @@ class CameraSessions {
     std::atomic<float> lockedHead{0.f};
     // Smooth camera (L-435). The smoother belongs to the turn hook (client
     // thread); others ask it to drop the gathered turn through smoothDrop.
-    std::atomic<bool> smoothOn{false}, smoothZoom{false}, smoothDrop{false};
+    std::atomic<bool> smoothOn{false}, smoothDrop{false};
     std::atomic<int> smoothness{camera::smooth::defaultSmoothness}, smoothSpeed{camera::smooth::defaultSpeed};
     camera::smooth::Smoother smoother;
     std::chrono::steady_clock::time_point smoothLast{};
@@ -161,7 +161,7 @@ public:
         wantFree = false;
         // A pending perspective travel restores first (it needs the client).
         if (pendingFreeCamera.load()) abortPendingTravel();
-        if (keepZoomLevel) state.release();
+        if (keepZoomLevel) state.releaseNow();
         else state.reset();
         cancelLook();
         client = nullptr;

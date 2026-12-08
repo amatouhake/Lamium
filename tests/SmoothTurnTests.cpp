@@ -1,4 +1,6 @@
 #include "features/camera/SmoothTurn.h"
+#include "features/camera/DetachedCameraMotion.h"
+#include "features/camera/ZoomState.h"
 #include <cmath>
 void check(bool, char const*);
 namespace {
@@ -57,7 +59,61 @@ void smoothTurnTests() {
         smoother.step({0, NAN}, 1 / 60.0, defaultSmoothness, 0);
         check(std::isfinite(smoother.left().y), "a broken read is ignored");
     }
-    check(normalizeSpeed(-5) == 0 && normalizeSpeed(44) == 30 && normalizeSpeed(46) == 60 && normalizeSpeed(5000) == maxSpeed,
-          "the speed limit snaps to its step within range");
+    check(normalizeSpeed(-5) == 0 && normalizeSpeed(37) == 30 && normalizeSpeed(38) == 45 && normalizeSpeed(1440) == 360
+              && maxSpeed == 360 && speedStep == 15,
+          "the speed limit snaps to 15 degree steps up to 360");
+    {
+        // FreeCamera's velocity eases toward the keys while Smooth camera is on.
+        using V = lamium::DetachedCameraMotion::Vector;
+        V const right{1, 0, 0}, up{0, 1, 0}, forward{0, 0, 1};
+        auto flown = [&](double smoothing, int frames, bool keys) {
+            lamium::DetachedCameraMotion motion;
+            motion.begin(1);
+            for (int i = 0; i < frames; ++i) motion.advance(1, keys ? V{0, 0, 1} : V{}, right, up, forward, 20, 1 / 60.0, false, smoothing);
+            return (*motion.snapshot())[2];
+        };
+        check(std::abs(flown(0, 60, true) - 20) < 1e-6, "without smoothing FreeCamera flies at full speed at once");
+        double tau = timeConstant(defaultSmoothness);
+        check(flown(tau, 6, true) < 20 * 6 / 60.0 * .7, "smoothed FreeCamera starts slower");
+        check(flown(tau, 600, true) > 20 * 10 - 20 * tau * 1.1, "smoothed FreeCamera reaches full speed");
+        lamium::DetachedCameraMotion motion;
+        motion.begin(1);
+        for (int i = 0; i < 120; ++i) motion.advance(1, V{0, 0, 1}, right, up, forward, 20, 1 / 60.0, false, tau);
+        double before = (*motion.snapshot())[2];
+        motion.advance(1, V{}, right, up, forward, 20, 1 / 60.0, false, tau);
+        check((*motion.snapshot())[2] > before, "smoothed FreeCamera glides on after the keys are let go");
+        motion.halt();
+        before = (*motion.snapshot())[2];
+        motion.advance(1, V{}, right, up, forward, 20, 1 / 60.0, false, tau);
+        check((*motion.snapshot())[2] == before, "a halt stops FreeCamera at once");
+    }
+    {
+        // Zoom eases in on the press and back out after the release while Smooth camera is on.
+        lamium::ZoomState zoom;
+        zoom.configure(4);
+        zoom.press();
+        check(zoom.level() == 4, "without smoothing Zoom switches on at once");
+        zoom.release();
+        check(!zoom.showing() && zoom.fov(70) == 70, "without smoothing Zoom switches off at once");
+        zoom.smooth(timeConstant(defaultSmoothness));
+        zoom.press();
+        check(zoom.level() == 1, "smoothed Zoom starts from 1x");
+        double t = 0;
+        zoom.advance(t);
+        for (int i = 0; i < 3; ++i) zoom.advance(t += 1 / 60.0);
+        check(zoom.level() > 1 && zoom.level() < 4, "smoothed Zoom eases in");
+        for (int i = 0; i < 300; ++i) zoom.advance(t += 1 / 60.0);
+        check(zoom.level() == 4, "smoothed Zoom reaches its level");
+        zoom.release();
+        check(!zoom.held() && zoom.showing() && zoom.fov(70) < 70, "smoothed Zoom still shows right after the release");
+        for (int i = 0; i < 3; ++i) zoom.advance(t += 1 / 60.0);
+        check(zoom.level() > 1 && zoom.level() < 4, "smoothed Zoom eases out");
+        for (int i = 0; i < 300; ++i) zoom.advance(t += 1 / 60.0);
+        check(!zoom.showing() && zoom.fov(70) == 70, "smoothed Zoom ends at 1x");
+        zoom.press();
+        for (int i = 0; i < 3; ++i) zoom.advance(t += 1 / 60.0);
+        zoom.releaseNow();
+        check(!zoom.showing() && zoom.fov(70) == 70, "a menu or focus loss ends smoothed Zoom at once");
+    }
     check(normalizeSmoothness(0) == minSmoothness && normalizeSmoothness(500) == maxSmoothness, "smoothness stays in range");
 }

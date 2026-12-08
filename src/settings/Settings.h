@@ -74,7 +74,6 @@ struct Settings {
         bool smoothCamera = false;
         int smoothness = camera::smooth::defaultSmoothness; // percent: how late the view follows
         int smoothMaxSpeed = camera::smooth::defaultSpeed; // degrees per second, 0: no limit
-        bool zoomSmooth = false; // smooth while zoomed even with smoothCamera off
         bool operator==(Camera const&) const = default;
     } camera;
     struct Lighting {

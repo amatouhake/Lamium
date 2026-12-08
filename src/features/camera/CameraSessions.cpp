@@ -165,7 +165,7 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         : std::chrono::duration<double>(now - smoothLast).count();
     smoothLast = now;
     if (smoothDrop.exchange(false)) smoother.reset();
-    if (!smoothOn.load() && !(smoothZoom.load() && state.held())) { smoother.reset(); return input; }
+    if (!smoothOn.load()) { smoother.reset(); return input; }
     // Most frames bring no turn and nothing is gathered: no game reads then.
     if (input.x == 0 && input.y == 0 && smoother.idle()) return input;
     // Menus, other screens and controller or touch turning go unsmoothed and
@@ -262,9 +262,9 @@ void CameraSessions::configure(Settings const& settings) {
     state.allowWide(settings.camera.zoomWideAngle);
     state.resetEachRelease(settings.camera.zoomResetOnRelease);
     smoothOn = settings.camera.smoothCamera;
-    smoothZoom = settings.camera.zoomSmooth;
     smoothness = settings.camera.smoothness;
     smoothSpeed = settings.camera.smoothMaxSpeed;
+    state.smooth(settings.camera.smoothCamera ? camera::smooth::timeConstant(settings.camera.smoothness) : 0.0);
 }
 bool CameraSessions::wanted(Session session) const {
     switch (session) {
@@ -279,7 +279,8 @@ void CameraSessions::toggleWanted(Session session) {
     reconcile();
 }
 void CameraSessions::suspendInput() {
-    state.release();
+    state.releaseNow();
+    motion.halt();
     smoothDrop = true;
     { std::lock_guard lock{freeInputMutex}; freeCameraInput = {}; freeCameraSprint.cancel(); hasFreeCameraInput = false; freeMotionTimed = false; }
     if (lookOwner.load() == DetachedOwner::Freelook) cancelLook();
@@ -300,7 +301,9 @@ void CameraSessions::reconcile() {
     }
     bool zoomOn = wantZoom.load() && gameplay;
     if (zoomOn && !state.held()) { client = &current; state.press(); }
-    else if (!zoomOn && state.held()) state.release();
+    // A Smooth camera release eases out in play; a menu or other screen ends it at once.
+    else if (!zoomOn && state.held()) { if (gameplay) state.release(); else state.releaseNow(); }
+    else if (!gameplay && state.showing()) state.releaseNow();
     auto owner = lookOwner.load();
     if ((owner == DetachedOwner::Freelook && (!wantLook.load() || wantFree.load()))
         || (owner == DetachedOwner::FreeCamera && !wantFree.load()))
@@ -632,6 +635,7 @@ bool CameraSessions::freeCameraView(IClientInstance const& renderedClient, mce::
             freeCameraInput = {};
             freeCameraSprint.cancel();
             sprint = false;
+            motion.halt();
         }
         auto now = std::chrono::steady_clock::now();
         if (freeMotionTimed)
@@ -657,7 +661,8 @@ bool CameraSessions::freeCameraView(IClientInstance const& renderedClient, mce::
     constexpr DetachedCameraMotion::Vector up{0, 1, 0};
     double speed = freeSpeed.load();
     auto owner = freeMotionOwner.load();
-    if (!owner || !motion.advance(owner, input, right, up, forward, speed, seconds, sprint)) {
+    double smoothing = smoothOn.load() ? camera::smooth::timeConstant(smoothness.load()) : 0.0;
+    if (!owner || !motion.advance(owner, input, right, up, forward, speed, seconds, sprint, smoothing)) {
         camera::trace::freeCamera(2, 0, 0, 0);
         return false;
     }
@@ -798,7 +803,7 @@ bool CameraSessions::start() {
                 try { writeFreeCameraOffset(); } catch (...) {}
             }
             try { reconcile(); } catch (...) {}
-            if (!state.held()) return;
+            if (!state.showing()) return;
             state.advance(std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
         });
         exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([this](auto&) { reset(); });

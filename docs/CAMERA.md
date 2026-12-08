@@ -71,7 +71,8 @@ plus two unbound FreeCamera speed actions.
   Toggle switches on at the press and off at the release of a plain tap, and
   a hold that used the wheel leaves Zoom on.
 - Pressing and releasing switch at once, whatever the Animations setting;
-  only wheel changes ease (decided 2026-10-06).
+  only wheel changes ease (decided 2026-10-06). Smooth camera, switched on
+  for recording, eases them too (below).
 - The magnification shows as "×12.5" in its own HUD element (small, dimmed,
   below the crosshair by default, movable in HUD layout).
 - The toggle toast's default sits above the armor and absorption rows
@@ -134,13 +135,19 @@ plus two unbound FreeCamera speed actions.
   frames: each frame turns by a share of what is gathered, set by the time
   since the last frame (frame-rate independent). Smoothness 1-100 % (40 by
   default) sets the time constant, .01 s up to .36 s.
-- Max turn speed 0-1440°/s in steps of 30 (0: no limit) caps each frame;
+- Max turn speed 0-360°/s in steps of 15 (0: no limit) caps each frame;
   the rest stays gathered and follows (provisional: queued, not dropped).
+  A saved value above 360 reads as 360.
 - Smoothing comes before Zoom's turn correction, so a zoomed view turns
   slower than the cap. It applies wherever the turn goes: the body's view,
   Freelook and FreeCamera.
-- Zoom's child "Turn smoothly" (off by default) smooths while Zoom is held
-  with the main switch off; releasing Zoom then drops the gathered turn.
+- For recording, the same time constant eases what else moves the view
+  (decided 2026-12-08): FreeCamera's velocity follows the keys (start,
+  stop, speed keys, sprint), and Zoom eases in from 1x on the press, back
+  to 1x after the release and slower on the wheel (the larger of .04 s and
+  the time constant). The body's own movement stays the game's. A menu or
+  other screen, focus loss and world exit stop FreeCamera and end Zoom at
+  once.
 - Provisional (2026-12-08): the gathered turn is dropped on a menu or any
   screen other than play, Lamium's screens, focus loss, world exit,
   dimension change and a frame later than .25 s; controller and touch
