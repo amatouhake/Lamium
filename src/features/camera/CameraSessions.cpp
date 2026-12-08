@@ -183,7 +183,9 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
     using camera::smooth::Lag;
     Lag lag = !zoomed ? Lag{turnTimeConstant(smoothness.load())}
         : Lag{timeConstant(on ? recordingZoom.load() : zoomSmoothness.load())};
-    return smoother.step(input, seconds, lag, on ? smoothSpeed.load() : 0);
+    // The turn is scaled by Zoom's sensitivity when read, not when handed out:
+    // a flick at 10x released at once must not overshoot (review, 2026-12-08).
+    return smoother.step(input, seconds, lag, on ? smoothSpeed.load() : 0, sensitivity(player));
 }
 float CameraSessions::sensitivity(LocalPlayer const& player) const {
     auto* current = client.load();
@@ -290,6 +292,7 @@ void CameraSessions::toggleWanted(Session session) {
     reconcile();
 }
 void CameraSessions::suspendInput() {
+    if (state.held()) zoomResume = true;
     state.releaseNow();
     motion.halt();
     smoothDrop = true;
@@ -303,6 +306,7 @@ void CameraSessions::reconcile() {
     IClientInstance& current = *instance;
     auto* player = current.getLocalPlayer();
     if (player && !player->isAlive()) { wantZoom = false; wantLook = false; wantFree = false; }
+    if (!wantZoom.load()) zoomResume = false;
     bool gameplay = player && !ui::ownsInput() && gameplayScreen(current.getScreenName());
     if (!gameplay) {
         std::lock_guard lock{freeInputMutex};
@@ -311,10 +315,13 @@ void CameraSessions::reconcile() {
         freeMotionTimed = false;
     }
     bool zoomOn = wantZoom.load() && gameplay;
-    if (zoomOn && !state.held()) { client = &current; state.press(); }
+    // Zoom ended by a menu or focus loss while still wanted comes back at once.
+    if (zoomOn && !state.held()) { client = &current; state.press(!zoomResume.exchange(false)); }
     // A Smooth camera release eases out in play; a menu or other screen ends it at once.
-    else if (!zoomOn && state.held()) { if (gameplay) state.release(); else state.releaseNow(); }
-    else if (!gameplay && state.showing()) state.releaseNow();
+    else if (!zoomOn && state.held()) {
+        if (gameplay) state.release();
+        else { zoomResume = wantZoom.load(); state.releaseNow(); }
+    } else if (!gameplay && state.showing()) state.releaseNow();
     auto owner = lookOwner.load();
     if ((owner == DetachedOwner::Freelook && (!wantLook.load() || wantFree.load()))
         || (owner == DetachedOwner::FreeCamera && !wantFree.load()))

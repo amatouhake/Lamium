@@ -26,6 +26,9 @@ inline constexpr int minSpeed = 0, maxSpeed = 360, speedStep = 15, defaultSpeed 
 // A frame later than this follows a stall (a menu, a loading screen): the turn
 // still gathered is dropped, not handed out at once.
 inline constexpr double gap = .25;
+// With a cap, at most this long of turning at the cap stays gathered; the rest
+// is dropped, so the view stops about a second after the mouse (maintainer, 2026-12-08).
+inline constexpr double queueSeconds = 1.0;
 // Zoom's time constant for a smoothness in percent: 0 none, 5 % follows within
 // a frame or two, 100 % is about .36 s (both Zoom rows were judged on it).
 inline double timeConstant(int smoothness) {
@@ -63,9 +66,16 @@ public:
     // Adds the turn read this frame and returns what the view turns by now.
     // `seconds` is the time since the previous frame; `limit` the most it may
     // turn per second (0: no limit). A turn over the limit stays gathered and
-    // follows in later frames.
-    Turn step(Turn input, double seconds, Lag lag, double limit) {
+    // follows in later frames, up to queueSeconds of it. `scale` (Zoom's
+    // sensitivity now) applies to the turn as it is read and to the limit; the
+    // result is divided by it again for the caller, which multiplies by the same
+    // value, so a gathered turn keeps the magnification it was made at.
+    Turn step(Turn input, double seconds, Lag lag, double limit, double scale = 1) {
         if (!std::isfinite(input.x) || !std::isfinite(input.y)) input = {};
+        if (!std::isfinite(scale) || !(scale > 0)) scale = 1;
+        input.x *= scale;
+        input.y *= scale;
+        limit *= scale;
         if (!std::isfinite(seconds) || seconds > gap) { pending = {}; seconds = gap; }
         pending.x += input.x;
         pending.y += input.y;
@@ -78,9 +88,13 @@ public:
         }
         pending.x -= out.x;
         pending.y -= out.y;
+        if (limit > 0 && std::isfinite(limit)) {
+            double length = std::hypot(pending.x, pending.y), most = limit * queueSeconds;
+            if (length > most) { pending.x *= most / length; pending.y *= most / length; }
+        }
         // What is left below a hundredth of a degree is dropped so the view settles.
         if (input.x == 0 && input.y == 0 && std::abs(pending.x) < .01 && std::abs(pending.y) < .01) pending = {};
-        return out;
+        return {out.x / scale, out.y / scale};
     }
     void reset() { pending = {}; }
     Turn left() const { return pending; }

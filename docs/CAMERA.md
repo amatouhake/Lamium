@@ -80,7 +80,9 @@ plus two unbound FreeCamera speed actions.
   between notches, so a pause between finger strokes does not stop and
   restart the zoom; 2 / time constant as its rate), and the view
   turns smoothly while zoomed (Smooth camera's turn smoother). A menu or
-  other screen, focus loss and world exit end it at once.
+  other screen, focus loss and world exit end it at once; Zoom still
+  wanted (Toggle) comes back at once after them, as only the player's own
+  press eases.
 - The magnification shows as "×12.5" in its own HUD element (small, dimmed,
   below the crosshair by default, movable in HUD layout).
 - The toggle toast's default sits above the armor and absorption rows
@@ -147,10 +149,13 @@ plus two unbound FreeCamera speed actions.
   Every smoothness row runs 0-100 % in steps of 5, and 0 eases nothing:
   under Smooth camera that switches its part off (the cap still holds).
 - Max turn speed 0-360°/s in steps of 15 (0: no limit) caps each frame;
-  the rest stays gathered and follows (provisional: queued, not dropped).
+  the rest stays gathered and follows, at most one second of turning at
+  the cap; beyond that it is dropped, so the view stops about a second
+  after the mouse.
   A saved value above 360 reads as 360.
-- Smoothing comes before Zoom's turn correction, so a zoomed view turns
-  slower than the cap. It applies wherever the turn goes: the body's view,
+- A turn is scaled by Zoom's sensitivity when it is read, and the cap by
+  the sensitivity at the time, so a turn gathered at 10x does not
+  overshoot as Zoom eases out and a zoomed view turns slower than the cap. It applies wherever the turn goes: the body's view,
   Freelook and FreeCamera.
 - Flight smoothness 0-100 % (50 by default) eases FreeCamera's velocity
   toward the keys (start, stop, speed keys, sprint): 0 moves at once, 5 %

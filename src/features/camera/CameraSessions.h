@@ -77,7 +77,7 @@ class CameraSessions {
     std::atomic<float> lockedHead{0.f};
     // Smooth camera (L-435). The smoother belongs to the turn hook (client
     // thread); others ask it to drop the gathered turn through smoothDrop.
-    std::atomic<bool> smoothOn{false}, smoothDrop{false};
+    std::atomic<bool> smoothOn{false}, smoothDrop{false}, zoomResume{false};
     std::atomic<int> smoothness{camera::smooth::defaultSmoothness}, smoothSpeed{camera::smooth::defaultSpeed},
         zoomSmoothness{camera::smooth::defaultZoomSmoothness}, flightSmoothness{camera::smooth::defaultFlight},
         recordingZoom{camera::smooth::defaultRecordingZoomSmoothness};
@@ -158,6 +158,7 @@ public:
     // keepZoomLevel: a dimension change ends Zoom but keeps its wheel level.
     void reset(bool keepZoomLevel = false) {
         wantZoom = false;
+        zoomResume = false;
         zoomKey.clear();
         wantLook = false;
         wantFree = false;

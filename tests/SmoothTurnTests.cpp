@@ -116,6 +116,9 @@ void smoothTurnTests() {
         check(zoom.level() > 1 && zoom.level() < 4, "smoothed Zoom eases out");
         for (int i = 0; i < 300; ++i) zoom.advance(t += 1 / 60.0);
         check(!zoom.showing() && zoom.fov(70) == 70, "smoothed Zoom ends at 1x");
+        zoom.press(false);
+        check(zoom.level() == 4, "Zoom coming back after a menu or focus loss reopens at once, smoothing or not");
+        zoom.releaseNow();
         // A new notch mid-ease does not jump the zoom's speed (a plain ease more than doubles it).
         zoom.smooth(.36);
         zoom.press();
@@ -147,6 +150,23 @@ void smoothTurnTests() {
         check(out.x == 10 && out.y == -4 && s.idle(), "turn smoothness 0 hands the whole turn over in the same frame");
         out = s.step({90, 0}, .1, Lag{0}, 300);
         check(std::abs(out.x - 30) < 1e-9 && std::abs(s.left().x - 60) < 1e-9, "the speed cap still holds at 0 %");
+    }
+    {
+        // A flick read at 10x keeps that sensitivity while Zoom eases back to 1x.
+        Smoother s;
+        double total = s.step({90, 0}, .016, Lag{.6}, 0, .1).x * .1;
+        for (int i = 0; i < 400; ++i) total += s.step({}, .016, Lag{.6}, 0, 1).x;
+        check(std::abs(total - 9) < .05 && s.idle(), "a gathered turn is scaled when read, not when handed out");
+        Smoother capped;
+        double zoomed = capped.step({0, 50}, .1, Lag{0}, 100, .1).y * .1;
+        check(std::abs(zoomed - 1) < 1e-9, "the cap scales with Zoom's sensitivity as before");
+    }
+    {
+        // With a cap at most a second of turning stays gathered.
+        Smoother s;
+        double total = s.step({180, 0}, .016, Lag{0}, 15).x;
+        for (int i = 0; i < 70; ++i) total += s.step({}, .016, Lag{0}, 15).x;
+        check(s.idle() && total > 15 && total < 15.5, "a flick over the cap stops about a second after the mouse");
     }
     check(std::abs(turnTimeConstant(defaultSmoothness) - .16) < .001 && std::abs(turnTimeConstant(maxSmoothness) - .61) < .001
               && std::abs(timeConstant(maxSmoothness) - .36) < .001,

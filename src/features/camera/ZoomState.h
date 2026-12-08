@@ -59,10 +59,12 @@ public:
     // without a frame like the spyglass's (maintainer, 2026-10-06). Smooth
     // camera is the exception: it is switched on for recording (2026-12-08).
     void smooth(double timeConstant) { smoothing = std::isfinite(timeConstant) ? std::max(timeConstant, 0.0) : 0.0; }
-    void press() {
+    // `ease` false reopens at once: Zoom coming back after a menu or focus loss
+    // that ended it, which only the player's own press eases (maintainer, 2026-12-08).
+    void press(bool ease = true) {
         // A level left at exactly 1x would reopen as no zoom at all; start from the setting instead.
         if (target.load() == 1.0f) target = initial.load();
-        if (smoothing.load() <= 0.0) shown = target.load();
+        if (smoothing.load() <= 0.0 || !ease) { shown = target.load(); speed = 0.0; }
         else if (!closing.load()) { shown = 1.0f; speed = 0.0; }
         closing = false;
         last = -1.0;
