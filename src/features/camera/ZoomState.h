@@ -20,6 +20,10 @@ class ZoomState {
     // spring carries the speed over between wheel notches, so a pause
     // between finger strokes does not stop and restart the zoom (2026-12-08).
     std::atomic<double> speed{0.0};
+    // An eased press still on its way in, and the level a release eases back
+    // from: what progress() measures against.
+    std::atomic<bool> opening{false};
+    std::atomic<float> closedFrom{1.0f};
     // The latest unzoomed FOV, so the wheel knows where maxFov is reached.
     mutable std::atomic<float> lastBase{0.0f};
 public:
@@ -64,8 +68,11 @@ public:
     void press(bool ease = true) {
         // A level left at exactly 1x would reopen as no zoom at all; start from the setting instead.
         if (target.load() == 1.0f) target = initial.load();
-        if (smoothing.load() <= 0.0 || !ease) { shown = target.load(); speed = 0.0; }
-        else if (!closing.load()) { shown = 1.0f; speed = 0.0; }
+        if (smoothing.load() <= 0.0 || !ease) { shown = target.load(); speed = 0.0; opening = false; }
+        else {
+            if (!closing.load()) { shown = 1.0f; speed = 0.0; }
+            opening = true;
+        }
         closing = false;
         last = -1.0;
         active = true;
@@ -73,6 +80,8 @@ public:
     void release() {
         if (smoothing.load() <= 0.0 || !active.load()) { releaseNow(); return; }
         active = false;
+        opening = false;
+        closedFrom = shown.load();
         if (resetOnRelease.load()) target = initial.load();
         closing = true;
     }
@@ -80,6 +89,7 @@ public:
     void releaseNow() {
         active = false;
         closing = false;
+        opening = false;
         speed = 0.0;
         if (resetOnRelease.load()) target = initial.load();
         shown = target.load();
@@ -89,6 +99,17 @@ public:
     // Held, or easing back to 1x after a release.
     bool showing() const { return active.load() || closing.load(); }
     float level() const { return shown.load(); }
+    // How far Zoom is in, 0 (not showing, or back at 1x) to 1 (at its level), in
+    // log space: an eased press rises to 1, a release falls back to 0. The turn
+    // lag blends by it so nothing jumps where Zoom opens or closes (2026-12-08).
+    double progress() const {
+        if (!showing()) return 0.0;
+        bool back = closing.load();
+        if (!back && !opening.load()) return 1.0;
+        double from = std::abs(std::log(back ? closedFrom.load() : target.load()));
+        if (!(from > 1e-3)) return back ? 0.0 : 1.0;
+        return std::clamp(std::abs(std::log(shown.load())) / from, 0.0, 1.0);
+    }
     float targetLevel() const { return target.load(); }
     // The lowest wheel level: 1x without Wide-angle view; with it 0.5x, or
     // higher where the view would pass maxFov.
@@ -130,6 +151,7 @@ public:
             if (std::abs(std::log(next / goal)) < 1e-3f) next = goal;
         }
         shown = next;
+        if (!back && next == goal) opening = false;
         if (back && next == goal) { closing = false; shown = target.load(); }
     }
     float fov(float base) const {

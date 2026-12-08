@@ -154,7 +154,10 @@ plus two unbound FreeCamera speed actions.
   into a constant pan with a kink (maintainer, 2026-12-08); the saved
   `smoothMaxSpeed` is dropped on the next save.
 - A turn is scaled by Zoom's sensitivity when it is read, so a turn
-  gathered at 10x does not overshoot as Zoom eases out. It applies
+  gathered at 10x does not overshoot as Zoom eases out. While Zoom eases
+  in or out the turn lag blends from the turn's own (at 1x) to Zoom's (at
+  its level) by how far Zoom is in, so the view neither brakes at the
+  press nor speeds up where the release reaches 1x. It applies
   wherever the turn goes: the body's view, Freelook and FreeCamera.
 - Flight smoothness 0-100 % (50 by default) eases FreeCamera's velocity
   toward the keys (start, stop, speed keys, sprint): 0 moves at once, 5 %

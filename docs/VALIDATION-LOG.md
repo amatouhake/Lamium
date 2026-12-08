@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Stronger Zoom curve and shorter helps (L-435, 2026-12-08)
+
+`295825e9` on main (DLL SHA-256
+`a376914b2c6cc3a316393b8683b38a1aa08c57a508d988a3b77f34d30b3cfc09`),
+1.26.60.05 Dev, by the maintainer, all three OK: Smooth camera's Zoom
+smoothness at 50 % zooms like the old 100 %; 100 % zooms much slower and
+Zoom's own 25 % matches the old everyday 50 %; the Smooth camera and Zoom
+smoothness helps are one sentence within the footer. Remark: turning
+while Zoom closes, at a high Zoom smoothness the view speeds up suddenly
+once Zoom is fully back (the turn lag switched from Zoom's to the turn's
+there).
+
 ## Smooth camera without Max turn speed (L-435, 2026-12-08)
 
 `38863193` on main (DLL SHA-256

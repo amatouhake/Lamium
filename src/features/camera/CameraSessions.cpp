@@ -168,7 +168,9 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
     // While zoomed the turn takes a Zoom smoothness: Smooth camera's when it is
     // on (it wins), else Zoom's own.
     bool on = smoothOn.load(), zoomed = state.showing();
-    if (!on && !(zoomed && zoomSmoothness.load() > 0)) { smoother.reset(); return input; }
+    // Unsmoothed now, but a turn still gathered while Zoom closed goes out at once.
+    bool easing = on || (zoomed && zoomSmoothness.load() > 0);
+    if (!easing && smoother.idle()) return input;
     // Most frames bring no turn and nothing is gathered: no game reads then.
     if (input.x == 0 && input.y == 0 && smoother.idle()) return input;
     // Menus, other screens and controller or touch turning go unsmoothed and
@@ -181,8 +183,10 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         return input;
     }
     using camera::smooth::Lag;
-    Lag lag = !zoomed ? Lag{turnTimeConstant(smoothness.load())}
-        : Lag{timeConstant(on ? recordingZoom.load() : zoomSmoothness.load())};
+    double turnLag = on ? turnTimeConstant(smoothness.load()) : 0.0;
+    Lag lag = !easing ? Lag{0}
+        : !zoomed ? Lag{turnLag}
+        : camera::smooth::blendLag(turnLag, timeConstant(on ? recordingZoom.load() : zoomSmoothness.load()), state.progress());
     // The turn is scaled by Zoom's sensitivity when read, not when handed out:
     // a flick at 10x released at once must not overshoot (review, 2026-12-08).
     return smoother.step(input, seconds, lag, sensitivity(player));

@@ -141,6 +141,40 @@ void smoothTurnTests() {
         for (int i = 0; i < 400; ++i) total += s.step({}, .016, Lag{.6}, 1).x;
         check(std::abs(total - 9) < .05 && s.idle(), "a gathered turn is scaled when read, not when handed out");
     }
+    {
+        // Zoom's progress: up on an eased press, 1 while in, down after a release.
+        lamium::ZoomState zoom;
+        zoom.configure(8);
+        check(zoom.progress() == 0, "no Zoom, no progress");
+        zoom.press();
+        check(zoom.progress() == 1, "unsmoothed Zoom is fully in at once");
+        zoom.releaseNow();
+        zoom.smooth(timeConstant(100));
+        zoom.press();
+        double t = 0, mid = 0;
+        zoom.advance(t);
+        for (int i = 0; i < 30; ++i) zoom.advance(t += 1 / 60.0);
+        mid = zoom.progress();
+        for (int i = 0; i < 900; ++i) zoom.advance(t += 1 / 60.0);
+        check(mid > 0 && mid < 1 && zoom.progress() == 1, "an eased press rises to 1");
+        zoom.release();
+        check(zoom.progress() == 1, "a release starts from fully in");
+        check(std::abs(blendLag(.16, 1.4, 0).seconds - .16) < 1e-12 && std::abs(blendLag(.16, 1.4, 1).seconds - 1.4) < 1e-12
+                  && std::abs(blendLag(.16, 1.4, .5).seconds - .78) < 1e-12,
+              "the turn lag blends from the turn's at 1x to Zoom's at its level");
+        // A steady turn while Zoom closes at 100 %: no sudden speed-up where it reaches 1x.
+        Smoother s;
+        double previous = 0, jump = 1;
+        for (int i = 0; i < 900; ++i) {
+            bool zoomed = zoom.showing();
+            Lag lag = zoomed ? blendLag(turnTimeConstant(50), timeConstant(100), zoom.progress()) : Lag{turnTimeConstant(50)};
+            double out = s.step({0, 1}, 1 / 60.0, lag).y;
+            if (i > 60 && previous > 0) jump = std::max(jump, out / previous);
+            previous = out;
+            zoom.advance(t += 1 / 60.0);
+        }
+        check(!zoom.showing() && jump < 1.1, "the turn does not speed up suddenly where Zoom's release reaches 1x");
+    }
     check(std::abs(turnTimeConstant(defaultSmoothness) - .16) < .001 && std::abs(turnTimeConstant(maxSmoothness) - .61) < .001
               && std::abs(timeConstant(50) - .36) < .001 && std::abs(timeConstant(25) - .0975) < .001
               && std::abs(timeConstant(maxSmoothness) - 1.41) < .001,

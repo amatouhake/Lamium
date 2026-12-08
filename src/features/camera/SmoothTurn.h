@@ -41,6 +41,13 @@ inline double turnTimeConstant(int smoothness) {
 }
 // A time constant in seconds, kept apart from percent so the two never mix.
 struct Lag { double seconds; };
+// The turn lag while Zoom opens or closes: the turn's own at 1x, Zoom's at its
+// level, in between by Zoom's progress, so the view neither brakes at the
+// press nor speeds up where the release reaches 1x (maintainer, 2026-12-08).
+inline Lag blendLag(double turn, double zoom, double progress) {
+    double p = std::isfinite(progress) ? std::clamp(progress, 0.0, 1.0) : 1.0;
+    return {turn + (zoom - turn) * p};
+}
 inline int snapSmoothness(int value) { return (value + smoothnessStep / 2) / smoothnessStep * smoothnessStep; }
 inline int normalizeSmoothness(int value) { return snapSmoothness(std::clamp(value, minSmoothness, maxSmoothness)); }
 // Flight needs a longer lag than turning: keys turn the direction by 90
