@@ -10,7 +10,7 @@ namespace lamium::map {
 // ground and Delete last on a waypoint. A line goes only before the items
 // that leave the game or cannot be undone, and only between shown items.
 // Pure.
-enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Edit, ToggleVisible, Delete };
+enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Edit, ToggleVisible, Delete, SaveImage };
 struct MenuEntry {
     MenuItem item;
     bool lineBefore = false;
@@ -38,6 +38,8 @@ inline std::vector<MenuEntry> waypointMenu(bool teleport) {
     items.push_back(MenuItem::Delete);
     return detail::withLines(items);
 }
+// Inside the chosen area (L-462); Hide and Delete for its marks may follow.
+inline std::vector<MenuEntry> areaMenu() { return detail::withLines({MenuItem::SaveImage}); }
 // What "Copy coordinates" puts on the clipboard: ready for /tp, with "~"
 // where the map has no height for the place.
 inline std::string coordinatesText(int x, int y, int z, bool heightKnown) {

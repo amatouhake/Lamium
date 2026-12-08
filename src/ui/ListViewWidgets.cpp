@@ -306,6 +306,19 @@ void drawNotice(MinecraftUIRenderContext& context, float centerX, float y, float
     frame(context,x,y,w,12,warns ? palette::warning : palette::keyEdge);
     label(context,x,y+1+boxTextInset()-1,w,text,warns ? palette::warning : palette::text,Align::Center);
 }
+NoticeButton drawNotice(MinecraftUIRenderContext& context, float centerX, float y, float maxWidth, std::string const& text,
+                        std::string const& button, float pointerX, float pointerY, bool overWorld) {
+    constexpr float h = 15, buttonH = 11;
+    float bw = textWidth(context, button) + 8;
+    float w = std::min(maxWidth, textWidth(context, text) + bw + 16), x = centerX - w / 2;
+    fill(context,x,y,w,h,palette::panel,overWorld ? opacity::screen : opacity::floating);
+    frame(context,x,y,w,h,palette::keyEdge);
+    label(context,x+6,y+2+boxTextInset(),std::max(1.f,w-bw-14),text,palette::text);
+    NoticeButton b{x + w - bw - 2, y + 2, bw, buttonH};
+    bool over = pointerX >= b.x && pointerY >= b.y && pointerX < b.x + b.w && pointerY < b.y + b.h;
+    drawButton(context,b.x,b.y,b.w,b.h,button,over);
+    return b;
+}
 void drawDockedTooShort(MinecraftUIRenderContext& context, ShapesLayout const& l, float pointerX, float pointerY) {
     drawButton(context,l.dockX,l.top+4,ShapesLayout::dockWidth,12,translated("shape.undock"),
         l.hit(pointerX, pointerY).zone == ShapesLayout::Zone::Dock);

@@ -221,6 +221,8 @@ int main() try {
     worldMapTests();
     extern void mapRegionFormatTests();
     mapRegionFormatTests();
+    extern void mapAreaImageTests();
+    mapAreaImageTests();
     extern void windowFadeTests();
     windowFadeTests();
     extern void vanillaFrameTests();

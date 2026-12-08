@@ -170,6 +170,13 @@ void drawTipBox(MinecraftUIRenderContext& context, float x, float y, float w, fl
 inline constexpr double noticeSeconds = 2.5;
 void drawNotice(MinecraftUIRenderContext& context, float centerX, float y, float maxWidth, std::string const& text, bool warns = false,
                 bool overWorld = false);
+// The same box, taller, with a plain button after the text (the world map's
+// saved image: Open folder), kept longer (noticeButtonSeconds) so the button
+// can be reached. Returns the button's box for the screen's hit list.
+inline constexpr double noticeButtonSeconds = 10;
+struct NoticeButton { float x = 0, y = 0, w = 0, h = 0; };
+NoticeButton drawNotice(MinecraftUIRenderContext& context, float centerX, float y, float maxWidth, std::string const& text,
+                        std::string const& button, float pointerX, float pointerY, bool overWorld = false);
 // A row of color swatches in the editor's value column; the chosen one framed.
 template<class ColorOf>
 void drawSwatchRow(MinecraftUIRenderContext& context, ShapesLayout const& l, float y, int count, int chosen, ColorOf colorOf) {

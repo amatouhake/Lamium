@@ -1,4 +1,5 @@
 #pragma once
+#include "features/map/MapAreaImage.h"
 #include "features/map/MapRegion.h"
 #include "features/map/WorldMapView.h"
 #include <cstdint>
@@ -52,6 +53,26 @@ void want(MapLayer layer, std::vector<TileKey> tiles, std::optional<int> focus =
 void cancelWanted();
 // Wanted tiles not built yet (or being rebuilt).
 size_t pending();
+
+// Saving an area as an image (L-462): the worker composes `area` of the
+// layer, one pixel per block as the world map's finest images show it, from
+// resident regions or the saved files, one region a turn between its other
+// work. Dropped when the world changes or the map is cleared. False while
+// one is composed or before a world is joined.
+bool composeArea(MapLayer layer, std::optional<int> focus, area_image::Area area);
+struct AreaProgress {
+    int done = 0, total = 0;
+};
+// None when no area is being composed.
+std::optional<AreaProgress> areaProgress();
+struct ComposedArea {
+    std::vector<std::uint32_t> pixels; // RGBA, row by row; empty when it could not be held
+    area_image::Area area;
+    bool recorded = false; // Any pixel recorded.
+};
+// The finished image, once; the store lets go of it.
+std::optional<ComposedArea> takeComposedArea();
+void dropArea();
 
 // How far the saved and recorded map of a layer reaches; none before the
 // saved folder is listed or when nothing is recorded.

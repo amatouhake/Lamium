@@ -24,6 +24,9 @@ void open(IClientInstance&, bool resume = false);
 void close();
 // A passing notice in the map's notice box (DESIGN "Passing notices"), for results of the screen's prompts.
 void notice(std::string text);
+bool isOpen();
+// A map image that finished while the map was closed: a toast (DESIGN "Passing notices"), once.
+void toastImageResult();
 Request press(float x, float y, bool right);
 void release();
 void wheel(int direction);

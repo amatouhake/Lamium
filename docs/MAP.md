@@ -32,10 +32,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 
 ### Map-wide requirements (maintainer 2026-10-01)
 
-- Clean shutdown: every scan, image or disk thread/task is stopped and joined
-  on world exit, dimension change, disabling and mod shutdown, never waiting
-  on the game's threads or blocking in DLL unload. Steps adding background
-  work are checked by quitting and confirming `Minecraft.Windows` is gone.
+- Clean shutdown: every scan, image or disk thread/task is stopped and joined on world exit, dimension change,
+  disabling and mod shutdown, never waiting on the game's threads or blocking in DLL unload. Steps adding
+  background work are checked by quitting and confirming `Minecraft.Windows` is gone.
 - The world map opens as a game screen (the settings screen's scene), not by
   releasing the mouse by hand; closing, focus loss and world exit return
   mouse capture and look control.
@@ -178,6 +177,15 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   keeps its shape, the rest under "+N ▾"; named from the identifier ("example:sky_islands"
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
+- Area image ([L-462](backlog/L-462.md)): Shift + left drag draws a box on whole blocks (the wheel still zooms);
+  released, it stays with a plate ("W x H blocks, W x H px") and its marks (a point inside, a footprint wholly
+  inside; the listed layer's, else the first layer's that has some) become the list's selection. Right-click
+  inside: "Save as image"; Esc or a click outside clears it. One pixel per block of the terrain shown (`shadeRegion`
+  with the layer and focus), no marks, unrecorded parts transparent; at most 8192 x 8192 pixels in all (beyond, the
+  plate warns and the item is greyed with the reason). The worker composes it a region a turn, the map usable,
+  progress in the notice box; a writer thread writes `mods/Lamium/map-images/<dimension>_<x>_<z>_<date-time>.png`,
+  then the notice offers "Open folder" (a toast if the map closed). World exit, a clear or the player's dimension
+  change drops it; a drop while the PNG is encoded waits for stb and writes nothing. Choices: L-462 "Built choices".
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,
@@ -193,18 +201,15 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   pointer, when selected or with its menu open, on a dark plate with its distance below; "Always
   show names" (`worldMapNames`, off) shows all that do not overlap one before (those first, players
   nearest first, then the rest; L-457); player names as Radar says, with the distance under the pointer.
-- Zoom 1/256 to 16 GUI units per block. Steps past 1/8 open only as far as
-  the layer's explored bounds (whole regions) need to fit the map area beside
-  the panel, never nearer than 1/8 (maintainer: everything explored fits on
-  one screen; it does not extend exploration).
-- Images of 256 px, levels 0-8 (up to 65,536 blocks each). On join the worker
-  lists region files once; images wait for it and skip tiles without regions
-  without disk access. A coarse image is rebuilt from its previous pixels,
-  only changed quarters again. About 40 MB LRU, coarse levels kept longer,
-  trimmed during builds. 96 runtime textures, at most 6 uploads a frame (16
-  in the first second); a coarser image stands in until a tile is ready, and
-  after zooming out finer images still on the GPU draw over it and are reused
-  last (L-211). Settings show this world's usage; no size cap.
+- Zoom 1/256 to 16 GUI units per block. Steps past 1/8 open only as far as the layer's explored bounds (whole
+  regions) need to fit the map area beside the panel, never nearer than 1/8 (maintainer: everything explored
+  fits on one screen; it does not extend exploration).
+- Images of 256 px, levels 0-8 (up to 65,536 blocks each). On join the worker lists region files once; images
+  wait for it and skip tiles without regions without disk access. A coarse image is rebuilt from its previous
+  pixels, only changed quarters again. About 40 MB LRU, coarse levels kept longer, trimmed during builds. 96
+  runtime textures, at most 6 uploads a frame (16 in the first second); a coarser image stands in until a tile
+  is ready, and after zooming out finer images still on the GPU draw over it and are reused last (L-211).
+  Settings show this world's usage; no size cap.
 
 ### World map layer switches
 
@@ -279,33 +284,27 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
 
 ### Recording and storage
 
-- Recording runs while the World map feature is on, minimap shown or not. It
-  follows the camera's X/Y/Z while FreeCamera owns the view, else the player;
-  center, cave decision and stable band use that reference (L-241). Surface
-  and cave take turns. Range: the client's view distance, at least 384
-  blocks wide, at most the game's reported maximum (capped at 96 chunks), as
-  the disc the client loads. Budgets: 1.5 ms a frame display, 1 ms recording.
-- Scan grid (L-210): each path (display surface, display caves, recording)
-  keeps the state of every chunk in range (never, missing, partial,
-  complete), moved with the player. A call looks at a bounded set (near
-  cells, never-seen from the first unseen, a 2,048-cell window moving on for
-  retries and stale rescans); kinds take turns, never-seen every other one.
-  Recording rescans complete chunks within 16 chunks, farther ones once per
-  visit. Near incomplete chunks back off 0.5 s doubling to 4 s; far ones
-  retry longest-waiting first, 1 s doubling to 4 s (`rescanAfter`); a retry
-  probes a few columns first and every fourth is a whole scan (L-225). A
-  chunk seen complete makes its incomplete neighbors due. An empty pass waits
-  for the next due chunk. A 30 s diagnostics line counts the range by state.
-- Unloaded chunks are filled from saved regions; incomplete chunks keep
-  saved colors; missing sections are requested (L-104).
-- Storage per dimension (`overworld`, `nether/y<N>`, `end`, `overworld/y<Y>`,
-  `dimension<N>[/y<Y>]` with add-on names and heights in `dimensions.json`):
-  a local world's `lamium/map/` and `lamium/waypoints.json`; others under a
-  key in Lamium's config folder (`map/<key>/`, `waypoints/<key>.json`, ...):
-  a server's address (L-343), a Realm's id (`realm_<id>`, L-358), a friend's
-  world's level id (`world_<hex>`), with a data set per world behind it
-  (`<key>-w<n>`, L-365 The world behind a server, Realm or friend's world can
-  change). A waypoint file that fails to load is never overwritten.
+- Recording runs while the World map feature is on, minimap shown or not. It follows the camera's X/Y/Z while
+  FreeCamera owns the view, else the player; center, cave decision and stable band use that reference (L-241).
+  Surface and cave take turns. Range: the client's view distance, at least 384 blocks wide, at most the game's
+  reported maximum (capped at 96 chunks), as the disc the client loads. Budgets: 1.5 ms a frame display, 1 ms
+  recording.
+- Scan grid (L-210): each path (display surface, display caves, recording) keeps the state of every chunk in
+  range (never, missing, partial, complete), moved with the player. A call looks at a bounded set (near cells,
+  never-seen from the first unseen, a 2,048-cell window moving on for retries and stale rescans); kinds take
+  turns, never-seen every other one. Recording rescans complete chunks within 16 chunks, farther ones once per
+  visit. Near incomplete chunks back off 0.5 s doubling to 4 s; far ones retry longest-waiting first, 1 s
+  doubling to 4 s (`rescanAfter`); a retry probes a few columns first and every fourth is a whole scan (L-225).
+  A chunk seen complete makes its incomplete neighbors due. An empty pass waits for the next due chunk. A 30 s
+  diagnostics line counts the range by state.
+- Unloaded chunks are filled from saved regions; incomplete chunks keep saved colors; missing sections are
+  requested (L-104).
+- Storage per dimension (`overworld`, `nether/y<N>`, `end`, `overworld/y<Y>`, `dimension<N>[/y<Y>]` with add-on
+  names and heights in `dimensions.json`): a local world's `lamium/map/` and `lamium/waypoints.json`; others
+  under a key in Lamium's config folder (`map/<key>/`, `waypoints/<key>.json`, ...): a server's address (L-343),
+  a Realm's id (`realm_<id>`, L-358), a friend's world's level id (`world_<hex>`), with a data set per world
+  behind it (`<key>-w<n>`, L-365 The world behind a server, Realm or friend's world can change). A waypoint file
+  that fails to load is never overwritten.
 - Without a map folder, regions spill to `maps/.session/<n>/` in the mod's
   data folder with the same files, listing, usage, clearing and eviction;
   removed on world exit, leftovers at startup. Waypoints then stay in memory.
@@ -329,7 +328,8 @@ Under `src/features/map/` unless stated; pure parts tested in
   `MapRegionFiles.h` (`readRegion`, migration, guarded save), `MapSave.h`
   (failure classes, backoff), `MapSessionFiles.h`.
 - `WorldMap.cpp`, `WorldMapView.h`: screen, tiles, uploads, zoom.
-  `MapMarks.h` (`layerShown`, `listKind`, hit order), `MapLayers.cpp`
+  `MapAreaImage.h` (area from a drag, limit, file name, region pieces, marks inside; L-462),
+  `MapImageExport.cpp` (the PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order), `MapLayers.cpp`
   (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.h`.
 - `WaypointStore.cpp`, `WaypointSession.cpp` (`resolve`), `ServerIdentity.h`,
   `WaypointMarkers.cpp`, `Waypoints.h`, `src/features/map/WaypointsView.cpp`.

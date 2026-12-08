@@ -4,6 +4,7 @@
 #include "features/map/Minimap.h"
 #include "features/map/SavedData.h"
 #include "features/map/WaypointSession.h"
+#include "features/map/WorldMap.h"
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/SchematicActions.h"
 #include "features/visuals/BlockHighlightHooks.h"
@@ -22,6 +23,7 @@ void playFrame(IClientInstance& client) {
     auto const& runtime = *snapshot;
     map::dimensions::frame(client);
     map::record(client, runtime.map);
+    map::world::toastImageResult();
     // Waypoints off is all of it off: no death point, nothing reached (L-319).
     map::waypoints::frame(runtime.map.waypoints && runtime.map.waypointsDeath, runtime.map.waypointsDeathTemporary,
                           ui::translated("waypoint.deathName"));

@@ -12,6 +12,8 @@
 #include "features/map/WorldMapView.h"
 #include "features/map/SeedLink.h"
 #include "features/map/WorldMapMenu.h"
+#include "features/map/MapAreaImage.h"
+#include "features/map/MapImageExport.h"
 #include "features/map/Teleport.h"
 #include "features/camera/CameraSessions.h"
 #include "app/Desktop.h"
@@ -25,6 +27,7 @@
 #include "app/Runtime.h"
 #include "ui/ScrollDrag.h"
 #include "ui/DataNotice.h"
+#include "ui/Toast.h"
 #include "ui/Localization.h"
 #include "ui/NumberInput.h"
 #include "ui/SearchQuery.h"
@@ -137,6 +140,7 @@ enum class Target {
     Center, Recording, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
     InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
+    NoticeFolder, // The saved image notice's Open folder (L-462).
     // The side panel: its background, header buttons, list and editor.
     Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
@@ -148,7 +152,7 @@ struct Hit {
     int item = -1;
     MarkKey mark{}; // List rows and their switches: the entry they stand for.
 };
-enum class MenuKind { Ground, Waypoint, Placement, Shape };
+enum class MenuKind { Ground, Waypoint, Placement, Shape, Area };
 struct Menu {
     MenuKind kind;
     float x, y;    // Screen, where it was opened.
@@ -201,6 +205,15 @@ struct State {
         bool ctrl = false;             // ... or, with Ctrl, adds it to the side panel's rows or drops it (L-190).
     };
     std::optional<Drag> drag;
+    // The area chosen by Shift + left drag (L-462), in world blocks: anchored
+    // where the drag began, so the wheel may zoom while it is drawn.
+    struct AreaChoice {
+        double ax, az, bx, bz;
+        float pressX, pressY; // Screen, where the drag began.
+        bool dragging = true;
+        area_image::Area blocks() const { return area_image::fromDrag(ax, az, bx, bz); }
+    };
+    std::optional<AreaChoice> area;
     std::optional<Menu> menu;
     std::vector<Hit> hits;
     std::vector<ScreenMark> markers; // every mark as last drawn, for the cursor
@@ -211,6 +224,7 @@ struct State {
     std::array<int, 3> kindCounts{};
     glm::vec2 pointer{};
     std::string notice;
+    bool noticeWarns = false, noticeFolder = false; // A failure; a saved image with Open folder.
     double noticeAt = 0, openedAt = 0;
     float top = rowHeight; // The top bar, one or two rows.
     double pixelsPerUnit = 1; // Screen pixels per GUI unit, as last drawn.
@@ -384,6 +398,7 @@ void showDimension(int dimension) {
     if (state.dimension == dimension) return;
     state.dimension = dimension;
     state.menu.reset();
+    state.area.reset();
     state.cavePanel = false;
     auto body = playerSpot();
     if (!body || body->dimension != dimension) state.cameraReference = false;
@@ -416,9 +431,11 @@ bool onListBar(float x, float y) {
 ui::ScrollBar listBar() {
     return ui::rowScrollBar(state.listBarX, state.listTop, state.listBottom - state.listTop, state.listRows, state.listVisible, state.listFirst);
 }
-void say(std::string text) {
+void say(std::string text, bool warns = false, bool folder = false) {
     state.notice = std::move(text);
     state.noticeAt = now();
+    state.noticeWarns = warns;
+    state.noticeFolder = folder;
 }
 }
 void notice(std::string text) { say(std::move(text)); }
@@ -789,9 +806,63 @@ struct MenuRow {
     std::string text;
     std::optional<MenuItem> item;
     bool lineBefore = false;
+    bool enabled = true; // Greyed: the menu's head says why.
 };
+// ---- The chosen area (L-462) ----
+bool insideArea(float x, float y) {
+    return state.area && !state.area->dragging && state.area->blocks().contains(state.view.worldX(x), state.view.worldZ(y));
+}
+// Why the chosen area cannot be saved now, if it cannot.
+std::optional<std::string> areaRefusal() {
+    if (!state.area) return std::string();
+    if (!area_image::fits(state.area->blocks()))
+        return ui::translated("worldMap.areaTooLarge", area_image::limitSide, area_image::limitSide);
+    if (image_export::busy()) return ui::translated("worldMap.imageBusy");
+    return std::nullopt;
+}
+void saveArea() {
+    if (!state.area || areaRefusal()) return;
+    if (!image_export::begin(shownLayer(), focusHeight(), state.area->blocks(), state.dimension))
+        say(ui::translated("worldMap.imageFailed"), true);
+}
+// The marks drawn inside the area join the side list's selection (L-190).
+void takeAreaMarks() {
+    auto const published = Runtime::instance().snapshot();
+    auto const& map = published->map;
+    std::vector<area_image::WorldMark> marks;
+    for (auto const& mark : state.areas)
+        marks.push_back({mark.key, double(mark.area.x0), double(mark.area.z0), double(mark.area.x1), double(mark.area.z1)});
+    if (map.waypoints && layers().waypoints) {
+        auto set = waypoints::current();
+        for (auto const& w : set.waypoints)
+            if (auto at = shownPosition(w.x, w.y, w.z, w.dimension, state.dimension, map.waypointsCrossScale))
+                marks.push_back({waypointKey(w.id), double(at->x), double(at->z), double(at->x), double(at->z)});
+    }
+    auto taken = area_image::marksInside(marks, state.area->blocks(), shownList());
+    if (taken.keys.empty()) return;
+    commitName();
+    setPanelOpen(true);
+    setShownList(taken.listKind);
+    state.rows.selectAll(taken.keys);
+    state.selected = state.rows.single();
+    state.bulk.disarm();
+    state.deleteArmed = false;
+}
+std::string imageResultText(image_export::Result const& result) {
+    switch (result.kind) {
+    case image_export::Result::Kind::Saved: return ui::translated("worldMap.imageSaved", result.fileName);
+    case image_export::Result::Kind::Empty: return ui::translated("worldMap.imageEmpty");
+    case image_export::Result::Kind::NoMemory: return ui::translated("worldMap.imageNoMemory");
+    default: return ui::translated("worldMap.imageFailed");
+    }
+}
 std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
     std::vector<MenuRow> rows;
+    if (menu.kind == MenuKind::Area) {
+        for (auto const& entry : areaMenu())
+            rows.push_back({ui::translated("worldMap.saveImage"), entry.item, entry.lineBefore, !areaRefusal()});
+        return rows;
+    }
     if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
         auto const* area = areaOf(menu.mark);
         auto visibility = ui::translated(area && area->visible ? "worldMap.hide" : "worldMap.show");
@@ -814,6 +885,7 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
         case MenuItem::Edit: text = ui::translated("worldMap.edit"); break;
         case MenuItem::ToggleVisible: text = ui::translated(w && w->visible ? "worldMap.hide" : "worldMap.show"); break;
         case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), ui::confirmDelete(), menu.armed); break;
+        case MenuItem::SaveImage: text = ui::translated("worldMap.saveImage"); break;
         }
         rows.push_back({std::move(text), entry.item, entry.lineBefore});
     }
@@ -841,6 +913,7 @@ Request chooseMenu(int index) {
         }
         return request;
     }
+    if (!rows[static_cast<size_t>(index)].enabled) return request;
     auto item = *rows[static_cast<size_t>(index)].item;
     auto const* w = menu.kind == MenuKind::Waypoint ? waypointOf(set, menu.mark) : nullptr;
     if (menu.kind == MenuKind::Waypoint && !w) { state.menu.reset(); return request; }
@@ -877,6 +950,7 @@ Request chooseMenu(int index) {
         select(menu.mark, false);
         break;
     case MenuItem::ToggleVisible: changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; }); break;
+    case MenuItem::SaveImage: saveArea(); break;
     case MenuItem::Delete: break;
     }
     return request;
@@ -1726,7 +1800,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     state.hits.push_back({recordX - 2, top + 1, recordW + 4, bottomHeight - 1, Target::Recording});
     ui::label(context, 4, textY, std::clamp(whereW + 2, 1.f, std::max(1.f, recordX - 12)), where, ui::palette::dim);
     float end = recordX - 10, start = 4 + whereW + 10;
-    auto hint = ui::translated("worldMap.hint");
+    auto hint = ui::translated(state.area ? "worldMap.areaHint" : "worldMap.hint");
     float hintW = ui::textWidthScaled(context, hint, .75f);
     if (end - hintW >= start) {
         ui::labelScaled(context, end - hintW, top + 3, hintW + 2, hint, .75f, ui::palette::faint, ui::Align::Left, false);
@@ -2191,6 +2265,36 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     }
 }
 // The side panel's menu of layers, under its header, with each one's count.
+// The chosen area (L-462): an accent box on whole blocks and a plate with its
+// size below it (above, or inside its corner, where there is no room); over
+// the limit the plate warns.
+void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
+    if (!state.area) return;
+    auto const a = state.area->blocks();
+    auto const& view = state.view;
+    auto clampX = [&](double v) { return std::clamp(static_cast<float>(std::round(v)), -2.f, size.x + 2); };
+    auto clampY = [&](double v) { return std::clamp(static_cast<float>(std::round(v)), -2.f, size.y + 2); };
+    float x0 = clampX(view.screenX(a.x0)), y0 = clampY(view.screenY(a.z0));
+    float w = std::max(clampX(view.screenX(a.x1)) - x0, 1.f), h = std::max(clampY(view.screenY(a.z1)) - y0, 1.f);
+    bool const fits = area_image::fits(a);
+    ui::fill(context, x0, y0, w, h, ui::palette::accent, .12f);
+    ui::frame(context, x0, y0, w, h, fits ? ui::palette::accent : ui::palette::warning);
+    std::vector<std::string> lines{ui::translated("worldMap.areaPixels", a.width(), a.height(), a.width(), a.height())};
+    if (!fits) lines.push_back(ui::translated("worldMap.areaTooLarge", area_image::limitSide, area_image::limitSide));
+    constexpr float pad = ui::tipPad, lineHeight = 10;
+    float pw = 0;
+    for (auto const& line : lines) pw = std::max(pw, ui::textWidth(context, line));
+    pw += 2 * pad;
+    float ph = static_cast<float>(lines.size()) * lineHeight + 2 * pad - 1;
+    float const top = state.top + 2, bottom = size.y - bottomHeight - 2;
+    float px = std::clamp(x0, 2.f, std::max(2.f, size.x - state.panelWidth - pw - 2)), py = y0 + h + 3;
+    if (py + ph > bottom) py = y0 - 3 - ph;
+    if (py < top) py = std::clamp(y0 + 3, top, std::max(top, bottom - ph));
+    ui::drawTipBox(context, px, py, pw, ph, !fits);
+    for (size_t i = 0; i < lines.size(); ++i)
+        ui::label(context, px + pad, py + pad - 1 + static_cast<float>(i) * lineHeight + ui::boxTextInset(), pw - 2 * pad, lines[i],
+                  i ? ui::palette::warning : ui::palette::text);
+}
 void drawKindMenu(MinecraftUIRenderContext& context) {
     if (!state.kindMenu || state.panelWidth <= 0) return;
     constexpr float rowH = 12;
@@ -2217,8 +2321,15 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto set = waypoints::current();
     auto rows = menuRows(*state.menu, set);
     std::string head;
+    bool headWarns = false;
     auto const& m = *state.menu;
-    if (m.kind == MenuKind::Ground)
+    if (m.kind == MenuKind::Area) {
+        if (!state.area) { state.menu.reset(); return; }
+        auto a = state.area->blocks();
+        auto refusal = areaRefusal();
+        headWarns = refusal.has_value();
+        head = refusal ? *refusal : ui::translated("worldMap.areaSize", a.width(), a.height());
+    } else if (m.kind == MenuKind::Ground)
         head = m.known ? std::format("{}, {}, {}", m.worldX, m.worldY, m.worldZ)
                        : std::format("{}, ?, {}  {}", m.worldX, m.worldZ, ui::translated("worldMap.unrecorded"));
     else if (m.kind == MenuKind::Placement || m.kind == MenuKind::Shape) {
@@ -2247,7 +2358,7 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     x = snap(x), y = snap(y), width = right - x, height = bottom - y;
     ui::fill(context, x, y, width, height, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, width, height, ui::palette::white, .14f);
-    ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, ui::palette::faint);
+    ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, headWarns ? ui::palette::warning : ui::palette::faint);
     ui::fill(context, x + 1, y + 9, width - 2, 1, ui::palette::white, .14f);
     // The menu swallows clicks on its head, lines and padding too; its rows lie over this.
     state.hits.push_back({x, y, width, height, Target::None});
@@ -2258,11 +2369,11 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
             iy += lineHeight;
         }
         bool danger = rows[i].item == MenuItem::Delete;
-        bool over = hovering(x, iy, width, itemHeight);
+        bool over = rows[i].enabled && hovering(x, iy, width, itemHeight);
         if (danger && m.armed) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::danger);
         else if (over) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::white, .07f);
         ui::label(context, x + pad, iy + 1, width - 2 * pad, rows[i].text,
-                  danger && over && !m.armed ? ui::palette::dangerText : ui::palette::text);
+                  !rows[i].enabled ? ui::palette::faint : danger && over && !m.armed ? ui::palette::dangerText : ui::palette::text);
         state.hits.push_back({x, iy, width, itemHeight, Target::Menu, static_cast<int>(i)});
         iy += itemHeight;
     }
@@ -2286,7 +2397,9 @@ void open(IClientInstance& client, bool resume) {
     state.openedAt = now();
     dropList(); // Until the panel is drawn again.
     ui::data_notice::hide();
+    if (state.area && state.area->dragging) state.area.reset(); // Closed mid-drag: no release came.
     if (resume) return;
+    state.area.reset();
     state.selected.reset();
     state.rows.clear();
     state.bulk.disarm();
@@ -2426,12 +2539,20 @@ Request press(float x, float y, bool right) {
     commitName();
     bool onMap = y > state.top && y < state.view.height - bottomHeight && !hit;
     if (right) {
-        if (onMap) openMenu(x, y);
+        // Inside the chosen area its own menu; outside, a click lets the area go.
+        if (onMap && insideArea(x, y)) state.menu = Menu{MenuKind::Area, x, y};
+        else if (onMap) {
+            state.area.reset();
+            openMenu(x, y);
+        }
         return request;
     }
     if (hit) {
         switch (hit->target) {
         case Target::Close: request.kind = Request::Kind::Close; return request;
+        case Target::NoticeFolder:
+            if (!image_export::openFolder()) say(ui::translated("worldMap.openFolderError"), true);
+            return request;
         case Target::Waypoints: setPanelOpen(!panelOpen()); return request;
         case Target::LayerWaypoints:
         case Target::LayerSchematics:
@@ -2439,11 +2560,25 @@ Request press(float x, float y, bool right) {
         default: act(hit->target); return request;
         }
     }
+    // Shift + left drag chooses an area (L-462); a plain drag still pans.
+    if (onMap && !menuWasOpen && ui::screen::heldShift()) {
+        double wx = state.view.worldX(x), wz = state.view.worldZ(y);
+        state.area = State::AreaChoice{wx, wz, wx, wz, x, y};
+        return request;
+    }
+    if (onMap && !menuWasOpen && !insideArea(x, y)) state.area.reset();
     if (onMap && !menuWasOpen) state.drag = State::Drag{x, y, state.view.centerX, state.view.centerZ, false, markerAt(x, y), ui::screen::heldCtrl()};
     return request;
 }
 void release() {
     ui::scroll_drag::release();
+    if (state.area && state.area->dragging) {
+        auto& a = *state.area;
+        a.dragging = false;
+        // A Shift + click that did not move chooses nothing.
+        if (std::abs(state.pointer.x - a.pressX) + std::abs(state.pointer.y - a.pressY) <= 2) state.area.reset();
+        else takeAreaMarks();
+    }
     // A click on a marker (no drag) selects it in the side panel.
     if (state.drag && !state.drag->moved && state.drag->marker) {
         setPanelOpen(true);
@@ -2513,6 +2648,7 @@ Request key(int key, bool openKey) {
     if (key == 0x1b) {
         if (state.cavePanel || state.infoPanel || state.otherPanel) state.cavePanel = state.infoPanel = state.otherPanel = false;
         else if (state.menu) state.menu.reset();
+        else if (state.area) state.area.reset();
         else if (panelOpen() && state.rows.clearSeveral()) { state.selected.reset(); state.bulk.disarm(); }
         else request.kind = Request::Kind::Close;
     } else if (key == 0x20) {
@@ -2552,6 +2688,10 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
             view.pan(dx, dy);
         }
     }
+    if (state.area && state.area->dragging) {
+        state.area->bx = view.worldX(pointer.x);
+        state.area->bz = view.worldZ(pointer.y);
+    }
     double inverse = client.getGuiData()->mInvGuiScale;
     double pixelsPerUnit = std::isfinite(inverse) && inverse > 0 ? 1 / inverse : 1;
     state.pixelsPerUnit = pixelsPerUnit;
@@ -2562,6 +2702,8 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     size_t pending = store::pending();
     drawMarkers(context, settings);
     // Text is batched: flush each layer so the bars and the menu cover it.
+    context.flushText(0, std::nullopt);
+    drawArea(context, size);
     context.flushText(0, std::nullopt);
     if (!shown && !pending && empty) {
         auto text = ui::translated("worldMap.empty");
@@ -2586,9 +2728,33 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
         ui::data_notice::draw(context, 6, state.top + 6, std::min(300.0f, size.x - state.panelWidth - 12),
             ui::data_notice::Kind::Map, pointer, true);
     else ui::data_notice::hide();
-    if (!state.notice.empty() && now() - state.noticeAt < ui::noticeSeconds)
-        // Over the map's terrain, as over the world (DESIGN "Colors").
-        ui::drawNotice(context, size.x / 2, size.y - bottomHeight - 16, size.x - 8, state.notice, false, true);
+    if (auto result = image_export::takeResult())
+        say(imageResultText(*result), result->kind != image_export::Result::Kind::Saved,
+            result->kind == image_export::Result::Kind::Saved);
+    // Over the map's terrain, as over the world (DESIGN "Colors"). A fresh notice
+    // comes first; an image being saved shows its progress until it is done.
+    double const age = now() - state.noticeAt;
+    if (!state.notice.empty() && state.noticeFolder && age < ui::noticeButtonSeconds) {
+        auto b = ui::drawNotice(context, size.x / 2, size.y - bottomHeight - 18, size.x - 8, state.notice,
+                                ui::translated("worldMap.openFolder"), pointer.x, pointer.y, true);
+        state.hits.push_back({b.x, b.y, b.w, b.h, Target::NoticeFolder});
+        // Pointed at, it stays until the pointer leaves.
+        if (hovering(b.x, b.y, b.w, b.h)) state.noticeAt = std::max(state.noticeAt, now() - ui::noticeButtonSeconds + 1);
+    } else if (!state.notice.empty() && !state.noticeFolder && age < ui::noticeSeconds)
+        ui::drawNotice(context, size.x / 2, size.y - bottomHeight - 16, size.x - 8, state.notice, state.noticeWarns, true);
+    else if (auto progress = image_export::progress())
+        ui::drawNotice(context, size.x / 2, size.y - bottomHeight - 16, size.x - 8,
+                       progress->writing ? ui::translated("worldMap.imageWriting")
+                                         : ui::translated("worldMap.imageComposing", progress->done, progress->total),
+                       false, true);
     context.flushText(0, std::nullopt);
+}
+bool isOpen() { return state.open; }
+void toastImageResult() {
+    if (state.open) return;
+    auto result = image_export::takeResult();
+    if (!result) return;
+    if (result->kind == image_export::Result::Kind::Saved) ui::showMessageToast(imageResultText(*result), 6);
+    else ui::showWarningToast(imageResultText(*result));
 }
 }

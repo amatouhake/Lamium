@@ -7,6 +7,7 @@
 #include "features/map/MapRadar.h"
 #include "features/map/MapRegion.h"
 #include "features/map/MapStore.h"
+#include "features/map/MapImageExport.h"
 #include "features/map/RadarFaces.h"
 #include "features/map/MapLayers.h"
 #include "features/map/WaypointSession.h"
@@ -1211,6 +1212,7 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
         if (!view) return;
         auto time = now();
         follow(view->dimension);
+        image_export::frame(view->dimension);
         // The Nether is cave-only. The Overworld records the surface and,
         // while the player is under a roof, the cave layer too (L-228).
         // A forced HUD view does not decide what is recorded. The view is

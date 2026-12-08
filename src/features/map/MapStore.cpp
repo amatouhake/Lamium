@@ -1,4 +1,5 @@
 #include "features/map/MapStore.h"
+#include "features/map/MapImageExport.h"
 #include "features/map/MapRegionFiles.h"
 #include "features/map/MapColors.h"
 #include "features/map/MapSessionFiles.h"
@@ -106,6 +107,20 @@ std::map<ImageId, std::array<unsigned, 4>> builtFrom; // Worker side: the child 
 bool missingTurn = true; // Worker only: never-built and stale images take turns (L-215).
 std::atomic<int> logged{0};
 ll::event::ListenerPtr exitListener;
+// An area being saved as an image (L-462). The worker writes `pixels` without
+// the lock until `done`, which it sets under the lock; a drop lets go of the
+// store's reference while the worker keeps its own.
+struct AreaJob {
+    MapLayer layer;
+    int focus = std::numeric_limits<int>::min();
+    area_image::Area area;
+    std::vector<area_image::Piece> pieces;
+    size_t next = 0;
+    std::vector<std::uint32_t> pixels;
+    bool recorded = false, done = false;
+};
+std::shared_ptr<AreaJob> areaJob;
+bool areaTurn = true; // Worker only: area pieces and wanted images take turns.
 
 // About 40 MB of images; tiles not wanted now go first, finest and oldest
 // first, since coarse ones are the costly ones to build again.
@@ -317,6 +332,47 @@ Pixels build(ImageId const& id, unsigned started) {
     }
     return std::make_shared<std::vector<std::uint32_t> const>(std::move(pixels));
 }
+bool areaWork() { return areaJob && !areaJob->done && !indexing; }
+// One region of the area being composed. Caller holds the lock; it is
+// released while the region is read and drawn.
+void stepArea(std::unique_lock<std::mutex>& lock) {
+    auto job = areaJob;
+    unsigned started = generation;
+    if (job->next >= job->pieces.size()) { job->done = true; return; }
+    auto piece = job->pieces[job->next];
+    bool const first = job->next == 0;
+    RegionId region{job->layer, piece.region};
+    std::shared_ptr<RegionData const> source;
+    std::optional<std::filesystem::path> path;
+    if (known({job->layer, {0, piece.region.x, piece.region.z}, job->focus})) {
+        auto found = residents.find(region);
+        if (found != residents.end() && found->second.ready) source = found->second.data;
+        else if (root) path = regionPath(*root, region);
+    }
+    lock.unlock();
+    bool recorded = false, failed = false;
+    try {
+        if (first) job->pixels.assign(static_cast<size_t>(job->area.pixels()), 0);
+        std::optional<RegionData> read;
+        if (!source && path) read = readRegion(*path, region).data;
+        if (source || read) {
+            auto focus = job->focus == noFocus ? std::nullopt : std::optional<int>(job->focus);
+            recorded = area_image::blit(job->pixels, job->area.width(), shadeRegion(source ? *source : *read, focus), piece);
+        }
+    } catch (std::exception const& error) {
+        failed = true;
+        log(std::string("could not compose the area image: ") + error.what());
+    }
+    lock.lock();
+    if (started != generation || areaJob != job) return;
+    job->recorded = job->recorded || recorded;
+    if (failed) {
+        job->pixels = {};
+        job->done = true;
+        return;
+    }
+    if (++job->next >= job->pieces.size()) job->done = true;
+}
 void trimImages() {
     if (images.size() <= maxImages) return;
     std::vector<std::pair<double, ImageId>> order;
@@ -350,7 +406,7 @@ void run() {
                 return found != residents.end() && found->second.save.dirty;
             }));
             bool builds = !finishing && !indexing && std::any_of(wanted.begin(), wanted.end(), buildable);
-            return removing || (indexing && !finishing) || !saves.empty() || loadsWanted || builds
+            return removing || (indexing && !finishing) || !saves.empty() || loadsWanted || builds || (!finishing && areaWork())
                 || (usageDirty && !finishing && std::chrono::steady_clock::now() >= nextUsage)
                 || (!finishing && std::chrono::steady_clock::now() >= nextConversion
                     && std::any_of(conversions.begin(), conversions.end(), [](auto const& entry) {
@@ -447,6 +503,13 @@ void run() {
         }
         if (finishing) break;
         auto next = nextBuild(wanted, [](ImageId const& id) { return !images.contains(id); }, buildable, missingTurn);
+        // Saving an area never stops the map building what it shows, nor waits for it.
+        if (areaWork() && (areaTurn || next == wanted.end())) {
+            areaTurn = false;
+            stepArea(lock);
+            continue;
+        }
+        areaTurn = true;
         if (next != wanted.end()) {
             missingTurn = !missingTurn;
             auto id = *next;
@@ -553,6 +616,7 @@ void finish(std::unique_lock<std::mutex>& lock) {
     removing.reset();
     usageBytes.reset();
     usageDirty = false;
+    areaJob.reset();
 }
 void detach() {
     std::unique_lock lock(mutex);
@@ -700,11 +764,38 @@ bool clear() {
     loads.clear();
     conversions.clear();
     revisionReports.clear();
+    areaJob.reset();
     removing = root;
     usageBytes = 0;
     wake.notify_one();
     log("cleared the saved map");
     return true;
+}
+bool composeArea(MapLayer layer, std::optional<int> focus, area_image::Area area) {
+    std::lock_guard lock(mutex);
+    if (!attachedWorld || finishing || areaJob || !layerAllowed(layer) || !area_image::fits(area)) return false;
+    areaJob = std::make_shared<AreaJob>();
+    areaJob->layer = layer;
+    areaJob->focus = focus ? caveFocusKey(*focus) : noFocus;
+    areaJob->area = area;
+    areaJob->pieces = area_image::plan(area);
+    wake.notify_one();
+    return true;
+}
+std::optional<AreaProgress> areaProgress() {
+    std::lock_guard lock(mutex);
+    if (!areaJob) return std::nullopt;
+    return AreaProgress{static_cast<int>(areaJob->next), static_cast<int>(areaJob->pieces.size())};
+}
+std::optional<ComposedArea> takeComposedArea() {
+    std::lock_guard lock(mutex);
+    if (!areaJob || !areaJob->done) return std::nullopt;
+    auto job = std::exchange(areaJob, nullptr);
+    return ComposedArea{std::move(job->pixels), job->area, job->recorded};
+}
+void dropArea() {
+    std::lock_guard lock(mutex);
+    areaJob.reset();
 }
 std::optional<ExploredIndex::Bounds> exploredBounds(MapLayer layer) {
     std::lock_guard lock(mutex);
@@ -724,11 +815,13 @@ unsigned epoch() {
 }
 void start() {
     sessionFiles.start(Runtime::instance().self().getModDir());
+    image_export::start();
     exitListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::ClientExitLevelEvent>(
         [](auto&) { detach(); });
     if (!exitListener) throw std::runtime_error("Could not subscribe world map world changes");
 }
 void stop() {
+    image_export::stop();
     if (exitListener) {
         ll::event::EventBus::getInstance().removeListener(exitListener);
         exitListener.reset();
