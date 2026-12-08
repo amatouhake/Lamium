@@ -85,6 +85,34 @@ inline int wrappedGlyphRows(std::string_view text) {
     }
     return rows > gridRows ? widest : 0;
 }
+// A text's lines for the log when no grid block is found in it: a glyph row as "g<count>", any other line as its
+// byte length and its start with the glyph as '*' and other bytes outside ASCII escaped.
+inline std::string describeLines(std::string_view text, int maxLines = 40) {
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string out;
+    int line = 0;
+    for (size_t start = 0; start <= text.size() && line < maxLines; ++line) {
+        auto const stop = std::min(text.find('\n', start), text.size());
+        auto const row = text.substr(start, stop - start);
+        if (line > 0) out += " | ";
+        if (int const count = glyphCount(row)) out += "g" + std::to_string(count);
+        else {
+            out += std::to_string(row.size()) + "b ";
+            std::string shown;
+            for (size_t i = 0; i < row.size() && shown.size() < 24;) {
+                if (row.substr(i, glyph.size()) == glyph) shown += '*', i += glyph.size();
+                else {
+                    auto const c = static_cast<unsigned char>(row[i++]);
+                    if (c >= 0x20 && c < 0x7f) shown += static_cast<char>(c);
+                    else shown += std::string("\\x") + hex[c >> 4] + hex[c & 15];
+                }
+            }
+            out += shown;
+        }
+        start = stop + 1;
+    }
+    return out;
+}
 inline std::string gridLines(int glyphs) {
     std::string lines;
     if (glyphs <= 0) return lines;

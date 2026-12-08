@@ -200,8 +200,15 @@ LL_TYPE_INSTANCE_HOOK(ShulkerContentsText, ll::memory::HookPriority::Normal, Shu
         glyphs = 0;
     }
     if (glyphs <= 0) return origin(stack, level, hovertext, showCategory);
+    size_t const before = hovertext.mUnredactedString.size();
     Item::$appendFormattedHovertext(stack, level, hovertext, showCategory);
     hovertext += tooltip::gridLines(glyphs);
+    static int told = 0;
+    if (told < 3) {
+        ++told;
+        runtime.self().getLogger().info("Shulker grid: room of {} glyphs, hover text {} -> {} bytes: {}", glyphs, before,
+            hovertext.mUnredactedString.size(), tooltip::describeLines(hovertext.mUnredactedString));
+    }
 }
 // Lamium's lines at the end of the game's own tooltip (L-92): remaining
 // durability in its gray, then a line of food glyphs that the painter below
@@ -315,6 +322,9 @@ std::optional<GlyphDraw> glyphDraw;
 struct GridDraw { Font* font; float x, y; tooltip::GlyphRun block; int lines; size_t bytes; };
 std::optional<GridDraw> gridDraw;
 int wrappedRow = 0; // The widest row of a grid block the game wrapped in this tooltip, 0 for none
+// The first text with a glyph that is no grid block, and how many text calls the tooltip made, for the log (L-463).
+std::string strayGlyphText;
+int tooltipTextCalls = 0;
 struct TooltipGrid { float x, y; unsigned frame; };
 std::optional<TooltipGrid> tooltipGrid;
 // Spaced like the hunger bar and counting from the right, within the room the placeholders reserve.
@@ -331,10 +341,13 @@ LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &
     mce::Color const& shaderDarkColor, float outlineWidth, float yCaretOffset,
     OffscreenCaptureDescription const& offscreenCaptureDescription, bool autoGenNormalsAndTangents) {
     if (tooltipRendering && !tooltipTextAt) tooltipTextAt = std::pair{x, y};
+    if (tooltipRendering) ++tooltipTextCalls;
     if (tooltipRendering && !gridDraw && !wrappedRow) {
         if (auto block = tooltip::findGridBlock(str))
             gridDraw = GridDraw{this, x, y, *block, static_cast<int>(std::count(str.begin(), str.end(), '\n')) + 1, str.size()};
         else wrappedRow = tooltip::wrappedGlyphRows(str);
+        if (!gridDraw && !wrappedRow && strayGlyphText.empty() && str.find(tooltip::glyph) != std::string_view::npos)
+            strayGlyphText = str;
     }
     if (tooltipRendering && !glyphDraw && !gridDraw && !wrappedRow)
         if (auto run = tooltip::findGlyphRun(str)) {
@@ -366,12 +379,29 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
     glyphDraw.reset();
     gridDraw.reset();
     wrappedRow = 0;
+    strayGlyphText.clear();
+    tooltipTextCalls = 0;
     tooltipTextAt.reset();
     tooltipRendering = true;
     origin(context, client, owner, pass);
     tooltipRendering = false;
     try {
         glm::vec2 const at = *mCursorPosition + *mOffset, size = *mBoxDimensions;
+        // Glyphs drawn with no block among them (L-463, 2026-12-09: the grid never showed): the lines as built,
+        // as the renderer holds them and as drawn, once per distinct text.
+        if (!gridDraw && !wrappedRow && !strayGlyphText.empty()) {
+            static size_t toldBytes = 0;
+            static int told = 0;
+            if (strayGlyphText.size() != toldBytes && told < 6) {
+                toldBytes = strayGlyphText.size(), ++told;
+                auto& logger = Runtime::instance().self().getLogger();
+                logger.info("Shulker grid: no block in the drawn text (replayed {}, {} text calls, box {}x{}, max width {})",
+                    replayingTooltip, tooltipTextCalls, size.x, size.y, static_cast<int>(mMaxWidth));
+                logger.info("Shulker grid: drawn {} bytes: {}", strayGlyphText.size(), tooltip::describeLines(strayGlyphText));
+                logger.info("Shulker grid: content {} bytes: {}", mContent->size(), tooltip::describeLines(*mContent));
+                logger.info("Shulker grid: formatted {} bytes: {}", mFormattedContent->size(), tooltip::describeLines(*mFormattedContent));
+            }
+        }
         // Only a box with text: over a bundle the game draws an empty 9x18 one on some frames only, and following
         // it made the preview jump between two places.
         if (size.x > 0 && size.y > 0 && tooltipTextAt)

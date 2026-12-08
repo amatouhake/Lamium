@@ -35,4 +35,7 @@ void tooltipGlyphsTests() {
     check(withoutGridBlock("Shulker Box" + grid + "\n§8minecraft:shulker_box") == "Shulker Box\n§8minecraft:shulker_box"
               && withoutGridBlock("Box" + grid) == "Box" && withoutGridBlock("Bread\nx") == "Bread\nx",
           "a tooltip Lamium writes itself leaves the grid's room out");
+    check(describeLines("Box\n\xC2\xA7" "7a " + std::string(glyph) + glyphLine(2)) == "3b Box | 8b \\xc2\\xa77a * | g2"
+              && describeLines("a\nb\nc", 2) == "1b a | 1b b",
+          "the log's view of a text's lines");
 }
