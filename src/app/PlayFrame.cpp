@@ -7,6 +7,7 @@
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/SchematicActions.h"
 #include "features/visuals/BlockHighlightHooks.h"
+#include "features/visuals/EntityHighlight.h"
 #include "features/visuals/ServerPacks.h"
 #include "ui/Localization.h"
 #include "ui/SavedDataView.h"
@@ -40,6 +41,7 @@ void playFrame(IClientInstance& client) {
     // Once the world shows: the server's look is missing on purpose.
     if (int packs = visuals::serverPacks::takeSkipped()) ui::showMessageToast(ui::translated("skipServerPacks.notice", packs), 6);
     if (auto shown = visuals::highlight::takeCapped()) ui::showMessageToast(ui::translated("highlight.capped", shown), 6);
+    if (auto shown = visuals::entity_highlight::takeCapped()) ui::showMessageToast(ui::translated("entityHighlight.capped", shown), 6);
     if (runtime.schematic.enabled) schematic::actions::adjustFrame(client);
 }
 }

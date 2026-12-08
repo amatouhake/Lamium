@@ -35,6 +35,8 @@
 #include "features/schematic/SchematicActions.h"
 #include "features/schematic/Selection.h"
 #include "ui/Localization.h"
+#include "mc/locale/I18n.h"
+#include "mc/locale/Localization.h"
 #include "ui/KeyLabel.h"
 #include "app/Desktop.h"
 #include "mc/client/game/ClientInstance.h"
@@ -251,6 +253,7 @@ void executeAction(IClientInstance& client, input::Action action) {
     }
     if (action == input::Action::OpenCalculator) { ui::openCalculator(client); return; }
     if (action == input::Action::OpenBlockHighlight) { ui::openBlockHighlight(client); return; }
+    if (action == input::Action::OpenEntityHighlight) { ui::openEntityHighlight(client); return; }
     if (action == input::Action::OpenEnchantOrder) { ui::openEnchantOrder(client); return; }
     if (action == input::Action::OpenSavedData) { ui::openSavedData(client); return; }
     if (action == input::Action::OpenGameLanguage) { ui::openGameLanguage(client); return; }
@@ -379,6 +382,39 @@ void executeAction(IClientInstance& client, input::Action action) {
         if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save block highlight list"); return; }
         ui::showMessageToast(ui::translated(change == visuals::highlight::Change::Added ? "highlight.added" : "highlight.removed",
                                             block.buildDescriptionName()));
+        return;
+    }
+    if (action == input::Action::HighlightAimedEntity) {
+        auto* player = client.getLocalPlayer();
+        if (!player) return;
+        std::optional<information::ViewRay> ray;
+        if (auto view = CameraSessions::instance().detachedViewRay(client)) {
+            // A detached view owns the crosshair (L-230), as for Block highlight.
+            auto const& info = value.information;
+            auto const& height = player->getDimension().mHeightRange;
+            double reach = schematic::reachInHeight(view->y, view->dy,
+                information::targetReach(info.targetDistance, info.targetFullRange, client.getOptions().getViewDistanceChunks()),
+                height->mMin, height->mMax);
+            ray = information::ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, reach, true};
+        }
+        auto target = information::collectTargetInfo(client, false, ray, false);
+        // An entity is the target when it has a type and no block position.
+        if (!target || target->blockPosition || target->ghost || target->identifier.empty()) {
+            ui::showMessageToast(ui::translated("entityHighlight.noEntity"));
+            return;
+        }
+        auto change = visuals::entity_highlight::toggle(value.visuals.highlightEntities, target->identifier);
+        if (change == visuals::entity_highlight::Change::Invalid) return;
+        if (change == visuals::entity_highlight::Change::Full) { ui::showMessageToast(ui::translated("highlight.full")); return; }
+        if (change == visuals::entity_highlight::Change::Added) value.visuals.entityHighlight = true;
+        if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save entity highlight list"); return; }
+        // The whole type changed, so name the type, not this entity's name tag.
+        auto key = visuals::entity_highlight::nameKey(target->identifier);
+        std::string typeName;
+        try { typeName = getI18n().get(key, getI18n().getCurrentLanguage()); } catch (...) {}
+        if (typeName.empty() || typeName == key) typeName = target->identifier;
+        ui::showMessageToast(ui::translated(change == visuals::entity_highlight::Change::Added ? "highlight.added" : "highlight.removed",
+                                            typeName));
         return;
     }
     // A game HUD part's key steps it through Standard, Placed and Hidden (L-334).

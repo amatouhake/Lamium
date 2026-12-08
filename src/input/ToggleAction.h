@@ -85,6 +85,7 @@ inline bool toggleAction(Settings& value, Action action) {
     case Action::TogglePlacementAssist: field = &value.schematic.placementAssist; break;
     case Action::ToggleSmoothCamera: field = &value.camera.smoothCamera; break;
     case Action::TogglePaperDollAlways: field = &value.information.paperDollAlways; break;
+    case Action::ToggleEntityHighlight: field = &value.visuals.entityHighlight; break;
     case Action::ToggleBookPaste: field = &value.ui.bookPaste; break;
     case Action::PeriodicAttack: field = &value.interaction.autoAttack; break;
     case Action::PeriodicUse: field = &value.interaction.autoUse; break;

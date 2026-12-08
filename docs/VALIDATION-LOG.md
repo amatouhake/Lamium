@@ -12,6 +12,39 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Entity highlight toast for left-out boxes (L-449, 2026-12-08)
+
+`b4b08a8c` on `night/L-449` (DLL SHA-256
+`e081201b35490719c4845a546ab7cded8dc7a323ba656aeb3002090651a59ffd`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: with 129 or
+more listed entities in range the toast said only the nearest 128 get a
+box, once; the count moving around 128 did not repeat it; nothing else
+changed.
+
+## Entity highlight rainbow in 48 steps (L-449, 2026-12-08)
+
+`64da9500` on `night/L-449` (DLL SHA-256
+`1825db0a2de15def440f418758f36feacdca4b6e2ba8059829f9068b2360bc95`),
+1.26.60.05 Dev, by the maintainer, all three OK: the rainbow changes
+smoothly enough; many boxes (many summoned cows) do not slow the game;
+nothing else changed. Also seen: still colors, the toggle key and the aim
+key, the Nether and a server. The 128 limit seemed to work, but no toast
+said so, unlike Block highlight's. Not seen: the End, Pocket UI.
+
+## Entity highlight box and list, tried by the maintainer (L-449, 2026-12-08)
+
+`0d7cde2b` on `night/L-449` (DLL SHA-256
+`3c90a8bcca46404c84e13fe11b25638d41a01161563e1058d50cbdb87154f6b0`),
+1.26.60.05 Dev, by the maintainer, all four OK: a type added with the key
+gets a box on every entity of it, Through walls off hides those behind
+walls; the row's Open shows the list with icon, name and nearby count, and
+Remove pressed twice drops the type and its boxes; searching "ヤギ" or
+"goat" finds the goat and a click adds it, the empty search offers the
+suggestions; Block highlight's list unchanged. Remark: the rainbow moves
+in visible steps (its hue is quantized to twelve line draws a frame); if
+it costs more than Block highlight's, the maintainer doubts it is needed.
+Not seen: still colors, the 128 limit, the Nether and End, servers.
+
 ## Paper doll always shown, tried by the maintainer (L-447, 2026-12-08)
 
 `ace0b807` on `night/L-447` (main merged in; DLL SHA-256
@@ -185,6 +218,19 @@ every frame whether the doll showed or not and `mRenderTime` at 1 while
 sneaking, counted down to 0 in about a second. Not seen: the Info HUD or
 Debug View over the doll still hiding it, F1, the key, other languages,
 Pocket UI, servers.
+
+## Entity highlight, box version (L-449, 2026-12-08)
+
+Build `042b525f` on `night/L-449` (default options), DLL SHA-256
+`17e3156a8d722574b093dba349827b1ce8e8b83784b83398c9ffcd8b48f8932c`,
+1.26.60.05 Dev, local Creative world, by Claude with computer use: with fish
+types listed in the settings file, rainbow boxes around the fish, also
+through kelp; the row under World with the Experimental badge, its Through
+walls and Color rows; the aim key bound in the row, pressed on an armor
+stand: the toast names it and a box is drawn around it, pressed again: the
+removal toast and the box is gone. Not seen: a box hidden behind a wall
+with Through walls off, still colors, the toggle key, the 128 limit, the
+Nether and End, Pocket UI, servers.
 
 ## Recipe book toggle taken and called (L-368 research, 2026-12-08)
 

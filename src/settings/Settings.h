@@ -14,6 +14,7 @@
 #include "features/map/MapMarks.h"
 #include "features/map/MapView.h"
 #include "features/visuals/BlockHighlight.h"
+#include "features/visuals/EntityHighlight.h"
 #include "features/recipes/BandLayout.h"
 
 namespace lamium {
@@ -313,6 +314,11 @@ struct Settings {
         bool highlightThroughWalls = false; // Recorded (exposed) faces also drawn faint behind terrain (L-320, 2026-11-09)
         visuals::highlight::Look highlightColor = visuals::highlight::Look::Rainbow; // L-320, 2026-11-09
         int highlightStrength = visuals::highlight::defaultStrength; // percent, 0-100
+        // L-449: listed entity types drawn with a box (provisional look, 2026-12-08).
+        bool entityHighlight = false;
+        std::vector<std::string> highlightEntities;
+        bool entityThroughWalls = true;
+        visuals::highlight::Look entityHighlightColor = visuals::highlight::Look::Rainbow;
         bool hideWeather = true;
         bool hideParticles = true;
         bool hideNausea = true;
@@ -448,6 +454,8 @@ struct Settings {
         visuals::highlight::normalize(visuals.highlightBlocks);
         if (static_cast<unsigned>(visuals.highlightColor) >= visuals::highlight::lookNames.size()) visuals.highlightColor = visuals::highlight::Look::Rainbow;
         visuals.highlightStrength = std::clamp(visuals.highlightStrength, 0, 100);
+        visuals::entity_highlight::normalize(visuals.highlightEntities);
+        if (static_cast<unsigned>(visuals.entityHighlightColor) >= visuals::highlight::lookNames.size()) visuals.entityHighlightColor = visuals::highlight::Look::Rainbow;
         if (!std::isfinite(interaction.breakingBand)) interaction.breakingBand = 2;
         interaction.breakingBand = std::clamp(std::round(interaction.breakingBand), 1.f, 16.f);
         for (auto* mode : {&interaction.attackMode, &interaction.useMode})

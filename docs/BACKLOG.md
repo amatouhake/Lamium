@@ -227,7 +227,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design): Research done (2026-12-08): the game's wheel reaches only the stacks its tooltip shows; the maintainer chooses the way; asked for on Discord (2026-12-03)
-- [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Box version built on night/L-449 (provisional, no list screen yet) and seen by Claude in game (2026-12-08); outline researched in headers only
+- [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Box version and its list on night/L-449 (provisional); box and list OK by the maintainer on `0d7cde2b` (2026-12-08); OK by the maintainer through `64da9500` (2026-12-08); the toast for left-out boxes OK on `b4b08a8c`; ready for main
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
@@ -235,6 +235,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Later / parked
 
+- [L-461](backlog/L-461.md) Entity highlight: a model outline or glow (Research): Parked (maintainer 2026-12-08): Entity highlight keeps its box; reopen with a new way to draw the model flat or outlined
 - [L-166](backlog/L-166.md) Villager trade helpers: favorites and assisted trading (Design): Part 1 (Shift + right-click repeated trading) shipped in 0.2.1; part 2 parked (maintainer 2026-12-04), not approved to build
 - [L-167](backlog/L-167.md) Change the language and resource packs from inside a world (Research): Partly done: Game language and Skip server resource packs shipped in 0.2.1; the global pack work parked (maintainer 2026-12-04)
 - [L-163](backlog/L-163.md) A Lamium-drawn inventory screen (Research): Parked (maintainer 2026-12-04), not started; recorded for later
