@@ -196,7 +196,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
-- [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
+- [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Research): A survey of every settings row against the criteria below, started 2026-12-08 (from L-342)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
@@ -225,7 +225,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
-- [L-448](backlog/L-448.md) One box for a bundle's contents (Research): Design agreed (2026-12-08); how to hide the game's panel is the research left; asked for on Discord (2026-12-03)
+- [L-448](backlog/L-448.md) One box for a bundle's contents (Research): Design agreed (2026-12-08); a probe build that hides the game's panel waits for the maintainer's look (2026-12-08); asked for on Discord (2026-12-03)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Ready): Seen in game (2026-12-08); steps of 5 after the check, not seen; asked for on Discord 2026-12-05
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
