@@ -61,7 +61,10 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
   smoothness. Zoom's own Zoom smoothness (off by default) does the same
   for everyday use; Smooth camera wins while it is on.
 - A menu, focus loss, world exit and dimension change drop the turn still
-  to come. Controller and touch turning are left as they are.
+  to come. Turning is smoothed for the mouse only; controller and touch
+  turning are left as they are.
+- FreeCamera may redraw when it enters or leaves terrain; FreeCamera's
+  Keep underground view "Always" avoids it at a frame-rate cost.
 
 ### Night Vision
 

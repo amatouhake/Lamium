@@ -309,7 +309,7 @@ another path.
   the wider projection); accepted for now.
 - Smooth camera does not hide FreeCamera's redraw when it enters or leaves
   terrain; Keep underground view "Always" avoids it at a frame-rate cost,
-  so the choice is the player's (a note in Smooth camera's help, L-435).
+  so the choice is the player's (noted in FEATURES.md, L-435).
 - Past the edge of the loaded area, where the client holds no chunk under
   the camera, the game queues no terrain at all, loaded terrain included;
   mobs and the sky still draw. A known issue, no restriction
