@@ -838,7 +838,7 @@ Hooks: `FovSampleHook`
 Trace.
 
 ### `src/features/research/WorldProbe.cpp`
-Hooks: `ProbeHook`, `ProbePanelText`, `ProbePanelSprite`, `ProbeBundleHide`
+Hooks: `ProbeHook`, `ProbePanelText`, `ProbePanelSprite`, `ProbeBundleHide`, `ProbeMoveHook`, `ProbeOverlayHook`, `ProbeSetupHook`, `ProbeSetupA`, `ProbeSetupD`, `ProbeBookHook`
 Trace (`world_probe`). Read-only: the client level's chunk tick range (L-249), nearby
 actors' `AgeableComponent`/`BreedableComponent` (L-33) and the eight `EnderDragon` part
 boxes (L-30, a class-layout read); once per run the `Enchant::mEnchants()` registry and
@@ -847,6 +847,11 @@ slot contents and `AnvilContainerManagerController::mCost` (L-170, a class-layou
 3 s `ProbeBundleHide` makes the `bundle_cursor_tooltip` control invisible for one
 `ScreenView::render` and restores it; `TextComponent::$render` and `SpriteComponent::render`
 log the panel's texts (`mLabel`) and sprites (`mResourceLocation`) with its visible controls.
+`ProbeMoveHook` logs `PlayerMovement::calculateMoveVector`'s direction flags and result
+(L-153); `ProbeOverlayHook`, `ProbeSetupHook`, `ProbeSetupA` and `ProbeSetupD` count calls
+of `ActorShaderManager::$_getOverlayColor` and the `setupShaderParameters` overloads per
+actor type (L-449); `ScreenController::$handleEvent` (`ProbeBookHook`) logs the recipe book
+toggle and, for L-368, swallows its first press and calls its handler.
 
 ### `src/features/research/CraftTrace.cpp`
 Hooks: `CraftSlotHovered`, `CraftAutoPlace`, `CraftTakePlace`, `CraftPlaceOne`, `CraftEvacuate`, `CraftServerAction`, `CraftTick`, `CraftResponse`, `BookScreenSelect`, `BookManagerSelect`, `BookAutoCraft`, `StoneHovered`, `StoneTakeAmount`
