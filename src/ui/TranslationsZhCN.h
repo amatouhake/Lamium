@@ -112,6 +112,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"entityHighlight.nearbyHelp", "附近：渲染距离内客户端已知的该种类实体数量（不只是视野内的）。"},
     {"help.entityHighlightList", "点击行即可添加或移除。按实体种类匹配，不区分名称和外观。"},
     {"entityHighlight.noCatalog", "无法读取游戏的实体列表"},
+    {"entityHighlight.capped", "要高亮的实体太多，只有最近的 {} 个会显示方框"},
     {"highlight.noMatch", "没有匹配的方块"},
     {"highlight.tagListed", "已添加"},
     {"highlight.offNote", "方块高亮已关闭：列表会保留，但不会发光。"},

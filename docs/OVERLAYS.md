@@ -200,7 +200,8 @@ multipart damage boxes are not guessed
 
 Experimental, default off. A box from each listed entity's bounds, at the
 same interpolated render position as Hitboxes, for every client entity of a
-listed type up to the render distance, the nearest 128. The key on an aimed
+listed type up to the render distance, the nearest 128; a toast says so
+when more are left out, again only after their count fell to 96. The key on an aimed
 entity (also through a detached view's crosshair) adds its type or removes
 it; the list holds up to 32 types by identifier with namespace, global for
 every world and server. Through walls (default on) moves each corner along

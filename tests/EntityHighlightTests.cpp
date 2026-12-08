@@ -30,6 +30,10 @@ void entityHighlightTests() {
     for (auto name : suggestedNames) suggestionsNamed = suggestionsNamed && name.starts_with("minecraft:");
     check(suggestionsNamed && std::size(suggestedNames) <= maxTypes, "the suggested entity types are full identifiers");
     check(rainbowSteps >= 48, "the rainbow changes color at least 16 times a second over its 3 s turn");
+    CapNotice caps;
+    check(!caps.update(100, 128) && caps.update(129, 128), "the limit is told when it starts leaving boxes out");
+    check(!caps.update(130, 128) && !caps.update(120, 128) && !caps.update(129, 128), "no repeat while the count stays near the limit");
+    check(!caps.update(96, 128) && caps.update(129, 128), "told again after the count fell well below the limit");
     auto fresh = lamium::decodeSettings("{}");
     check(!fresh.visuals.entityHighlight && fresh.visuals.highlightEntities.empty(), "entity highlight starts off with nothing listed");
 }

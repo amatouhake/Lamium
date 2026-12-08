@@ -963,6 +963,7 @@ window.LAMIUM_DATA = {
  "entityHighlight.nearbyHelp": ["Nearby: entities of the type the client knows of within the render distance, not only the ones in sight.","近く: 描画距離内でクライアントが知っているその種類のエンティティの数です（見えているものだけではありません）。","附近：渲染距离内客户端已知的该种类实体数量（不只是视野内的）。","附近：繪製距離內用戶端已知的該種類實體數量（不只是視野內的）。"],
  "help.entityHighlightList": ["Click a row to add or remove. Matched by entity type; names and looks are not told apart.","行をクリックで追加 / 外す。エンティティの種類で判定し、名前や見た目の違いは区別しません。","点击行即可添加或移除。按实体种类匹配，不区分名称和外观。","點擊列即可加入或移除。依實體種類比對，不區分名稱和外觀。"],
  "entityHighlight.noCatalog": ["Could not read the game's entity list","ゲームのエンティティ一覧を読めませんでした","无法读取游戏的实体列表","無法讀取遊戲的實體清單"],
+ "entityHighlight.capped": ["Too many entities to highlight: only the nearest {} get a box","ハイライトするエンティティが多すぎるため、近くの {} 体だけを箱で囲んでいます","要高亮的实体太多，只有最近的 {} 个会显示方框","要高亮的實體太多，只有最近的 {} 個會顯示方框"],
  "highlight.noMatch": ["No block matches","見つかりません","没有匹配的方块","沒有符合的方塊"],
  "highlight.tagListed": ["Listed","指定中","已添加","已加入"],
  "highlight.offNote": ["Block highlight is off: the list is kept, nothing glows.","ブロックのハイライトはオフです。リストは残りますが、何も光りません。","方块高亮已关闭：列表会保留，但不会发光。","方塊醒目標示已關閉：清單會保留，但不會發光。"],

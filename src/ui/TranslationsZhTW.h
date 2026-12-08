@@ -112,6 +112,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"entityHighlight.nearbyHelp", "附近：繪製距離內用戶端已知的該種類實體數量（不只是視野內的）。"},
     {"help.entityHighlightList", "點擊列即可加入或移除。依實體種類比對，不區分名稱和外觀。"},
     {"entityHighlight.noCatalog", "無法讀取遊戲的實體清單"},
+    {"entityHighlight.capped", "要高亮的實體太多，只有最近的 {} 個會顯示方框"},
     {"highlight.noMatch", "沒有符合的方塊"},
     {"highlight.tagListed", "已加入"},
     {"highlight.offNote", "方塊醒目標示已關閉：清單會保留，但不會發光。"},

@@ -239,6 +239,8 @@ void drawLines(BaseActorRenderContext& context, std::span<Line const> lines, boo
     if (!hitboxes) { single.r = .2f; single.g = .85f; single.b = 1.f; }
     drawLines(context, std::span<LineBatch const>{&single, 1});
 }
+// Whether the box limit was last told (render thread only).
+visuals::entity_highlight::CapNotice entityCaps; // render thread only
 // Entity highlight (BACKLOG L-449): a box around each client entity of a
 // listed type, up to the render distance, the nearest maxBoxes. Through walls
 // moves every corner along its ray to just in front of the eye
@@ -267,6 +269,7 @@ void drawEntityHighlight(BaseActorRenderContext& context, IClientInstance& clien
         double dx = (min.x + max.x) * .5 - eye.x, dy = (min.y + max.y) * .5 - eye.y, dz = (min.z + max.z) * .5 - eye.z;
         seen.push_back({min, max, dx * dx + dy * dy + dz * dz});
     }
+    if (entityCaps.update(seen.size(), eh::maxBoxes)) eh::reportCapped(eh::maxBoxes);
     if (seen.empty()) return;
     eh::keepNearest(seen, eh::maxBoxes);
     constexpr size_t hues = eh::rainbowSteps;
@@ -702,6 +705,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
         ? recipes::state::storeMarks() : nullptr;
     bool const storesShown = stores && !stores->empty();
     bool const entitiesShown = visuals.entityHighlight && !visuals.highlightEntities.empty();
+    if (!entitiesShown) entityCaps = {};
     if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !breaking && !shapesShown && !glowShown && !storesShown
         && !entitiesShown) return;
     IClientInstance& client = context.mClientInstance;

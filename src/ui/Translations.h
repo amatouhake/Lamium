@@ -115,6 +115,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"entityHighlight.nearbyHelp", "Nearby: entities of the type the client knows of within the render distance, not only the ones in sight.", "近く: 描画距離内でクライアントが知っているその種類のエンティティの数です（見えているものだけではありません）。"},
     {"help.entityHighlightList", "Click a row to add or remove. Matched by entity type; names and looks are not told apart.", "行をクリックで追加 / 外す。エンティティの種類で判定し、名前や見た目の違いは区別しません。"},
     {"entityHighlight.noCatalog", "Could not read the game's entity list", "ゲームのエンティティ一覧を読めませんでした"},
+    {"entityHighlight.capped", "Too many entities to highlight: only the nearest {} get a box", "ハイライトするエンティティが多すぎるため、近くの {} 体だけを箱で囲んでいます"},
     {"highlight.noMatch", "No block matches", "見つかりません"},
     {"highlight.tagListed", "Listed", "指定中"},
     {"highlight.offNote", "Block highlight is off: the list is kept, nothing glows.", "ブロックのハイライトはオフです。リストは残りますが、何も光りません。"},

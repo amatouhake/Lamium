@@ -1,6 +1,7 @@
 #pragma once
 #include "overlay/Geometry.h"
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -51,6 +52,22 @@ inline std::string nameKey(std::string_view identifier) {
 inline bool listed(std::vector<std::string> const& types, std::string_view name) {
     return std::find(types.begin(), types.end(), name) != types.end();
 }
+// Whether to say that the limit left boxes out: once when it starts, and
+// again only after the count fell well below the limit, as entities come and
+// go at the edge of it.
+struct CapNotice {
+    bool capped = false;
+    bool update(size_t seen, size_t limit) {
+        if (seen > limit) { bool fresh = !capped; capped = true; return fresh; }
+        if (seen <= limit * 3 / 4) capped = false;
+        return false;
+    }
+};
+// Set by the overlay (render thread) when boxes were left out; taken and
+// cleared by the play frame to say so once.
+inline std::atomic<size_t> cappedShown{0};
+inline void reportCapped(size_t shown) { cappedShown.store(shown, std::memory_order_relaxed); }
+inline size_t takeCapped() { return cappedShown.exchange(0, std::memory_order_relaxed); }
 // An entity seen this frame: its box and its squared distance to the eye.
 struct Seen {
     overlay::Point min, max;
