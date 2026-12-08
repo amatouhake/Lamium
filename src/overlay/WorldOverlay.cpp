@@ -8,6 +8,7 @@
 #include "ui/Widgets.h"
 #include "features/camera/CameraSessions.h"
 #include "overlay/LightOverlay.h"
+#include "overlay/RedstoneOverlay.h"
 #include "overlay/ShapeSession.h"
 #include "overlay/ShapeWorkspace.h"
 #include "features/map/WaypointSession.h"
@@ -35,6 +36,7 @@
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BrightnessPair.h"
+#include "mc/world/level/block/VanillaStates.h"
 #include "mc/world/level/Tick.h"
 #include "mc/legacy/ActorRuntimeID.h"
 #include "mc/deps/core_graphics/enums/PrimitiveMode.h"
@@ -683,6 +685,131 @@ void drawLightOverlay(BaseActorRenderContext& context, IClientInstance& client, 
             }, depth::linePull);
     }
 }
+// Redstone power overlay (BACKLOG L-414): the light overlay's per-column
+// scheme for dust. Each column keeps the dust read last and a mesh of its
+// digits, rebuilt only when the dust, the viewing quarter or the material
+// change. Render thread only; world exit and switching it off release it.
+struct RedstoneChunk {
+    std::vector<RedstoneMarker> markers;
+    uint64_t revision = 1;
+    std::optional<mce::Mesh> digits, lines;
+    uint32_t digitVertices = 0, lineVertices = 0;
+    struct Built {
+        uint64_t revision; Facing facing; int variant;
+        bool operator==(Built const&) const = default;
+    };
+    std::optional<Built> built;
+};
+std::map<ChunkColumn, RedstoneChunk> redstoneChunks;
+LightSchedule redstoneSchedule;
+std::optional<LightView> redstoneView;
+void releaseRedstone() { redstoneChunks.clear(); redstoneSchedule.clear(); redstoneView.reset(); }
+void buildRedstoneMesh(ScreenContext& screen, RedstoneChunk& chunk, Cell origin, RedstoneChunk::Built key, FaceMaterial const& material) {
+    chunk.digits.reset(); chunk.lines.reset();
+    chunk.digitVertices = chunk.lineVertices = 0;
+    chunk.built = key;
+    std::vector<Quad> powered, unpowered;
+    std::vector<Line> lines;
+    for (auto const& marker : chunk.markers) {
+        appendRedstoneQuads(marker.power ? powered : unpowered, marker, key.facing);
+        if (material.strongLines) appendRedstoneLines(lines, marker, key.facing);
+    }
+    auto relative = [&](Tessellator& batch, Point p) {
+        batch.vertex(static_cast<float>(p.x - origin.x), static_cast<float>(p.y - origin.y), static_cast<float>(p.z - origin.z));
+    };
+    // The light overlay's ink: shape-like alpha when blended, faint when additive.
+    float const ink = material.variant == 0 ? .85f : .3f;
+    size_t const sides = material.twoSided ? 2 : 1;
+    size_t const quads = powered.size() + unpowered.size();
+    if (quads) {
+        Tessellator batch(screen.tessellator.mBufferResourceService);
+        batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads * 4 * sides), false);
+        for (auto const* group : {&powered, &unpowered}) {
+            batch.color(1.f, 1.f, 1.f, redstoneInk(group == &powered ? 1 : 0, ink));
+            for (auto const& quad : *group) {
+                for (auto p : quad.corners) relative(batch, p);
+                if (sides == 2) for (auto it = quad.corners.rbegin(); it != quad.corners.rend(); ++it) relative(batch, *it);
+            }
+        }
+        chunk.digits.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium redstone digits", SupplementaryFieldAutoGenerationMode{}));
+        chunk.digitVertices = static_cast<uint32_t>(quads * 4 * sides);
+    }
+    if (!lines.empty()) {
+        Tessellator batch(screen.tessellator.mBufferResourceService);
+        batch.begin({}, mce::PrimitiveMode::LineList, static_cast<int>(lines.size() * 2), false);
+        batch.color(1.f, 1.f, 1.f, 1.f);
+        for (auto const& line : lines) { relative(batch, line.from); relative(batch, line.to); }
+        chunk.lines.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium redstone lines", SupplementaryFieldAutoGenerationMode{}));
+        chunk.lineVertices = static_cast<uint32_t>(lines.size() * 2);
+    }
+}
+void drawRedstoneOverlay(BaseActorRenderContext& context, IClientInstance& client, LocalPlayer& player,
+                         Settings::Overlays const& preferences) {
+    if (!context.mImpl) return;
+    Vec3 position = player.getFeetPos();
+    if (CameraSessions::instance().detachedCameraActive()) position = context.mImpl->mCameraPosition;
+    Cell center{checkedCoordinate(std::floor(position.x)), checkedCoordinate(std::floor(position.y)),
+                checkedCoordinate(std::floor(position.z))};
+    int radius = static_cast<int>(preferences.redstoneRange);
+    LightView view{static_cast<int>(player.getDimensionId()), radius};
+    if (redstoneView != view) { releaseRedstone(); redstoneView = view; }
+    auto wanted = chunksInRange(center, radius);
+    std::erase_if(redstoneChunks, [&](auto const& entry) {
+        return std::find(wanted.begin(), wanted.end(), entry.first) == wanted.end();
+    });
+    redstoneSchedule.keepOnly(wanted);
+    auto const& height = player.getDimension().mHeightRange;
+    int low = std::max(center.y - radius, static_cast<int>(height->mMin));
+    int high = std::min(center.y + radius, static_cast<int>(height->mMax) - 1);
+    if (low <= high) {
+        constexpr size_t cellBudget = 32768;
+        size_t perColumn = 256 * static_cast<size_t>(high - low + 1);
+        double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        auto& region = player.getDimensionBlockSource();
+        for (auto column : redstoneSchedule.pick(wanted, chunkOf(center), now, std::max<size_t>(1, cellBudget / perColumn))) {
+            Cell first{column.x * 16, low, column.z * 16};
+            if (!region.getChunkAt(BlockPos{first.x, first.y, first.z})) continue;
+            // Only the wire's own state: it follows the server (L-414 Known).
+            auto markers = sampleRedstoneBox(first, {first.x + 15, high, first.z + 15}, [&](Cell cell) -> std::optional<int> {
+                Block const& block = region.getBlock(BlockPos{cell.x, cell.y, cell.z});
+                if (block.isAir() || block.getTypeName() != "minecraft:redstone_wire") return {};
+                return block.getState<int>(VanillaStates::RedstoneSignal());
+            });
+            auto& chunk = redstoneChunks[column];
+            if (chunk.markers != markers) { chunk.markers = std::move(markers); ++chunk.revision; }
+        }
+    }
+    Facing facing = facingFromYaw(player.getRotation().z);
+    if (auto ray = CameraSessions::instance().detachedViewRay(client)) facing = facingFromDirection(ray->dx, ray->dz);
+    auto material = faceMaterial(client);
+    mce::MaterialPtr lineMaterial(mce::RenderMaterialGroup::common(), HashedString{"debug"});
+    ScreenContext& screen = context.mScreenContext;
+    constexpr size_t markerBudget = 4096;
+    size_t rebuilt = 0;
+    for (auto column : wanted) {
+        auto found = redstoneChunks.find(column);
+        if (found == redstoneChunks.end() || found->second.markers.empty()) continue;
+        auto& chunk = found->second;
+        Cell origin{column.x * 16, 0, column.z * 16};
+        RedstoneChunk::Built key{chunk.revision, facing, material.variant};
+        bool invalid = (chunk.digits && !chunk.digits->isValid()) || (chunk.lines && !chunk.lines->isValid());
+        if ((chunk.built != key || invalid) && (rebuilt == 0 || rebuilt + chunk.markers.size() <= markerBudget || invalid)) {
+            buildRedstoneMesh(screen, chunk, origin, key, material);
+            rebuilt += chunk.markers.size();
+        }
+        if (!chunk.built) continue;
+        if (chunk.digits && material.material.mRenderMaterialInfoPtr)
+            withTowardEye(context, origin, [&] {
+                chunk.digits->renderMesh(screen, material.material, gsl::span<mce::ClientTexture const*>{}, 0,
+                    chunk.digitVertices, OffscreenCaptureDescription{}, nullptr);
+            }, depth::digitPull);
+        if (chunk.lines && lineMaterial.mRenderMaterialInfoPtr)
+            withTowardEye(context, origin, [&] {
+                chunk.lines->renderMesh(screen, lineMaterial, gsl::span<mce::ClientTexture const*>{}, 0,
+                    chunk.lineVertices, OffscreenCaptureDescription{}, nullptr);
+            }, depth::linePull);
+    }
+}
 LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$renderEntityEffects, void, BaseActorRenderContext& context) {
     origin(context);
@@ -692,9 +819,10 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     auto const settings = runtime.snapshot();
     auto const& preferences = settings->overlays;
     bool breaking = settings->interaction.breaking;
-    if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseGlow(); eyeTracks.clear(); }
+    if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); eyeTracks.clear(); }
     if (!preferences.hitboxes) eyeTracks.clear();
     if (!preferences.light && !lightChunks.empty()) releaseLight();
+    if (!preferences.redstone && !redstoneChunks.empty()) releaseRedstone();
     bool shapesShown = preferences.shapes && hasShapes();
     auto const& visuals = settings->visuals;
     bool glowShown = visuals.blockHighlight && !visuals.highlightBlocks.empty()
@@ -706,7 +834,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     bool const storesShown = stores && !stores->empty();
     bool const entitiesShown = visuals.entityHighlight && !visuals.highlightEntities.empty();
     if (!entitiesShown) entityCaps = {};
-    if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !breaking && !shapesShown && !glowShown && !storesShown
+    if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !preferences.redstone && !breaking && !shapesShown && !glowShown && !storesShown
         && !entitiesShown) return;
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
@@ -793,6 +921,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
         }
         auto& dimension = player->getDimension();
         if (preferences.light) drawLightOverlay(context, client, *player, preferences);
+        if (preferences.redstone) drawRedstoneOverlay(context, client, *player, preferences);
         if (glowShown) drawHighlightGlow(context, client, *player, visuals);
         if (entitiesShown) drawEntityHighlight(context, client, *player, visuals);
         if (preferences.chunkBorders) {

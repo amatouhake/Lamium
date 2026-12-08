@@ -351,6 +351,16 @@ Light level on nearby solid floors, turned toward you. Red: monsters can spawn a
 | Range | 16 blocks | How many blocks around you (sideways and up/down) get markers. Lower it if the game slows down. Range: 4 to 64 |
 | Number direction | Follow the view | Following the view turns the numbers as you look around; far ones catch up over a few frames. A fixed direction never redraws them when you turn, which is lighter with large ranges. |
 
+#### Redstone Power Overlay
+
+State: Off
+
+The power (0-15) of nearby redstone dust as numbers on the dust, turned toward you. Unpowered dust shows a faint 0. Only dust is read: repeaters, comparators and other parts get no number.
+
+| Setting | Default | Description |
+|---|---|---|
+| Range | 16 blocks | How many blocks around you (sideways and up/down) get numbers. Lower it if the game slows down. Range: 4 to 64 |
+
 #### Shape rendering
 
 State: On

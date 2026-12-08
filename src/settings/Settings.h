@@ -299,6 +299,8 @@ struct Settings {
         overlay::LightValue lightValue = overlay::LightValue::Block;
         float lightRange = 16; // Radius in blocks, sideways and up/down.
         overlay::LightFacing lightFacing = overlay::LightFacing::View;
+        bool redstone = false; // L-414: dust power digits
+        float redstoneRange = 16; // Radius in blocks, sideways and up/down.
         float hitboxDistance = 64.f;
     } overlays;
     struct Visuals {
@@ -496,6 +498,8 @@ struct Settings {
         if (static_cast<unsigned>(overlays.lightFacing) >= overlay::lightFacingNames.size()) overlays.lightFacing = overlay::LightFacing::View;
         if (!std::isfinite(overlays.lightRange)) overlays.lightRange = 16;
         overlays.lightRange = std::clamp(std::round(overlays.lightRange), 4.f, 64.f);
+        if (!std::isfinite(overlays.redstoneRange)) overlays.redstoneRange = 16;
+        overlays.redstoneRange = std::clamp(std::round(overlays.redstoneRange), 4.f, 64.f);
         if (!std::isfinite(overlays.hitboxDistance)) overlays.hitboxDistance = 64.f;
         overlays.hitboxDistance = std::clamp(overlays.hitboxDistance, 8.f, 128.f);
         if (!std::isfinite(inventory.massCraftDelay)) inventory.massCraftDelay = .3f;

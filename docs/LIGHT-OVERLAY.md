@@ -48,6 +48,25 @@ a fixed north/east/south/west up).
   frame, columns next to the viewer re-read every 0.25 s, the rest every
   2 s.
 
+## Redstone power (L-414)
+
+A separate switch under In the world, "Redstone Power Overlay" (`overlays.redstone`,
+default off, toggle key `redstoneoverlay`, unbound; `overlays.redstoneRange`
+4-64, default 16), drawn with this overlay's digits:
+
+- Only redstone dust: its `redstone_signal` block state (0-15), which follows
+  the server. Comparators, repeaters and other parts get no number; a
+  comparator's level is not current on the client (L-414 Known).
+- The digits lie on the dust, 3 cm above the floor (the dust's face covered
+  the light overlay's 12 mm), white like the light digits, and always turn
+  toward the view (no fixed direction setting). Unpowered dust shows a 0 at
+  45 % of the ink.
+- The same per-column scheme as the light overlay: a bounded number of
+  columns read per frame, meshes rebuilt nearest first within a budget,
+  released when switched off, on world exit and on a dimension or range change.
+- Code: `overlay/RedstoneOverlay.h` (pure, RedstoneOverlayTests),
+  `drawRedstoneOverlay` in `overlay/WorldOverlay.cpp`.
+
 ## Code
 
 - `overlay/LightOverlay.h` (pure, LightOverlayTests): `spawnRisk`,

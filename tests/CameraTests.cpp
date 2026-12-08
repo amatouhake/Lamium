@@ -155,6 +155,8 @@ int main() try {
     blockChangesTests();
     extern void lightOverlayTests();
     lightOverlayTests();
+    extern void redstoneOverlayTests();
+    redstoneOverlayTests();
     extern void shapeEditorTests();
     shapeEditorTests();
     extern void settingsTableTests();

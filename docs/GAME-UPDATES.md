@@ -988,7 +988,9 @@ Rebuild.
 Hooks: `WorldLines`
 Meaning: the overlay materials `debug`, `lightning`, `holo_hand_pointer`
 and `selection_box` (LineColor.h), and that `renderEntityEffects` runs once
-per frame with the world matrix stack set up.
+per frame with the world matrix stack set up, and that `minecraft:redstone_wire`'s
+`VanillaStates::RedstoneSignal` follows the server on the client (seen
+2026-12-08, L-414; the redstone overlay reads it).
 
 ### `src/ui/SettingsScreen.cpp`
 Hooks: `SettingsSceneRender`, `SettingsWorldBackground`, `SettingsSceneExit`, `SettingsSceneEntrance`, `SettingsSearchText`

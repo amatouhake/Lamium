@@ -31,6 +31,7 @@ inline bool toggleAction(Settings& value, Action action) {
     case Action::ElytraSwap: field = &value.interaction.elytraSwap; break;
     case Action::Hitboxes: field = &value.overlays.hitboxes; break;
     case Action::LightOverlay: field = &value.overlays.light; break;
+    case Action::RedstoneOverlay: field = &value.overlays.redstone; break;
     case Action::ToolSwitch: field = &value.inventory.toolSwitch; break;
     case Action::WeaponSwitch: field = &value.inventory.weaponSwitch; break;
     case Action::HandRestock: field = &value.inventory.handRestock; break;

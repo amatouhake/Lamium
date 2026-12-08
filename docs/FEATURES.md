@@ -168,6 +168,11 @@ The game's own effect icons are hidden while it shows.
 Red: monsters can spawn at any time; yellow: only at night. A large range
 fills in over a moment.
 
+### Redstone Power Overlay
+
+The power (0-15) of nearby redstone dust as a number on the dust; unpowered
+dust shows a faint 0. Only dust is numbered, not repeaters or comparators.
+
 ### Shapes
 
 Shapes are saved per world and per server (under the same saved data as its
