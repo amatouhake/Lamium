@@ -225,7 +225,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
-- [L-448](backlog/L-448.md) One box for a bundle's contents (Research): Design agreed (2026-12-08); a probe build that hides the game's panel waits for the maintainer's look (2026-12-08); asked for on Discord (2026-12-03)
+- [L-448](backlog/L-448.md) One box for a bundle's contents (Research): Hiding the game's panel seen working in a probe (2026-12-09); one design question left before 2a is Ready; asked for on Discord (2026-12-03)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Ready): Seen in game (2026-12-08); steps of 5 after the check, not seen; asked for on Discord 2026-12-05
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
