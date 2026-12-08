@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Entity highlight toast for left-out boxes (L-449, 2026-12-08)
+
+`b4b08a8c` on `night/L-449` (DLL SHA-256
+`e081201b35490719c4845a546ab7cded8dc7a323ba656aeb3002090651a59ffd`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: with 129 or
+more listed entities in range the toast said only the nearest 128 get a
+box, once; the count moving around 128 did not repeat it; nothing else
+changed.
+
 ## Entity highlight rainbow in 48 steps (L-449, 2026-12-08)
 
 `64da9500` on `night/L-449` (DLL SHA-256
