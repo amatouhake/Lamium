@@ -229,7 +229,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-462](backlog/L-462.md) World map: save an area as an image (Ready): Everything agreed, not started (2026-12-08); asked for by a player
+- [L-462](backlog/L-462.md) World map: save an area as an image (Design): Waiting for the maintainer: what happens past the size limit; the rest agreed (2026-12-08); asked for by a player
 
 ## Later / parked
 
