@@ -188,6 +188,7 @@ Json encode(Settings const& settings) {
                          {"showBossBars", settings.information.showBossBars},
                          {"hideGamePosition", settings.information.hideGamePosition},
                          {"hideGameDays", settings.information.hideGameDays},
+                         {"paperDollAlways", settings.information.paperDollAlways},
                          {"effectsNames", settings.information.effectsNames},
                          {"effectsWarning", settings.information.effectsWarning},
                          {"effectsHideVanilla", settings.information.effectsHideVanilla},
@@ -514,6 +515,7 @@ Settings decodeSettings(std::string_view text) {
         value.information.showBossBars = settingsValue(info, "showBossBars", value.information.showBossBars);
         value.information.hideGamePosition = settingsValue(info, "hideGamePosition", value.information.hideGamePosition);
         value.information.hideGameDays = settingsValue(info, "hideGameDays", value.information.hideGameDays);
+        value.information.paperDollAlways = settingsValue(info, "paperDollAlways", value.information.paperDollAlways);
         value.information.effectsHud = settingsValue(info, "effectsHud", value.information.effectsHud);
         value.information.effectsNames = settingsValue(info, "effectsNames", value.information.effectsNames);
         value.information.effectsWarning = settingsValue(info, "effectsWarning", value.information.effectsWarning);

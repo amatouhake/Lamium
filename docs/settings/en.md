@@ -149,6 +149,12 @@ Lets HUD layout move, resize and hide the game's chat, paper doll, scoreboard an
 | Hide the game's position line | Off | The game's own position line (Show Coordinates) is not drawn, also where the world turns it on. The world's options are not changed; the Info HUD can show the position where you want. |
 | Hide the game's days played line | Off | The game's own days played line (Show Days Played) is not drawn, also where the world turns it on. The world's options are not changed. |
 
+#### Paper doll always shown
+
+State: Off
+
+Keeps the game's paper doll, the small player model on the HUD, shown the whole time in play instead of only for a while after sneaking, sprinting, swimming or flying. Hiding it still wins: Debug View, the Info HUD over it, Game HUD placement's Hidden and F1.
+
 #### Automation status
 
 State: On

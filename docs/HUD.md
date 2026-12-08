@@ -255,6 +255,22 @@ is fixed to the screen edges and is not an element.
   position line and paper doll are always hidden while it is open (no
   setting since L-348), and wherever the Info HUD covers them (L-145).
 
+## Paper doll always shown (L-447)
+
+A default-off switch of its own (unbound key), beside Game HUD placement
+and independent of it: the game's paper doll stays shown the whole time in
+play instead of only for a while after sneaking, sprinting, swimming or
+flying. Hiding wins: Debug View, the Info HUD over the doll, Game HUD
+placement's Hidden and F1. Where the doll is and how large stays Game HUD
+placement's.
+
+- The game fades the doll by a time its renderer keeps (`mRenderTime`, 1
+  while an action shows it, counted down to 0 in the renderer's update; read
+  in game 2026-12-08). The doll's draw hook sets it to 1 before each draw
+  (gated); the draw is called every frame whether the doll shows or not.
+- Off, the game's count resumes from 1, so the doll fades out as after an
+  action. Draw-only: nothing to restore on focus loss or world exit.
+
 ## Game HUD placement (L-321, L-309, L-323, L-334)
 
 What HUD layout places of the game's own HUD is one feature with a saved,
