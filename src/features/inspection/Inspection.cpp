@@ -175,8 +175,6 @@ EffectInfo const& effectInfo(std::string const& shown) {
 }
 // The placeholder glyph's width as the tooltip's font measures it, for the grid's room (4 until a tooltip is drawn).
 std::atomic<float> glyphUnits{static_cast<float>(tooltip::placeholderWidth)};
-// The most glyphs a row may hold before the game wraps it: 40 until a wrapped block says less.
-std::atomic<int> glyphLimit{40};
 bool holdsItems(ItemStackBase const& stack) {
     auto const* data = stack.mUserData.get();
     if (!data) return false;
@@ -195,20 +193,13 @@ LL_TYPE_INSTANCE_HOOK(ShulkerContentsText, ll::memory::HookPriority::Normal, Shu
     try {
         if (runtime.enabled() && preferences.containerPreviews && preferences.shulkerPreviews
             && (preferences.emptyPreviews || holdsItems(stack)))
-            glyphs = tooltip::roomGlyphs(glyphUnits.load(), glyphLimit.load());
+            glyphs = tooltip::gridGlyphs(glyphUnits.load());
     } catch (...) {
         glyphs = 0;
     }
     if (glyphs <= 0) return origin(stack, level, hovertext, showCategory);
-    size_t const before = hovertext.mUnredactedString.size();
     Item::$appendFormattedHovertext(stack, level, hovertext, showCategory);
     hovertext += tooltip::gridLines(glyphs);
-    static int told = 0;
-    if (told < 3) {
-        ++told;
-        runtime.self().getLogger().info("Shulker grid: room of {} glyphs, hover text {} -> {} bytes: {}", glyphs, before,
-            hovertext.mUnredactedString.size(), tooltip::describeLines(hovertext.mUnredactedString));
-    }
 }
 // Lamium's lines at the end of the game's own tooltip (L-92): remaining
 // durability in its gray, then a line of food glyphs that the painter below
@@ -321,7 +312,6 @@ std::optional<GlyphDraw> glyphDraw;
 // The grid is drawn by the after-render listener, where item icons are known to draw, at that place.
 struct GridDraw { Font* font; float x, y; tooltip::GlyphRun block; int lines; size_t bytes; };
 std::optional<GridDraw> gridDraw;
-int wrappedRow = 0; // The widest row of a grid block the game wrapped in this tooltip, 0 for none
 // The first text with a glyph that is no grid block, and how many text calls the tooltip made, for the log (L-463).
 std::string strayGlyphText;
 int tooltipTextCalls = 0;
@@ -342,14 +332,13 @@ LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &
     OffscreenCaptureDescription const& offscreenCaptureDescription, bool autoGenNormalsAndTangents) {
     if (tooltipRendering && !tooltipTextAt) tooltipTextAt = std::pair{x, y};
     if (tooltipRendering) ++tooltipTextCalls;
-    if (tooltipRendering && !gridDraw && !wrappedRow) {
+    if (tooltipRendering && !gridDraw) {
         if (auto block = tooltip::findGridBlock(str))
             gridDraw = GridDraw{this, x, y, *block, static_cast<int>(std::count(str.begin(), str.end(), '\n')) + 1, str.size()};
-        else wrappedRow = tooltip::wrappedGlyphRows(str);
-        if (!gridDraw && !wrappedRow && strayGlyphText.empty() && str.find(tooltip::glyph) != std::string_view::npos)
+        else if (strayGlyphText.empty() && str.find(tooltip::glyph) != std::string_view::npos)
             strayGlyphText = str;
     }
-    if (tooltipRendering && !glyphDraw && !gridDraw && !wrappedRow)
+    if (tooltipRendering && !glyphDraw && !gridDraw)
         if (auto run = tooltip::findGlyphRun(str)) {
             auto const* icons = foodFor(str);
             if (icons && tooltip::placeholders(static_cast<int>(icons->size())) == run->count) glyphDraw = GlyphDraw{this, x, y, *run, *icons};
@@ -378,7 +367,6 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
     if (beforeTooltip && !replayingTooltip) try { beforeTooltip(context); } catch (...) {}
     glyphDraw.reset();
     gridDraw.reset();
-    wrappedRow = 0;
     strayGlyphText.clear();
     tooltipTextCalls = 0;
     tooltipTextAt.reset();
@@ -387,9 +375,9 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
     tooltipRendering = false;
     try {
         glm::vec2 const at = *mCursorPosition + *mOffset, size = *mBoxDimensions;
-        // Glyphs drawn with no block among them (L-463, 2026-12-09: the grid never showed): the lines as built,
-        // as the renderer holds them and as drawn, once per distinct text.
-        if (!gridDraw && !wrappedRow && !strayGlyphText.empty()) {
+        // Glyphs drawn with no block among them: the lines as the renderer holds them and as drawn, once per distinct
+        // text (how the codes after the grid's last row were found, L-463).
+        if (!gridDraw && !strayGlyphText.empty()) {
             static size_t toldBytes = 0;
             static int told = 0;
             if (strayGlyphText.size() != toldBytes && told < 6) {
@@ -406,18 +394,6 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
         // it made the preview jump between two places.
         if (size.x > 0 && size.y > 0 && tooltipTextAt)
             tooltipBox = TooltipBox{{{at.x, at.y, at.x + size.x, at.y + size.y}, mCursorPosition->x, mCursorPosition->y}, uiFrame};
-        // A wrapped block gets no grid; its rows are made no wider than the game kept from the next hover on.
-        if (wrappedRow > 0) {
-            int const was = glyphLimit.load();
-            if (wrappedRow < was) glyphLimit = wrappedRow;
-            static int toldWrap = 0;
-            if (toldWrap < 4) {
-                ++toldWrap;
-                Runtime::instance().self().getLogger().info("Shulker grid: the game wrapped rows of {} glyphs to {} (max width {}); {}",
-                    was, wrappedRow, static_cast<int>(mMaxWidth),
-                    tooltip::roomGlyphs(glyphUnits.load(), glyphLimit.load()) ? "narrower rows from the next hover" : "the game's list from the next hover");
-            }
-        }
         if (gridDraw) {
             float const width = gridDraw->font->getLineLength(tooltip::glyph, 1, false);
             if (tooltip::gridGlyphs(width) > 0) glyphUnits = width;

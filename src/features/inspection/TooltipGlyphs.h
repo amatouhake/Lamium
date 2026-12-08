@@ -33,8 +33,17 @@ struct GlyphRun {
     int line = 0; // Line index from the top of the text
     int count = 0;
 };
+// Formatting codes ("§" and one character) draw nothing, and the game adds some after a hover text's last line
+// (2026-12-09: the grid's last row came back 6 bytes longer); a row is read without those at either end.
+inline constexpr std::string_view section = "\xC2\xA7";
+inline std::string_view withoutCodes(std::string_view row) {
+    while (row.size() >= 3 && row.starts_with(section)) row.remove_prefix(3);
+    while (row.size() >= 3 && row.substr(row.size() - 3, 2) == section) row.remove_suffix(3);
+    return row;
+}
 // How many glyphs a row is made of, 0 for a row with anything else.
 inline int glyphCount(std::string_view row) {
+    row = withoutCodes(row);
     if (row.empty() || row.size() % glyph.size() != 0) return 0;
     for (size_t i = 0; i < row.size(); i += glyph.size())
         if (row.substr(i, glyph.size()) != glyph) return 0;
@@ -66,27 +75,9 @@ inline constexpr int gridGlyphs(float width) {
     int const whole = static_cast<int>(gridWidth / width);
     return whole * width < gridWidth ? whole + 1 : whole;
 }
-// The game wraps a hover text line wider than its tooltip allows (`HoverTextRenderer::mMaxWidth`; 41 glyphs, 164
-// units, came out wrapped, 2026-12-09), so rows are at most `limit` glyphs. Narrower than the grid is fine while the
-// grid still fits with the tooltip's padding (3 of its 5 units a side); 0 when it does not.
-inline constexpr float gridSlack = 6;
-inline constexpr int roomGlyphs(float width, int limit) {
-    int const wanted = std::min(gridGlyphs(width), limit);
-    return wanted > 0 && wanted * width >= gridWidth - gridSlack ? wanted : 0;
-}
-// The widest of several rows made of glyphs alone (more than a block's), for a block the game wrapped; 0 when there
-// are not that many.
-inline int wrappedGlyphRows(std::string_view text) {
-    int line = 0, rows = 0, widest = 0;
-    for (size_t start = 0; start <= text.size(); ++line) {
-        auto const stop = std::min(text.find('\n', start), text.size());
-        if (int const count = line > 0 ? glyphCount(text.substr(start, stop - start)) : 0) ++rows, widest = std::max(widest, count);
-        start = stop + 1;
-    }
-    return rows > gridRows ? widest : 0;
-}
-// A text's lines for the log when no grid block is found in it: a glyph row as "g<count>", any other line as its
-// byte length and its start with the glyph as '*' and other bytes outside ASCII escaped.
+// A text's lines for the log when no grid block is found in it: a glyph row as "g<count>" (and the bytes of codes
+// around it), any other line as its byte length, its start and its last bytes, with the glyph as '*' and other
+// bytes outside ASCII escaped.
 inline std::string describeLines(std::string_view text, int maxLines = 40) {
     static constexpr char hex[] = "0123456789abcdef";
     std::string out;
@@ -95,19 +86,24 @@ inline std::string describeLines(std::string_view text, int maxLines = 40) {
         auto const stop = std::min(text.find('\n', start), text.size());
         auto const row = text.substr(start, stop - start);
         if (line > 0) out += " | ";
-        if (int const count = glyphCount(row)) out += "g" + std::to_string(count);
-        else {
-            out += std::to_string(row.size()) + "b ";
-            std::string shown;
-            for (size_t i = 0; i < row.size() && shown.size() < 24;) {
-                if (row.substr(i, glyph.size()) == glyph) shown += '*', i += glyph.size();
-                else {
-                    auto const c = static_cast<unsigned char>(row[i++]);
-                    if (c >= 0x20 && c < 0x7f) shown += static_cast<char>(c);
-                    else shown += std::string("\\x") + hex[c >> 4] + hex[c & 15];
+        if (int const count = glyphCount(row)) {
+            out += "g" + std::to_string(count);
+            if (size_t const codes = row.size() - withoutCodes(row).size()) out += "+" + std::to_string(codes) + "b";
+        } else {
+            auto show = [&](size_t from, size_t limit) {
+                std::string shown;
+                for (size_t i = from; i < row.size() && shown.size() < limit;) {
+                    if (row.substr(i, glyph.size()) == glyph) shown += '*', i += glyph.size();
+                    else {
+                        auto const c = static_cast<unsigned char>(row[i++]);
+                        if (c >= 0x20 && c < 0x7f) shown += static_cast<char>(c);
+                        else shown += std::string("\\x") + hex[c >> 4] + hex[c & 15];
+                    }
                 }
-            }
-            out += shown;
+                return shown;
+            };
+            out += std::to_string(row.size()) + "b " + show(0, 24);
+            if (row.size() > 24) out += " ... " + show(row.size() - 6, 24);
         }
         start = stop + 1;
     }
