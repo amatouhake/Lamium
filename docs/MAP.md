@@ -185,7 +185,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   plate warns and the item is greyed with the reason). The worker composes it a region a turn, the map usable,
   progress in the notice box; a writer thread writes `mods/Lamium/map-images/<dimension>_<x>_<z>_<date-time>.png`,
   then the notice offers "Open folder" (a toast if the map closed). World exit, a clear or the player's dimension
-  change drops it; a drop while the PNG is encoded waits for stb and writes nothing. Choices: L-462 "Built choices".
+  change drops it; a drop while the PNG is encoded waits for stb (about 4 s at the limit) and writes nothing.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,

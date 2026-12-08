@@ -824,6 +824,7 @@ void saveArea() {
     if (!state.area || areaRefusal()) return;
     if (!image_export::begin(shownLayer(), focusHeight(), state.area->blocks(), state.dimension))
         say(ui::translated("worldMap.imageFailed"), true);
+    else state.notice.clear(); // The last saved notice would hide the progress.
 }
 // The marks drawn inside the area join the side list's selection (L-190).
 void takeAreaMarks() {

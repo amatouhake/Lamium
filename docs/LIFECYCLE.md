@@ -44,7 +44,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Target icons | own | polled | n/a: draw-only |
 | Minimap | own | n/a: per frame | CustomInput (held keys) |
 | Waypoints | own | n/a: arrival per frame | n/a: holds no input |
-| World map store | own | own: an area image being saved is dropped (L-462); regions are per dimension | n/a: holds no input |
+| World map store | own | polled: an area image being saved is dropped (L-462); regions are per dimension | n/a: holds no input |
 | Waypoint markers | n/a: draw-only | n/a: per frame | CustomInput (held key) |
 | Schematic ghosts | own | polled | n/a: draw-only |
 | Schematic pick block | n/a: one pick | n/a: one pick | n/a: one pick |
