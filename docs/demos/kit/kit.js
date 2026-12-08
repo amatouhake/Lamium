@@ -1077,9 +1077,9 @@
     for (let c = 3; c <= 8; c++) if (filled <= c * c) return { columns: c, rows: Math.max(1, Math.ceil(filled / c)) };
     return { columns: 8, rows: Math.ceil(filled / 8) };
   };
-  // PreviewLayout.h + PreviewRenderer.cpp: 18-unit cells, 4 units of padding, a dark frame with the tooltip's
-  // line, a 16x16 face per slot. The frame's 0.10 grey and the slot's 0.23 grey are literals in
-  // PreviewRenderer.cpp; the kit stands in panel and vanilla.slotDark. Placed above-right of the pointer,
+  // PreviewLayout.h + PreviewRenderer.cpp: 18-unit cells, 4 units of padding, the game's tooltip box (L-448,
+  // 2026-12-08), a 16x16 face per slot. The slot's 0.23 grey is a literal in PreviewRenderer.cpp; the kit
+  // stands in vanilla.slotDark. Placed above-right of the pointer,
   // then right above the bundle's tooltip box when there is one (clearOf, attach, 2 units apart).
   // containerPreview(p, pointer {x, y}, columns, rows, stacks [{icon(p, x, y), count}], tooltipBox {x, y}) -> frame
   L.previewLayout = (pointer, columns, rows, tooltipBox) => {
@@ -1087,8 +1087,8 @@
     const y = tooltipBox ? tooltipBox.y - 2 - h : pointer.y - 8 - h;
     return { x, y, w, h, cell: (i) => ({ x: x + 4 + (i % columns) * 18, y: y + 4 + Math.floor(i / columns) * 18 }) };
   };
-  // look: 'today', or 'tooltip' (a proposal, L-448: the game's tooltip box around the same grid).
-  L.containerPreview = (p, pointer, columns, rows, stacks, tooltipBox, { look = 'today' } = {}) => {
+  // look: 'tooltip' (today), or 'grey' (until 2026-12-08: a 92 % dark grey with the tooltip's line).
+  L.containerPreview = (p, pointer, columns, rows, stacks, tooltipBox, { look = 'tooltip' } = {}) => {
     const l = L.previewLayout(pointer, columns, rows, tooltipBox);
     if (look === 'tooltip') L.gameTooltip(p, l.x, l.y, l.w, l.h);
     else L.fill(p, l.x, l.y, l.w, l.h, 'panel', .92);

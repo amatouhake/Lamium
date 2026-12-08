@@ -368,8 +368,8 @@ Inside the game's item tooltip. With Item details off the tooltip is the game's 
 its switches keep their values; Container previews' "Hide shulker box contents text"
 still applies then.
 
-- Shulker Box and Bundle contents, in a box right above the game's tooltip (for a
-  Bundle, its contents tooltip below the pointer). With the pointer on the left of a
+- Shulker Box and Bundle contents, in the game's tooltip box right above the game's
+  tooltip (for a Bundle, its contents tooltip below the pointer). With the pointer on the left of a
   Bundle's slot the box can cover part of that slot's icon; accepted by the maintainer
   2026-11-14.
 - The anvil work penalty ("Work penalty: +3 (2 anvil uses)"): the levels the item adds

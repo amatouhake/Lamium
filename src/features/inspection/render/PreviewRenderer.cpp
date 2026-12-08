@@ -12,6 +12,7 @@
 #include "mc/client/gui/Font.h"
 #include "ui/GameFont.h"
 #include "ui/Widgets.h"
+#include "ui/VanillaFrame.h"
 #include "mc/client/gui/FontRepository.h"
 #include "mc/client/gui/TextAlignment.h"
 #include "mc/client/gui/TextMeasureData.h"
@@ -39,15 +40,17 @@ namespace {
 // Material the UI uses for plain coloured quads (fillRectangle/drawRectangle).
 HashedString const kFillMaterial{"ui_fillColor"};
 
-constexpr mce::Color kFrameBackground{0.10f, 0.10f, 0.10f, 1.0f};
-constexpr auto kTooltipBorder = ui::palette::vanilla::tooltipLine; // the game tooltip's line (L-369)
-constexpr mce::Color kFrameBorder{kTooltipBorder.r, kTooltipBorder.g, kTooltipBorder.b, 1.0f};
+// The box is the game's item tooltip (L-448, maintainer 2026-12-08): the
+// preview sits on the game's tooltip, and a half copy read as neither.
+constexpr auto kTooltipFill = ui::palette::vanilla::tooltipFill;
+constexpr auto kTooltipLine = ui::palette::vanilla::tooltipLine;
+constexpr mce::Color kFrameFill{kTooltipFill.r, kTooltipFill.g, kTooltipFill.b, 1.0f};
+constexpr mce::Color kFrameLine{kTooltipLine.r, kTooltipLine.g, kTooltipLine.b, 1.0f};
 constexpr mce::Color kSlotBackground{0.23f, 0.23f, 0.23f, 1.0f};
 constexpr mce::Color kCountText{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr mce::Color kWhite{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr mce::Color kDurabilityBackground{0.0f, 0.0f, 0.0f, 1.0f};
 
-constexpr float kFrameAlpha = 0.92f;
 constexpr float kSlotAlpha  = 1.0f;
 constexpr int   kItemZOrder = 17;
 
@@ -102,15 +105,16 @@ void PreviewRenderer::render(
         );
     }
 
-    // 1. Frame and slot backgrounds. These are batched by the context, so
+    // 1. The game's tooltip box and slot backgrounds. These are batched by the context, so
     //    flush them before drawing anything that must appear on top. Each
     //    slot only fills its 16x16 icon area so the 2-unit gaps between cells
     //    keep the grid visible even when the box is empty.
-    context.fillRectangle(toArea(layout.frame), kFrameBackground, kFrameAlpha);
+    for (auto const& r : ui::vanilla_frame::tooltip(layout.frame.x0, layout.frame.y0, layout.frame.width(), layout.frame.height()))
+        context.fillRectangle(RectangleArea{r.x, r.x + r.w, r.y, r.y + r.h},
+                              r.part == ui::vanilla_frame::Part::Border ? kFrameLine : kFrameFill, 1.0f);
     for (int slot = 0; slot < preview.slotCount(); ++slot) {
         context.fillRectangle(toArea(layout.icon(slot)), kSlotBackground, kSlotAlpha);
     }
-    context.drawRectangle(toArea(layout.frame), kFrameBorder, 1.0f, 1);
     context.flushImages(kWhite, 1.0f, kFillMaterial);
 
     // 2. Item icons, drawn the way vanilla slots draw them, with the glint

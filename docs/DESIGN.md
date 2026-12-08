@@ -108,7 +108,7 @@ ones. Lamium's own colors carry one meaning each, everywhere:
 | `mapGround` | The world map where nothing is recorded |
 
 Colors sampled from the game (`heart`, `heartEmpty`, `armor`, `curse`,
-`tooltipBorder` for the container preview's frame) live in
+`tooltipFill`, `tooltipLine`: the item tooltip box and container previews) live in
 `palette::vanilla::`: they only match what the game draws and carry no
 Lamium meaning. `window`, `windowInk` and `windowFaint` are the game's
 window grey and the text on it: a Lamium window that lies over a game
