@@ -146,8 +146,8 @@ from the file); never restate them here.
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
    two of L-436 target card ignore list, L-447 paper doll always visible, L-448 bundle contents,
-   L-449 entity highlight, L-435 smooth camera turning and L-414 redstone
-   power (research first). Agree open choices before building.
+   L-449 entity highlight and L-414 redstone power (research first); L-435
+   smooth camera turning is done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -229,7 +229,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-447](backlog/L-447.md) Keep the paper doll always visible (Research): Built on night/L-447 (provisional) and seen by Claude in game (2026-12-08); waiting for the maintainer
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design): Research done (2026-12-08): the game's wheel reaches only the stacks its tooltip shows; the maintainer chooses the way; asked for on Discord (2026-12-03)
 - [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Box version built on night/L-449 (provisional, no list screen yet) and seen by Claude in game (2026-12-08); outline researched in headers only
-- [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): On main (2026-12-08); every check OK through `66938118` (maintainer, 2026-12-08); nothing open; a player request (BACKLOG order 2)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
