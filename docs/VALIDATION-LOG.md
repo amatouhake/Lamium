@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Recipe panels' backdrop opacity (L-454, 2026-12-08)
+
+`0161ba3e` on main (DLL SHA-256
+`804ea68af43e7c04d494d132c80d2ee931bb242ea3a8a63300a82e117b1d19a3`),
+1.26.60.05 Dev, local world, by the maintainer, all OK: the "Background
+opacity" row under Recipes at 50 % looks as before; at 0 % every panel's
+backdrop and rule go and icons and text stay readable in bright and dark
+places; nothing else changed. Remarks: 50 % could not be chosen again with
+steps of 4 (now 5); Recipes' rows hold settings that act on the plan and
+stores too (L-416).
+
 ## Grey redstone 0; preview cells in the bundle cell color (L-414, L-448, 2026-12-08)
 
 `10463be5` on main (DLL SHA-256

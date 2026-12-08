@@ -227,7 +227,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Research): Design agreed (2026-12-08); how to hide the game's panel is the research left; asked for on Discord (2026-12-03)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
-- [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Ready): Built, not checked in game (2026-12-08); asked for on Discord 2026-12-05
+- [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Ready): Seen in game (2026-12-08); steps of 5 after the check, not seen; asked for on Discord 2026-12-05
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-462](backlog/L-462.md) World map: save an area as an image (Ready): Everything agreed, not started (2026-12-08); asked for by a player
 - [L-463](backlog/L-463.md) Shulker box contents inside the game's tooltip (Ready): Agreed, not started (maintainer 2026-12-08)

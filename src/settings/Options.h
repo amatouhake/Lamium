@@ -541,11 +541,12 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::inventory, &Settings::Inventory::recipes>("inventory.recipes", "recipes", "recipes"),
     toggle<&Settings::inventory, &Settings::Inventory::recipesFavorites>("inventory.recipesFavorites", "recipes", "recipesFavorites"),
     toggle<&Settings::inventory, &Settings::Inventory::searchHighlight>("inventory.searchHighlight", "recipes", "searchHighlight"),
-    // The HUD's word and step (L-454): 0 % is no backdrop.
+    // The HUD's word (L-454): 0 % is no backdrop. Steps of 5 so the default 50 % can be chosen again
+    // (with the HUD's 4 it could not, 2026-12-08).
     {"inventory.recipesBackdrop", "recipes", "hudBackgroundOpacity",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.inventory.recipesBackdrop); },
-        [](Settings& s, int direction) { s.inventory.recipesBackdrop += direction * 4; s.normalize(); },
-        NumericOption{0, 100, [](Settings& s, float v) { s.inventory.recipesBackdrop = static_cast<int>(std::lround(v)); }, 4}},
+        [](Settings& s, int direction) { s.inventory.recipesBackdrop += direction * 5; s.normalize(); },
+        NumericOption{0, 100, [](Settings& s, float v) { s.inventory.recipesBackdrop = static_cast<int>(std::lround(v)); }, 5}},
     toggle<&Settings::inventory, &Settings::Inventory::plan>("inventory.plan", "plan", "plan"),
     toggle<&Settings::inventory, &Settings::Inventory::stores>("inventory.stores", "stores", "stores"),
     toggle<&Settings::inventory, &Settings::Inventory::storeMarks>("inventory.storeMarks", "stores", "storeMarks"),
