@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map image: quitting during a large save (L-462, 2026-12-09)
+
+`b1931db0` on main (DLL SHA-256
+`e7892b5f45d3fa6e09c547a8dae451e268cb0267c9bc0e56f62dad713e8abae5`),
+1.26.60.05 Dev, local world, render distance 96 chunks with a few
+teleports to fill a wide area, by the maintainer.
+- L-462 OK: closing the window with x during a large save left no image
+  of the area and no `Minecraft.Windows` process.
+- Not seen: the size-limit warning (the area recorded still did not let
+  the map zoom out far enough for a box over 8192 x 8192).
+
 ## Shulker grid rows, map plate padding (L-463, L-462, 2026-12-09)
 
 `b1931db0` on main (DLL SHA-256
