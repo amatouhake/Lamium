@@ -19,6 +19,14 @@ void tooltipGlyphsTests() {
           "enough 4-unit blanks for icons 8 apart and 9 wide");
     check(gridRows == 6 && gridGlyphs(4) == 41 && gridGlyphs(6) == 27 && gridGlyphs(0) == 0,
           "the grid's room: 6 lines of 10, 162 units of 4-unit glyphs");
+    check(roomGlyphs(4, 40) == 40 && roomGlyphs(4, 99) == 41 && roomGlyphs(4, 39) == 39 && roomGlyphs(4, 38) == 0
+              && roomGlyphs(0, 40) == 0,
+          "rows as wide as the game lets them be, while the grid still fits in the tooltip's padding");
+    std::string wrapped = "Box";
+    for (int row = 0; row < gridRows; ++row) wrapped += glyphLine(38) + glyphLine(3);
+    check(wrappedGlyphRows(wrapped) == 38 && !findGridBlock(wrapped) && wrappedGlyphRows("Box" + gridLines(40)) == 0
+              && wrappedGlyphRows("Bread" + glyphLine(3)) == 0,
+          "a block the game wrapped gives the widest row it kept");
     std::string const grid = gridLines(41);
     auto block = findGridBlock("Shulker Box\n§7lore" + grid + "\n§8minecraft:shulker_box");
     check(block && block->line == 2 && block->count == 41, "the grid's block starts under the game's lines");

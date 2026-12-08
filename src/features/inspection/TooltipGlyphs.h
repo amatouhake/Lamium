@@ -66,6 +66,25 @@ inline constexpr int gridGlyphs(float width) {
     int const whole = static_cast<int>(gridWidth / width);
     return whole * width < gridWidth ? whole + 1 : whole;
 }
+// The game wraps a hover text line wider than its tooltip allows (`HoverTextRenderer::mMaxWidth`; 41 glyphs, 164
+// units, came out wrapped, 2026-12-09), so rows are at most `limit` glyphs. Narrower than the grid is fine while the
+// grid still fits with the tooltip's padding (3 of its 5 units a side); 0 when it does not.
+inline constexpr float gridSlack = 6;
+inline constexpr int roomGlyphs(float width, int limit) {
+    int const wanted = std::min(gridGlyphs(width), limit);
+    return wanted > 0 && wanted * width >= gridWidth - gridSlack ? wanted : 0;
+}
+// The widest of several rows made of glyphs alone (more than a block's), for a block the game wrapped; 0 when there
+// are not that many.
+inline int wrappedGlyphRows(std::string_view text) {
+    int line = 0, rows = 0, widest = 0;
+    for (size_t start = 0; start <= text.size(); ++line) {
+        auto const stop = std::min(text.find('\n', start), text.size());
+        if (int const count = line > 0 ? glyphCount(text.substr(start, stop - start)) : 0) ++rows, widest = std::max(widest, count);
+        start = stop + 1;
+    }
+    return rows > gridRows ? widest : 0;
+}
 inline std::string gridLines(int glyphs) {
     std::string lines;
     if (glyphs <= 0) return lines;

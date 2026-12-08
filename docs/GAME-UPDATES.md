@@ -449,7 +449,8 @@ Meaning: the hover text's line layout and the placeholder glyph line the
 painter covers with hunger-bar icons; fonts' sheet scales. A shulker box's
 grid goes on its rows of placeholders at the text's corner plus 10 units a
 line break, and only while `mBoxDimensions` is as tall as those lines (a
-wrapped line would move it). `TooltipPainter`
+wrapped line would move it); its rows stay within `HoverTextRenderer::mMaxWidth`,
+learned from a block the game wrapped. `TooltipPainter`
 takes the tooltip's box from `HoverTextRenderer::mCursorPosition`, `mOffset`
 and `mBoxDimensions`; the bundle's own tooltip is the panel named
 `bundle_cursor_tooltip`. While the recipe list shows, `TooltipPainter`
