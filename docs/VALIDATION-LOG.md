@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smooth camera review answers (L-435, 2026-12-08)
+
+`3bec5d41` on main (DLL SHA-256
+`b7b46a02014835c5e06302f47c69959d62e48d3be5d32fbda2d949f8116f7ec7`),
+1.26.60.05 Dev, by the maintainer, all four OK, no remarks: a flick at
+high magnification released at once does not overshoot; Toggle Zoom
+comes back at once after the inventory, a key press still eases; at
+15°/s the view stops about a second after the mouse; Zoom smoothness
+60 % survives a restart and the body's view does not keep turning after
+Freelook ends. The same two fixes were also OK on the merge `fb1f1f29`
+(SHA-256 `377dfa1e9b50938299e6c35f70c967bf32b819d8ce30157c60c0ecc185ab3765`).
+
 ## Zoom smoothness as one slider (L-435, 2026-12-08)
 
 `796de028` on `night/L-435` (DLL SHA-256
