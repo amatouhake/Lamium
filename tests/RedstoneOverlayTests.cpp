@@ -31,7 +31,11 @@ void redstoneOverlayTests() {
         appendRedstoneLines(lines, {{0, 0, 0}, power}, Facing::North);
         check(!lines.empty() && lines.front().from.y > redstoneDigitLift, "line digits sit above the filled ones");
     }
-    check(redstoneInk(0, .8f) < redstoneInk(1, .8f) && redstoneInk(0, .8f) > 0, "zero is drawn fainter, not hidden");
+    {
+        auto zero = redstoneTint(0, .8f), one = redstoneTint(1, .8f);
+        check(zero.a == one.a && zero.a > 0, "zero is drawn at full ink, not hidden or fainter");
+        check(zero.r < one.r && zero.r == zero.g && zero.g == zero.b, "zero is a grey, darker than the powered digits' white");
+    }
 
     using lamium::decodeSettings;
     auto const plain = decodeSettings("{}");

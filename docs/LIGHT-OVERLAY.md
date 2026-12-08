@@ -60,7 +60,8 @@ default off, toggle key `redstoneoverlay`, unbound; `overlays.redstoneRange`
 - The digits lie on the dust, 7 cm above the floor (at 3 cm the dust's face
   covered them from some angles), white like the light digits, and always
   turn toward the view (no fixed direction setting). Unpowered dust shows a
-  0 at 75 % of the ink (45 % was hard to see).
+  0 in grey at full ink, so no signal is told apart from 1 by color, not
+  by faintness alone (a fainter white read like a digit).
 - The same per-column scheme as the light overlay: a bounded number of
   columns read per frame, meshes rebuilt nearest first within a budget,
   released when switched off, on world exit and on a dimension or range change.

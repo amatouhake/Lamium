@@ -31,9 +31,15 @@ std::vector<RedstoneMarker> sampleRedstoneBox(Cell low, Cell high, Sample&& samp
 // above a sixteenth of a block so the dust's face does not cover them (at
 // 3 cm it did from some angles, 2026-12-08).
 inline constexpr double redstoneDigitLift = .07, redstoneLineLift = .073;
-// Unpowered dust still reads 0, a little fainter (45 % was hard to see).
-inline constexpr float redstoneZeroShare = .75f;
-inline float redstoneInk(unsigned power, float ink) { return power ? ink : ink * redstoneZeroShare; }
+// Unpowered dust still reads 0, told apart by a grey at full ink: no signal
+// and 1 mean very different things, and a fainter white read like a digit
+// (maintainer 2026-12-08).
+inline constexpr float redstoneZeroGrey = .55f;
+struct RedstoneTint { float r, g, b, a; };
+inline RedstoneTint redstoneTint(unsigned power, float ink) {
+    float const shade = power ? 1.f : redstoneZeroGrey;
+    return {shade, shade, shade, ink};
+}
 inline void appendRedstoneQuads(std::vector<Quad>& quads, RedstoneMarker const& marker, Facing facing) {
     for (auto r : lightDigitRects(marker.power))
         quads.push_back({{floorPoint(marker.wire, facing, r.u0, r.v0, redstoneDigitLift),

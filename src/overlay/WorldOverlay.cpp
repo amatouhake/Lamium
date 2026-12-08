@@ -709,10 +709,10 @@ void buildRedstoneMesh(ScreenContext& screen, RedstoneChunk& chunk, Cell origin,
     chunk.digitVertices = chunk.lineVertices = 0;
     chunk.built = key;
     std::vector<Quad> powered, unpowered;
-    std::vector<Line> lines;
+    std::vector<Line> poweredLines, unpoweredLines;
     for (auto const& marker : chunk.markers) {
         appendRedstoneQuads(marker.power ? powered : unpowered, marker, key.facing);
-        if (material.strongLines) appendRedstoneLines(lines, marker, key.facing);
+        if (material.strongLines) appendRedstoneLines(marker.power ? poweredLines : unpoweredLines, marker, key.facing);
     }
     auto relative = [&](Tessellator& batch, Point p) {
         batch.vertex(static_cast<float>(p.x - origin.x), static_cast<float>(p.y - origin.y), static_cast<float>(p.z - origin.z));
@@ -725,7 +725,8 @@ void buildRedstoneMesh(ScreenContext& screen, RedstoneChunk& chunk, Cell origin,
         Tessellator batch(screen.tessellator.mBufferResourceService);
         batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads * 4 * sides), false);
         for (auto const* group : {&powered, &unpowered}) {
-            batch.color(1.f, 1.f, 1.f, redstoneInk(group == &powered ? 1 : 0, ink));
+            auto const tint = redstoneTint(group == &powered ? 1 : 0, ink);
+            batch.color(tint.r, tint.g, tint.b, tint.a);
             for (auto const& quad : *group) {
                 for (auto p : quad.corners) relative(batch, p);
                 if (sides == 2) for (auto it = quad.corners.rbegin(); it != quad.corners.rend(); ++it) relative(batch, *it);
@@ -734,13 +735,16 @@ void buildRedstoneMesh(ScreenContext& screen, RedstoneChunk& chunk, Cell origin,
         chunk.digits.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium redstone digits", SupplementaryFieldAutoGenerationMode{}));
         chunk.digitVertices = static_cast<uint32_t>(quads * 4 * sides);
     }
-    if (!lines.empty()) {
+    if (size_t const count = poweredLines.size() + unpoweredLines.size()) {
         Tessellator batch(screen.tessellator.mBufferResourceService);
-        batch.begin({}, mce::PrimitiveMode::LineList, static_cast<int>(lines.size() * 2), false);
-        batch.color(1.f, 1.f, 1.f, 1.f);
-        for (auto const& line : lines) { relative(batch, line.from); relative(batch, line.to); }
+        batch.begin({}, mce::PrimitiveMode::LineList, static_cast<int>(count * 2), false);
+        for (auto const* group : {&poweredLines, &unpoweredLines}) {
+            auto const tint = redstoneTint(group == &poweredLines ? 1 : 0, 1.f);
+            batch.color(tint.r, tint.g, tint.b, tint.a);
+            for (auto const& line : *group) { relative(batch, line.from); relative(batch, line.to); }
+        }
         chunk.lines.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium redstone lines", SupplementaryFieldAutoGenerationMode{}));
-        chunk.lineVertices = static_cast<uint32_t>(lines.size() * 2);
+        chunk.lineVertices = static_cast<uint32_t>(count * 2);
     }
 }
 void drawRedstoneOverlay(BaseActorRenderContext& context, IClientInstance& client, LocalPlayer& player,
