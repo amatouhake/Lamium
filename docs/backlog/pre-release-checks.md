@@ -38,6 +38,8 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 - Smooth camera (L-435, passed on `66938118` for turning, flight, both
   Zoom smoothness rows and the body's view): turning in Freelook, servers.
+- Paper doll always shown (L-447, passed on `ace0b807`): other languages,
+  Pocket UI, servers.
 
 ### Left from 0.10.4
 
