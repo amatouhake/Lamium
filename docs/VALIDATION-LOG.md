@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smooth camera turning tried by the maintainer (L-435, 2026-12-08)
+
+`b0674cd1` on `night/L-435` (DLL SHA-256
+`366e2c9fb991816876347d96bb4e99759f1d280749a0cb83f09acb4ef259b4d0`),
+1.26.60.05 Dev, by the maintainer: the smoothed turning feels good. Seen
+as not smoothed: FreeCamera's movement, Zoom switching on and off, the
+wheel's magnification change. The maintainer questioned the 1440°/s top
+of the speed cap. Not reported: Freelook, a server.
+
 ## Smooth camera rows, no drift (L-435, 2026-12-08)
 
 `8ff43ba9` on `night/L-435` (DLL SHA-256
