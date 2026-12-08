@@ -35,6 +35,8 @@
 #include "features/schematic/SchematicActions.h"
 #include "features/schematic/Selection.h"
 #include "ui/Localization.h"
+#include "mc/locale/I18n.h"
+#include "mc/locale/Localization.h"
 #include "ui/KeyLabel.h"
 #include "app/Desktop.h"
 #include "mc/client/game/ClientInstance.h"
@@ -406,8 +408,13 @@ void executeAction(IClientInstance& client, input::Action action) {
         if (change == visuals::entity_highlight::Change::Full) { ui::showMessageToast(ui::translated("highlight.full")); return; }
         if (change == visuals::entity_highlight::Change::Added) value.visuals.entityHighlight = true;
         if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save entity highlight list"); return; }
+        // The whole type changed, so name the type, not this entity's name tag.
+        auto key = visuals::entity_highlight::nameKey(target->identifier);
+        std::string typeName;
+        try { typeName = getI18n().get(key, getI18n().getCurrentLanguage()); } catch (...) {}
+        if (typeName.empty() || typeName == key) typeName = target->identifier;
         ui::showMessageToast(ui::translated(change == visuals::entity_highlight::Change::Added ? "highlight.added" : "highlight.removed",
-                                            target->name.empty() ? target->identifier : target->name));
+                                            typeName));
         return;
     }
     // A game HUD part's key steps it through Standard, Placed and Hidden (L-334).
