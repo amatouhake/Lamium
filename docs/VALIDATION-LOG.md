@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Zoom smoothness as one slider (L-435, 2026-12-08)
+
+`796de028` on `night/L-435` (DLL SHA-256
+`59d57fb3fd3c2d80b0b68342edaf3d5ed685203e4418442bbd4759c31e1dc5dd`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: Zoom shows
+one Zoom smoothness slider and no switch, read as 0 % from the old off
+switch; 50 % eases Zoom and the wheel with Smooth camera off, 0 % switches
+at once; with Smooth camera on its Zoom smoothness (100 %) wins.
+
 ## Smoothness rows down to 0 (L-435, 2026-12-08)
 
 `644352a8` on `night/L-435` (DLL SHA-256
