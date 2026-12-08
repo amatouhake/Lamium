@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Redstone power overlay, first build (L-414, 2026-12-08)
+
+`26715ef1` on main (DLL SHA-256
+`9dc158b4ee35937411ce3ba4bab1a522261588aabf337980293f58bed5d62e97`),
+1.26.60.05 Dev, local world, by the maintainer: the switch shows 1-15 on
+dust from a redstone block and 0 on unpowered dust; switching it off
+clears the digits; nothing else changed (OK). Not OK: from some angles the
+dust is drawn over the digits (3 cm above the floor, seen on 8 and 10 in a
+line). Remark: the faint 0 (45 % of the ink) is fairly hard to see. Not
+seen: a server, Vibrant Visuals.
+
 ## Entity highlight toast for left-out boxes (L-449, 2026-12-08)
 
 `b4b08a8c` on `night/L-449` (DLL SHA-256
