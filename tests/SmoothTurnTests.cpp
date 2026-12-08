@@ -59,7 +59,7 @@ void smoothTurnTests() {
         };
         check(std::abs(flown(0, 60, true) - 20) < 1e-6, "without smoothing FreeCamera flies at full speed at once");
         check(flightTimeConstant(0) == 0 && std::abs(flightTimeConstant(100) - 3) < 1e-9
-              && flightTimeConstant(defaultFlight) > timeConstant(maxSmoothness),
+              && flightTimeConstant(defaultFlight) > turnTimeConstant(maxSmoothness),
               "flight smoothness reaches about 3 s, its default past turning's longest");
         check(normalizeFlight(-3) == 0 && normalizeFlight(400) == maxFlight, "flight smoothness stays in range");
         check(std::abs(flown(flightTimeConstant(0), 60, true) - 20) < 1e-6, "flight smoothness 0 moves at once");
@@ -142,11 +142,12 @@ void smoothTurnTests() {
         check(std::abs(total - 9) < .05 && s.idle(), "a gathered turn is scaled when read, not when handed out");
     }
     check(std::abs(turnTimeConstant(defaultSmoothness) - .16) < .001 && std::abs(turnTimeConstant(maxSmoothness) - .61) < .001
-              && std::abs(timeConstant(maxSmoothness) - .36) < .001,
-          "turning reaches .6 s with .16 s in the middle; Zoom keeps its curve");
+              && std::abs(timeConstant(50) - .36) < .001 && std::abs(timeConstant(25) - .0975) < .001
+              && std::abs(timeConstant(maxSmoothness) - 1.41) < .001,
+          "turning reaches .6 s with .16 s in the middle; Zoom has .1 s at 25 %, .36 s at 50 % and 1.4 s at 100 %");
     check(normalizeSmoothness(37) == 35 && normalizeSmoothness(38) == 40 && normalizeFlight(2) == 0 && normalizeFlight(3) == 5,
           "smoothness rows snap to steps of 5");
-    check(defaultZoomSmoothness == 0 && defaultRecordingZoomSmoothness == 100 && normalizeSmoothness(defaultSmoothness) == defaultSmoothness
+    check(defaultZoomSmoothness == 0 && defaultRecordingZoomSmoothness == 50 && normalizeSmoothness(defaultSmoothness) == defaultSmoothness
               && normalizeFlight(defaultFlight) == defaultFlight,
           "the defaults sit on the steps; Zoom's own row starts off");
 }

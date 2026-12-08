@@ -65,7 +65,7 @@ The view follows the mouse late and smoothly instead of jumping, and FreeCamera'
 |---|---|---|
 | Turn smoothness | 50% | How late the view follows the mouse. Higher is smoother and later; 0 follows at once. Range: 0 to 100 |
 | Flight smoothness | 50% | How slowly FreeCamera's movement starts, stops and changes speed, up to about 3 seconds. 0 moves at once. Range: 0 to 100 |
-| Zoom smoothness | 100% | How late Zoom and the turn while zoomed follow while Smooth camera is on; it wins over Zoom's own Zoom smoothness. Higher is smoother and later; 0 zooms and turns at once. Range: 0 to 100 |
+| Zoom smoothness | 50% | How late Zoom and the turn while zoomed follow while Smooth camera is on; it wins over Zoom's own Zoom smoothness. Higher is smoother and later; 0 zooms and turns at once. Range: 0 to 100 |
 
 ### Look
 

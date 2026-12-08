@@ -74,7 +74,8 @@ plus two unbound FreeCamera speed actions.
   only wheel changes ease (decided 2026-10-06). Zoom smoothness is the
   exception, raised by choice:
 - Zoom smoothness (L-435) 0-100 %, 0 by default (off; one slider, no
-  switch, as it has no toggle key); 50 % is about .1 s, 100 % about .36 s:
+  switch, as it has no toggle key); 25 % is about .1 s (everyday), 50 %
+  about .36 s (recording), 100 % about 1.4 s:
   Zoom eases in from 1x on the press, back to 1x after the release, slower
   on the wheel, as a critically damped spring (the speed carries over
   between notches, so a pause between finger strokes does not stop and
@@ -145,7 +146,8 @@ plus two unbound FreeCamera speed actions.
   frames: each frame turns by a share of what is gathered, set by the time
   since the last frame (frame-rate independent). Turn smoothness 0-100 %
   in steps of 5 (50 by default, about .16 s) sets the time constant, up to
-  about .6 s at 100 %; Zoom's rows use a gentler curve (100 % about .36 s).
+  about .6 s at 100 %; Zoom's rows have their own curve (50 % about .36 s,
+  100 % about 1.4 s).
   Every smoothness row runs 0-100 % in steps of 5, and 0 eases nothing:
   under Smooth camera that switches its part off.
 - No maximum turn speed: a cap was tried and removed, as it bent the ease
@@ -161,7 +163,7 @@ plus two unbound FreeCamera speed actions.
   game's. A menu or other screen, focus loss and world exit stop
   FreeCamera at once.
 - Smooth camera also eases Zoom as Zoom's own Zoom smoothness does
-  (below), with its own Zoom smoothness (100 % by default, for recording),
+  (below), with its own Zoom smoothness (50 % by default, about .36 s),
   and it wins: while it is on, its row sets Zoom's easing and the turn
   while zoomed; Zoom's own row applies only with it off.
 - Provisional (2026-12-08): the gathered turn is dropped on a menu or any

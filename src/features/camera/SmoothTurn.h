@@ -16,20 +16,21 @@ inline constexpr int smoothnessStep = 5;
 // Every smoothness row runs 0-100 %, 0 easing nothing; turn smoothness sits in
 // the middle by default (maintainer, 2026-12-08).
 inline constexpr int minSmoothness = 0, maxSmoothness = 100, defaultSmoothness = 50;
-// Zoom's own row is off by default, a single slider with no switch; 100 % suits
-// Zoom while recording (maintainer, 2026-12-08).
-inline constexpr int defaultZoomSmoothness = 0, defaultRecordingZoomSmoothness = 100;
+// Zoom's own row is off by default, a single slider with no switch; Smooth
+// camera's sits in the middle like its other rows (maintainer, 2026-12-08).
+inline constexpr int defaultZoomSmoothness = 0, defaultRecordingZoomSmoothness = 50;
 // Flight smoothness in percent; 0 moves at once.
 inline constexpr int minFlight = 0, maxFlight = 100, defaultFlight = 50;
 // A frame later than this follows a stall (a menu, a loading screen): the turn
 // still gathered is dropped, not handed out at once.
 inline constexpr double gap = .25;
-// Zoom's time constant for a smoothness in percent: 0 none, 5 % follows within
-// a frame or two, 100 % is about .36 s (both Zoom rows were judged on it).
+// Zoom's time constant for a smoothness in percent: 0 none, 25 % about .1 s
+// (judged right for everyday use), 50 % about .36 s (right for recording),
+// 100 % about 1.4 s for slower recorded zooms (maintainer, 2026-12-08).
 inline double timeConstant(int smoothness) {
     if (smoothness <= minSmoothness) return 0;
     double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
-    return .01 + t * t * .35;
+    return .01 + t * t * 1.4;
 }
 // Turning reaches further: 50 % about .16 s (the maintainer's liked 65 % of
 // the Zoom curve), 100 % about .6 s, nearly two seconds to catch up.
