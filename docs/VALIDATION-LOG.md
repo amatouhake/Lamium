@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Smooth camera without Max turn speed (L-435, 2026-12-08)
+
+`38863193` on main (DLL SHA-256
+`a78fb3337d4710d24aaa1d5c9f92c9582c61ae093bdc327f6398fc4191a78dca`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: Smooth
+camera shows only Turn, Flight and Zoom smoothness; a big flick at Turn
+smoothness 100 % slows down smoothly without a kink and turns all the way
+to where the mouse pointed; turning while zoomed and FreeCamera flight
+unchanged.
+
 ## Max turn speed with No limit at the right end (L-435, 2026-12-08)
 
 `d9e0c5d2` on main (DLL SHA-256
