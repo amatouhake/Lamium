@@ -32,6 +32,7 @@
       <li>どの案にするか。案 1 は小さく済みますが、隠れた分は選べないままです。案 2b だけが「全部見えて全部選べる」ですが、ゲームのメモリへの書き込みが要ります。そのうえ、右クリックで本当にそのスタックが出てくるかはまだ確かめていません（Lamium の操作では右クリックが届かないので、手で確かめていただく必要があります）。</li>
       <li>案 2 の場合: 選んでいるものの印（ここでは白い枠）と、一番上に名前を出すかどうか。</li>
       <li>案 2 の場合: 並び順をゲームに合わせるか（新しいものが先。ホイールの順番と一致します）、今の Lamium のプレビューに合わせるか（入れた順）。</li>
+      <li>Lamium のプレビュー（シュルカーボックスも同じ枠）の見た目を、今の灰色のままにするか、ゲームのツールチップ風（紫がかった黒、角の段、内側の紫の線）に寄せるか。「プレビューの見た目」で切り替えられます。設定で選べるようにはせず、どちらか一方に決める想定です。</li>
       <li>案 3 はゲームのパネルの行数・列数を決める関数が呼べないので、作れる見込みが薄いです。比べるために載せています。</li>
     </ul>
   </section>
@@ -57,8 +58,9 @@ const added = (n) => Array.from({ length: n }, (_, i) => ({ ...KINDS[i % KINDS.l
 
 const STAGE = { width: 260, height: 240 };
 const POINTER = { x: 61, y: 119 }; // over the bundle in the third hotbar slot
-const state = { count: 19, sel: 0 }; // sel: index in the game's order (most recent first)
+const state = { count: 19, sel: 0, look: 'today' }; // sel: index in the game's order (most recent first)
 const COUNTS_CHOICE = [[8, '8 スタック'], [19, '19 スタック']];
+const LOOKS = [['today', '今の灰色'], ['tooltip', 'ゲームのツールチップ風']];
 
 const tr = (strings) => Lamium.pick(Lamium.text(strings));
 const NOT_REACHED = ['The wheel does not reach this one', 'ホイールではここまで届かない', '滚轮够不到这里', '滾輪到不了這裡'];
@@ -111,7 +113,7 @@ const CASES = () => {
   const today = (p) => {
     const stacks = gameOrder(), box = Lamium.gameBundleTooltip(p, POINTER, stacks, state.sel < reach ? state.sel : -1);
     const g = Lamium.bundleGrid(state.count);
-    Lamium.containerPreview(p, POINTER, g.columns, g.rows, added(state.count), box);
+    Lamium.containerPreview(p, POINTER, g.columns, g.rows, added(state.count), box, { look: state.look });
     warnIfFar(p, reach);
   };
   return [
@@ -135,6 +137,7 @@ function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
   Lamium.page.choice(c, '中身', COUNTS_CHOICE, state.count, (v) => { state.count = v; state.sel = 0; draw(); });
+  Lamium.page.choice(c, 'プレビューの見た目', LOOKS, state.look, (v) => { state.look = v; draw(); });
   Lamium.page.choice(c, 'ホイール', [['prev', '前へ'], ['next', '次へ']], null, (v) => {
     state.sel = (state.sel + (v === 'next' ? 1 : -1) + state.count) % state.count; draw();
   });

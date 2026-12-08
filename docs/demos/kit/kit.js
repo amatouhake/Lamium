@@ -1087,11 +1087,13 @@
     const y = tooltipBox ? tooltipBox.y - 2 - h : pointer.y - 8 - h;
     return { x, y, w, h, cell: (i) => ({ x: x + 4 + (i % columns) * 18, y: y + 4 + Math.floor(i / columns) * 18 }) };
   };
-  L.containerPreview = (p, pointer, columns, rows, stacks, tooltipBox) => {
+  // look: 'today', or 'tooltip' (a proposal, L-448: the game's tooltip box around the same grid).
+  L.containerPreview = (p, pointer, columns, rows, stacks, tooltipBox, { look = 'today' } = {}) => {
     const l = L.previewLayout(pointer, columns, rows, tooltipBox);
-    L.fill(p, l.x, l.y, l.w, l.h, 'panel', .92);
+    if (look === 'tooltip') L.gameTooltip(p, l.x, l.y, l.w, l.h);
+    else L.fill(p, l.x, l.y, l.w, l.h, 'panel', .92);
     for (let i = 0; i < columns * rows; i++) { const c = l.cell(i); L.fill(p, c.x + 1, c.y + 1, 16, 16, 'vanilla.slotDark'); }
-    L.frame(p, l.x, l.y, l.w, l.h, 'vanilla.tooltipLine');
+    if (look !== 'tooltip') L.frame(p, l.x, l.y, l.w, l.h, 'vanilla.tooltipLine');
     stacks.forEach((s, i) => {
       const c = l.cell(i);
       s.icon(p, c.x + 1, c.y + 1);
