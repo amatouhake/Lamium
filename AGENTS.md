@@ -48,11 +48,11 @@ xmake build LamiumTests && xmake run LamiumTests               # pure tests
 xmake build LamiumNativeTests && xmake run LamiumNativeTests   # SDK-type tests
 ```
 
-- Run `LamiumTests` after every change; it must print no failures. CI also
-  runs `scripts/Check-UiTokens.ps1`, `Check-Includes.ps1`, `Check-Lifecycle.ps1`,
-  `Check-GameReads.ps1`, `Check-Backlog.ps1`, `Check-Docs.ps1`,
-  `Check-StartPages.ps1` and `Check-Demos.ps1`; run the one for what you
-  changed. A change to the README's Status or Install updates the start
+- Run `LamiumTests` after every change; it must print no failures. Before
+  every push run `pwsh -File scripts/Check-All.ps1`: every check CI runs
+  that needs no build (game inventory, capabilities, backlog, docs, UI
+  tokens, includes, lifecycle, game reads, start pages, demos), all of them
+  even when one fails; push only when it passes. A change to the README's Status or Install updates the start
   pages (`README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`) with it. A change to a
   color, size, settings row or string also regenerates the mockup data
   (`xmake build LamiumDemoData && xmake run LamiumDemoData`) and the
@@ -147,6 +147,13 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
 - One logical change per commit. Subject: English, imperative, sentence case,
   no prefix, ~70 chars. Body only when the why is not obvious.
 - Commit only when build + LamiumTests pass. Check `git diff --stat` first.
+- After a push, look at its CI run (`gh run watch`, or `gh run list -b main`
+  later). A red main is fixed before anything else is pushed: each push to
+  a red main sends the maintainer another failure email. A night or other
+  branch is merged only while its CI is green.
+- Other sessions may share this checkout: stage only your own files and
+  hunks (never `git add -A`), and before a deploy make sure no other
+  session deployed minutes ago, so one build does not overwrite another's.
 - Update the relevant docs in the same or next commit, as the current state.
   A game result goes on top of VALIDATION-LOG.md (build, hash, what was and
   was not seen) and overwrites the feature's VALIDATION.md row. A finished item's file moves to
