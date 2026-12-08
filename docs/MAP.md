@@ -177,7 +177,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   keeps its shape, the rest under "+N ▾"; named from the identifier ("example:sky_islands"
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
-- Area image ([L-462](backlog/L-462.md)): Shift + left drag draws a box on whole blocks (the wheel still zooms);
+- Area image ([L-462](backlog/done/L-462.md)): Shift + left drag draws a box on whole blocks (the wheel still zooms);
   released, it stays with a plate ("W x H blocks, W x H px") and its marks (a point inside, a footprint wholly
   inside; the listed layer's, else the first layer's that has some) become the list's selection. Right-click
   inside: "Save as image"; Esc or a click outside clears it. One pixel per block of the terrain shown (`shadeRegion`
