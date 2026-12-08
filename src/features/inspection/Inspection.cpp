@@ -7,6 +7,7 @@
 #include "features/inspection/TooltipGlyphs.h"
 #include "features/inspection/ItemDetails.h"
 #include "ui/Widgets.h"
+#include "ui/VanillaFrame.h"
 #include <format>
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/CompoundTagVariant.h"
@@ -172,17 +173,33 @@ EffectInfo const& effectInfo(std::string const& shown) {
     }
     return answer;
 }
+// The placeholder glyph's width as the tooltip's font measures it, for the grid's room (4 until a tooltip is drawn).
+std::atomic<float> glyphUnits{static_cast<float>(tooltip::placeholderWidth)};
+bool holdsItems(ItemStackBase const& stack) {
+    auto const* data = stack.mUserData.get();
+    if (!data) return false;
+    auto const items = data->mTags.find("Items");
+    return items != data->mTags.end() && items->second.is_array() && items->second.get<ListTag>().size() > 0;
+}
+// A shulker box's contents as room in its tooltip (L-463): the game's own text without its list of what the box
+// holds, then rows of placeholders the painter draws the grid over. Read from the tags alone: the game builds hover
+// text for more items than the one shown.
 LL_TYPE_INSTANCE_HOOK(ShulkerContentsText, ll::memory::HookPriority::Normal, ShulkerBoxBlockItem,
     &ShulkerBoxBlockItem::$appendFormattedHovertext, void, ItemStackBase const& stack,
     Level& level, Bedrock::Safety::RedactableString& hovertext, bool const showCategory) {
     auto& runtime = Runtime::instance();
     auto const preferences = runtime.snapshot()->inspection;
-    if (runtime.enabled() && preferences.containerPreviews && preferences.shulkerPreviews
-        && preferences.hideShulkerContents) {
-        // Keep the generic item text (name/lore/etc.); only skip the Shulker
-        // specialization which appends the contained-item list.
-        Item::$appendFormattedHovertext(stack, level, hovertext, showCategory);
-    } else origin(stack, level, hovertext, showCategory);
+    int glyphs = 0;
+    try {
+        if (runtime.enabled() && preferences.containerPreviews && preferences.shulkerPreviews
+            && (preferences.emptyShulkerPreviews || holdsItems(stack)))
+            glyphs = tooltip::gridGlyphs(glyphUnits.load());
+    } catch (...) {
+        glyphs = 0;
+    }
+    if (glyphs <= 0) return origin(stack, level, hovertext, showCategory);
+    Item::$appendFormattedHovertext(stack, level, hovertext, showCategory);
+    hovertext += tooltip::gridLines(glyphs);
 }
 // Lamium's lines at the end of the game's own tooltip (L-92): remaining
 // durability in its gray, then a line of food glyphs that the painter below
@@ -291,6 +308,12 @@ std::optional<TooltipBox> tooltipBox;
 std::optional<std::pair<float, float>> tooltipTextAt;
 unsigned uiFrame = 0;
 std::optional<GlyphDraw> glyphDraw;
+// The text call that carries a shulker box's grid room (L-463), and where the grid goes in this frame's UI pass.
+// The grid is drawn by the after-render listener, where item icons are known to draw, at that place.
+struct GridDraw { Font* font; float x, y; tooltip::GlyphRun block; int lines; size_t bytes; };
+std::optional<GridDraw> gridDraw;
+struct TooltipGrid { float x, y; unsigned frame; };
+std::optional<TooltipGrid> tooltipGrid;
 // Spaced like the hunger bar and counting from the right, within the room the placeholders reserve.
 void drawIconsAt(MinecraftUIRenderContext& context, std::vector<information::saturation::FoodIcon> const& icons, float x, float top) {
     std::vector<ui::ImageRect> rects;
@@ -305,7 +328,10 @@ LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &
     mce::Color const& shaderDarkColor, float outlineWidth, float yCaretOffset,
     OffscreenCaptureDescription const& offscreenCaptureDescription, bool autoGenNormalsAndTangents) {
     if (tooltipRendering && !tooltipTextAt) tooltipTextAt = std::pair{x, y};
-    if (tooltipRendering && !glyphDraw)
+    if (tooltipRendering && !gridDraw)
+        if (auto block = tooltip::findGridBlock(str))
+            gridDraw = GridDraw{this, x, y, *block, static_cast<int>(std::count(str.begin(), str.end(), '\n')) + 1, str.size()};
+    if (tooltipRendering && !glyphDraw && !gridDraw)
         if (auto run = tooltip::findGlyphRun(str)) {
             auto const* icons = foodFor(str);
             if (icons && tooltip::placeholders(static_cast<int>(icons->size())) == run->count) glyphDraw = GlyphDraw{this, x, y, *run, *icons};
@@ -333,6 +359,7 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
     }
     if (beforeTooltip && !replayingTooltip) try { beforeTooltip(context); } catch (...) {}
     glyphDraw.reset();
+    gridDraw.reset();
     tooltipTextAt.reset();
     tooltipRendering = true;
     origin(context, client, owner, pass);
@@ -343,6 +370,29 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
         // it made the preview jump between two places.
         if (size.x > 0 && size.y > 0 && tooltipTextAt)
             tooltipBox = TooltipBox{{{at.x, at.y, at.x + size.x, at.y + size.y}, mCursorPosition->x, mCursorPosition->y}, uiFrame};
+        if (gridDraw) {
+            float const width = gridDraw->font->getLineLength(tooltip::glyph, 1, false);
+            if (tooltip::gridGlyphs(width) > 0) glyphUnits = width;
+            // The grid's place counts the text's line breaks; a line the game wrapped would move it, so a box taller
+            // than those lines gets no grid (and says so) rather than a grid over the text.
+            float const expected = ui::vanilla_frame::tooltipHeight(gridDraw->lines);
+            bool const fits = std::abs(size.y - expected) <= 6;
+            static size_t toldBytes = 0;
+            static int told = 0;
+            if (gridDraw->bytes != toldBytes && told < 12) {
+                toldBytes = gridDraw->bytes, ++told;
+                Runtime::instance().self().getLogger().info(
+                    "Shulker grid: {} lines, box {}x{} (lines give {}), grid room at line {} of {} glyphs {} units wide{}",
+                    gridDraw->lines, size.x, size.y, expected, gridDraw->block.line, gridDraw->block.count, width,
+                    fits ? "" : ": not drawn");
+            }
+            if (fits) {
+                float const room = static_cast<float>(gridDraw->block.count) * glyphUnits.load();
+                tooltipGrid = TooltipGrid{gridDraw->x + std::max(0.f, (room - tooltip::gridWidth) / 2),
+                    gridDraw->y + gridDraw->block.line * tooltip::lineHeight + (tooltip::gridRows * tooltip::lineHeight - tooltip::gridHeight) / 2,
+                    uiFrame};
+            }
+        }
     } catch (...) {
     }
     try {
@@ -452,21 +502,29 @@ bool start() {
             auto const settings = Runtime::instance().snapshot();
             auto* controller = event.screenView().mController.get();
             if (!controller || !controller->_isContainerScreen()) return;
-            if (!settings->inspection.containerPreviews) { cache.clear(); return; }
+            // A shulker box's grid goes where its hover text kept room, whenever that text is the one shown: the game
+            // keeps a slot's text for the whole hover, also past a setting changed meanwhile.
+            bool const grid = tooltipGrid && tooltipGrid->frame == frame;
+            if (!settings->inspection.containerPreviews && !grid) { cache.clear(); return; }
             auto const* contents = cache.resolve(*controller);
-            if (!contents) return;
-            bool const shulker = contents->family == preview::ContainerPreview::Family::Shulker;
+            bool const shulker = contents && contents->family == preview::ContainerPreview::Family::Shulker;
+            if (grid) {
+                if (shulker) renderer.renderGrid(event.uiRenderContext(), *contents, tooltipGrid->x, tooltipGrid->y);
+                else {
+                    static bool told = false;
+                    if (!told) told = true, Runtime::instance().self().getLogger().info("Shulker grid: the hovered slot holds no shulker box");
+                }
+            }
+            if (!contents || shulker || !settings->inspection.containerPreviews) return;
             auto const& preferences = settings->inspection;
-            if (!(shulker ? preferences.shulkerPreviews : preferences.bundlePreviews)) return;
-            if (contents->filledSlotCount() == 0 && contents->skippedSlotCount == 0
-                && !(shulker ? preferences.emptyShulkerPreviews : preferences.emptyBundlePreviews)) return;
+            if (!preferences.bundlePreviews) return;
+            if (contents->filledSlotCount() == 0 && contents->skippedSlotCount == 0 && !preferences.emptyBundlePreviews) return;
             std::optional<render::HoverTextBox> hoverText;
             if (tooltipBox && tooltipBox->frame == frame) hoverText = tooltipBox->box;
-            if (!shulker)
-                if (auto box = bundleTooltipBox(event.screenView())) {
-                    glm::vec2 const pointer = event.screenView().mPointerLocationPrevious;
-                    hoverText = render::HoverTextBox{*box, pointer.x, pointer.y, true};
-                }
+            if (auto box = bundleTooltipBox(event.screenView())) {
+                glm::vec2 const pointer = event.screenView().mPointerLocationPrevious;
+                hoverText = render::HoverTextBox{*box, pointer.x, pointer.y, true};
+            }
             renderer.render(event.screenView(), event.uiRenderContext(), *contents, hoverText);
         }, ll::event::EventPriority::Lowest);
         exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { cache.clear(); });

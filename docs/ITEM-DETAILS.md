@@ -154,10 +154,12 @@ long as the button is).
   tested in `tests/ItemDetailsTests.cpp`; `enchantPlan::workPenalty` and
   `priorUses` in `src/features/inventory/EnchantPlan.h`, tested in
   `tests/EnchantPlanTests.cpp`.
-- Hiding a shulker box's contents text is Container previews'
-  (`ShulkerContentsText` checks `containerPreviews`, `shulkerPreviews` and
-  `hideShulkerContents`, not `itemTooltip`); "Hide shulker box contents
-  text" is on by default (maintainer 2026-11-13).
+- A shulker box's contents in its tooltip are Container previews' (L-463):
+  `ShulkerContentsText` checks `containerPreviews`, `shulkerPreviews` and
+  "Show empty" against the box's `Items` tags, not `itemTooltip`; it
+  leaves out the game's contents list and appends `tooltip::gridLines`
+  (rows of the food line's placeholder glyph, `TooltipGlyphs.h`), which
+  come before Lamium's detail lines.
 
 ## Known
 

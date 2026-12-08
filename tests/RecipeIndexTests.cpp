@@ -930,6 +930,9 @@ void recipeIndexTests() {
               && cutVisible("\xC2\xA7" "9ab\xC2\xA7" "ccd", 3) == "\xC2\xA7" "9ab\xC2\xA7" "cc" && cutVisible("ab\xC2\xA7", 4) == "ab"
               && hoverLines("x\n\xC2\xA7" "9" + std::string(130, 'a')).front().raw == "\xC2\xA7" "9" + std::string(120, 'a'),
               "an item's hover text gives its lines under the name with the color they start in, without empty lines and icon glyphs, the Food values line kept as its blanks");
+        check(hoverLines("Shulker Box" + lamium::inspection::tooltip::gridLines(41) + "\n\xC2\xA7" "8minecraft:shulker_box", 2)
+                  == std::vector<HoverLine>{{"minecraft:shulker_box", '8'}},
+              "a shulker box's grid room is left out of the recipe list's tooltip and does not take its lines");
         check(steppedWanted(1, true, 64) == 64 && steppedWanted(64, true, 64) == 128 && steppedWanted(70, false, 64) == 64
               && steppedWanted(64, false, 64) == 1 && steppedWanted(20, false, 16) == 16 && steppedWanted(3, true, 1) == 4,
               "a step of several lands on its multiples, so Shift gives whole stacks");

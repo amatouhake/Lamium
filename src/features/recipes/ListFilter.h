@@ -116,6 +116,9 @@ inline HoverName hoverName(std::string_view text) {
 }
 inline std::vector<HoverLine> hoverLines(std::string_view text, size_t most = 12) {
     std::vector<HoverLine> out;
+    // A shulker box's grid is not drawn here (L-463): the list's items hold nothing.
+    std::string const kept = inspection::tooltip::withoutGridBlock(text);
+    text = kept;
     bool first = true;
     char running = 0; // the color in effect where the last line ended
     while (!text.empty() && out.size() < most) {

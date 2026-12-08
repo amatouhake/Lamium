@@ -17,4 +17,14 @@ void tooltipGlyphsTests() {
     check(!findGlyphRun(std::string(glyph)), "a lone glyph without a line break is not ours");
     check(placeholders(0) == 0 && placeholders(1) == 3 && placeholders(3) == 7 && placeholders(7) == 15,
           "enough 4-unit blanks for icons 8 apart and 9 wide");
+    check(gridRows == 6 && gridGlyphs(4) == 41 && gridGlyphs(6) == 27 && gridGlyphs(0) == 0,
+          "the grid's room: 6 lines of 10, 162 units of 4-unit glyphs");
+    std::string const grid = gridLines(41);
+    auto block = findGridBlock("Shulker Box\n§7lore" + grid + "\n§8minecraft:shulker_box");
+    check(block && block->line == 2 && block->count == 41, "the grid's block starts under the game's lines");
+    check(!findGridBlock("Bread" + glyphLine(3)), "a food line is not a grid");
+    check(!findGridBlock("Box" + glyphLine(41) + glyphLine(41) + glyphLine(40) + gridLines(0)), "rows of other widths are not a grid");
+    check(withoutGridBlock("Shulker Box" + grid + "\n§8minecraft:shulker_box") == "Shulker Box\n§8minecraft:shulker_box"
+              && withoutGridBlock("Box" + grid) == "Box" && withoutGridBlock("Bread\nx") == "Bread\nx",
+          "a tooltip Lamium writes itself leaves the grid's room out");
 }

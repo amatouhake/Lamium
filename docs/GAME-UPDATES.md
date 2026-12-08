@@ -446,7 +446,10 @@ Meaning: hover events arrive per slot with the container's collection names.
 ### `src/features/inspection/Inspection.cpp`
 Hooks: `ShulkerContentsText`, `DurabilityHovertext`, `TooltipFontDraw`, `TooltipPainter`
 Meaning: the hover text's line layout and the placeholder glyph line the
-painter covers with hunger-bar icons; fonts' sheet scales. `TooltipPainter`
+painter covers with hunger-bar icons; fonts' sheet scales. A shulker box's
+grid goes on its rows of placeholders at the text's corner plus 10 units a
+line break, and only while `mBoxDimensions` is as tall as those lines (a
+wrapped line would move it). `TooltipPainter`
 takes the tooltip's box from `HoverTextRenderer::mCursorPosition`, `mOffset`
 and `mBoxDimensions`; the bundle's own tooltip is the panel named
 `bundle_cursor_tooltip`. While the recipe list shows, `TooltipPainter`

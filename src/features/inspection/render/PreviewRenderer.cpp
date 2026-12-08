@@ -113,6 +113,18 @@ void PreviewRenderer::render(
     for (auto const& r : ui::vanilla_frame::tooltip(layout.frame.x0, layout.frame.y0, layout.frame.width(), layout.frame.height()))
         context.fillRectangle(RectangleArea{r.x, r.x + r.w, r.y, r.y + r.h},
                               r.part == ui::vanilla_frame::Part::Border ? kFrameLine : kFrameFill, 1.0f);
+    drawContents(context, preview, layout);
+}
+
+void PreviewRenderer::renderGrid(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, float x, float y) {
+    if (preview.columns <= 0 || preview.rows <= 0 || preview.slots.size() < static_cast<size_t>(preview.slotCount())) return;
+    float const left = std::round(x) - PreviewLayout::kPadding, top = std::round(y) - PreviewLayout::kPadding;
+    PreviewLayout const layout{preview.columns, preview.rows,
+        Rect{left, top, left + PreviewLayout::frameWidth(preview.columns), top + PreviewLayout::frameHeight(preview.rows)}};
+    drawContents(context, preview, layout);
+}
+
+void PreviewRenderer::drawContents(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, PreviewLayout const& layout) {
     for (int slot = 0; slot < preview.slotCount(); ++slot) {
         context.fillRectangle(toArea(layout.icon(slot)), kSlotBackground, kSlotAlpha);
     }

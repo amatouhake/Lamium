@@ -33,6 +33,13 @@ struct GlyphRun {
     int line = 0; // Line index from the top of the text
     int count = 0;
 };
+// How many glyphs a row is made of, 0 for a row with anything else.
+inline int glyphCount(std::string_view row) {
+    if (row.empty() || row.size() % glyph.size() != 0) return 0;
+    for (size_t i = 0; i < row.size(); i += glyph.size())
+        if (row.substr(i, glyph.size()) != glyph) return 0;
+    return static_cast<int>(row.size() / glyph.size());
+}
 // The last line made of glyphs alone, below the first: only Lamium's own
 // line counts, never a glyph a name or lore happens to contain. Lamium's
 // other lines may follow it.
@@ -41,14 +48,58 @@ inline std::optional<GlyphRun> findGlyphRun(std::string_view text) {
     int line = 0;
     for (size_t start = 0; start <= text.size(); ++line) {
         auto const stop = std::min(text.find('\n', start), text.size());
-        auto const row = text.substr(start, stop - start);
-        if (line > 0 && !row.empty() && row.size() % glyph.size() == 0) {
-            bool only = true;
-            for (size_t i = 0; i < row.size() && only; i += glyph.size()) only = row.substr(i, glyph.size()) == glyph;
-            if (only) found = GlyphRun{line, static_cast<int>(row.size() / glyph.size())};
-        }
+        if (int const count = line > 0 ? glyphCount(text.substr(start, stop - start)) : 0) found = GlyphRun{line, count};
         start = stop + 1;
     }
     return found;
+}
+
+// A shulker box's contents inside the tooltip (L-463): rows of the same
+// glyphs as wide and as tall as its 9 x 3 grid of 18-unit cells, which the
+// painter draws over them. A food line is one row, so the two never mix.
+inline constexpr float gridWidth = 9 * 18, gridHeight = 3 * 18;
+inline constexpr int gridRows = static_cast<int>((gridHeight + lineHeight - 1) / lineHeight);
+// Glyphs per row for a glyph `width` units wide (measured from the font,
+// 4 by default); none for a width that cannot be right.
+inline constexpr int gridGlyphs(float width) {
+    if (!(width >= 1 && width <= 16)) return 0;
+    int const whole = static_cast<int>(gridWidth / width);
+    return whole * width < gridWidth ? whole + 1 : whole;
+}
+inline std::string gridLines(int glyphs) {
+    std::string lines;
+    if (glyphs <= 0) return lines;
+    for (int row = 0; row < gridRows; ++row) lines += glyphLine(glyphs);
+    return lines;
+}
+// The first `gridRows` lines in a row below the first made of glyphs alone,
+// as many in each.
+inline std::optional<GlyphRun> findGridBlock(std::string_view text) {
+    int line = 0, runStart = 0, runCount = 0, runLength = 0;
+    for (size_t start = 0; start <= text.size(); ++line) {
+        auto const stop = std::min(text.find('\n', start), text.size());
+        int const count = line > 0 ? glyphCount(text.substr(start, stop - start)) : 0;
+        if (count && count == runCount) ++runLength;
+        else runStart = line, runCount = count, runLength = count ? 1 : 0;
+        if (runLength == gridRows) return GlyphRun{runStart, runCount};
+        start = stop + 1;
+    }
+    return std::nullopt;
+}
+// The text without that block, for a tooltip Lamium writes itself.
+inline std::string withoutGridBlock(std::string_view text) {
+    auto const block = findGridBlock(text);
+    if (!block) return std::string(text);
+    std::string out;
+    int line = 0;
+    for (size_t start = 0; start <= text.size(); ++line) {
+        auto const stop = std::min(text.find('\n', start), text.size());
+        if (line < block->line || line >= block->line + gridRows) {
+            if (line > 0) out += '\n'; // the block is never the first line
+            out += text.substr(start, stop - start);
+        }
+        start = stop + 1;
+    }
+    return out;
 }
 }

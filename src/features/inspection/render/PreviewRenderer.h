@@ -28,6 +28,11 @@ public:
     // With `hoverText`, the frame follows the same pointer position as the hover text and keeps clear of its box.
     void render(ScreenView& view, MinecraftUIRenderContext& context, preview::ContainerPreview const& preview,
         std::optional<HoverTextBox> hoverText = std::nullopt);
+    // The grid alone, its first cell's top-left at (x, y): a shulker box's contents in the room its hover text
+    // keeps for them (L-463).
+    void renderGrid(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, float x, float y);
+private:
+    void drawContents(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, PreviewLayout const& layout);
 };
 
 } // namespace lamium::inspection::render
