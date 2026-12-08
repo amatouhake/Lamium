@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Max turn speed with No limit at the right end (L-435, 2026-12-08)
+
+`d9e0c5d2` on main (DLL SHA-256
+`cdd15c57a9826a857be992aff4b1da159c17defad850ea2631373647b5ba2206`),
+1.26.60.05 Dev, by the maintainer, all three OK: the full slider reads
+制限なし without clipping; 15°/s to 360°/s then No limit, Left at 15 stays;
+typing 0 picks No limit and the help says 15 to 360. Remark: Max turn
+speed together with Turn smoothness moves oddly; is the row needed?
+
 ## Smooth camera review answers (L-435, 2026-12-08)
 
 `3bec5d41` on main (DLL SHA-256
