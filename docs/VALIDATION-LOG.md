@@ -12,6 +12,104 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Zoom smoothness as one slider (L-435, 2026-12-08)
+
+`796de028` on `night/L-435` (DLL SHA-256
+`59d57fb3fd3c2d80b0b68342edaf3d5ed685203e4418442bbd4759c31e1dc5dd`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: Zoom shows
+one Zoom smoothness slider and no switch, read as 0 % from the old off
+switch; 50 % eases Zoom and the wheel with Smooth camera off, 0 % switches
+at once; with Smooth camera on its Zoom smoothness (100 %) wins.
+
+## Smoothness rows down to 0 (L-435, 2026-12-08)
+
+`644352a8` on `night/L-435` (DLL SHA-256
+`6ece2ffc7614c83a2a56b25b580b285868f0c3a6d8f9e929abddfaf83597d349`),
+1.26.60.05 Dev, by the maintainer, all four OK: the four smoothness rows
+run 0-100 %; Turn smoothness 0 turns at once with flight and Zoom still
+eased; Smooth camera's Zoom smoothness 0 switches Zoom and turns at once;
+50 % and 100 % unchanged. Remark: Smooth zoom's switch and its Zoom
+smoothness could be one slider, 0 % for off, as it has no toggle key.
+
+## Turn smoothness on its own curve (L-435, 2026-12-08)
+
+`e67d2f44` on `night/L-435` (DLL SHA-256
+`190d98d85de037c9ecba6e57b78d2f5510673254d7fe96338f2b1fecee8a765c`),
+1.26.60.05 Dev, by the maintainer, all four OK: Turn smoothness 50 %
+follows like the old 65 %; 100 % lags clearly more (about .6 s); the row
+reads 回転のなめらかさ and Smooth camera's help ends with the redraw
+note; Zoom and Flight smoothness unchanged. Remark: the smoothness rows'
+ranges differ (Flight starts at 0, the others at 5), which feels off.
+
+## Eased Zoom as a spring (L-435, 2026-12-08)
+
+`459ffcab` on `night/L-435` (DLL SHA-256
+`9ddd4999f116fabed2bf795e43ca53a9a4f62f1a58fb07d5075d2b61bd123f41`),
+1.26.60.05 Dev, by the maintainer, all three OK, no remarks: with Smooth
+camera or Smooth zoom on, the magnification keeps moving between wheel
+strokes and does not speed up at the next notch; Zoom on and off start
+and stop gently without overshoot; with both off Zoom is as before.
+
+## Smooth camera winning over Smooth zoom (L-435, 2026-12-08)
+
+`04bc759a` on `night/L-435` (DLL SHA-256
+`3af5356da9ad30eee1b15089c6b7a072f6f478ebf278113d13c30761bc22d1ff`),
+1.26.60.05 Dev, by the maintainer, all four OK, no remarks: Smooth camera
+alone eases Zoom and the zoomed turn with its own Zoom smoothness (100 %);
+Smooth zoom alone at 50 % is gentler, for everyday use; with both on
+Smooth camera's value applies; every smoothness row moves in steps of 5.
+Not seen: Freelook, a server.
+
+## Smooth zoom split from Smooth camera (L-435, 2026-12-08)
+
+`db1505f5` on `night/L-435` (DLL SHA-256
+`a11e337d3e970298ed3d91cd961335b53d1533c5bfd60bdadd7e399f056fe511`),
+1.26.60.05 Dev, by the maintainer, all four checks OK:
+- Smooth zoom alone at 100 % feels as before; zoomed turning smooth,
+  unzoomed as usual. 100 % suited recording, too strong for everyday use.
+- Smooth camera alone leaves Zoom instant, as built.
+- Flight smoothness gives more inertia; 100 % about 3 s, 0 at once.
+- Both on: the zoomed turn takes Zoom smoothness, as built.
+- Remarks: Zoom smoothness 50 % by default; recording may want Zoom eased
+  while everyday Zoom stays instant; Smooth camera, the narrower use,
+  should win over Smooth zoom; 1 % steps seem finer than needed.
+
+## Smooth camera easing FreeCamera and Zoom (L-435, 2026-12-08)
+
+`8798f0a0` on `night/L-435` (DLL SHA-256
+`1f606811fe4db4cda377920e5b91b7cd8a4cccf804968a928ad0e35112f0560e`),
+1.26.60.05 Dev, by the maintainer, all four checks OK:
+- FreeCamera eases, but even at 100 % it still feels jerky: keyboard
+  moves turn by 90 degrees and the inertia is weak.
+- Zoom on, off and the wheel feel right at 100 %; below that the zoom is
+  quick and a wheel change ends between two finger strokes, so the change
+  stops unnaturally.
+- The cap's 0-360°/s range in steps of 15 and the removed Zoom child
+  seen; a menu stops FreeCamera and ends Zoom at once.
+- Remarks: the switch mixes two uses (smooth zoom, and a recording
+  camera); both should stay off by default, whether to mix them is open.
+  FreeCamera's redraw when the eye enters and leaves terrain would disturb
+  recording.
+
+## Smooth camera turning tried by the maintainer (L-435, 2026-12-08)
+
+`b0674cd1` on `night/L-435` (DLL SHA-256
+`366e2c9fb991816876347d96bb4e99759f1d280749a0cb83f09acb4ef259b4d0`),
+1.26.60.05 Dev, by the maintainer: the smoothed turning feels good. Seen
+as not smoothed: FreeCamera's movement, Zoom switching on and off, the
+wheel's magnification change. The maintainer questioned the 1440°/s top
+of the speed cap. Not reported: Freelook, a server.
+
+## Smooth camera rows, no drift (L-435, 2026-12-08)
+
+`8ff43ba9` on `night/L-435` (DLL SHA-256
+`c170bc8cb7284bae28be4a70ae351400c69838f8fdf44c4a84900c3b116dc454`),
+1.26.60.05 Dev, local world, by Claude with computer use: the Smooth camera
+rows show in the settings; with the switch on and the mouse at
+rest the view stays still and the frame rate is unchanged. Not seen: any
+turn (synthetic mouse moves do not turn the game's view), Zoom, Freelook,
+FreeCamera, a server.
+
 ## Recipe book toggle taken and called (L-368 research, 2026-12-08)
 
 `world_probe` build `6375ef74` on `night/L-448-probe` (DLL SHA-256

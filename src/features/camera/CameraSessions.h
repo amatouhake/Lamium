@@ -4,6 +4,7 @@
 #include "features/camera/DetachedCameraMotion.h"
 #include "features/camera/FreeCameraSprint.h"
 #include "features/camera/FreeCameraPosition.h"
+#include "features/camera/SmoothTurn.h"
 #include "ll/api/event/ListenerBase.h"
 #include <atomic>
 #include <chrono>
@@ -74,6 +75,14 @@ class CameraSessions {
     std::atomic<bool> running{false};
     std::atomic<IClientInstance*> client{nullptr};
     std::atomic<float> lockedHead{0.f};
+    // Smooth camera (L-435). The smoother belongs to the turn hook (client
+    // thread); others ask it to drop the gathered turn through smoothDrop.
+    std::atomic<bool> smoothOn{false}, smoothDrop{false};
+    std::atomic<int> smoothness{camera::smooth::defaultSmoothness}, smoothSpeed{camera::smooth::defaultSpeed},
+        zoomSmoothness{camera::smooth::defaultZoomSmoothness}, flightSmoothness{camera::smooth::defaultFlight},
+        recordingZoom{camera::smooth::defaultRecordingZoomSmoothness};
+    camera::smooth::Smoother smoother;
+    std::chrono::steady_clock::time_point smoothLast{};
     void endLookCamera();
     void syncLookCameras(LocalPlayer&);
     void logFreeCameraSamples();
@@ -154,13 +163,17 @@ public:
         wantFree = false;
         // A pending perspective travel restores first (it needs the client).
         if (pendingFreeCamera.load()) abortPendingTravel();
-        if (keepZoomLevel) state.release();
+        if (keepZoomLevel) state.releaseNow();
         else state.reset();
         cancelLook();
         client = nullptr;
+        smoothDrop = true;
     }
     float fov(IClientInstance const&, float base) const;
     float sensitivity(LocalPlayer const&) const;
+    // The turn (pitch, yaw in degrees) the view takes this frame: the mouse's
+    // turn as read, or smoothed while Smooth camera applies.
+    camera::smooth::Turn smoothTurn(LocalPlayer&, float pitch, float yaw);
     // The shown magnification while Zoom is held for this client.
     std::optional<float> magnification(IClientInstance const&) const;
 #if defined(LAMIUM_CAMERA_PROBE) || defined(LAMIUM_CAMERA_POSITION_PROBE)

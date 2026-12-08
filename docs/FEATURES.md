@@ -50,6 +50,20 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 - Other players still see your body where it stands. Moving only the camera
   does not make the game load new terrain.
 
+### Smooth camera
+
+- The view follows the mouse late and smoothly, for recording: the body's
+  view, Freelook and FreeCamera alike. Turn smoothness sets how late; Max turn
+  speed caps how fast the view turns (0: no cap), and a faster flick
+  catches up over the next frames.
+- FreeCamera's movement eases in and out with its own Flight smoothness
+  (up to about 3 seconds), so a recording has no sudden starts or stops.
+- Zoom eases too while Smooth camera is on, with Smooth camera's own Zoom
+  smoothness. Zoom's own Zoom smoothness (off by default) does the same
+  for everyday use; Smooth camera wins while it is on.
+- A menu, focus loss, world exit and dimension change drop the turn still
+  to come. Controller and touch turning are left as they are.
+
 ### Night Vision
 
 Works under Simple and Fancy graphics, Vibrant Visuals and ray tracing. The

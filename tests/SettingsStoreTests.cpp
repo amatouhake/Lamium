@@ -27,6 +27,11 @@ void settingsStoreTests() {
                   && bands.regions[Top].size() == 1 && bands.regions[Top][0].share == 100,
               "the bands load by region and page, leaving out what is unknown or malformed");
     }
+    check(decodeSettings("{}").camera.zoomSmoothness == 0
+              && decodeSettings(R"({"camera":{"zoomSmoothness":60}})").camera.zoomSmoothness == 60
+              && decodeSettings(R"({"camera":{"smoothZoom":true,"zoomSmoothness":60}})").camera.zoomSmoothness == 60
+              && decodeSettings(R"({"camera":{"smoothZoom":false,"zoomSmoothness":60}})").camera.zoomSmoothness == 0,
+          "Zoom smoothness starts off, and an old off Smooth zoom switch reads as 0 % (L-435)");
     check(decodeSettings("{}").information.targetSchematic
           && !decodeSettings(R"({"information":{"targetSchematic":false}})").information.targetSchematic,
           "schematic information on the target card is on unless turned off");
@@ -788,6 +793,15 @@ void settingsStoreTests() {
         Settings converted = decodeSettings(R"({"map":{"textSize":65},"hud":{"minimap":{"scale":150}}})");
         writeSettings(path, converted);
         check(readSettings(path).hud.minimap.standardText, "a converted text choice survives a save and does not convert again");
+    }
+    {
+        // L-435: a file from before Zoom smoothness lost its switch keeps a chosen strength after a save.
+        { std::ofstream file(path, std::ios::trunc); file << R"({"camera":{"smoothZoom":false,"zoomSmooth":false,"zoomSmoothness":50}})"; }
+        Settings chosen = readSettings(path);
+        check(chosen.camera.zoomSmoothness == 0, "an old off switch reads as 0 %");
+        chosen.camera.zoomSmoothness = 60;
+        writeSettings(path, chosen);
+        check(readSettings(path).camera.zoomSmoothness == 60, "a strength chosen after the change survives the next load");
     }
     {
         Settings target;

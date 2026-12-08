@@ -71,7 +71,16 @@ plus two unbound FreeCamera speed actions.
   Toggle switches on at the press and off at the release of a plain tap, and
   a hold that used the wheel leaves Zoom on.
 - Pressing and releasing switch at once, whatever the Animations setting;
-  only wheel changes ease (decided 2026-10-06).
+  only wheel changes ease (decided 2026-10-06). Zoom smoothness is the
+  exception, raised by choice:
+- Zoom smoothness (L-435) 0-100 %, 0 by default (off; one slider, no
+  switch, as it has no toggle key); 50 % is about .1 s, 100 % about .36 s:
+  Zoom eases in from 1x on the press, back to 1x after the release, slower
+  on the wheel, as a critically damped spring (the speed carries over
+  between notches, so a pause between finger strokes does not stop and
+  restart the zoom; 2 / time constant as its rate), and the view
+  turns smoothly while zoomed (Smooth camera's turn smoother). A menu or
+  other screen, focus loss and world exit end it at once.
 - The magnification shows as "×12.5" in its own HUD element (small, dimmed,
   below the crosshair by default, movable in HUD layout).
 - The toggle toast's default sits above the armor and absorption rows
@@ -127,6 +136,39 @@ plus two unbound FreeCamera speed actions.
   included; the hotbar hides its control for each draw only. Only while
   FreeCamera owns the view; no game option changes.
 - Ends on its key, release (Hold), death, world exit and dimension change.
+
+### Smooth camera (L-435)
+
+- The mouse's turn is gathered and handed to the view over the following
+  frames: each frame turns by a share of what is gathered, set by the time
+  since the last frame (frame-rate independent). Turn smoothness 0-100 %
+  in steps of 5 (50 by default, about .16 s) sets the time constant, up to
+  about .6 s at 100 %; Zoom's rows use a gentler curve (100 % about .36 s).
+  Every smoothness row runs 0-100 % in steps of 5, and 0 eases nothing:
+  under Smooth camera that switches its part off (the cap still holds).
+- Max turn speed 0-360°/s in steps of 15 (0: no limit) caps each frame;
+  the rest stays gathered and follows (provisional: queued, not dropped).
+  A saved value above 360 reads as 360.
+- Smoothing comes before Zoom's turn correction, so a zoomed view turns
+  slower than the cap. It applies wherever the turn goes: the body's view,
+  Freelook and FreeCamera.
+- Flight smoothness 0-100 % (50 by default) eases FreeCamera's velocity
+  toward the keys (start, stop, speed keys, sprint): 0 moves at once, 5 %
+  about .06 s, 100 % about 3 s, longer than turning because keys turn the
+  direction by 90 degrees at once. The body's own movement stays the
+  game's. A menu or other screen, focus loss and world exit stop
+  FreeCamera at once.
+- Smooth camera also eases Zoom as Zoom's own Zoom smoothness does
+  (below), with its own Zoom smoothness (100 % by default, for recording),
+  and it wins: while it is on, its row sets Zoom's easing and the turn
+  while zoomed; Zoom's own row applies only with it off.
+- Provisional (2026-12-08): the gathered turn is dropped on a menu or any
+  screen other than play, Lamium's screens, focus loss, world exit,
+  dimension change, Freelook or FreeCamera starting or ending and a frame
+  later than .25 s; controller and touch
+  turning (the client's input mode not Mouse) pass unsmoothed.
+- Pure part: `features/camera/SmoothTurn.h`; the turn hook (`TurnHook`)
+  feeds it. Idle frames with nothing gathered make no game reads.
 
 ### Underground terrain visibility (L-37; implemented 2026-10-07)
 
@@ -261,6 +303,9 @@ another path.
 
 - Below 1x the held item drifts toward the screen center (the hand follows
   the wider projection); accepted for now.
+- Smooth camera does not hide FreeCamera's redraw when it enters or leaves
+  terrain; Keep underground view "Always" avoids it at a frame-rate cost,
+  so the choice is the player's (a note in Smooth camera's help, L-435).
 - Past the edge of the loaded area, where the client holds no chunk under
   the camera, the game queues no terrain at all, loaded terrain included;
   mobs and the sky still draw. A known issue, no restriction
