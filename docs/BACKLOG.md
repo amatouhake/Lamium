@@ -145,8 +145,8 @@ from the file); never restate them here.
    movement, L-287 minimap arrow look) wait for their item's resume
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
-   two of L-436 target card ignore list, L-448 bundle contents and L-414
-   redstone power (dust digits, small choices left); L-435 smooth camera turning, L-447
+   two of L-448 bundle contents and L-414 redstone power (being built);
+   L-436 target card ignore list is parked; L-435 smooth camera turning, L-447
    paper doll always visible and L-449 entity highlight are done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
@@ -223,7 +223,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
-- [L-436](backlog/L-436.md) Target card: an ignore list (Design): Open, not started (requested on Discord 2026-11-24)
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design): Research done (2026-12-08): the game's wheel reaches only the stacks its tooltip shows; the maintainer chooses the way; asked for on Discord (2026-12-03)
@@ -234,6 +233,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Later / parked
 
+- [L-436](backlog/L-436.md) Target card: an ignore list (Design): Parked (maintainer 2026-12-08): the use is too narrow for now (requested on Discord 2026-11-24)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Parked (maintainer 2026-12-08): not started while it means changing state on the integrated server (asked for on Discord 2026-12-04)
 - [L-461](backlog/L-461.md) Entity highlight: a model outline or glow (Research): Parked (maintainer 2026-12-08): Entity highlight keeps its box; reopen with a new way to draw the model flat or outlined
 - [L-166](backlog/L-166.md) Villager trade helpers: favorites and assisted trading (Design): Part 1 (Shift + right-click repeated trading) shipped in 0.2.1; part 2 parked (maintainer 2026-12-04), not approved to build
