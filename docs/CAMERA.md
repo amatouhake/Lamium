@@ -73,7 +73,7 @@ plus two unbound FreeCamera speed actions.
 - Pressing and releasing switch at once, whatever the Animations setting;
   only wheel changes ease (decided 2026-10-06). Smooth zoom is the
   exception, switched on by choice:
-- Smooth zoom (L-435, off by default) with Zoom smoothness 5-100 % (50 by
+- Smooth zoom (L-435, off by default) with Zoom smoothness 0-100 % (50 by
   default, about .1 s; up to about .36 s at 100 %):
   Zoom eases in from 1x on the press, back to 1x after the release, slower
   on the wheel, as a critically damped spring (the speed carries over
@@ -141,10 +141,11 @@ plus two unbound FreeCamera speed actions.
 
 - The mouse's turn is gathered and handed to the view over the following
   frames: each frame turns by a share of what is gathered, set by the time
-  since the last frame (frame-rate independent). Turn smoothness 5-100 %
+  since the last frame (frame-rate independent). Turn smoothness 0-100 %
   in steps of 5 (50 by default, about .16 s) sets the time constant, up to
   about .6 s at 100 %; Zoom's rows use a gentler curve (100 % about .36 s).
-  Every smoothness row moves in steps of 5.
+  Every smoothness row runs 0-100 % in steps of 5, and 0 eases nothing:
+  under Smooth camera that switches its part off (the cap still holds).
 - Max turn speed 0-360°/s in steps of 15 (0: no limit) caps each frame;
   the rest stays gathered and follows (provisional: queued, not dropped).
   A saved value above 360 reads as 360.

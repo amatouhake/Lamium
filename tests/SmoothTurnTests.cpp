@@ -138,7 +138,16 @@ void smoothTurnTests() {
         zoom.releaseNow();
         check(!zoom.showing() && zoom.fov(70) == 70, "a menu or focus loss ends smoothed Zoom at once");
     }
-    check(normalizeSmoothness(0) == minSmoothness && normalizeSmoothness(500) == maxSmoothness, "smoothness stays in range");
+    check(normalizeSmoothness(-5) == 0 && minSmoothness == 0 && normalizeSmoothness(500) == maxSmoothness, "smoothness stays in range");
+    check(timeConstant(0) == 0 && turnTimeConstant(0) == 0 && normalizeSmoothness(2) == 0 && normalizeSmoothness(3) == 5,
+          "0 % eases nothing on every smoothness row");
+    {
+        Smoother s;
+        Turn out = s.step({10, -4}, .016, Lag{turnTimeConstant(0)}, 0);
+        check(out.x == 10 && out.y == -4 && s.idle(), "turn smoothness 0 hands the whole turn over in the same frame");
+        out = s.step({90, 0}, .1, Lag{0}, 300);
+        check(std::abs(out.x - 30) < 1e-9 && std::abs(s.left().x - 60) < 1e-9, "the speed cap still holds at 0 %");
+    }
     check(std::abs(turnTimeConstant(defaultSmoothness) - .16) < .001 && std::abs(turnTimeConstant(maxSmoothness) - .61) < .001
               && std::abs(timeConstant(maxSmoothness) - .36) < .001,
           "turning reaches .6 s with .16 s in the middle; Zoom keeps its curve");

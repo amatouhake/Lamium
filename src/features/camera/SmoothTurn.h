@@ -13,8 +13,9 @@
 namespace lamium::camera::smooth {
 // Percent rows move in steps of 5; 1 % was finer than needed (maintainer, 2026-12-08).
 inline constexpr int smoothnessStep = 5;
-// Turn smoothness sits in the middle by default (maintainer, 2026-12-08).
-inline constexpr int minSmoothness = 5, maxSmoothness = 100, defaultSmoothness = 50;
+// Every smoothness row runs 0-100 %, 0 easing nothing; turn smoothness sits in
+// the middle by default (maintainer, 2026-12-08).
+inline constexpr int minSmoothness = 0, maxSmoothness = 100, defaultSmoothness = 50;
 // 100 % suits Zoom while recording, too strong for everyday Smooth zoom (maintainer, 2026-12-08).
 inline constexpr int defaultZoomSmoothness = 50, defaultRecordingZoomSmoothness = 100;
 // Flight smoothness in percent; 0 moves at once.
@@ -24,15 +25,17 @@ inline constexpr int minSpeed = 0, maxSpeed = 360, speedStep = 15, defaultSpeed 
 // A frame later than this follows a stall (a menu, a loading screen): the turn
 // still gathered is dropped, not handed out at once.
 inline constexpr double gap = .25;
-// Zoom's time constant for a smoothness in percent: 5 % follows within a
-// frame or two, 100 % is about .36 s (both Zoom rows were judged on it).
+// Zoom's time constant for a smoothness in percent: 0 none, 5 % follows within
+// a frame or two, 100 % is about .36 s (both Zoom rows were judged on it).
 inline double timeConstant(int smoothness) {
+    if (smoothness <= minSmoothness) return 0;
     double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
     return .01 + t * t * .35;
 }
 // Turning reaches further: 50 % about .16 s (the maintainer's liked 65 % of
 // the Zoom curve), 100 % about .6 s, nearly two seconds to catch up.
 inline double turnTimeConstant(int smoothness) {
+    if (smoothness <= minSmoothness) return 0;
     double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
     return .01 + t * t * .6;
 }
@@ -66,7 +69,7 @@ public:
         pending.x += input.x;
         pending.y += input.y;
         if (!(seconds > 0)) return {};
-        double share = 1 - std::exp(-seconds / std::max(lag.seconds, .001));
+        double share = lag.seconds > 0 ? 1 - std::exp(-seconds / lag.seconds) : 1.0;
         Turn out{pending.x * share, pending.y * share};
         if (limit > 0 && std::isfinite(limit)) {
             double length = std::hypot(out.x, out.y), most = limit * seconds;
