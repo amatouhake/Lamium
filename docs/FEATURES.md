@@ -54,7 +54,7 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 
 - The view follows the mouse late and smoothly, for recording: the body's
   view, Freelook and FreeCamera alike. Turn smoothness sets how late; Max turn
-  speed caps how fast the view turns (0: no cap), and a faster flick
+  speed caps how fast the view turns (No limit at the right end), and a faster flick
   catches up over the next frames.
 - FreeCamera's movement eases in and out with its own Flight smoothness
   (up to about 3 seconds), so a recording has no sudden starts or stops.

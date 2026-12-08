@@ -38,6 +38,22 @@ void settingsRowsTests() {
               && input::fixedUses(drop, {{input::Device::Key, 0x10}, {input::Device::Key, 0x51}}, {q}),
               "find by key finds a drop gesture by the game's drop key");
     }
+    if (auto speed = settings::find("camera.smoothMaxSpeed")) {
+        Settings s;
+        s.camera.smoothMaxSpeed = 0;
+        check(ui::optionValueText(*speed, speed->read(s), translate) == "No limit"
+                  && speed->numeric->lastNumber() == 360 && speed->numeric->minimum == 15,
+              "no limit shows by name at the right end of Max turn speed, after 360");
+        speed->adjust(s, -1);
+        check(s.camera.smoothMaxSpeed == 360 && ui::optionValueText(*speed, speed->read(s), translate) == "360°/s",
+              "one step left of no limit is 360");
+        speed->adjust(s, 1);
+        speed->adjust(s, 1);
+        check(s.camera.smoothMaxSpeed == 0, "no limit is the right end");
+        speed->numeric->write(s, 15);
+        speed->adjust(s, -1);
+        check(s.camera.smoothMaxSpeed == 15, "15 is the left end");
+    } else check(false, "Max turn speed has a row");
     check(ui::actionTitle(input::Action::Zoom, translate) == "Zoom"
           && ui::actionTitle(input::Action::HideWeather, translate) == "Hide effects > Rain and snow"
           && ui::actionTitle(input::Action::FreeCameraSpeedUp, translate) == "FreeCamera > Increase speed"

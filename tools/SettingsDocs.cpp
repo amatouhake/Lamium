@@ -239,7 +239,8 @@ std::string pageText(Language const& language) {
                 if (help.empty()) help = page.tr(r.feature->description);
                 if (o.numeric && !o.numeric->names) {
                     auto pattern = page.tr("numberRangeLine");
-                    help = page.join(help, std::vformat(pattern, std::make_format_args(o.numeric->minimum, o.numeric->maximum)));
+                    float last = o.numeric->lastNumber();
+                    help = page.join(help, std::vformat(pattern, std::make_format_args(o.numeric->minimum, last)));
                 }
                 c.help = text(help);
                 children.push_back(c);

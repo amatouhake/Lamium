@@ -62,6 +62,9 @@ void smoothTurnTests() {
     check(normalizeSpeed(-5) == 0 && normalizeSpeed(37) == 30 && normalizeSpeed(38) == 45 && normalizeSpeed(1440) == 360
               && maxSpeed == 360 && speedStep == 15,
           "the speed limit snaps to 15 degree steps up to 360");
+    check(shownSpeed(0) == 375 && shownSpeed(15) == 15 && shownSpeed(360) == 360 && savedSpeed(375) == 0 && savedSpeed(0) == 0
+              && savedSpeed(15) == 15 && savedSpeed(360) == 360 && savedSpeed(7) == 15,
+          "Max turn speed shows no limit one step past 360 and saves it as 0");
     {
         // FreeCamera's velocity eases toward the keys while Smooth camera is on.
         using V = lamium::DetachedCameraMotion::Vector;

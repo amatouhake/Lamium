@@ -60,6 +60,13 @@ inline int normalizeSpeed(int value) {
     value = std::clamp(value, minSpeed, maxSpeed);
     return (value + speedStep / 2) / speedStep * speedStep;
 }
+// Max turn speed's row shows no limit (saved 0) one step past the top, so it
+// runs from slow to unlimited; shownSpeed and savedSpeed map between the two.
+inline int shownSpeed(int saved) { return saved <= minSpeed ? maxSpeed + speedStep : normalizeSpeed(saved); }
+inline int savedSpeed(int shown) {
+    if (shown > maxSpeed || shown <= minSpeed) return minSpeed;
+    return normalizeSpeed(std::max(shown, speedStep));
+}
 struct Turn { double x = 0, y = 0; };
 class Smoother {
 public:

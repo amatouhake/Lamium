@@ -148,7 +148,8 @@ plus two unbound FreeCamera speed actions.
   about .6 s at 100 %; Zoom's rows use a gentler curve (100 % about .36 s).
   Every smoothness row runs 0-100 % in steps of 5, and 0 eases nothing:
   under Smooth camera that switches its part off (the cap still holds).
-- Max turn speed 0-360°/s in steps of 15 (0: no limit) caps each frame;
+- Max turn speed 15-360°/s in steps of 15, then No limit at the right end
+  (the default; saved as 0, typed as 0), caps each frame;
   the rest stays gathered and follows, at most one second of turning at
   the cap; beyond that it is dropped, so the view stops about a second
   after the mouse.
