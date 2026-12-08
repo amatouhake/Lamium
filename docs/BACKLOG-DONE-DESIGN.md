@@ -2,6 +2,7 @@
 
 Finished, closed and parked Design items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-435](backlog/done/L-435.md) Smooth camera turning for recording
 - [L-459](backlog/done/L-459.md) The minimap's frame
 - [L-457](backlog/done/L-457.md) Map drawing looked at again as a whole
 - [L-453](backlog/done/L-453.md) Players off the minimap point their way from its edge

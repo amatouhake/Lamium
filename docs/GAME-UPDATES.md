@@ -325,9 +325,11 @@ the entity event id for being hit (FreeCamera "leave on hit").
 ### `src/features/camera/CameraSessions.cpp`
 Hooks: `FovHook`, `FreeCameraSetupHook`, `FreeCameraInterpolatedPosition`, `TurnHook`, `DimensionHook`, `FocusHook`, `PerspectiveLockHook`, `ExtractFreeCameraInput`
 Meaning: the camera matrices `setupCamera` produces, the interpolated actor
-position used for rendering, turn deltas in degrees, the input extraction
-order (movement read before the player moves). Checked by Zoom, Freelook
-and FreeCamera smoke tests.
+position used for rendering, turn deltas in degrees (pitch, yaw; Smooth
+camera's speed cap counts on it), the input extraction order (movement read
+before the player moves). Smooth camera reads the client's input mode to
+leave controller and touch turning alone. Checked by Zoom, Freelook and
+FreeCamera smoke tests.
 
 ### `src/features/camera/CameraTrace.cpp`
 Hooks: `CameraDependenciesTraceHook`, `CameraTraceHook`

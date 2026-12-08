@@ -27,7 +27,7 @@ struct GroupInfo {
     std::span<std::string_view const> features; // in display order
 };
 namespace group_members {
-inline constexpr std::string_view camera[] = {"zoom", "freelook", "freecamera"};
+inline constexpr std::string_view camera[] = {"zoom", "freelook", "freecamera", "smoothCamera"};
 inline constexpr std::string_view look[] = {"nightVision", "hideOffhand", "hideEffects", "connectedTextures"};
 inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", "paperDoll", "automationStatus"};
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
@@ -82,6 +82,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"zoom", "feature.zoom", "help.zoom", "", false, input::Action::Zoom},
     {"freelook", "feature.freelook", "help.freelook", "", false, input::Action::Freelook},
     {"freecamera", "feature.freecamera", "help.freecamera", "", false, input::Action::FreeCamera},
+    {"smoothCamera", "feature.smoothCamera", "help.smoothCamera", "camera.smoothCamera", false, input::Action::ToggleSmoothCamera},
     {"nightVision", "feature.nightVision", "help.nightVision", "lighting.nightVision", false, input::Action::NightVision},
     {"hideOffhand", "feature.hideOffhand", "help.hideOffhand", "visuals.hideOffhand", false, input::Action::HideOffhand},
     {"hideEffects", "feature.hideEffects", "help.hideEffects", "visuals.hideEffects", false, input::Action::ToggleHideEffects},

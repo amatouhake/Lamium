@@ -46,6 +46,9 @@ void numberInputTests() {
         float middle = (range.minimum+range.maximum)/2;
         if (range.minimum == std::floor(range.minimum) && range.maximum == std::floor(range.maximum)) middle = std::floor(middle);
         if (option.id == "camera.freeCameraSpeed") middle = lamium::camera::normalizeFlightSpeed(middle);
+        if (option.id == "camera.smoothness" || option.id == "camera.zoomSmoothness" || option.id == "camera.smoothCameraZoom"
+            || option.id == "camera.flightSmoothness")
+            middle = static_cast<float>(lamium::camera::smooth::snapSmoothness(static_cast<int>(middle)));
         editor.begin(middle);
         auto parsed = editor.parsed(range.minimum,range.maximum);
         check(parsed.has_value(), "numeric catalog range accepts its midpoint");

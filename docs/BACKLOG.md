@@ -146,8 +146,8 @@ from the file); never restate them here.
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
    two of L-436 target card ignore list, L-447 paper doll always visible, L-448 bundle contents,
-   L-449 entity highlight, L-435 smooth camera turning and L-414 redstone
-   power (research first). Agree open choices before building.
+   L-449 entity highlight and L-414 redstone power (research first); L-435
+   smooth camera turning is done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -189,13 +189,13 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Feature work and research
 
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
-- [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Open, not started; the button's choice is agreed (maintainer 2026-11-20)
+- [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
-- [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Open, not rechecked since the 2026-11-23 review (moved out of L-359, 2026-12-04)
+- [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Rechecked in code 2026-12-08: all five stand; "make" works with Recipes off (seen in game); three are the maintainer's choice
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
-- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): Research partly done: the client reads the range (4 in a local world); two checks left before the presentation is agreed
+- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
-- [L-414](backlog/L-414.md) Redstone power level overlay (Research): Open; first step is finding why the resource pack way stopped working; a player request (BACKLOG order 2)
+- [L-414](backlog/L-414.md) Redstone power level overlay (Design): Research done (2026-12-08): dust power follows the server, a comparator's level and the client circuit graph do not; what to show is the maintainer's choice; a player request (BACKLOG order 2)
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
@@ -203,7 +203,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
 - [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); left: light-blue entity feet changing shade, low priority
-- [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Design): Direction decided (2026-11-06); waiting for the in-game range check.
+- [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Design): Range seen in game at levels 1 to 4 and the level read from the client (2026-12-08); waiting for the key or menu choice
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
 - [L-165](backlog/L-165.md) Mass Craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
@@ -211,15 +211,15 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design done; Research first): Planned, nothing built; no step starts until the maintainer says so
 - [L-15](backlog/L-15.md) Breaking and placement restrictions (Design): Breaking shipped in 0.1.8 and stays until replaced; the whole plan is reopened for redesign before placement is built
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
-- [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): Open; next step is the transparent-texture test pack (no code)
-- [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; headers read 2026-11-12, next trace not run
-- [L-30](backlog/L-30.md) Ender Dragon multipart hitboxes on Bedrock (Research): Probed: parts are readable on the client; waiting for a real End dragon check, a server check and the color choice
+- [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
+- [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
+- [L-30](backlog/L-30.md) Ender Dragon multipart hitboxes on Bedrock (Design): Research done: all eight parts read on a real End dragon, locally and on a local BDS (2026-12-08); waiting for the color choice
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs are L-428, L-429 and L-433 (L-426 and L-427 done); the game's side (render distance, mob drawing) is not taken up
-- [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Open, not started (from L-105's profiles, 2026-11-29)
-- [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Open; read in code 2026-11-30, nothing built (0.04 ms at a 5-chunk render distance against 1.07 at 64)
-- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug View (Research): Open, not started (from the L-426 profiles, 2026-11-30)
+- [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Split measured 2026-12-08: drawing the panel's text is nearly all of it; the cut waits for the maintainer
+- [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Measured 2026-12-08: at 64 chunks the scan spends its whole budget every frame on partial chunks; the rule waits for the maintainer
+- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug View (Research): Split measured at a light place 2026-12-08 (text drawing leads); the schematic part and the cut are open
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
@@ -227,9 +227,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-447](backlog/L-447.md) Keep the paper doll always visible (Research): Built on night/L-447 (provisional) and seen by Claude in game (2026-12-08); waiting for the maintainer
-- [L-448](backlog/L-448.md) One box for a bundle's contents (Design / Research): Open; asked for on Discord (2026-12-03), nothing looked at in game
-- [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Open, not started (asked for on Discord 2026-12-04; the maintainer takes it up)
-- [L-435](backlog/L-435.md) Smooth camera turning for recording (Design): Open, not started; requested on Discord 2026-11-29; a player request (BACKLOG order 2)
+- [L-448](backlog/L-448.md) One box for a bundle's contents (Design): Research done (2026-12-08): the game's wheel reaches only the stacks its tooltip shows; the maintainer chooses the way; asked for on Discord (2026-12-03)
+- [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Box version built on night/L-449 (provisional, no list screen yet) and seen by Claude in game (2026-12-08); outline researched in headers only
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)

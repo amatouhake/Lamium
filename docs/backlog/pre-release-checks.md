@@ -34,6 +34,11 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
+### Left from work after 0.10.4
+
+- Smooth camera (L-435, passed on `66938118` for turning, flight, both
+  Zoom smoothness rows and the body's view): turning in Freelook, servers.
+
 ### Left from 0.10.4
 
 - Recipes: an add-on whose creative entries share one id (L-363's few
