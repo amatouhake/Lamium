@@ -212,8 +212,8 @@ Block highlight's page with entity types: the listed types with how many
 of each the client has within the render distance (counted twice a
 second), removing, and a search over every type the world's actor factory
 names (aliases left out), the entities around and the listed ones; the
-icon is the type's spawn egg or item, as on the target card. Built on
-`night/L-449` (2026-12-08); a model outline or glow is not taken up
+icon is the type's spawn egg or item, as on the target card. A model
+outline or glow is not taken up
 ([L-461](backlog/L-461.md)).
 
 ### Line drawing

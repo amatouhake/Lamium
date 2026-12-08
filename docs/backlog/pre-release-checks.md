@@ -40,6 +40,9 @@ release. Look at an entry when its feature misbehaves or is changed.
   Zoom smoothness rows and the body's view): turning in Freelook, servers.
 - Paper doll always shown (L-447, passed on `ace0b807`): other languages,
   Pocket UI, servers.
+- Entity highlight (L-449, passed through `b4b08a8c`; the review's name
+  toast and zh-TW wording after it): the aim key's toast naming the type
+  on a named mob or another player, the End, Pocket UI.
 
 ### Left from 0.10.4
 

@@ -145,9 +145,9 @@ from the file); never restate them here.
    movement, L-287 minimap arrow look) wait for their item's resume
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
-   two of L-436 target card ignore list, L-448 bundle contents,
-   L-449 entity highlight and L-414 redstone power (research first); L-435
-   smooth camera turning and L-447 paper doll always visible are done. Agree open choices before building.
+   two of L-436 target card ignore list, L-448 bundle contents and L-414
+   redstone power (research first); L-435 smooth camera turning, L-447
+   paper doll always visible and L-449 entity highlight are done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -227,7 +227,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-448](backlog/L-448.md) One box for a bundle's contents (Design): Research done (2026-12-08): the game's wheel reaches only the stacks its tooltip shows; the maintainer chooses the way; asked for on Discord (2026-12-03)
-- [L-449](backlog/L-449.md) Entity highlight: chosen entity types stand out (Design): Box version and its list on night/L-449 (provisional); box and list OK by the maintainer on `0d7cde2b` (2026-12-08); OK by the maintainer through `64da9500` (2026-12-08); the toast for left-out boxes OK on `b4b08a8c`; ready for main
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Design): Open, not started (asked for on Discord 2026-12-05)
 - [L-455](backlog/L-455.md) Keep a full copy of an item to give back in Creative (Design): Waiting for the maintainer: whether Lamium may change state on the integrated server (asked for on Discord 2026-12-04)
