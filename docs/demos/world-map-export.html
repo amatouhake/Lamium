@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World map: save an area as an image</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ワールドマップの範囲を画像で保存（L-462）</h1>
+    <p class="lk-lede">左上が今のワールドマップと地面の右クリックメニューです（上下のバーとメニューは WorldMap.cpp と同じ寸法）。推奨案は「場面」を順に押すと、メニュー → ドラッグ → 保存 → 知らせ の流れが見られます。地形は仮の絵で、ゲームの地図ではありません。黒いところは記録のない場所です。</p>
+    <p class="lk-meta">L-462 · 2026-12-08 · 決めること: 範囲の選び方、縮尺、画像に入れるもの、記録のない場所、保存先</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>推奨案（まだ決定ではありません）</b>
+    <ul>
+      <li><b>選び方</b>: 地面の右クリックメニューに「範囲を画像で保存…」。押すと範囲を選ぶ状態になり、左ドラッグで四角を引きます（ホイールの拡大縮小はそのまま、Esc でやめる）。離すと「保存」「やめる」が出て、保存は押したときだけ。</li>
+      <li><b>縮尺</b>: 1 ブロック = 1 ピクセル。長い辺が 4096 ピクセルを超える範囲は、1 ピクセル = 2・4・8… ブロックに自動で粗くし、四角の下にピクセル数と一緒に出します。</li>
+      <li><b>入れるもの</b>: 地図に今出ている地形だけ（地表か洞窟かも今の表示のまま）。ウェイポイントやプレイヤーの印は入れません。印は画面の大きさで描くもので、1 ブロック = 1 ピクセルの画像には合わないためです。</li>
+      <li><b>記録のない場所</b>: 透明。ほかの画像に重ねたり、地図の外枠を気にせず使えたりします。</li>
+      <li><b>ファイル</b>: PNG。Lamium の中にすでに PNG を書き出す部品（stb_image_write、ConnectedSprites.cpp）があります。保存先は <code>mods/Lamium/map-images/</code>、名前は「ディメンション_X_Z_日時.png」。保存したことと名前は、ワールドマップの知らせの箱（下のバーの上、2.5 秒）に出します。</li>
+      <li><b>遠い範囲</b>: 記録済みの領域ファイルを裏で読みながら組み立て、地図は使えるまま。保存中は知らせの箱に進み具合を出します。ワールドを抜けたら捨てます。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li>範囲の選び方: 推奨（右クリック → ドラッグ）か、案 B（表示中の範囲をそのまま保存。手順は一つで済みますが、細かく範囲を決めるには拡大縮小と移動で合わせることになります）か。</li>
+      <li>縮尺: 自動（推奨）でよいか、保存の前に「1 ピクセル = 1・2・4 ブロック」を選べるようにするか。</li>
+      <li>画像に入れるもの: 地形だけ（推奨）か、ウェイポイントの印と名前も入れるか（下の「別案」の画像）。</li>
+      <li>記録のない場所: 透明（推奨）か、地図と同じ黒か。</li>
+      <li>保存先のフォルダーを開くボタンが要るか（今の案は知らせの箱に名前を出すだけ）。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const W = 420, H = 260, BOTTOM = 13;
+const T = {
+  menuArea: Lamium.text(['Save an area as an image…', '範囲を画像で保存…', '将区域保存为图片…', '將區域儲存為圖片…']),
+  menuView: Lamium.text(['Save this view as an image', '表示中の範囲を画像で保存', '将当前视图保存为图片', '將目前檢視儲存為圖片']),
+  dragHint: Lamium.text(['Drag: choose the area  Wheel: zoom  Esc: cancel', 'ドラッグ：範囲を選ぶ　ホイール：拡大縮小　Esc：やめる', '拖动: 选择区域  滚轮: 缩放  Esc: 取消', '拖曳: 選擇區域  滾輪: 縮放  Esc: 取消']),
+  size: Lamium.text(['{} x {} blocks → {} x {} px', '{} × {} ブロック → {} × {} px', '{} × {} 格 → {} × {} 像素', '{} x {} 格 → {} x {} 像素']),
+  coarse: Lamium.text(['1 px = {} blocks', '1 px = {} ブロック', '1 像素 = {} 格', '1 像素 = {} 格']),
+  save: Lamium.text(['Save', '保存', '保存', '儲存']),
+  cancel: Lamium.text(['Cancel', 'やめる', '取消', '取消']),
+  saving: Lamium.text(['Saving the map image… {} / {} regions', '地図の画像を保存中… {} / {} 領域', '正在保存地图图片… {} / {} 区域', '正在儲存地圖圖片… {} / {} 區域']),
+  saved: Lamium.text(['Map image saved: {}', '地図の画像を保存しました: {}', '已保存地图图片: {}', '已儲存地圖圖片: {}']),
+};
+const fmt = (strings, ...args) => { let i = 0; return Lamium.pick(strings).replace(/\{\}/g, () => String(args[i++])); };
+
+const state = { step: 'menu', size: 'small' };
+const STEPS = [['menu', '① メニュー'], ['drag', '② ドラッグ中'], ['chosen', '③ 離したところ'], ['saving', '④ 保存中'], ['saved', '⑤ 保存した']];
+const SIZES = [['small', '小さい範囲（400 × 270）'], ['large', '大きい範囲（5000 × 3000）']];
+// Two views of the same placeholder world: near (2 blocks a GUI unit) and far (16 blocks a GUI unit).
+const VIEWS = {
+  small: { cx: -640, cz: 1300, scale: .5, area: [-900, 1150, -500, 1420],
+    explored: (x, z) => Math.abs(z - 1300 - 120 * Math.sin(x / 150)) < 170 && x < -280 },
+  large: { cx: -600, cz: 1300, scale: 1 / 16, area: [-3100, -100, 1900, 2900],
+    explored: (x, z) => Math.abs(z - 1300 - 900 * Math.sin(x / 1800)) < 1150 && x > -3600 && x < 2700 },
+};
+const blocksPerPixel = (w, h) => { let b = 1; while (Math.max(w, h) / b > 4096) b *= 2; return b; };
+
+function mapScreen(stage, view, { hint, where = 'X -875  Y 63  Z 1374' } = {}) {
+  const bar = Lamium.worldMapBar(stage, W, {
+    dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }, { text: Lamium.t('worldMap.nether') }, { text: Lamium.t('worldMap.end') }],
+    terrain: Lamium.t('worldMap.surface'),
+  });
+  const top = bar.top, mapH = H - top - BOTTOM;
+  const m = Lamium.worldMapTerrain(stage, 0, top, W, mapH, view);
+  Lamium.worldMapBottom(stage, W, H, { where, hint, scale: view.scale });
+  return { top, mapH, ...m };
+}
+function groundMenu(extra, hovered) {
+  const items = [
+    { text: Lamium.t('worldMap.addHere') }, { text: Lamium.t('worldMap.teleportHere') },
+    { text: Lamium.t('worldMap.copyCoordinates') }, { text: Lamium.t('worldMap.copySeed') },
+  ];
+  if (extra) items.push({ text: Lamium.pick(extra), hover: hovered });
+  items.push({ rule: true }, { text: Lamium.t('worldMap.openSeedMap') });
+  return { head: '-875, 63, 1374', items };
+}
+function areaLines(w, h) {
+  const b = blocksPerPixel(w, h), lines = [fmt(T.size, w, h, Math.ceil(w / b), Math.ceil(h / b))];
+  if (b > 1) lines.push(fmt(T.coarse, b));
+  return lines;
+}
+function recommended(stage) {
+  const view = VIEWS[state.size], [ax0, az0, ax1, az1] = view.area, w = ax1 - ax0, h = az1 - az0;
+  const dragging = state.step === 'drag' || state.step === 'chosen';
+  const m = mapScreen(stage, view, { hint: dragging ? Lamium.pick(T.dragHint) : undefined });
+  const a = m.toScreen(ax0, az0), b = m.toScreen(ax1, az1);
+  if (state.step === 'menu') {
+    const at = m.toScreen(ax0 + w * .3, az0 + h * .3);
+    Lamium.worldMapMenu(stage, at.x, at.y, groundMenu(T.menuArea, true));
+  } else if (state.step === 'drag') {
+    // Mid-drag: the far corner still moving, the size follows it.
+    const mid = m.toScreen(ax0 + w * .8, az0 + h * .75);
+    Lamium.worldMapArea(stage, a.x, a.y, mid.x, mid.y, { lines: areaLines(Math.round(w * .8), Math.round(h * .75)), top: m.top, bottom: H - BOTTOM });
+  } else if (state.step === 'chosen') {
+    Lamium.worldMapArea(stage, a.x, a.y, b.x, b.y, { lines: areaLines(w, h), top: m.top, bottom: H - BOTTOM,
+      buttons: [{ text: Lamium.pick(T.save), kind: 'primary', hovered: true }, { text: Lamium.pick(T.cancel) }] });
+  } else {
+    const regions = Math.ceil(w / 512) * Math.ceil(h / 512);
+    const text = state.step === 'saving' ? fmt(T.saving, Math.ceil(regions / 3), regions)
+      : fmt(T.saved, `overworld_${ax0}_${az0}_20261208-2114.png`);
+    Lamium.notice(stage, W / 2, H - BOTTOM - 16, W - 8, text);
+  }
+}
+function viewAsShown(stage) {
+  const view = VIEWS[state.size], m = mapScreen(stage, view);
+  const tl = m.toWorld(0, m.top), br = m.toWorld(W, m.top + m.mapH), w = Math.round(br.x - tl.x), h = Math.round(br.z - tl.z);
+  Lamium.worldMapArea(stage, 1, m.top + 1, W - 1, m.top + m.mapH - 1, { lines: areaLines(w, h), inside: true });
+  const at = m.toScreen(view.area[0] + 120 / view.scale * .5, view.area[1] + 60 / view.scale * .5);
+  Lamium.worldMapMenu(stage, Math.min(at.x, W - 150), Math.max(at.y, m.top + 30), groundMenu(T.menuView, true));
+}
+// The saved PNG, as an image viewer would show it (fitted into the stage).
+function savedImage(stage, { transparent, marks }) {
+  const view = VIEWS[state.size], [ax0, az0, ax1, az1] = view.area, w = ax1 - ax0, h = az1 - az0;
+  const fit = Math.min((W - 40) / w, (H - 40) / h), iw = w * fit, ih = h * fit, x = (W - iw) / 2, y = (H - ih) / 2;
+  const m = Lamium.worldMapTerrain(stage, x, y, iw, ih, { cx: (ax0 + ax1) / 2, cz: (az0 + az1) / 2, scale: fit, explored: view.explored, transparent });
+  Lamium.frame(stage, x - 1, y - 1, iw + 2, ih + 2, 'keyEdge');
+  const b = blocksPerPixel(w, h);
+  Lamium.label(stage, x, y + ih + 4, iw, `overworld_${ax0}_${az0}_20261208-2114.png  ${Math.ceil(w / b)} × ${Math.ceil(h / b)} px`, { color: 'dim' });
+  if (marks) {
+    for (const [wx, wz, name, color] of [[ax0 + w * .3, az0 + h * .45, 'Base', 'map.waypoint4'], [ax0 + w * .72, az0 + h * .55, 'Mine', 'map.waypoint1']]) {
+      const p = m.toScreen(wx, wz);
+      for (let i = 0; i < 5; i++) { const half = i < 3 ? i : 4 - i; Lamium.fill(stage, p.x - half, p.y - 2 + i, 2 * half + 1, 1, color); }
+      Lamium.label(stage, p.x + 5, p.y - 4, 40, name);
+    }
+  }
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '場面（推奨案）', STEPS, state.step, (v) => { state.step = v; draw(); });
+  Lamium.page.choice(c, '範囲', SIZES, state.size, (v) => { state.size = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title: 'ワールドマップと地面のメニュー', width: W, height: H,
+      note: '今は画像に保存する手段がありません。画面のスクリーンショットでは、上下のバーとメニューが入り、画面に収まる範囲と細かさに限られます。',
+      draw: (stage) => { const m = mapScreen(stage, VIEWS[state.size]); const at = m.toScreen(VIEWS[state.size].area[0] + 100 / VIEWS[state.size].scale * .5, VIEWS[state.size].area[1] + 60 / VIEWS[state.size].scale * .5); Lamium.worldMapMenu(stage, at.x, at.y, groundMenu(null)); } },
+    { kind: 'proposal', title: '推奨: 右クリック → 範囲をドラッグ → 保存', width: W, height: H, draw: recommended,
+      note: 'メニューの項目は「シード値をコピー」の下、外部サイトの線の前（ゲームの中で済む項目の最後）。ドラッグ中は下のバーの操作説明が範囲選び用に変わります。保存は「保存」を押したときだけで、Esc か「やめる」で元の地図に戻ります。' },
+    { kind: 'proposal', title: '案 B: 表示中の範囲をそのまま保存', width: W, height: H, draw: viewAsShown,
+      note: 'メニューを押すとすぐ、地図に今見えている範囲（上下のバーを除く）を保存します。手順は一つですが、範囲は拡大縮小と移動で合わせることになります。縮尺と入れるものは推奨案と同じです。' },
+    { kind: 'proposal', title: '保存される画像（推奨: 地形だけ・記録のない場所は透明）', width: W, height: H, world: false,
+      draw: (stage) => savedImage(stage, { transparent: true, marks: false }),
+      note: '市松模様は透明なピクセル（画像ビューアーでの見え方）です。' },
+    { kind: 'proposal', title: '保存される画像（別案: ウェイポイントの印あり・記録のない場所は黒）', width: W, height: H, world: false,
+      draw: (stage) => savedImage(stage, { transparent: false, marks: true }),
+      note: '印と名前は画面の大きさで描かれるので、大きい範囲の画像では地形に比べてとても小さくなります。' },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

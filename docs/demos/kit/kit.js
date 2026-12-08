@@ -427,6 +427,83 @@
     }
     return { width, height };
   };
+  // ---- World map body (WorldMap.cpp): the map area, the bottom bar, the notice box ----
+  // worldMapTerrain(p, x, y, w, h, {cx, cz, scale, explored(wx, wz), marks}) -> {toScreen(wx, wz), toWorld(sx, sy)}
+  //   Placeholder terrain (the minimap's field and colors); where `explored` says no, mapGround: the world map
+  //   where nothing is recorded. scale: GUI units per block (1/256 to 16 on the real map). `transparent`:
+  //   unexplored left see-through over a checker (a saved PNG's empty pixels shown as an image viewer would).
+  L.worldMapTerrain = (p, x, y, w, h, o = {}) => {
+    const cx = o.cx ?? 0, cz = o.cz ?? 0, scale = o.scale ?? 1, res = 2, spread = Math.max(1, 1 / (scale * 4)); // far out, wider features
+    const field2 = (fx, fz) => field(fx / spread, fz / spread);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * res)); canvas.height = Math.max(1, Math.round(h * res));
+    Object.assign(canvas.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', imageRendering: 'pixelated' });
+    p.append(canvas);
+    const g = canvas.getContext('2d'), img = g.createImageData(canvas.width, canvas.height);
+    const ground = rgbOf('mapGround'), grass = rgbOf('map.waypoint3'), water = rgbOf('map.waypoint6'), light = rgbOf('faint'), dark = rgbOf('off');
+    const toWorld = (sx, sy) => ({ x: cx + (sx - x - w / 2) / scale, z: cz + (sy - y - h / 2) / scale });
+    for (let j = 0; j < canvas.height; j++) for (let i = 0; i < canvas.width; i++) {
+      const wx = cx + ((i + .5) / res - w / 2) / scale, wz = cz + ((j + .5) / res - h / 2) / scale;
+      let c;
+      if (o.explored && !o.explored(wx, wz)) {
+        c = o.transparent ? ((Math.floor(i / (4 * res)) + Math.floor(j / (4 * res))) % 2 ? light : dark) : ground;
+      } else {
+        const hgt = field2(wx, wz), shade = (field2(wx - spread, wz - spread) - hgt) * 6;
+        const base = hgt < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55) : grass.map((v, k) => v * (.38 + hgt * .12) + ground[k] * (.62 - hgt * .12));
+        c = base.map((v) => Math.max(0, Math.min(255, v * (1 - shade))));
+      }
+      const o4 = (j * canvas.width + i) * 4;
+      img.data[o4] = c[0]; img.data[o4 + 1] = c[1]; img.data[o4 + 2] = c[2]; img.data[o4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return { toScreen: (wx, wz) => ({ x: x + w / 2 + (wx - cx) * scale, y: y + h / 2 + (wz - cz) * scale }), toWorld };
+  };
+  // drawBars' bottom bar (bottomHeight 13): the place under the pointer on the left, the hint at 0.75 before
+  // the Record switch, the scale bar (WorldMapView.h scaleBarBlocks, at least 30 units) on the right.
+  L.worldMapBottom = (p, width, height, { where = '', hint = L.t('worldMap.hint'), scale = 1, recording = true } = {}) => {
+    const top = height - 13, textY = top + 1 + (L.langCode() === 'ja' ? 0 : 1);
+    L.fill(p, 0, top, width, 13, 'panel', .85);
+    L.fill(p, 0, top, width, 1, 'white', .14);
+    const blocks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].find((b) => b * scale >= 30) ?? 50000;
+    const scaleText = L.t('worldMap.blocks', blocks), barW = blocks * scale, textW = L.textWidth(scaleText), barX = width - 4 - textW - 4 - barW;
+    L.fill(p, barX, top + 8, barW, 1, 'white'); L.fill(p, barX, top + 5, 1, 4, 'white'); L.fill(p, barX + barW - 1, top + 5, 1, 4, 'white');
+    L.label(p, width - 4 - textW, textY, textW + 2, scaleText, { color: 'dim' });
+    const recordText = L.t('worldMap.recording'), recordTextW = L.textWidth(recordText), recordW = recordTextW + 4 + W.switchWidth, recordX = barX - 10 - recordW;
+    L.label(p, recordX, textY, recordTextW + 2, recordText, { color: recording ? 'dim' : 'warning' });
+    L.switch(p, recordX + recordTextW + 4, top + 1 + (12 - W.switchHeight) / 2, recording);
+    const whereW = where ? L.textWidth(where) : 0;
+    L.label(p, 4, textY, Math.max(1, Math.min(whereW + 2, recordX - 12)), where, { color: 'dim' });
+    const hintW = L.textWidth(hint) * .75;
+    if (recordX - 10 - hintW >= 4 + whereW + 10) L.labelScaled(p, recordX - 10 - hintW, top + 3, hintW + 2, hint, .75, { color: 'faint', shadow: false });
+  };
+  // ListViewWidgets.cpp drawNotice: a 12-unit box centred on centerX; over the world at the screen opacity.
+  L.notice = (p, centerX, y, maxWidth, text, { warns = false, overWorld = true } = {}) => {
+    const w = Math.min(maxWidth, L.textWidth(text) + 12), x = centerX - w / 2;
+    L.fill(p, x, y, w, 12, 'panel', overWorld ? S.opacity.screen : S.opacity.floating);
+    L.frame(p, x, y, w, 12, warns ? 'warning' : 'keyEdge');
+    L.label(p, x, y + 1 + (L.langCode() === 'ja' ? 0 : 1) - 1, w, text, { color: warns ? 'warning' : 'text', align: 'center' });
+  };
+  // Proposal (L-462): an area being chosen on the world map - an accent frame over a faint accent face, its
+  // size on a floating plate under it, above it near the map's `bottom`, inside its corner when neither fits
+  // under the map's `top` or with `inside`; while chosen, Save and Cancel there.
+  L.worldMapArea = (p, x0, y0, x1, y1, { lines = [], buttons = null, top = -Infinity, bottom = Infinity, inside = false } = {}) => {
+    const x = Math.min(x0, x1), y = Math.min(y0, y1), w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+    L.fill(p, x, y, w, h, 'accent', .12);
+    L.frame(p, x, y, w, h, 'accent');
+    const pad = W.tipPad, bw = buttons ? buttons.map((b) => L.textWidth(b.text) + 8) : [];
+    const pw = Math.max(...lines.map(L.textWidth), bw.reduce((a, v) => a + v + 3, -3)) + 2 * pad;
+    const ph = lines.length * 10 + 2 * pad - 1 + (buttons ? 14 : 0);
+    if (!inside && y + h + 3 + ph > bottom && y - 3 - ph < top) inside = true;
+    const px = inside ? x + 3 : x, py = inside ? y + 3 : y + h + 3 + ph > bottom ? y - 3 - ph : y + h + 3;
+    L.fill(p, px, py, pw, ph, 'panel', S.opacity.floating);
+    L.frame(p, px, py, pw, ph, 'keyEdge');
+    lines.forEach((t, i) => L.label(p, px + pad, py + pad + i * 10, pw - 2 * pad, t));
+    if (buttons) {
+      let bx = px + pad;
+      buttons.forEach((b, i) => { L.button(p, bx, py + pad + lines.length * 10 + 2, bw[i], 11, b.text, { kind: b.kind || 'plain', hovered: b.hovered }); bx += bw[i] + 3; });
+    }
+    return { x: px, y: py, w: pw, h: ph };
+  };
   // ---- Stage: a GUI-unit canvas scaled to its column ----
   // stage(container, {width, height, world}) -> the element to draw on (1 px = 1 GUI unit).
   L.stage = (container, { width = 640, height = 380, world = true } = {}) => {
