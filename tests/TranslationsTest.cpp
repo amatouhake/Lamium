@@ -119,7 +119,7 @@ void translationTests() {
                 || entry.key == "mapWaypointDistance" || entry.key == "mapWaypointArrival" || entry.key == "schematicOutlineDistance"
                 || entry.key == "schematicGhostSize" || entry.key == "schematicGhostOpacity" || entry.key == "mapRadarMarkSize"
                 || entry.key == "smoothness" || entry.key == "smoothMaxSpeed"
-                || entry.key == "zoomSmoothness" || entry.key == "flightSmoothness")
+                || entry.key == "zoomSmoothness" || entry.key == "flightSmoothness" || entry.key == "smoothCameraZoom")
                 rendered = std::vformat(pattern, std::make_format_args(number));
             // Steps and parts as text (L-359).
             else if (entry.key == "schematic.raw.step") rendered = std::vformat(pattern, std::make_format_args(key, remaining, key));

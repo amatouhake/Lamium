@@ -79,7 +79,8 @@ class CameraSessions {
     // thread); others ask it to drop the gathered turn through smoothDrop.
     std::atomic<bool> smoothOn{false}, smoothZoom{false}, smoothDrop{false};
     std::atomic<int> smoothness{camera::smooth::defaultSmoothness}, smoothSpeed{camera::smooth::defaultSpeed},
-        zoomSmoothness{camera::smooth::defaultZoomSmoothness}, flightSmoothness{camera::smooth::defaultFlight};
+        zoomSmoothness{camera::smooth::defaultZoomSmoothness}, flightSmoothness{camera::smooth::defaultFlight},
+        recordingZoom{camera::smooth::defaultRecordingZoomSmoothness};
     camera::smooth::Smoother smoother;
     std::chrono::steady_clock::time_point smoothLast{};
     void endLookCamera();

@@ -10,9 +10,11 @@
 // share handed out depends on the time since the last frame, not on the
 // frame count.
 namespace lamium::camera::smooth {
-inline constexpr int minSmoothness = 1, maxSmoothness = 100, defaultSmoothness = 40;
-// Smooth zoom: the maintainer found 100 % right for Zoom (2026-12-08).
-inline constexpr int defaultZoomSmoothness = 100;
+// Percent rows move in steps of 5; 1 % was finer than needed (maintainer, 2026-12-08).
+inline constexpr int smoothnessStep = 5;
+inline constexpr int minSmoothness = 5, maxSmoothness = 100, defaultSmoothness = 40;
+// 100 % suits Zoom while recording, too strong for everyday Smooth zoom (maintainer, 2026-12-08).
+inline constexpr int defaultZoomSmoothness = 50, defaultRecordingZoomSmoothness = 100;
 // Flight smoothness in percent; 0 moves at once.
 inline constexpr int minFlight = 0, maxFlight = 100, defaultFlight = 50;
 // Degrees per second; 0: no limit.
@@ -26,16 +28,17 @@ inline double timeConstant(int smoothness) {
     double t = std::clamp(smoothness, minSmoothness, maxSmoothness) / 100.0;
     return .01 + t * t * .35;
 }
-inline int normalizeSmoothness(int value) { return std::clamp(value, minSmoothness, maxSmoothness); }
+inline int snapSmoothness(int value) { return (value + smoothnessStep / 2) / smoothnessStep * smoothnessStep; }
+inline int normalizeSmoothness(int value) { return snapSmoothness(std::clamp(value, minSmoothness, maxSmoothness)); }
 // Flight needs a longer lag than turning: keys turn the direction by 90
 // degrees at once, and .36 s still felt jerky (maintainer, 2026-12-08).
-// 0 % none, 1 % about .05 s, 100 % about 3 s.
+// 0 % none, 5 % about .06 s, 100 % about 3 s.
 inline double flightTimeConstant(int smoothness) {
     if (smoothness <= minFlight) return 0;
     double t = std::min(smoothness, maxFlight) / 100.0;
     return .05 + t * t * 2.95;
 }
-inline int normalizeFlight(int value) { return std::clamp(value, minFlight, maxFlight); }
+inline int normalizeFlight(int value) { return snapSmoothness(std::clamp(value, minFlight, maxFlight)); }
 inline int normalizeSpeed(int value) {
     value = std::clamp(value, minSpeed, maxSpeed);
     return (value + speedStep / 2) / speedStep * speedStep;

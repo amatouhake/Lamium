@@ -122,4 +122,9 @@ void smoothTurnTests() {
         check(!zoom.showing() && zoom.fov(70) == 70, "a menu or focus loss ends smoothed Zoom at once");
     }
     check(normalizeSmoothness(0) == minSmoothness && normalizeSmoothness(500) == maxSmoothness, "smoothness stays in range");
+    check(normalizeSmoothness(37) == 35 && normalizeSmoothness(38) == 40 && normalizeFlight(2) == 0 && normalizeFlight(3) == 5,
+          "smoothness rows snap to steps of 5");
+    check(defaultZoomSmoothness == 50 && defaultRecordingZoomSmoothness == 100 && normalizeSmoothness(defaultSmoothness) == defaultSmoothness
+              && normalizeFlight(defaultFlight) == defaultFlight,
+          "the defaults sit on the steps; everyday Zoom is gentler than recording");
 }

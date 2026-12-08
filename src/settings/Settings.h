@@ -78,6 +78,7 @@ struct Settings {
         int smoothness = camera::smooth::defaultSmoothness; // percent: how late the view follows
         int smoothMaxSpeed = camera::smooth::defaultSpeed; // degrees per second, 0: no limit
         int flightSmoothness = camera::smooth::defaultFlight; // percent, 0: FreeCamera moves at once
+        int smoothCameraZoom = camera::smooth::defaultRecordingZoomSmoothness; // Zoom while Smooth camera is on
         bool operator==(Camera const&) const = default;
     } camera;
     struct Lighting {
@@ -548,6 +549,7 @@ struct Settings {
         camera.smoothMaxSpeed = camera::smooth::normalizeSpeed(camera.smoothMaxSpeed);
         camera.zoomSmoothness = camera::smooth::normalizeSmoothness(camera.zoomSmoothness);
         camera.flightSmoothness = camera::smooth::normalizeFlight(camera.flightSmoothness);
+        camera.smoothCameraZoom = camera::smooth::normalizeSmoothness(camera.smoothCameraZoom);
     }
 };
 }

@@ -165,9 +165,10 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         : std::chrono::duration<double>(now - smoothLast).count();
     smoothLast = now;
     if (smoothDrop.exchange(false)) smoother.reset();
-    // While zoomed, Smooth zoom's own smoothness wins; Smooth camera's cap still applies.
-    bool zoomed = smoothZoom.load() && state.showing();
-    if (!smoothOn.load() && !zoomed) { smoother.reset(); return input; }
+    // While zoomed the turn takes a Zoom smoothness: Smooth camera's when it is
+    // on (it wins), else Smooth zoom's.
+    bool on = smoothOn.load(), zoomed = state.showing();
+    if (!on && !(zoomed && smoothZoom.load())) { smoother.reset(); return input; }
     // Most frames bring no turn and nothing is gathered: no game reads then.
     if (input.x == 0 && input.y == 0 && smoother.idle()) return input;
     // Menus, other screens and controller or touch turning go unsmoothed and
@@ -179,8 +180,8 @@ camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch
         smoother.reset();
         return input;
     }
-    return smoother.step(input, seconds, zoomed ? zoomSmoothness.load() : smoothness.load(),
-        smoothOn.load() ? smoothSpeed.load() : 0);
+    int strength = !zoomed ? smoothness.load() : on ? recordingZoom.load() : zoomSmoothness.load();
+    return smoother.step(input, seconds, strength, on ? smoothSpeed.load() : 0);
 }
 float CameraSessions::sensitivity(LocalPlayer const& player) const {
     auto* current = client.load();
@@ -270,7 +271,10 @@ void CameraSessions::configure(Settings const& settings) {
     smoothZoom = settings.camera.smoothZoom;
     zoomSmoothness = settings.camera.zoomSmoothness;
     flightSmoothness = settings.camera.flightSmoothness;
-    state.smooth(settings.camera.smoothZoom ? camera::smooth::timeConstant(settings.camera.zoomSmoothness) : 0.0);
+    recordingZoom = settings.camera.smoothCameraZoom;
+    // Smooth camera, the narrower use, wins over Smooth zoom (maintainer, 2026-12-08).
+    state.smooth(settings.camera.smoothCamera ? camera::smooth::timeConstant(settings.camera.smoothCameraZoom)
+        : settings.camera.smoothZoom ? camera::smooth::timeConstant(settings.camera.zoomSmoothness) : 0.0);
 }
 bool CameraSessions::wanted(Session session) const {
     switch (session) {
