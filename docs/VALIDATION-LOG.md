@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Redstone digits raised; container previews in the tooltip box (L-414, L-448, 2026-12-08)
+
+`7343822a` on main (DLL SHA-256
+`00b37cacdc354a6eafa4f54c8f6f5bc0add9278034b38574d4156e7adf5cc190`),
+1.26.60.05 Dev, local world, by the maintainer, all four OK: the dust no
+longer covers the digits from low angles (7 cm); the 0 at 75 % reads;
+shulker box and bundle previews in the game's tooltip box sit well with
+the game's tooltip; nothing else changed. Remarks: the 0 looks too much
+like the powered digits (hide it, color it or keep it: open in L-414); the
+preview's slot faces (0.23 grey) differ from the game's bundle cells. Seen
+in the screenshot: the game's bundle tooltip is one panel with the name,
+the cells (#211a23 behind a stack, none when empty), "+9" and a blue
+fullness bar. `fd95b27f` (deployed just before) was not checked apart.
+
 ## Redstone power overlay, first build (L-414, 2026-12-08)
 
 `26715ef1` on main (DLL SHA-256
