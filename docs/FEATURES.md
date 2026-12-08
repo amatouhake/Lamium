@@ -192,7 +192,9 @@ Some servers may treat Through walls as unfair.
 
 Experimental. The entity types you pick get a box, up to the render
 distance and through walls, so they are easy to find. Aim at an entity and
-press the key to add its type, or remove it if it is listed.
+press the key to add its type, or remove it if it is listed. A list, opened
+from the settings row, shows the listed types with a count of those nearby,
+removes them, and adds any entity type by searching its name or ID.
 
 ### Map
 

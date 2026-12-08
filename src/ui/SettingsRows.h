@@ -208,6 +208,7 @@ inline bool opensTool(input::Action action) {
     case input::Action::OpenCalculator:
     case input::Action::SchematicMenu:
     case input::Action::OpenBlockHighlight:
+    case input::Action::OpenEntityHighlight:
     case input::Action::OpenEnchantOrder:
     case input::Action::OpenSavedData:
     case input::Action::OpenGameLanguage:

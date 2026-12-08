@@ -24,6 +24,7 @@ void openWorldMap(IClientInstance& client);
 void openCalculator(IClientInstance& client);
 // The block highlight list in the settings (L-320).
 void openBlockHighlight(IClientInstance& client);
+void openEntityHighlight(IClientInstance& client);
 // The enchantment order planner in the settings (L-170).
 // `overAnvil`: asked from the anvil list; the screen may then open over the anvil screen.
 void openEnchantOrder(IClientInstance& client, bool overAnvil = false);

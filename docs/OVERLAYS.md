@@ -206,9 +206,14 @@ it; the list holds up to 32 types by identifier with namespace, global for
 every world and server. Through walls (default on) moves each corner along
 its ray to just in front of the eye (`throughWall`, as Block highlight), so
 no terrain hides it. Rainbow (default) or one still color; the rainbow's hue
-is quantized to twelve line draws a frame. No list screen yet: a type is
-removed by aiming at one of its entities again. Provisional on
-`night/L-449` (2026-12-08); a model outline or glow is L-449's research.
+is quantized to twelve line draws a frame. A list, opened from the row, is
+Block highlight's page with entity types: the listed types with how many
+of each the client has within the render distance (counted twice a
+second), removing, and a search over every type the world's actor factory
+names (aliases left out), the entities around and the listed ones; the
+icon is the type's spawn egg or item, as on the target card. Built on
+`night/L-449` (2026-12-08); a model outline or glow is not taken up
+([L-461](backlog/L-461.md)).
 
 ### Line drawing
 

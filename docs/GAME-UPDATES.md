@@ -933,7 +933,10 @@ Gated (Block highlight). The list screen (`src/ui/HighlightView.cpp`, no
 hooks) reads every type from `BlockTypeRegistry::mBlockLookupMap`, its
 `mDefaultState` for the display name and the icon (`ItemStack::reinit`
 from a block), and counts the recorded marks by the block now at each
-cell.
+cell. Its Entity highlight list (L-449) reads every type from the level's
+`ActorFactory::mFactoryFunctions` (`ActorFactoryData::mIsAlias`, the
+identifier's `mCanonicalName`), adds the runtime actors' type names, so a
+failed read leaves only those, and names them by `entity.<id>.name`.
 
 ### `src/features/visuals/ConnectedSprites.cpp`
 Hooks: `SpriteAtlas`, `SpritePackIndex`, `SpritePackLoad`

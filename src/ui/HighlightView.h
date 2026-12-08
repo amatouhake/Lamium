@@ -3,10 +3,14 @@
 #include "ui/TextEdit.h"
 #include <glm/vec2.hpp>
 class MinecraftUIRenderContext;
-// Camera > Block highlight > the list (BACKLOG L-320 step 2): the listed
-// types and a search over every block type. Replaces the settings rows while
-// open, like the game-language list. Client thread, under the screen's lock.
+// Block highlight's list (BACKLOG L-320 step 2) and Entity highlight's
+// (L-449): the listed types and a search over every block or entity type.
+// Replaces the settings rows while open, like the game-language list. Client
+// thread, under the screen's lock.
 namespace lamium::ui::highlight_view {
+enum class Kind { Blocks, Entities };
+// Which list the next begin() opens; kept until changed.
+void choose(Kind);
 // False (with a footer message) outside a world.
 bool begin();
 bool opened();

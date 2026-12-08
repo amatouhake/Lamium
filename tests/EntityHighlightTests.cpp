@@ -24,6 +24,11 @@ void entityHighlightTests() {
     check(loaded.visuals.entityHighlight && loaded.visuals.highlightEntities == std::vector<std::string>{"minecraft:cow"}
               && loaded.visuals.entityHighlightColor == lamium::visuals::highlight::Look::Pink && loaded.visuals.entityThroughWalls,
           "the saved list and look load; through walls defaults on");
+    check(nameKey("minecraft:villager_v2") == "entity.villager_v2.name" && nameKey("addon:golem") == "entity.addon:golem.name",
+          "vanilla name keys leave out the namespace, add-on keys keep it");
+    bool suggestionsNamed = true;
+    for (auto name : suggestedNames) suggestionsNamed = suggestionsNamed && name.starts_with("minecraft:");
+    check(suggestionsNamed && std::size(suggestedNames) <= maxTypes, "the suggested entity types are full identifiers");
     auto fresh = lamium::decodeSettings("{}");
     check(!fresh.visuals.entityHighlight && fresh.visuals.highlightEntities.empty(), "entity highlight starts off with nothing listed");
 }

@@ -1653,17 +1653,25 @@ void openCalculator(IClientInstance& current) {
     seedOpener(input::Action::OpenCalculator);
     enterCalculator(false);
 }
-void openBlockHighlight(IClientInstance& current) {
+// Block and Entity highlight share one list page (HighlightView.h).
+static void openHighlightList(IClientInstance& current, highlight_view::Kind kind, input::Action opener) {
     std::lock_guard lock(mutex);
     ScreenToasts screenToasts;
     bool const openedNow = !scene;
     if (!scene) open(current);
     if (!scene) return;
-    if (openedNow) seedOpener(input::Action::OpenBlockHighlight);
+    if (openedNow) seedOpener(opener);
     if (prompt || savePrompt || calculatorOpen || worldMapOpen) return;
     screen::finishEditing();
+    highlight_view::choose(kind);
     if (row_pages::begin(row_pages::highlight())) table_view::rebuild(true);
     directTool = openedNow && highlight_view::opened();
+}
+void openBlockHighlight(IClientInstance& current) {
+    openHighlightList(current, highlight_view::Kind::Blocks, input::Action::OpenBlockHighlight);
+}
+void openEntityHighlight(IClientInstance& current) {
+    openHighlightList(current, highlight_view::Kind::Entities, input::Action::OpenEntityHighlight);
 }
 void openEnchantOrder(IClientInstance& current, bool overAnvil) {
     std::lock_guard lock(mutex);
@@ -1752,7 +1760,11 @@ void openTool(input::Action action) {
     case input::Action::OpenWorldMap: selectNav(worldMapNav); return;
     case input::Action::OpenCalculator: enterCalculator(true); return;
     case input::Action::SchematicMenu: enterSchematicMenu(); return;
-    case input::Action::OpenBlockHighlight: if (row_pages::begin(row_pages::highlight())) table_view::rebuild(true); return;
+    case input::Action::OpenBlockHighlight:
+    case input::Action::OpenEntityHighlight:
+        highlight_view::choose(action == input::Action::OpenBlockHighlight ? highlight_view::Kind::Blocks : highlight_view::Kind::Entities);
+        if (row_pages::begin(row_pages::highlight())) table_view::rebuild(true);
+        return;
     case input::Action::OpenEnchantOrder: if (row_pages::begin(row_pages::enchant())) table_view::rebuild(true); return;
     case input::Action::OpenSavedData: if (row_pages::begin(row_pages::savedData())) table_view::rebuild(true); return;
     case input::Action::OpenGameLanguage: if (row_pages::begin(row_pages::language())) table_view::rebuild(true); return;

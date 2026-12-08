@@ -386,6 +386,7 @@ Draw a box around the entities of the types you pick, up to the render distance,
 | Through walls | On | Also show the boxes of entities behind walls. |
 | Color | Rainbow | Rainbow moves through the colors; a single color stays still. |
 | Highlight the aimed entity type (again to remove) | — | Runs once per press. |
+| Open the entity highlight list | — | Runs once per press. |
 
 ### Map
 

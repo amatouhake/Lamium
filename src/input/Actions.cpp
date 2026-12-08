@@ -251,6 +251,7 @@ void executeAction(IClientInstance& client, input::Action action) {
     }
     if (action == input::Action::OpenCalculator) { ui::openCalculator(client); return; }
     if (action == input::Action::OpenBlockHighlight) { ui::openBlockHighlight(client); return; }
+    if (action == input::Action::OpenEntityHighlight) { ui::openEntityHighlight(client); return; }
     if (action == input::Action::OpenEnchantOrder) { ui::openEnchantOrder(client); return; }
     if (action == input::Action::OpenSavedData) { ui::openSavedData(client); return; }
     if (action == input::Action::OpenGameLanguage) { ui::openGameLanguage(client); return; }

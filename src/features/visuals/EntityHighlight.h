@@ -33,6 +33,17 @@ inline void normalize(std::vector<std::string>& types) {
     }
     types = std::move(out);
 }
+// What the list screen offers before anything is typed: entities people
+// usually look for. Names missing from the game are skipped by the caller.
+inline constexpr std::string_view suggestedNames[] = {
+    "minecraft:villager_v2", "minecraft:wandering_trader", "minecraft:item", "minecraft:player", "minecraft:iron_golem",
+    "minecraft:cat", "minecraft:wolf", "minecraft:horse", "minecraft:creeper", "minecraft:enderman", "minecraft:slime",
+    "minecraft:armor_stand"};
+// The language key of an entity type's name: vanilla keys leave out "minecraft:".
+inline std::string nameKey(std::string_view identifier) {
+    if (identifier.starts_with("minecraft:")) identifier.remove_prefix(10);
+    return "entity." + std::string(identifier) + ".name";
+}
 inline bool listed(std::vector<std::string> const& types, std::string_view name) {
     return std::find(types.begin(), types.end(), name) != types.end();
 }
