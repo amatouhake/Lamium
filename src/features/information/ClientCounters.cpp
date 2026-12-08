@@ -1,4 +1,5 @@
 #include "features/information/ClientCounters.h"
+#include "app/FrameStages.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/client/renderer/game/LevelRenderer.h"
@@ -85,6 +86,7 @@ ClientCounters read(IClientInstance& client) {
 }
 }
 ClientCounters clientCounters(IClientInstance& client) {
+    LAMIUM_STAGE(Counters);
     auto now = Clock::now();
     if (now - lastRead >= std::chrono::seconds(1)) {
         cached = read(client);

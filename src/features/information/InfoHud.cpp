@@ -1552,6 +1552,9 @@ void traceStep(int next) {
 #endif
     traceAt = now;
     traceSection = next;
+#ifdef LAMIUM_FRAME_PROFILE
+    stages::hudPartNow = next;
+#endif
 }
 }
 #ifdef LAMIUM_HUD_EDITOR_TRACE
@@ -1566,7 +1569,12 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
 #if defined(LAMIUM_HUD_EDITOR_TRACE) || defined(LAMIUM_FRAME_PROFILE)
     traceAt = std::chrono::steady_clock::now();
     traceSection = 0;
+#ifdef LAMIUM_FRAME_PROFILE
+    stages::hudPartNow = 0;
+    struct TraceEnd { ~TraceEnd() { traceStep(0); stages::hudPartNow = -1; } } traceEnd;
+#else
     struct TraceEnd { ~TraceEnd() { traceStep(0); } } traceEnd;
+#endif
 #endif
     ui::hud_editor::Boxes boxes;
     auto box = [&](ui::HudElementId id) -> auto& { return boxes[static_cast<size_t>(id)]; };
@@ -1639,13 +1647,17 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
     bool hidden = !preview && (context.mClient.getOptions().getHideHud() || camera::freeCameraHide::hudHidden());
     if (settings.debug && !hidden && !preview) {
         // No player, no panel: invented values would read as real ones.
-        if (auto values = collectDebugValues(context.mClient, viewRay(cardReach()))) {
-            auto counts = clientCounters(context.mClient);
-            if (settings.debugEntityKinds) values->entityKinds = counts.entityKinds;
-            if (size_t limit = settings.debugEntityTypes == 2 ? 10 : settings.debugEntityTypes == 1 ? 5 : 0; limit)
-                values->entityTypes = summarizeTypes(counts.entityTypes, limit);
+        if (auto values = [&] { LAMIUM_STAGE(DebugRead); return collectDebugValues(context.mClient, viewRay(cardReach())); }()) {
+            {
+                LAMIUM_STAGE(DebugCounters);
+                auto counts = clientCounters(context.mClient);
+                if (settings.debugEntityKinds) values->entityKinds = counts.entityKinds;
+                if (size_t limit = settings.debugEntityTypes == 2 ? 10 : settings.debugEntityTypes == 1 ? 5 : 0; limit)
+                    values->entityTypes = summarizeTypes(counts.entityTypes, limit);
+            }
             auto style = settings.debugLabels == 1 ? DebugLabel::JavaF3 : DebugLabel::GameStandard;
-            auto columns = buildDebugColumns(*values, style, debugGameText(*values));
+            auto columns = [&] { LAMIUM_STAGE(DebugBuild); return buildDebugColumns(*values, style, debugGameText(*values)); }();
+            LAMIUM_STAGE(DebugDraw);
             drawDebugColumns(context, width, height, columns.left, columns.right, settings.debugShadow,
                              static_cast<float>(runtime.ui.hudRowHeight), settings.debugBackground == 1);
         }
@@ -1740,8 +1752,11 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
         Fading fading{preview, ui::HudElementId::Target};
         // One distance for every viewpoint: the body normally, the camera
         // during Freelook and FreeCamera (it looks elsewhere than the body).
-        cardTarget = collectTargetInfo(context.mClient, true, targetRay, settings.targetSchematic, settings.targetLiquids,
-                                       cardDetails);
+        {
+            LAMIUM_STAGE(TargetRead);
+            cardTarget = collectTargetInfo(context.mClient, true, targetRay, settings.targetSchematic, settings.targetLiquids,
+                                           cardDetails);
+        }
         if (!cardTarget && preview) {
             TargetInfo sample{ui::translated("feature.targetInfo"), "minecraft:grass_block"};
             sample.icon = {IconKind::Item, "minecraft:grass_block", 0};
@@ -1859,7 +1874,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
     request.weather = settings.weather;
     request.difficulty = settings.difficulty;
     request.sprinting = settings.sprinting;
-    auto info = collectPlayerInfo(context.mClient, request, cameraPose(context.mClient));
+    auto info = [&] { LAMIUM_STAGE(InfoRead); return collectPlayerInfo(context.mClient, request, cameraPose(context.mClient)); }();
     if (!info.present) { drawList(); return boxes; }
     auto timing = (settings.fps || settings.frameTime) ? frameStatistics() : std::optional<FrameStatistics>{};
     auto ping = settings.ping ? connectionPing(context.mClient) : std::optional<std::int64_t>{};
