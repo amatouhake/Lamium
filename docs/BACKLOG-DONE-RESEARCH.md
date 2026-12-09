@@ -2,6 +2,7 @@
 
 Finished, closed and parked Research items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-416](backlog/done/L-416.md) Settings rows: names and placement made consistent
 - [L-447](backlog/done/L-447.md) Keep the paper doll always visible
 - [L-257](backlog/done/L-257.md) FreeCamera culler reads blocks on the render thread
 - [L-363](backlog/done/L-363.md) The game's tooltip and item details for a listed item

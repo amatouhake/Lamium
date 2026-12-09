@@ -152,23 +152,28 @@ from the file); never restate them here.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
-4. **Other small and medium work** (before large features, maintainer
+4. **Settings made consistent** (L-416's decisions, maintainer
+   2026-12-09), one at a time in this order because they share the
+   translation and row files: L-466 names, L-467 help, L-468 rows, L-469
+   number rows, then L-465 badges and defaults. L-464's look checks at any
+   time; L-470 the panels' opacity waits for its mockup.
+5. **Other small and medium work** (before large features, maintainer
    2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
    transfer extensions and L-173 quick shapes wait for the maintainer to
    choose what to build.
-5. **Schematic follow-ups:** choose among L-114 3D previews, L-115 entity
+6. **Schematic follow-ups:** choose among L-114 3D previews, L-115 entity
    ghosts as models, L-184 inspect ghost data, L-185 instant load, L-186
    ghost legibility and the remaining L-117 schematic name tags.
-6. **Placement/breaking:** L-15 breaking and placement restrictions
+7. **Placement/breaking:** L-15 breaking and placement restrictions
    (breaking redesign before placement); L-59 held placement style waits for the maintainer's go-ahead.
-7. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
+8. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
    initiation, L-30 dragon hitboxes, L-105 profiling.
    L-105's measured costs in Lamium: L-429 map recording, L-428 Debug
    View, L-433 HUD; left of L-426's ghost draws: L-431 far translucent
    sections, L-432 smaller stages.
    L-151 body in first person, L-152 held map preview, L-153 last pressed
    movement key and the previously parked work remain later.
-8. **Before the next release:** what the next release takes is not decided
+9. **Before the next release:** what the next release takes is not decided
    yet. Then changed-feature smoke and the relevant
    [pre-release checks](backlog/pre-release-checks.md). Latest release:
    0.10.4, 2026-12-04 (`v0.10.4`). A full regression is not a release gate.
@@ -197,11 +202,15 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
-- [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Research): Rules, format changes, badges and the word findings decided 2026-12-09; the number control and one row's name await the maintainer (from L-342)
+- [L-466](backlog/L-466.md) Settings names: the agreed feature, row and value names (Ready): Open, not started (from L-416, decided 2026-12-09)
+- [L-467](backlog/L-467.md) Settings help: a row's own help and one word per thing (Ready): Open, not started (from L-416, decided 2026-12-09); after L-466
+- [L-468](backlog/L-468.md) Settings rows: placement, order and rows that need a sibling (Ready): Open, not started (from L-416, decided 2026-12-09); after L-467
+- [L-469](backlog/L-469.md) Number rows: every one a slider, even steps and words at the ends (Ready): Open, not started (from L-416, decided 2026-12-09); after L-468
+- [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-12 land with L-416's changes; look checks 6 and 8 agreed, not built; 7 dropped
-- [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off land with L-416's changes
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-12 land with L-465 to L-469; look checks 6 and 8 agreed, not built; 7 dropped
+- [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-468
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
