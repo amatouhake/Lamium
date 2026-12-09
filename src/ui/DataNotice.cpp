@@ -86,7 +86,7 @@ void draw(MinecraftUIRenderContext& context, float x, float y, float width, Kind
     float const h = by + buttonHeight + 4 - y;
     drawn.h = h;
     needed[static_cast<size_t>(kind)] = h + 4;
-    fill(context, x, y, width, h, solid ? palette::panel : palette::warning, solid ? .96f : .08f);
+    fill(context, x, y, width, h, solid ? palette::panel : palette::warning, solid ? opacity::floating : .08f);
     frame(context, x, y, width, h, palette::warning);
     paragraph(context, x + pad, y + 3, inner, text, maxLines, palette::dim);
     for (size_t i = 0; i < buttons.size(); ++i) {

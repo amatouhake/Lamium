@@ -91,7 +91,9 @@ constexpr std::uint32_t packed(Rgb color, float alpha = 1) {
 // world (the screen, docked panels, prompts, the radial, the HUD editor's
 // panels) or another Lamium panel (tips, menus, the world map's side panels).
 namespace opacity {
-inline constexpr float screen = .8f, floating = .97f;
+// DESIGN "Colors": panel over the world, over another Lamium panel, the world map's bars;
+// the map names' shade plate; a field's shade back.
+inline constexpr float screen = .8f, floating = .97f, bar = .85f, plate = .5f, field = .45f;
 }
 enum class Align { Left, Right, Center };
 
