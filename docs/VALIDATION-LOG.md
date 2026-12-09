@@ -25,10 +25,9 @@ panel in two screenshots.
   ring inside, the white edge's corners black. Both from the screenshot:
   fills() drew a black eighth at each quad's ends (its texture's edge
   texels); changed after this run to sample the texture's middle.
-- The game's panel showed panda then snow, Lamium snow then panda; the log
-  had snow as the newest, the game's screenshot was not logged (taken with
-  Bundle previews off), so whether the order differs is not seen.
-- Others unchanged. The world map's item on this run was not answered.
+- The order matches the game's: the same bundle with Bundle previews on
+  and off, untouched (the game's screenshot, panda before snow, was older).
+- Others unchanged. The world map's item moved to the next run.
 
 ## Bundle box, first look (L-448, 2026-12-09)
 
