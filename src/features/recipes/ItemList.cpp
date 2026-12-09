@@ -470,7 +470,7 @@ bool windowOf(ScreenView& view, glm::vec2& at, glm::vec2& size, float& left) {
 }
 // The bands' editor asked for from the settings (L-375): the page, and when the inventory was asked for.
 std::optional<band::Page> pendingEdit;
-// The editor's "(off)" chip opened the settings over this screen (L-478): arranging goes on when they close.
+// The editor's off line opened the settings over this screen (L-478, L-479): arranging goes on when they close.
 std::string editAway;
 std::chrono::steady_clock::time_point editAsked{}, inventoryAsked{};
 // With the settings gone and the game's HUD in front, the inventory is opened once for the editor.
@@ -1036,7 +1036,7 @@ void drawBands(Frame& f) {
         bandEditor::draw(context, {px, py, editPress, leftHeld.load(), input.close}, prefs->inventory.bands, regions, pagesOn, placed,
                          {windowLeft, at.y, at.x + size.x - windowLeft, size.y}, late);
     if (editing) input.close = false;
-    // L-478: an "(off)" chip's press opens the settings at that page's switch, over this screen (as the key help does).
+    // L-479: the off line's button opens the settings at the first off page's switch, over this screen (as the key help does).
     if (auto page = bandEditor::takeSwitchAsked()) {
         auto const to = band::editor::switchOf(*page, f.recipesOn);
         editAway = screenName;

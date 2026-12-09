@@ -1868,10 +1868,10 @@
   //   the slider (BandEditor.h ownPanel, L-470), and its hint and the tray's line wrap where the window is
   //   narrow (L-478); onSlide(percent) makes its track clickable. For the record
   //   of that choice: look: false (the editor before it), {name, layout: 'line'} (the one-line proposal).
-  //   out: pages taken out of the layout, off: pages whose feature is off (neither has a panel; the tray shows
-  //   them as chips, BandEditor.h trayChips); dragging: a page being carried over the tray.
-  //   tidy: a proposed own panel (L-479): {hint, tray, trayDrag, offLine: 'link' | 'text', offLabel, link},
-  //   the tray holding only what can be dragged and the pages that are off named on a line under it.
+  //   out: pages taken out of the layout (the tray's chips), off: pages whose feature is off (no panel; named
+  //   on a line under the tray with a button to the settings, BandEditor.h offPages, L-479); dragging: a page
+  //   being carried over the tray. before: {hint, tray, pageOff}, the words of the panel before L-479, draws
+  //   that one for the record: the off pages as dimmed chips in the tray, no line under it.
   //   textScale: how much wider the game's font is than the stage's for this language (Japanese about 1.2,
   //   by a game screenshot of 2026-12-10), for where the panel's lines wrap and how wide its chips are.
   L.bandEditor = (stage, o = {}) => {
@@ -1928,25 +1928,29 @@
     const pattern = L.t('band.backdrop'), ownName = pattern.slice(0, pattern.lastIndexOf(': ', pattern.indexOf('{')));
     const w = Math.min(win.w - 8, 230), x = win.x + (win.w - w) / 2;
     // Today's editor wraps its two lines; the records of the looks before it keep them on one, cut as they were.
-    const tidy = o.tidy || null, today = !!look && stacked && !look.name, pageName = (page) => L.t('band.page.' + page);
+    const old = o.before || null, today = !!look && stacked && !look.name, tidy = today && !old, pageName = (page) => L.t('band.page.' + page);
+    const offName = (page) => L.pick(old.pageOff).replace('{}', pageName(page));
     const textScale = o.textScale || 1;
-    // The tray's chips (trayChips): the pages taken out, which a drag puts back, then the placed ones that are
-    // off, which cannot be dragged. The proposal keeps only the first kind and names what is off under the tray.
+    // The tray's chips: the pages taken out, which a drag puts back. Before L-479 the placed pages that are off
+    // stood there too, dimmed, and a page that is off was named so.
     const chips = PAGES.filter((page) => outPages.includes(page))
-      .map((page) => ({ text: off.includes(page) && !tidy ? L.t('band.pageOff', pageName(page)) : pageName(page), fixed: false }));
-    if (today && !tidy)
-      for (const page of PAGES) if (off.includes(page) && !outPages.includes(page)) chips.push({ text: L.t('band.pageOff', pageName(page)), fixed: true });
+      .map((page) => ({ text: off.includes(page) && old ? offName(page) : pageName(page), fixed: false }));
+    if (old)
+      for (const page of PAGES) if (off.includes(page) && !outPages.includes(page)) chips.push({ text: offName(page), fixed: true });
     let chipRows = 1, at = 0;
     for (const chip of chips) { // chipRows: a chip that does not fit beside the last starts the next row
       chip.w = Math.ceil(L.textWidth(chip.text) * textScale) + 10;
       if (at > 0 && at + chip.w > w - 16) { at = 0; chipRows++; }
       chip.x = at; chip.row = chipRows - 1; at += chip.w + 3;
     }
-    const hintText = tidy ? L.pick(tidy.hint) : L.t('band.hint');
-    const trayText = tidy ? L.pick(o.dragging && tidy.trayDrag ? tidy.trayDrag : tidy.tray) : L.t('band.tray');
-    const wraps = today || !!tidy;
+    const hintText = old ? L.pick(old.hint) : L.t('band.hint');
+    const trayText = old ? L.pick(old.tray) : L.t(o.dragging ? 'band.trayDrop' : 'band.tray');
+    const wraps = today;
     const hint = wraps ? L.wrap(hintText, (w - 6) / textScale) : [hintText], trayLine = wraps ? L.wrap(trayText, (w - 16) / textScale) : [trayText];
-    const offLine = tidy && tidy.offLine && off.length ? (tidy.offLine === 'link' ? 14 : 11) : 0;
+    // The line that names the pages that are off, its button at the right end (ownPanel's `off`).
+    const linkText = L.t('band.offSettings'), linkW = L.textWidth(linkText) + 10;
+    const offText = tidy && off.length ? L.wrap(L.t('band.off', off.map(pageName).join(L.t('band.offJoin'))), (w - 10 - linkW - 4) / textScale, 2) : [];
+    const offLine = offText.length ? 14 + (offText.length - 1) * 10 : 0;
     const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, chipMore = (chipRows - 1) * 13;
     const more = hintMore + trayMore + chipMore + offLine, h = 74 + extra + more;
     const y = Math.max(win.y + 2, Math.min(win.y + Math.min(30, win.h / 4), win.y + win.h - h - 2));
@@ -1957,15 +1961,10 @@
     L.frame(g, x + 5, trayY, w - 10, trayH, o.dragging ? 'warning' : 'white', o.dragging ? 1 : .2);
     trayLine.forEach((line, i) => L.label(g, x + 8, trayY + 2 + i * 10, w - 16, line, { color: 'faint' }));
     for (const chip of chips) L.button(g, x + 8 + chip.x, trayY + 13 + trayMore + chip.row * 13, chip.w, 11, chip.text, { disabled: chip.fixed });
-    if (offLine) { // the pages whose feature is off, and with 'link' a button to the settings where their switches are
+    if (offLine) {
       const oy = trayY + trayH + 3;
-      let right = x + w - 5;
-      if (tidy.offLine === 'link') {
-        const text = L.pick(tidy.link), bw = L.textWidth(text) + 10;
-        L.button(g, right - bw, oy, bw, 12, text);
-        right -= bw + 4;
-      }
-      L.label(g, x + 5, oy + (tidy.offLine === 'link' ? 2 : 0), right - x - 5, L.pick(tidy.offLabel).replace('{}', off.map(pageName).join(L.pick(tidy.joiner || ', '))), { color: 'dim' });
+      offText.forEach((line, i) => L.label(g, x + 5, oy + 2 + i * 10, w - 10 - linkW - 4, line, { color: 'dim' }));
+      L.button(g, x + w - 5 - linkW, oy, linkW, 12, linkText);
     }
     if (o.dragging) { // what is dragged follows the pointer, here over the tray
       const text = pageName(o.dragging), tw = L.textWidth(text) + 8, px = x + w / 2 - 24, py = trayY + 4;

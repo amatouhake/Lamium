@@ -319,9 +319,10 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   editor over the inventory, which the "Panel layout and look" link rows
   (Recipes, Plan) open after closing the settings; its own panel
   (`ownPanel`) also holds the panels' background opacity. A page whose feature is off has
-  no panel and stands in the editor's tray as a dimmed chip named "(off)"; a press on it opens the settings at
-  its switch and arranging goes on after them, and a region with only such pages is drawn empty and takes a
-  drop beside them (L-478). The hint and the tray's line wrap on a narrow window. Each panel keeps one row; a region too low for one row lends
+  no panel; the editor names such pages on a line under its tray, whose "Settings >" button opens the settings
+  at the first one's switch, arranging going on after them (L-479), and a region with only such pages is drawn
+  empty and takes a drop beside them (L-478). The tray holds the pages taken out, and its line says what a drop
+  there does only while a panel is dragged. Each panel keeps one row; a region too low for one row lends
   its panels to a side on that screen. `BandPages.cpp` draws the
   favorites, the plan's list and the open container's line, which lies
   in the left region's last panel.

@@ -899,7 +899,7 @@ void settingsRowsTests() {
     for (auto const& option : settings::options)
         if (!ui::editorOnly(option)) ++listed;
     {
-        // L-478: every switch an "(off)" chip of the panel editor leads to is a row the settings can land on.
+        // L-478: every switch the panel editor's off line leads to is a row the settings can land on.
         namespace be = lamium::recipes::band::editor;
         using lamium::recipes::band::Page;
         bool found = true;
@@ -910,7 +910,7 @@ void settingsRowsTests() {
                 found = found && option && option->feature == to.feature && !ui::editorOnly(*option);
             }
         }
-        check(found, "the panel editor's off chips lead to a feature's heading or to an option listed under it");
+        check(found, "the panel editor's off line leads to a feature's heading or to an option listed under it");
     }
     check(ui::editorOnly(*settings::find("inventory.recipesBackdrop")) && ui::editorOnly(*settings::find("hud.info.background"))
               && !ui::editorOnly(*settings::find("interface.hudBackgroundOpacity")),

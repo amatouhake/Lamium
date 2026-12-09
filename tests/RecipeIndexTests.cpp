@@ -1139,15 +1139,16 @@ void recipeIndexTests() {
                   && std::abs(lamium::ui::sliderFractionAt(own.track.x + own.track.w / 2, own.track.x, own.track.w) - .5f) < 1e-5f
                   && lamium::ui::sliderFractionAt(5, 0, 4) == 0,
               "the slider's knob follows the pointer and stays on the track");
-        // L-478: a placed page whose feature is off shows as a chip in the tray, which cannot be dragged.
-        check(trayChips(layout, all).empty()
-                  && trayChips(layout, {true, false, false}) == std::vector<Chip>{{Page::Favorites, true, true}, {Page::Plan, true, true}},
-              "with every feature on the tray is empty; a placed page whose feature is off stands in it, fixed");
+        // L-479: the tray holds the pages not placed; the pages whose feature is off are named on a line under it.
+        check(offPages(all).empty() && offPages({true, false, false}) == std::vector<Page>{Page::Favorites, Page::Plan}
+                  && offPages({false, false, true}).front() == Page::Items,
+              "the pages whose feature is off, in the pages' order, placed or not");
         {
-            auto out = apply(layout, plan, {editor::Kind::Tray});
-            check(out && trayChips(*out, all) == std::vector<Chip>{{Page::Plan, false, false}}
-                      && trayChips(*out, {true, false, false}) == std::vector<Chip>{{Page::Plan, true, false}, {Page::Favorites, true, true}},
-                  "a page taken out can be dragged back, off or not; the fixed ones follow it");
+            Box const inventory{232, 97, 176, 166};
+            auto const one = ownPanel(inventory, 20, 1, 1, 1, 1), two = ownPanel(inventory, 20, 1, 1, 1, 2);
+            check(own.off == Box{} && one.box.h == own.box.h + 14 && one.tray == own.tray && one.off == Box{own.tray.x, own.tray.y + own.tray.h + 3, own.tray.w, 12}
+                      && one.name.y == own.name.y + 14 && one.buttonsY == own.buttonsY + 14 && two.off.h == 22 && two.buttonsY == one.buttonsY + 10,
+                  "the off line stands under the tray only while a page is off, and what is under it moves down");
         }
         auto const oneRow = chipRows({58, 26}, 0, 0, 152), twoRows = chipRows({90, 82, 26}, 0, 0, 152);
         check(oneRow.rows == 1 && oneRow.boxes[1] == Box{61, 0, 26, 11} && twoRows.rows == 2 && twoRows.boxes[1] == Box{0, 13, 82, 11}
@@ -1197,7 +1198,7 @@ void recipeIndexTests() {
         }
         check(switchOf(Page::Plan, true) == Switch{"plan", {}} && switchOf(Page::Items, false) == Switch{"recipes", {}}
                   && switchOf(Page::Favorites, true) == Switch{"recipes", "inventory.recipesFavorites"} && switchOf(Page::Favorites, false) == Switch{"recipes", {}},
-              "an off chip leads to its feature's switch; Favorites to its own option while Recipes is on");
+              "a page that is off leads to its feature's switch; Favorites to its own option while Recipes is on");
         auto swapped = apply(layout, plan, {editor::Kind::Swap, Left, 0});
         check(swapped && swapped->regions[Left][0].page == Page::Plan && swapped->regions[Left][1].page == Page::Favorites,
               "a swap trades the two panels' places");

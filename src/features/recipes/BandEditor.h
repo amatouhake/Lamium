@@ -135,23 +135,28 @@ inline float shareLength(Layout const& layout, int region, std::vector<int> cons
 }
 // The editor's own panel over the game's window: the title and the hint, the tray, the panels' background
 // opacity (its name on a line, the slider with its value under it: the name does not fit beside a slider on
-// the inventory's window, L-470), then Reset layout and Done at `buttonsY`.
+// the inventory's window, L-470), then Reset layout and Done at `buttonsY`. Between the tray and the opacity,
+// while a page's feature is off, `off`: the line that names those pages, its button at the right end (L-479).
 struct OwnPanel {
     Box box, tray, name, track, value;
     float buttonsY = 0, chipsY = 0;
+    Box off;
 };
 // The hint and the tray's line wrap where the game's window is narrow (the inventory's, in every language), and
 // the tray grows by a row of chips for each row past the first (`chipRows`): what is under them moves down, and
 // the panel stays on the game's window while it fits.
-inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3, linePitch = 10, hintInset = 3, trayInset = 3;
-inline OwnPanel ownPanel(Box window, float valueWidth, int chipRows = 1, int hintLines = 1, int trayLines = 1) {
+inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3, linePitch = 10, hintInset = 3, trayInset = 3, offPitch = 14;
+inline OwnPanel ownPanel(Box window, float valueWidth, int chipRows = 1, int hintLines = 1, int trayLines = 1, int offLines = 0) {
     auto const past = [](int count, float pitch) { return static_cast<float>(std::max(count, 1) - 1) * pitch; };
     float const hintMore = past(hintLines, linePitch), trayMore = past(trayLines, linePitch), chipMore = past(chipRows, chipPitch);
-    float const w = std::min(window.w - 8, 230.f), h = 98 + hintMore + trayMore + chipMore, x = window.x + (window.w - w) / 2;
+    float const offMore = offLines > 0 ? offPitch + past(offLines, linePitch) : 0;
+    float const w = std::min(window.w - 8, 230.f), h = 98 + hintMore + trayMore + chipMore + offMore, x = window.x + (window.w - w) / 2;
     float const y = std::max(window.y + 2, std::min(window.y + std::min(30.f, window.h / 4), window.y + window.h - h - 2));
-    float const left = x + 5, valueX = x + w - 5 - valueWidth, trayY = y + 25 + hintMore, under = trayY + 26 + trayMore + chipMore;
-    return {{x, y, w, h}, {left, trayY, w - 10, under - trayY}, {left, under + 5, w - 10, 9}, {left, under + 15, valueX - 4 - left, 10},
-            {valueX, under + 16, valueWidth, 9}, under + 30, trayY + 13 + trayMore};
+    float const left = x + 5, valueX = x + w - 5 - valueWidth, trayY = y + 25 + hintMore, trayEnd = trayY + 26 + trayMore + chipMore;
+    float const under = trayEnd + offMore;
+    return {{x, y, w, h}, {left, trayY, w - 10, trayEnd - trayY}, {left, under + 5, w - 10, 9}, {left, under + 15, valueX - 4 - left, 10},
+            {valueX, under + 16, valueWidth, 9}, under + 30, trayY + 13 + trayMore,
+            offLines > 0 ? Box{left, trayEnd + 3, w - 10, offMore - 2} : Box{}};
 }
 // The pages the layout does not place: the tray.
 inline std::vector<Page> unplaced(Layout const& layout) {
@@ -159,23 +164,16 @@ inline std::vector<Page> unplaced(Layout const& layout) {
     for (int i = 0; i < pageCount; ++i) if (!placedPage(layout, static_cast<Page>(i))) out.push_back(static_cast<Page>(i));
     return out;
 }
-// The tray's chips (L-478): the pages not placed, which a drag puts back, then the placed pages whose feature is
-// off. No panel shows those, so the tray says where they went; their place is kept and they cannot be dragged; a press on one opens the settings at its switch (`switchOf`).
-struct Chip {
-    Page page = Page::Items;
-    bool off = false;   // its feature is off: the chip says so
-    bool fixed = false; // placed and off: not dragged
-    bool operator==(Chip const&) const = default;
-};
-inline std::vector<Chip> trayChips(Layout const& layout, std::array<bool, pageCount> const& on) {
-    std::vector<Chip> out;
-    for (auto page : unplaced(layout)) out.push_back({page, !on[static_cast<size_t>(page)], false});
-    for (int i = 0; i < pageCount; ++i)
-        if (auto const page = static_cast<Page>(i); placedPage(layout, page) && !on[static_cast<size_t>(i)]) out.push_back({page, true, true});
+// The pages whose feature is off, placed or not (L-478, L-479): no panel shows them and a placed one keeps its
+// place, so the editor names them on a line under the tray, with a button to the settings at the first one's
+// switch. The tray holds only what can be dragged.
+inline std::vector<Page> offPages(std::array<bool, pageCount> const& on) {
+    std::vector<Page> out;
+    for (int i = 0; i < pageCount; ++i) if (!on[static_cast<size_t>(i)]) out.push_back(static_cast<Page>(i));
     return out;
 }
-// The switch a page's "(off)" chip leads to in the settings (L-478): its feature's heading row, or, for Favorites
-// while Recipes is on, that feature's option.
+// The switch of a page that is off, in the settings: its feature's heading row, or, for Favorites while Recipes is
+// on, that feature's option.
 struct Switch {
     std::string_view feature, option;
     bool operator==(Switch const&) const = default;
@@ -186,7 +184,7 @@ inline Switch switchOf(Page page, bool recipesOn) {
     return {"recipes", {}};
 }
 // Where the chips stand in a tray whose first row starts at `x`, `y` and is `width` wide: one after another, a
-// chip that does not fit beside the last starting the next row (two "(off)" chips do not fit the inventory's window).
+// chip that does not fit beside the last starting the next row.
 struct ChipRows {
     std::vector<Box> boxes;
     int rows = 1;

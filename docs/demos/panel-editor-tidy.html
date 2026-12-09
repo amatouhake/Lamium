@@ -13,8 +13,8 @@
 <main class="lk-page">
   <div>
     <h1>パネルの配置の編集画面を整理する（L-479）</h1>
-    <p class="lk-lede">編集画面の白い枠に、不透明度のスライダー、オフのページの札、説明文の折り返しを 1 日で継ぎ足したので、ごちゃついてきました。左が今のビルド、右が整理案です。上の「状態」を切り替えて見比べてください。</p>
-    <p class="lk-meta">L-479 · 2026-12-10 · 決めること: 文言 3 つ / オフのページの見せ方 / オフが 2 つあるときの「設定 >」</p>
+    <p class="lk-lede">編集画面の白い枠に、不透明度のスライダー、オフのページの札、説明文の折り返しを 1 日で継ぎ足したので、ごちゃついていました。左が作る前（7c89b2ca）、右が決めて作った形です。上の「状態」を切り替えて見比べられます。</p>
+    <p class="lk-meta">L-479 · 2026-12-10 · 決定: 枠の中はつかめる札だけ / オフのページは下の 1 行と「設定 &gt;」のボタン / 文言 3 つを短く / 不透明度は 2 行のまま</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
@@ -25,31 +25,24 @@
       <li>編集画面はコード（BandEditorDraw.cpp・BandEditor.h・BandLayout.h）と同じ寸法で描いています。ゲームのウィンドウの中身（スロット）と、パネルの中身（アイテムの並び、見出し、タブ）は省いています。</li>
       <li>画面は 427×240（GUI の拡大率が大きいとき）で描いています。白い枠の大きさはゲームのウィンドウの幅で決まるので、画面が広くても枠の中身は同じです。</li>
       <li>日本語と中国語は、ゲームのフォントの方がこのページのフォントより幅が広いので、文字の幅を 1.2 倍にして折り返しと札の幅を決めています（日本語は、いただいたゲームの画像と同じ行数になります）。折り返す位置は 1〜2 文字ずれることがあります。</li>
-      <li>「つかんでいる」状態は、計画のパネルを枠の上まで運んだところです。今のビルドで暗い札に乗せたときに出るヒント（「クリック: 設定のスイッチを開く」）は描いていません。</li>
+      <li>「つかんでいる」状態は、計画のパネルを枠の上まで運んだところです。作る前の暗い札に乗せたときに出ていたヒント（「クリック: 設定のスイッチを開く」）は描いていません。</li>
     </ul>
   </section>
   <section class="lk-box">
-    <b>整理案の中身</b>
+    <b>決定事項（2026-12-10）</b>
     <ul>
       <li><b>枠の中は、つかめる札だけにします。</b>オフのページは枠から出して、枠の下に 1 行「オフ: お気に入り」と書きます。この行は、オフのページがあるときだけ出ます。外してあるページは、オフでも名前だけの札です（オフかどうかは下の行が言います）。</li>
-      <li><b>設定へ飛ぶのは、普通のボタン「設定 &gt;」にします。</b>暗い札を押す動きと、そのヒントはやめます。「&gt;」は設定のリンクの行（「インベントリで編集 &gt;」）と同じ印です。</li>
-      <li><b>枠の見出しは「置いていないページ」だけにします。</b>「ここに落とすと外す」は、パネルをつかんでいる間だけ、見出しの代わりに出します。</li>
-      <li><b>上の説明を 1 行に収まる長さにします。</b>例: 「ドラッグで移動・間の線で大きさ」。</li>
+      <li><b>設定へ飛ぶのは、普通のボタン「設定 &gt;」です。</b>暗い札を押す動きと、そのヒントはやめました。「&gt;」は設定のリンクの行（「インベントリで編集 &gt;」）と同じ印です。文字だけにする案は採りませんでした。</li>
+      <li><b>オフが 2 つあっても、行もボタンも 1 つです。</b>押すと、最初のオフのページのスイッチの行で設定が開きます（お気に入りと計画なら、お気に入りの行）。名前が 1 行に入らないときは 2 行まで折り返します。</li>
+      <li><b>設定を Esc で閉じると、編集画面の続きに戻ります。</b></li>
+      <li><b>文言。</b>説明は「ドラッグで移動・間の線で大きさ」、枠の見出しは「置いていないページ」。「ここに落とすと外れる」は、パネルをつかんでいる間だけ、見出しの代わりに出ます。</li>
+      <li><b>不透明度は 2 行のままです。</b>1 行にするには、名前を「背景の不透明度」に縮め、スライダーを今の半分以下にする必要があるためです（インベントリの幅で、名前に使える幅は 84、今の名前は約 106）。</li>
     </ul>
-  </section>
-  <section class="lk-box">
-    <b>確認したいこと</b>
-    <ol>
-      <li><b>文言。</b>説明「ドラッグで移動・間の線で大きさ」、見出し「置いていないページ」、つかんでいる間「ここに落とすと外す」でよいか。上の「言語」でほかの 3 言語の案も見られます。</li>
-      <li><b>オフのページの行。</b>「設定 &gt;」のボタンを置くか、文字だけにするか（上の「オフの行」で切り替え）。文字だけなら、設定へは今までどおり設定画面から行きます。</li>
-      <li><b>オフが 2 つあるとき。</b>案では「設定 &gt;」は 1 つで、最初のオフのページのスイッチの行（お気に入りと計画なら、お気に入りの行）で設定を開きます。計画のスイッチは同じ分類のすぐ下にあります。1 ページ 1 行にして、行ごとにボタンを置く形もあります（行が増えます）。</li>
-      <li><b>設定から戻る先。</b>今のビルドは、札から開いた設定を Esc で閉じると編集画面の続きに戻ります。「設定 &gt;」でも同じにするつもりです。</li>
-    </ol>
   </section>
 </main>
 <script>
 // Everything the reader can switch lives in `state`; draw() redraws from it.
-const state = { pages: 'photo', offLine: 'link', window: 176 };
+const state = { pages: 'photo', window: 176 };
 const PAGES = [
   ['all', 'すべてオン'],
   ['favOff', 'お気に入りがオフ'],
@@ -64,16 +57,12 @@ const SETUPS = {
   twoOff: { off: ['favorites', 'plan'] },
   drag: { off: ['favorites'], dragging: 'plan' },
 };
-const OFFLINES = [['link', '「設定 >」のボタンあり'], ['text', '文字だけ']];
 const WINDOWS = [[176, 'インベントリ（幅 176）'], [326, 'レシピ本を開いた・クリエイティブ（幅 326）']];
-// The proposal's words, in the four languages.
-const TIDY = {
-  hint: Lamium.text(['Drag to move; drag a line to size', 'ドラッグで移動・間の線で大きさ', '拖动移动；拖动分隔线调整大小', '拖動移動；拖動分隔線調整大小']),
-  tray: Lamium.text(['Pages not placed', '置いていないページ', '未放置的页面', '未放置的頁面']),
-  trayDrag: Lamium.text(['Drop here to take it out', 'ここに落とすと外す', '拖到这里即可移出', '拖到這裡即可移出']),
-  offLabel: Lamium.text(['Off: {}', 'オフ: {}', '已关闭：{}', '已關閉：{}']),
-  joiner: Lamium.text([', ', '、', '、', '、']),
-  link: Lamium.text(['Settings >', '設定 >', '设置 >', '設定 >']),
+// The words of the panel before this was built; the strings are gone from the code.
+const BEFORE = {
+  hint: Lamium.text(['Drag a panel; drag the line between panels to size them', 'パネルをドラッグ・間の線で大きさを変える', '拖动面板；拖动面板之间的线调整大小', '拖動面板；拖動面板之間的線調整大小']),
+  tray: Lamium.text(['Pages not placed (drop here to take one out)', '置いていないページ（ここに落とすと外れる）', '未放置的页面（拖到这里即可移出）', '未放置的頁面（拖到這裡即可移出）']),
+  pageOff: Lamium.text(['{} (off)', '{}（オフ）', '{}（关）', '{}（關）']),
 };
 const TODAY_NOTES = {
   all: '説明が 2 行、枠の見出しも 2 行です。',
@@ -87,14 +76,13 @@ const TIDY_NOTES = {
   favOff: '枠は空で、下の行がオフのページを言います。',
   photo: '枠の中は、つかめる札（計画）だけです。',
   twoOff: 'オフのページは 1 行に並べます。行は増えません。',
-  drag: 'つかんでいる間だけ、見出しが「ここに落とすと外す」に変わります。',
+  drag: 'つかんでいる間だけ、見出しが「ここに落とすと外れる」に変わります。',
 };
 
 function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
   Lamium.page.choice(c, '状態', PAGES, state.pages, (v) => { state.pages = v; draw(); });
-  Lamium.page.choice(c, 'オフの行', OFFLINES, state.offLine, (v) => { state.offLine = v; draw(); });
   Lamium.page.choice(c, 'ウィンドウ', WINDOWS, state.window, (v) => { state.window = v; draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
@@ -103,14 +91,13 @@ function draw() {
   const editor = { window: state.window, textScale: Lamium.langCode() === 'en' ? 1 : 1.2, ...SETUPS[state.pages] };
   let now = null, tidy = null;
   Lamium.page.compare(document.getElementById('view'), [
-    { kind: 'today', title: '今のビルド（7c89b2ca）', width: 427, height: 240, note: TODAY_NOTES[state.pages],
-      draw: (stage) => { now = Lamium.bandEditor(stage, editor).panel; } },
-    { kind: 'proposal', title: '整理案', width: 427, height: 240,
-      note: TIDY_NOTES[state.pages] + (state.offLine === 'text' && SETUPS[state.pages].off ? ' ボタンはなく、文字だけです。' : ''),
-      draw: (stage) => { tidy = Lamium.bandEditor(stage, { ...editor, tidy: { ...TIDY, offLine: state.offLine } }).panel; } },
+    { kind: 'today', title: '作る前（7c89b2ca）', width: 427, height: 240, note: TODAY_NOTES[state.pages],
+      draw: (stage) => { now = Lamium.bandEditor(stage, { ...editor, before: BEFORE }).panel; } },
+    { kind: 'proposal', title: '決定: 整理した枠', width: 427, height: 240, note: TIDY_NOTES[state.pages],
+      draw: (stage) => { tidy = Lamium.bandEditor(stage, editor).panel; } },
   ]);
-  let text = now && tidy ? `白い枠の高さ: 今 ${now.h} → 案 ${tidy.h}（ゲームのウィンドウは 166）。` : '';
-  if (tidy && tidy.wrapped) text += ' この言語とウィンドウの幅では、案の文も 1 行に入りきらず折り返しています。';
+  let text = now && tidy ? `白い枠の高さ: 前 ${now.h} → 今 ${tidy.h}（ゲームのウィンドウは 166）。` : '';
+  if (tidy && tidy.wrapped) text += ' この言語とウィンドウの幅では、新しい文も 1 行に入りきらず折り返しています。';
   document.getElementById('sizes').textContent = text;
 }
 Lamium.ready(() => { controls(); draw(); });
