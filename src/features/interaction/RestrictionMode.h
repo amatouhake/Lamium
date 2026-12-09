@@ -7,5 +7,4 @@ namespace lamium::interaction {
 enum class RestrictionMode { Plane, Line, Column, Layer, HeightBand };
 inline constexpr std::array<std::string_view,5> restrictionNames{"plane","line","column","layer","heightBand"};
 inline constexpr std::array<std::string_view,5> restrictionLabels{"mode.plane","mode.line","mode.column","mode.layer","mode.heightBand"};
-inline constexpr std::array<std::string_view,4> placementLabels{"mode.plane","mode.line","mode.column","mode.layer"};
 }

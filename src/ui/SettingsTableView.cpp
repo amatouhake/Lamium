@@ -97,6 +97,7 @@
 #include <array>
 #include <mutex>
 #include <stdexcept>
+#include <unordered_map>
 #include <vector>
 
 
@@ -107,6 +108,12 @@ using Column = SettingsTable::Column;
 void copyVersion_();
 bool waypointsView() { return screen::currentNav() == nav::waypoints; }
 settings::Option const* sliderDrag = nullptr; // Slider being dragged with the left button.
+// The value column each slider row drew with, for the click and the drag that follow the frame.
+std::unordered_map<settings::Option const*, float> sliderValueWidths;
+float sliderValueWidthOf(settings::Option const& option) {
+    auto found = sliderValueWidths.find(&option);
+    return found == sliderValueWidths.end() ? SettingsTable::sliderValueWidth : found->second;
+}
 // A scrollbar held with the left button follows the pointer until release.
 // The list's and the footer description's scroll bars (the shared drag).
 ScrollBar listBar(SettingsTable const& t) {
@@ -325,7 +332,7 @@ void openBandLayout(recipes::band::Page page) {
 }
 void setSlider(settings::Option const& option, float fraction) {
     auto const& range = *option.numeric;
-    float value = SettingsTable::sliderValue(fraction, range.minimum, range.maximum, range.step);
+    float value = settings::stepAt(range.steps(), fraction);
     auto preferences = Runtime::instance().preferences();
     if (option.read(preferences) == settings::OptionValue{value}) return;
     range.write(preferences, value);
@@ -478,9 +485,16 @@ void handleClick(SettingsTable::Hit const& hit, bool right) {
             if (hit.column != Column::Name) adjustOption_(*entry.option, 1);
             return;
         }
-        // While typing, the row shows the stepper, so clicks go to its buttons.
-        if (entry.option->numeric && entry.option->numeric->step > 0 && editingNumber_ != entry.option) {
-            float fraction = displayed.sliderFraction(hit.x);
+        if (entry.option->numeric) {
+            // While typing, the row shows `- value +`, so clicks go to its ends.
+            if (editingNumber_ == entry.option) {
+                int part = displayed.numberEditPart(hit.x);
+                if (part == -1 || part == 1) adjustOption_(*entry.option, part);
+                else if (part == 0) beginNumber(*entry.option);
+                return;
+            }
+            float const valueWidth = sliderValueWidthOf(*entry.option);
+            float fraction = displayed.sliderFraction(hit.x, valueWidth);
             if (fraction < 0) { beginNumber(*entry.option); return; }
             if (hit.x < displayed.sliderX()) return;
             sliderDrag = entry.option;
@@ -489,10 +503,7 @@ void handleClick(SettingsTable::Hit const& hit, bool right) {
         }
         int part = displayed.stepperPart(hit.x);
         if (part == -1 || part == 1) adjustOption_(*entry.option, part);
-        else if (part == 0) {
-            if (entry.option->numeric) beginNumber(*entry.option);
-            else adjustOption_(*entry.option, 1);
-        }
+        else if (part == 0) adjustOption_(*entry.option, 1);
         return;
     }
     case RowKind::Action:
@@ -737,7 +748,8 @@ void drawName(MinecraftUIRenderContext& context, float x, float y, float right, 
 }
 void drawOptionStepper(MinecraftUIRenderContext& context, float y, settings::Option const& option, std::string const& value,
                  bool editing, glm::vec2 pointer, bool warn = false) {
-    float x = displayed.stepperX(), w = displayed.stepperWidth(), aw = SettingsTable::arrowWidth;
+    // A number shows this box only while it is typed, at the row's right end (L-469).
+    float x = option.numeric ? displayed.numberEditX() : displayed.stepperX(), w = displayed.stepperWidth(), aw = SettingsTable::arrowWidth;
     drawStepper(context,x,y+1,w,SettingsTable::rowHeight-2,option.numeric.has_value(),value,
         {.editing = editing ? &screen::number() : nullptr, .warn = warn, .cell = aw, .pointerX = pointer.x, .pointerY = pointer.y});
 }
@@ -858,7 +870,7 @@ std::string baseDescription() {
         auto text = help != helpKey ? help : translated(entry.feature->description);
         if (entry.option->numeric) {
             auto const& range = *entry.option->numeric;
-            text += "\n" + translated("numberRangeLine", range.minimum, range.maximum);
+            text += "\n" + translated("numberRangeLine", range.smallest(), range.maximum);
         }
         // The setting's own help stays readable under the note.
         switch (rowPause(entry.feature->id,entry.option->id,Runtime::instance().preferences())) {
@@ -1146,22 +1158,23 @@ int drawFixedTip(MinecraftUIRenderContext& context, IClientInstance& current, Se
         label(context,x+pad,cursor+1,inner,translated("tip.more", std::to_string(takers.size() - shown)),palette::faint);
     return hover.index;
 }
-// A stepper value cut with "..." shows whole below the stepper, like a key
+// A stepper's or slider's value cut with "..." shows whole below it, like a key
 // cell that clips its binding: on hover, or for the keyboard-selected row.
 // `taken`: the row whose conflict tip is already in that place.
 void drawValueTip(MinecraftUIRenderContext& context, SettingsTable const& t, SettingsTable::Hit const& hover, int taken) {
     if (editingNumber_) return;
     int row = -1;
     if (hover.zone == Zone::Row && valid(hover.index) && rows[hover.index].kind == RowKind::Option
-        && t.stepperPart(hover.x) != 2) row = hover.index;
+        && (rows[hover.index].option->numeric ? hover.x >= t.sliderX() : t.stepperPart(hover.x) != 2)) row = hover.index;
     else if (keyboardTip && valid(selected)) row = selected;
     if (row == taken || row < t.first || row >= t.first + t.visible || rows[row].kind != RowKind::Option) return;
     auto const& option = *rows[row].option;
     auto value = option.read(Runtime::instance().preferences());
-    if (std::holds_alternative<bool>(value) || (option.numeric && option.numeric->step > 0)) return;
-    float sx = t.stepperX(), sw = t.stepperWidth();
+    if (std::holds_alternative<bool>(value)) return;
+    float sx = t.stepperX(), sw = t.stepperWidth(), room = sw - 2*SettingsTable::arrowWidth - 2;
+    if (option.numeric) { room = sw = sliderValueWidthOf(option); sx = t.sliderValueX(sw); }
     auto text = optionValueText(option, value);
-    if (textWidth(context, text) <= sw - 2*SettingsTable::arrowWidth - 2) return;
+    if (textWidth(context, text) <= room) return;
     constexpr float pad = 4, lineHeight = 12;
     float width = std::min(t.width - 2*SettingsTable::pad, textWidth(context, text) + 2*pad), height = lineHeight + 2*pad;
     float rowTop = t.rowY(row), rowBottom = rowTop + SettingsTable::rowHeight;
@@ -1340,16 +1353,22 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
                 label(context,t.nameX+12,y+3,nameRight-t.nameX-12,std::move(name),palette::dim);
                 toggleSwitch(context,t.stateX+(SettingsTable::stateWidth-switchWidth)/2,y+(SettingsTable::rowHeight-switchHeight)/2,*flag);
             } else {
-                bool asSlider = entry.option->numeric && entry.option->numeric->step > 0 && editingNumber_ != entry.option;
-                float nameEnd = asSlider ? t.sliderX() : t.stepperX();
+                bool asSlider = entry.option->numeric && editingNumber_ != entry.option;
+                float nameEnd = asSlider ? t.sliderX() : entry.option->numeric ? t.numberEditX() : t.stepperX();
                 label(context,t.nameX+12,y+3,nameEnd-SettingsTable::gap-t.nameX-12,std::move(name),palette::dim);
                 if (asSlider) {
-                    auto const& range = *entry.option->numeric;
-                    float number = std::get<float>(value);
-                    slider(context,t.sliderX(),y+2,t.sliderWidth(),
-                        SettingsTable::sliderPosition(number,range.minimum,range.maximum),sliderDrag == entry.option);
-                    label(context,t.sliderValueX(),y+3,SettingsTable::sliderValueWidth,optionValueText(*entry.option,value),
-                        palette::text,Align::Right);
+                    auto const steps = entry.option->numeric->steps();
+                    auto shown = optionValueText(*entry.option,value);
+                    // As wide as the widest value of the row, so the track keeps its length while it is dragged.
+                    float widest = textWidth(context, shown);
+                    // Named values (the outline width's) are few and of any length: every one. Numbers: the ends.
+                    int const top = settings::stepCount(steps) - 1, each = entry.option->numeric->names ? 1 : std::max(1, top - 1);
+                    for (int index = 0; index <= top; index += index == 0 ? each : 1)
+                        widest = std::max(widest, textWidth(context, optionValueText(*entry.option, settings::OptionValue{settings::stepValue(steps, index)})));
+                    float const valueWidth = sliderValueWidths[entry.option] = t.sliderValueFor(widest + 2);
+                    slider(context,t.sliderX(),y+2,t.sliderWidth(valueWidth),
+                        settings::stepFraction(steps,std::get<float>(value)),sliderDrag == entry.option);
+                    label(context,t.sliderValueX(valueWidth),y+3,valueWidth,std::move(shown),palette::text,Align::Right);
                 } else {
                     drawOptionStepper(context,y,*entry.option,optionValueText(*entry.option,value),editingNumber_ == entry.option,pointer,
                         optionWarning(entry.option->id,preferences).has_value());
@@ -1519,7 +1538,10 @@ void renderTable(MinecraftUIRenderContext& context, IClientInstance& current, gl
     helpFirst = SettingsTable::clampFirst(helpFirst,helpLineCount,SettingsTable::descriptionLines);
     t.placeVersion(textWidth(context, "Lamium"), textWidth(context, lamiumVersion() + pausedHeader()));
     displayed = t;
-    if (sliderDrag && sliderDrag->numeric) setSlider(*sliderDrag, std::max(0.f, t.sliderFraction(std::min(pointer.x, t.sliderValueX() - 1))));
+    if (sliderDrag && sliderDrag->numeric) {
+        float const valueWidth = sliderValueWidthOf(*sliderDrag);
+        setSlider(*sliderDrag, std::max(0.f, t.sliderFraction(std::min(pointer.x, t.sliderValueX(valueWidth) - 1), valueWidth)));
+    }
     first = t.first;
     fill(context,0,0,size.x,size.y,palette::shade,.2f);
     if (!t.usable()) {
@@ -1659,7 +1681,7 @@ void release() { sliderDrag = nullptr; }
 void disarm() { resetArmed = false; }
 glm::vec2 caret() {
     float caretY = editingNumber_ && valid(selected) ? displayed.rowY(selected) : displayed.top + 4;
-    return {editingNumber_ ? displayed.stepperX() : displayed.searchX, caretY};
+    return {editingNumber_ ? displayed.numberEditX() : displayed.searchX, caretY};
 }
 void render(MinecraftUIRenderContext& context, IClientInstance& client, glm::vec2 size, glm::vec2 pointer) {
     renderTable(context, client, size, pointer);

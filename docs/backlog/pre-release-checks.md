@@ -36,6 +36,15 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Number rows (L-469, `xmake` tests only, not seen in game): Auto
+  attack's "Periodic interval" is a slider whose whole value shows (its
+  track is short in Japanese: is it usable?), drags over 1 to 20, by 5 to
+  100, by 100 to 1200, and keeps a typed 37 (`+`
+  then gives 40); a click on a value types in a box at the row's right
+  end; Waypoints' "Show up to" ends in "Unlimited" at the right and an
+  old file's 0 arrives there; "Remove temporary ones within" says "Never"
+  at the left; Fake offhand's "Target slot" says "Hotbar 9"; a settings
+  file loses `placementMode` on the next save.
 - Held keys (L-471, `xmake` tests only, not seen in game): a settings
   file saved with "Show in the world" at Always arrives on, at the other
   two values off; the key bound before to that row now sits on Waypoints'
@@ -188,8 +197,7 @@ not seen was still not seen in 0.7.0.
   lines passed on `5fa24a6b` (VALIDATION-LOG 2026-11-14).
 - Four decisions of 2026-11-14 (L-338) passed in game on `e92d2398`
   (VALIDATION-LOG 2026-11-14): Toggle toasts' switch, Esc returning to where
-  a page was opened from, the anvil setting and the Placement mode row, Item
-  details unchanged. Not looked at: Item details on an unverified game
+  a page was opened from, the anvil setting, Item details unchanged. Not looked at: Item details on an unverified game
   version (cannot be brought about on the verified one).
 - The death layout's time limit (L-338): the end after 5 minutes and the
   pause while away and the count over a rejoin passed on `5c8ddb07`.

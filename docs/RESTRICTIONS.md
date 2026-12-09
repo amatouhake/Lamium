@@ -165,8 +165,8 @@ v26.51.3 event source for API semantics only):
 
 ## Limits
 
-- Placement is not restricted; the placement mode setting is preparation
-  only. Before connecting a gate, trace in a local test world: ordinary
+- Placement is not restricted and has no setting (L-15 brings its own).
+  Before connecting a gate, trace in a local test world: ordinary
   solid placement, replaceable vegetation, slabs/snow, doors/beds, signs,
   redstone, and non-placement uses (opening a chest, a bucket), recording
   calculated, permission-check and try-place positions, cell changes and

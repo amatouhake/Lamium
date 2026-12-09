@@ -486,8 +486,6 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
             for (auto const& option : settings::options) {
                 if (option.feature != feature.id || option.id == feature.toggle) continue;
                 if (option.id.starts_with("hud.")) continue; // Edited in the layout editor.
-                // Saved and loaded, but nothing reads it until placement restrictions are built (L-15, L-338).
-                if (option.id == "interaction.placementMode") continue;
                 // Hotkeys lists the options that carry a key; a gesture's switch is its fixed row there.
                 if (hotkeys && !optionAction(option.id)) continue;
                 children.push_back({RowKind::Option, &feature, &option, {}, section});
@@ -643,6 +641,8 @@ std::string optionValueText(settings::Option const& option, settings::OptionValu
     try {
         if (auto choice = std::get_if<settings::ChoiceValue>(&value)) return std::string(translate(choice->label));
         if (auto number = std::get_if<float>(&value)) {
+            // A 0 that is not a quantity says what it does: no limit, or the row does nothing (L-469).
+            if (option.numeric && !option.numeric->zero.empty() && *number == 0) return std::string(translate(option.numeric->zero));
             if (option.numeric && option.numeric->names)
                 return std::string(translate(option.numeric->names[static_cast<size_t>(
                     std::clamp(std::lround(*number - option.numeric->minimum), 0L,

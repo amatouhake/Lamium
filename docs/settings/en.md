@@ -477,10 +477,10 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 |---|---|---|
 | Show in the world | On | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. The key of "Flip the world display while held" below hides them while this is on and shows them while it is off. |
 | Distance | 3D | How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance. |
-| Show up to | 0 blocks | World markers farther than this are hidden. 0 shows them at any distance. Range: 0 to 10000 |
+| Show up to | Unlimited | World markers farther than this are hidden. "Unlimited", at the right end, shows them at any distance. Range: 100 to 10000 |
 | Record the death point | On | Dying adds a waypoint where you died, with the date and time in its name. |
 | Temporary death point | On | The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards. |
-| Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. 0 keeps it until you delete it. Range: 0 to 32 |
+| Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. "Never", at the left end, keeps it until you delete it. Range: 0 to 32 |
 | Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
 | Add a waypoint here | — | Runs once per press. |
 | Open the Waypoints screen | — | Runs once per press. |
@@ -539,7 +539,7 @@ How ghost blocks are drawn: tint, size, opacity and outlines.
 | Ghost size | 80% | Draw ghosts smaller than their cell; you aim only at what is drawn, so you can aim between ghosts. Range: 50 to 100 |
 | Ghost opacity | 80% | Below 100% ghost faces let what lies behind them show, as glass does: each ghost shows the faces turned toward you. Range: 10 to 100 |
 | Ghost outline width | 1/64 | How thick light-blue ghost outlines are; a fraction is part of a block. None draws none (mistakes keep theirs). |
-| Ghost outlines up to | 48 blocks | Light-blue ghost outlines farther than this are not drawn, which saves time. 0 draws them all. Range: 0 to 192 |
+| Ghost outlines up to | 48 blocks | Light-blue ghost outlines farther than this are not drawn, which saves time. "Unlimited", at the right end, draws them all. Range: 16 to 192 |
 
 #### Check
 
@@ -931,7 +931,7 @@ Places blocks from the target slot, then switches back. When the main hand canno
 
 | Setting | Default | Key | Description |
 |---|---|---|---|
-| Target slot | 9 | — | Hotbar slot used for placement and supported instant item use (1-9). |
+| Target slot | Hotbar 9 | — | Hotbar slot used for placement and supported instant item use (1-9). |
 | Fake offhand activation | — | `Right click` | Active while the key is held. |
 
 #### Offhand swap

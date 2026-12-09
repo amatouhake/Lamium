@@ -1,20 +1,95 @@
 #pragma once
 #include "settings/Settings.h"
 #include <array>
+#include <cmath>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <variant>
 
 namespace lamium::settings {
 struct ChoiceValue { std::string_view label; bool operator==(ChoiceValue const&) const = default; };
 using OptionValue = std::variant<bool, float, ChoiceValue>;
+// A number row is a slider (L-469). Its positions, left to right, are `stops`, or every `step` from the
+// minimum; with `zeroLast` the saved 0 means "no limit" and is the right end, after the maximum, and the
+// left end is one step.
+struct NumberSteps {
+    float minimum, maximum, step;
+    std::span<float const> stops{};
+    bool zeroLast = false;
+};
+inline int stepCount(NumberSteps const& s) {
+    if (!s.stops.empty()) return static_cast<int>(s.stops.size());
+    if (!(s.step > 0) || !(s.maximum > s.minimum)) return 1;
+    return static_cast<int>(std::lround((s.maximum - s.minimum) / s.step)) + 1;
+}
+inline float stepValue(NumberSteps const& s, int index) {
+    int const count = stepCount(s);
+    index = std::clamp(index, 0, count - 1);
+    if (!s.stops.empty()) return s.stops[static_cast<size_t>(index)];
+    if (s.zeroLast) return index == count - 1 ? 0 : s.minimum + static_cast<float>(index + 1) * s.step;
+    return std::min(s.maximum, s.minimum + static_cast<float>(index) * s.step);
+}
+// Where a value sits among the positions: a whole number on one, between two for a value that was typed.
+inline float stepPosition(NumberSteps const& s, float value) {
+    auto const last = static_cast<float>(stepCount(s) - 1);
+    if (!std::isfinite(value)) return 0;
+    if (!s.stops.empty()) {
+        if (value <= s.stops.front()) return 0;
+        for (size_t i = 1; i < s.stops.size(); ++i)
+            if (value <= s.stops[i]) return static_cast<float>(i - 1) + (value - s.stops[i - 1]) / (s.stops[i] - s.stops[i - 1]);
+        return last;
+    }
+    if (!(s.step > 0)) return 0;
+    if (s.zeroLast) return value <= 0 ? last : std::min((value - s.minimum) / s.step - 1, last - 1);
+    return std::clamp((value - s.minimum) / s.step, 0.f, last);
+}
+inline int nearestStep(NumberSteps const& s, float value) {
+    return std::clamp(static_cast<int>(std::lround(stepPosition(s, value))), 0, stepCount(s) - 1);
+}
+// - and +: the next position that way; a value between two goes to the nearer side's, an end stays.
+inline float nextStep(NumberSteps const& s, float value, int direction) {
+    float const position = stepPosition(s, value), slack = 1e-3f;
+    int const index = direction < 0 ? static_cast<int>(std::ceil(position - slack)) - 1
+                                    : static_cast<int>(std::floor(position + slack)) + 1;
+    return index < 0 || index >= stepCount(s) ? value : stepValue(s, index);
+}
+// The knob sits on the nearest position; a place on the track gives that position's value.
+inline float stepFraction(NumberSteps const& s, float value) {
+    int const count = stepCount(s);
+    return count > 1 ? static_cast<float>(nearestStep(s, value)) / static_cast<float>(count - 1) : 0;
+}
+inline float stepAt(NumberSteps const& s, float fraction) {
+    return stepValue(s, static_cast<int>(std::lround(std::clamp(fraction, 0.f, 1.f) * static_cast<float>(stepCount(s) - 1))));
+}
+// The Periodic interval: every tick to 20, every 5 to 100, every 100 to 1200 (L-469; the breaks may move).
+inline constexpr auto intervalStops = [] {
+    std::array<float, 47> stops{};
+    size_t n = 0;
+    for (int tick = 1; tick <= 20; ++tick) stops[n++] = static_cast<float>(tick);
+    for (int tick = 25; tick <= 100; tick += 5) stops[n++] = static_cast<float>(tick);
+    for (int tick = 200; tick <= 1200; tick += 100) stops[n++] = static_cast<float>(tick);
+    return stops;
+}();
+inline constexpr NumberSteps intervalSteps{1, 1200, 1, intervalStops};
+inline constexpr NumberSteps waypointDistanceSteps{0, 10000, 100, {}, true}, outlineDistanceSteps{0, 192, 16, {}, true};
+
 struct NumericOption {
     float minimum, maximum;
     void (*write)(Settings&, float);
-    float step = 0; // > 0: shown as a slider that snaps to this step
+    float step = 0; // The slider snaps to this; what may be typed is any value in the range.
     float secondary = 0; // > 0: the label also formats value * secondary (ticks -> seconds)
     std::string_view const* names = nullptr; // set: whole values from minimum up shown by these translation keys
+    std::span<float const> stops{}; // set: the slider's positions, in place of even steps
+    bool zeroLast = false; // 0 means "no limit" and is the right end
+    std::string_view zero{}; // set: the word 0 shows, a translation key
+    constexpr NumberSteps steps() const { return {minimum, maximum, step, stops, zeroLast}; }
+    // The smallest number the row shows: the saved 0 of a "no limit" row is its word, not a number.
+    constexpr float smallest() const { return zeroLast ? minimum + step : minimum; }
 };
+constexpr NumericOption stepped(NumberSteps const& s, void (*write)(Settings&, float), float secondary = 0, std::string_view zero = {}) {
+    return {s.minimum, s.maximum, write, s.step, secondary, nullptr, s.stops, s.zeroLast, zero};
+}
 struct Option {
     std::string_view id;
     std::string_view feature;
@@ -236,38 +311,37 @@ constexpr Option hudNumeric(std::string_view id, std::string_view feature, std::
             field = ui::stepHudScale(field, direction);
             value.normalize();
         },
-        NumericOption{minimum, maximum, [](Settings& value, float number) { hudElement(value, Id).*Field = number; }}};
+        NumericOption{minimum, maximum, [](Settings& value, float number) { hudElement(value, Id).*Field = number; }, ui::hudScaleStep}};
 }
 inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::interaction, &Settings::Interaction::autoAttack>("interaction.autoAttack", "periodicAttack", "autoAttack"),
     choice<&Settings::interaction, &Settings::Interaction::attackMode, interaction::autoModeLabels>("interaction.attackMode", "periodicAttack", "autoModeRow"),
     {"interaction.attackTicks", "periodicAttack", "autoInterval",
         [](Settings const& s) -> OptionValue { return s.interaction.attackTicks; },
-        [](Settings& s, int direction) { s.interaction.attackTicks += direction; s.normalize(); },
-        NumericOption{1, 1200, [](Settings& s, float v) { s.interaction.attackTicks = v; }, 0, .05f}},
+        [](Settings& s, int direction) { s.interaction.attackTicks = nextStep(intervalSteps, s.interaction.attackTicks, direction); s.normalize(); },
+        stepped(intervalSteps, [](Settings& s, float v) { s.interaction.attackTicks = v; }, .05f)},
     {"interaction.attackClicks", "periodicAttack", "autoClicks",
         [](Settings const& s) -> OptionValue { return s.interaction.attackClicks; },
         [](Settings& s, int direction) { s.interaction.attackClicks += direction; s.normalize(); },
-        NumericOption{1, 10, [](Settings& s, float v) { s.interaction.attackClicks = v; }, 0, 20}},
+        NumericOption{1, 10, [](Settings& s, float v) { s.interaction.attackClicks = v; }, 1, 20}},
     toggle<&Settings::interaction, &Settings::Interaction::attackHeldOnly>("interaction.attackHeldOnly", "periodicAttack", "fastHeldOnly"),
     toggle<&Settings::interaction, &Settings::Interaction::autoUse>("interaction.autoUse", "periodicUse", "autoUse"),
     choice<&Settings::interaction, &Settings::Interaction::useMode, interaction::autoModeLabels>("interaction.useMode", "periodicUse", "autoModeRow"),
     {"interaction.useTicks", "periodicUse", "autoInterval",
         [](Settings const& s) -> OptionValue { return s.interaction.useTicks; },
-        [](Settings& s, int direction) { s.interaction.useTicks += direction; s.normalize(); },
-        NumericOption{1, 1200, [](Settings& s, float v) { s.interaction.useTicks = v; }, 0, .05f}},
+        [](Settings& s, int direction) { s.interaction.useTicks = nextStep(intervalSteps, s.interaction.useTicks, direction); s.normalize(); },
+        stepped(intervalSteps, [](Settings& s, float v) { s.interaction.useTicks = v; }, .05f)},
     {"interaction.useClicks", "periodicUse", "autoClicks",
         [](Settings const& s) -> OptionValue { return s.interaction.useClicks; },
         [](Settings& s, int direction) { s.interaction.useClicks += direction; s.normalize(); },
-        NumericOption{1, 10, [](Settings& s, float v) { s.interaction.useClicks = v; }, 0, 20}},
+        NumericOption{1, 10, [](Settings& s, float v) { s.interaction.useClicks = v; }, 1, 20}},
     toggle<&Settings::interaction, &Settings::Interaction::useHeldOnly>("interaction.useHeldOnly", "periodicUse", "fastHeldOnly"),
     toggle<&Settings::interaction, &Settings::Interaction::breaking>("interaction.breaking", "restrictions", "breakingRestriction"),
     choice<&Settings::interaction, &Settings::Interaction::breakingMode, interaction::restrictionLabels>("interaction.breakingMode", "restrictions", "breakingMode"),
     {"interaction.breakingBand", "restrictions", "breakingBand",
         [](Settings const& s) -> OptionValue { return s.interaction.breakingBand; },
         [](Settings& s, int direction) { s.interaction.breakingBand += direction; s.normalize(); },
-        NumericOption{1, 16, [](Settings& s, float v) { s.interaction.breakingBand = v; }, 0, 20}},
-    choice<&Settings::interaction, &Settings::Interaction::placementMode, interaction::placementLabels>("interaction.placementMode", "restrictions", "placementMode"),
+        NumericOption{1, 16, [](Settings& s, float v) { s.interaction.breakingBand = v; }, 1}},
     toggle<&Settings::information, &Settings::Information::debug>("information.debug", "debugView", "debugView"),
     choice<&Settings::information, &Settings::Information::debugLabels, debugLabelLabels>("information.debugLabels", "debugView", "debugLabelStyle"),
     toggle<&Settings::information, &Settings::Information::debugHideHud>("information.debugHideHud", "debugView", "debugHideHud"),
@@ -581,8 +655,11 @@ inline constexpr auto options = std::to_array<Option>({
         NumericOption{9, 16, [](Settings& s, float v) { s.ui.hudRowHeight = static_cast<int>(std::lround(v)); }, 1}},
     {"interface.hudBackgroundOpacity", "hudText", "hudBackgroundOpacity",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.ui.hudBackgroundOpacity); },
-        [](Settings& s, int direction) { s.ui.hudBackgroundOpacity += direction * 4; s.normalize(); },
-        NumericOption{0, 100, [](Settings& s, float v) { s.ui.hudBackgroundOpacity = static_cast<int>(std::lround(v)); }, 4}},
+        [](Settings& s, int direction) {
+            s.ui.hudBackgroundOpacity = static_cast<int>(std::lround(nextStep({0, 100, 5}, static_cast<float>(s.ui.hudBackgroundOpacity), direction)));
+            s.normalize();
+        },
+        NumericOption{0, 100, [](Settings& s, float v) { s.ui.hudBackgroundOpacity = static_cast<int>(std::lround(v)); }, 5}},
     toggle<&Settings::ui, &Settings::Interface::automationStatus>("interface.automationStatus", "automationStatus", "automationStatus"),
     toggle<&Settings::ui, &Settings::Interface::bookPaste>("interface.bookPaste", "bookPaste", "bookPaste"),
     hudNumeric<ui::HudElementId::Info, &ui::HudElement::scale>("hud.info.scale", "infoHud", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
@@ -644,14 +721,14 @@ inline constexpr auto options = std::to_array<Option>({
     choice<&Settings::map, &Settings::Map::waypointMeasure, waypointMeasureLabels>("map.waypointMeasure", "waypoints", "mapWaypointMeasure"),
     {"map.waypointDistance", "waypoints", "mapWaypointDistance",
         [](Settings const& s) -> OptionValue { return s.map.waypointDistance; },
-        [](Settings& s, int direction) { s.map.waypointDistance += direction * 100.f; s.normalize(); },
-        NumericOption{0, 10000, [](Settings& s, float v) { s.map.waypointDistance = v; }, 100}},
+        [](Settings& s, int direction) { s.map.waypointDistance = nextStep(waypointDistanceSteps, s.map.waypointDistance, direction); s.normalize(); },
+        stepped(waypointDistanceSteps, [](Settings& s, float v) { s.map.waypointDistance = v; }, 0, "number.unlimited")},
     toggle<&Settings::map, &Settings::Map::waypointsDeath>("map.waypointsDeath", "waypoints", "mapWaypointsDeath"),
     toggle<&Settings::map, &Settings::Map::waypointsDeathTemporary>("map.waypointsDeathTemporary", "waypoints", "mapWaypointsDeathTemporary"),
     {"map.waypointArrival", "waypoints", "mapWaypointArrival",
         [](Settings const& s) -> OptionValue { return s.map.waypointArrival; },
         [](Settings& s, int direction) { s.map.waypointArrival += direction * 1.f; s.normalize(); },
-        NumericOption{0, 32, [](Settings& s, float v) { s.map.waypointArrival = v; }, 1}},
+        NumericOption{0, 32, [](Settings& s, float v) { s.map.waypointArrival = v; }, 1, 0, nullptr, {}, false, "number.never"}},
     toggle<&Settings::map, &Settings::Map::waypointsCrossScale>("map.waypointsCrossScale", "waypoints", "mapWaypointsCrossScale"),
     toggle<&Settings::map, &Settings::Map::worldMap>("map.worldMap", "worldMap", "worldMap"),
     toggle<&Settings::map, &Settings::Map::worldMapNames>("map.worldMapNames", "worldMap", "worldMapNames"),
@@ -681,8 +758,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::schematic, &Settings::Schematic::menuReopen>("schematic.menuReopen", "schematicMenu", "schematicMenuReopen"),
     {"schematic.outlineDistance", "schematicLook", "schematicOutlineDistance",
         [](Settings const& s) -> OptionValue { return s.schematic.outlineDistance; },
-        [](Settings& s, int direction) { s.schematic.outlineDistance += direction * 16.f; s.normalize(); },
-        NumericOption{0, 192, [](Settings& s, float v) { s.schematic.outlineDistance = v; }, 16}},
+        [](Settings& s, int direction) { s.schematic.outlineDistance = nextStep(outlineDistanceSteps, s.schematic.outlineDistance, direction); s.normalize(); },
+        stepped(outlineDistanceSteps, [](Settings& s, float v) { s.schematic.outlineDistance = v; }, 0, "number.unlimited")},
     toggle<&Settings::schematic, &Settings::Schematic::mistakeMarks>("schematic.mistakeMarks", "schematicCheck", "schematicMistakeMarks"),
     // Show, then classify (a wrong block becomes a wrong state, still a mistake), then the Ignore switches,
     // milder to stronger (maintainer 2026-11-17).

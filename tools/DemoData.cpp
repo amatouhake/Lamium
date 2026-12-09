@@ -92,7 +92,7 @@ json sizes() {
             {"searchX", rel(t.searchX)}, {"searchWidth", t.searchWidth}, {"closeX", rel(t.closeX)}, {"nameX", rel(t.nameX)},
             {"stateX", rel(t.stateX)}, {"keyX", rel(t.keyX)}, {"keyWidth", t.keyWidth}, {"stepperX", rel(t.stepperX())},
             {"stepperWidth", t.stepperWidth()}, {"arrowWidth", T::arrowWidth}, {"sliderX", rel(t.sliderX())},
-            {"sliderWidth", t.sliderWidth()}, {"sliderValueWidth", T::sliderValueWidth}, {"headActionWidth", T::headActionWidth},
+            {"sliderWidth", t.sliderWidth()}, {"sliderValueWidth", T::sliderValueWidth}, {"sliderTrackMin", T::sliderTrackMin}, {"headActionWidth", T::headActionWidth},
             {"footerButtonWidth", T::footerButtonWidth}, {"footerButtonHeight", T::footerButtonHeight},
             {"pinnedItems", T::pinnedItems}, {"visibleRows", t.visible}}},
     };
@@ -144,10 +144,20 @@ json row(ui::SettingsRow const& r, Settings const& value) {
         out["help"] = each([&](auto tr) { auto h = tr(help); return h.empty() ? tr(r.feature->description) : h; });
         if (auto flag = std::get_if<bool>(&v)) out["control"] = {{"type", "switch"}, {"on", *flag}};
         else {
-            bool slider = o.numeric && o.numeric->step > 0;
+            bool slider = o.numeric.has_value();
             out["control"] = {{"type", slider ? "slider" : "stepper"},
                 {"value", each([&](auto tr) { return ui::optionValueText(o, v, tr); })}};
-            if (slider) out["control"]["position"] = ui::SettingsTable::sliderPosition(std::get<float>(v), o.numeric->minimum, o.numeric->maximum);
+            if (slider) {
+                // The widest values the row can show: its value column is as wide as these (L-469).
+                auto const steps = o.numeric->steps();
+                int const top = settings::stepCount(steps) - 1;
+                out["control"]["position"] = settings::stepFraction(steps, std::get<float>(v));
+                out["control"]["wide"] = nlohmann::ordered_json::array();
+                int const stride = o.numeric->names ? 1 : std::max(1, top - 1);
+                for (int index = 0; index <= top; index += index == 0 ? stride : 1)
+                    out["control"]["wide"].push_back(each([&](auto tr) {
+                        return ui::optionValueText(o, settings::OptionValue{settings::stepValue(steps, index)}, tr); }));
+            }
         }
         if (auto linked = ui::optionAction(o.id)) out["keys"] = chord(input::defaultChord(*linked));
         // A fixed gesture's keys beside its switch, read-only (L-372, SettingsTableView).

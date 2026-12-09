@@ -347,12 +347,12 @@ choices. The hotbar is not part of it.
   the Settings action's remembered page by being opened; manual sidebar
   navigation from a dedicated view does.
 - There is no gameplay key-hint overlay; "Open Hotkeys" replaces it.
-- Bounded numeric settings where "about this much" is enough (ranges, zoom)
-  use a slider styled like the Bedrock switch: green filled track, a light
-  square knob with a bottom bevel, the value to the right. Click or drag the
-  track; Left/Right step; clicking the value types a number. Settings that
-  need precision (periodic intervals, shape coordinates) keep the arrows and
-  number entry.
+- A number row of the settings is a slider styled like the Bedrock switch
+  (L-469; DESIGN.md "Controls"): green filled track, a light square knob
+  with a bottom bevel, the value to the right. Click or drag the track;
+  Left/Right step; clicking the value types a number. The Periodic interval
+  stops on a list. Numbers on other screens (shape coordinates) keep the
+  arrows and number entry.
 
 ## Code
 

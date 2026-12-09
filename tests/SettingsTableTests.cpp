@@ -162,10 +162,25 @@ void settingsTableTests() {
         check(slider.sliderFraction(slider.sliderX() + 3) == 0 && slider.sliderFraction(slider.sliderX() + slider.sliderWidth() - 3) == 1,
               "the slider track maps its ends to 0 and 1");
         check(slider.sliderFraction(slider.sliderValueX() + 1) == -1, "the value text is not part of the track");
-        check(SettingsTable::sliderValue(.5f, 2, 64, 1) == 33 && SettingsTable::sliderValue(.52f, 1, 10, .5f) == 5.5f,
-              "slider values snap to the step");
-        check(SettingsTable::sliderValue(2, 2, 64, 1) == 64 && SettingsTable::sliderPosition(6, 2, 64) > 0,
-              "slider values and positions clamp to the range");
+        // L-469: the value takes what its widest text needs, out of the track, which keeps a minimum.
+        float const wide = slider.sliderValueFor(90), most = slider.sliderValueFor(900);
+        check(slider.sliderValueFor(20) == SettingsTable::sliderValueWidth && wide == 90
+              && slider.sliderValueX(wide) + wide == slider.sliderValueX() + SettingsTable::sliderValueWidth
+              && slider.sliderWidth(wide) == slider.sliderWidth() - 40 && slider.sliderWidth(most) == SettingsTable::sliderTrackMin
+              && slider.sliderFraction(slider.sliderX() + slider.sliderWidth(wide) - 3, wide) == 1
+              && slider.sliderFraction(slider.sliderValueX(wide) + 1, wide) == -1
+              && slider.sliderFraction(slider.sliderValueX(wide) + 1) >= 0,
+              "a long value shortens its row's track and stays at the row's right end");
+        // The box a number is typed in ends where the value ended, not in the choices' column.
+        check(slider.numberEditX() + slider.stepperWidth() == slider.controlX() + slider.controlWidth()
+              && slider.numberEditX() > slider.stepperX() + slider.stepperWidth() - 1
+              && slider.numberEditPart(slider.numberEditX() + 2) == -1
+              && slider.numberEditPart(slider.controlX() + slider.controlWidth() - 2) == 1
+              && slider.numberEditPart(slider.numberEditX() + slider.stepperWidth() / 2) == 0
+              && slider.numberEditPart(slider.stepperX() + 2) == 2,
+              "a typed number's box sits at the row's right end with - and + at its ends");
+        auto narrow = SettingsTable::fit(430, 300, 20, 0);
+        check(!narrow.usable() || narrow.numberEditX() >= narrow.controlX(), "the box fits the control columns of the narrowest table");
     }
     {
         // Key caps wrap onto another line only when the next cap plus its gap

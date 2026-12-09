@@ -843,9 +843,13 @@
           L.label(row, T.nameX + 12, y + 3, stateX - T.gap - T.nameX - 12, name, { color: nameColor });
           L.switch(row, stateX + (T.stateWidth - W.switchWidth) / 2, y + (T.rowHeight - W.switchHeight) / 2, c.on);
         } else if (c.type === 'slider') {
+          // The value takes what the row's widest text needs, out of the track (SettingsTable::sliderValueFor).
+          const control = T.sliderWidth + 4 + T.sliderValueWidth;
+          const widest = Math.max(L.textWidth(L.pick(c.value)), ...(c.wide || []).map((t) => L.textWidth(L.pick(t)))) + 2;
+          const vw = Math.min(Math.max(widest, T.sliderValueWidth), Math.max(T.sliderValueWidth, control - 4 - T.sliderTrackMin));
           L.label(row, T.nameX + 12, y + 3, sliderX - T.gap - T.nameX - 12, name, { color: nameColor });
-          L.slider(row, sliderX, y + 2, T.sliderWidth, c.position);
-          L.label(row, sliderX + T.sliderWidth + 4, y + 3, T.sliderValueWidth, L.pick(c.value), { align: 'right' });
+          L.slider(row, sliderX, y + 2, control - vw - 4, c.position);
+          L.label(row, sliderX + control - vw, y + 3, vw, L.pick(c.value), { align: 'right' });
         } else {
           L.label(row, T.nameX + 12, y + 3, stepperX - T.gap - T.nameX - 12, name, { color: nameColor });
           L.stepper(row, stepperX, y + 1, T.stepperWidth, T.rowHeight - 2, L.pick(c.value), { warn: c.warn });

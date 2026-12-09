@@ -183,38 +183,169 @@ void settingsRowsTests() {
                   std::format("option {} keeps {} after normalization", option.id, chosen).c_str());
         }
     }
-    // L-464: a number's default and maximum are reachable by its steps, on the
-    // slider's grid and by the stepper from the minimum (the Recipes backdrop's
-    // step of 4 could not come back to its 50 %).
+    // L-464 check 1: a number's default and maximum are reachable by its steps, on the
+    // slider's positions and by + from the left end (the Recipes backdrop's step of 4
+    // could not come back to its 50 %). The right end is the maximum, or the 0 that
+    // means no limit (L-469).
+    int numbers = 0;
     for (auto const& option : settings::options) {
         if (!option.numeric) continue;
+        ++numbers;
         auto const& range = *option.numeric;
+        auto const steps = range.steps();
+        int const count = settings::stepCount(steps);
         auto same = [](float a, float b) { return std::abs(a - b) <= 1e-4f * std::max(1.f, std::abs(b)); };
         Settings value;
         float const initial = std::get<float>(option.read(value));
         check(initial >= range.minimum && initial <= range.maximum,
               std::format("option {} starts within its range", option.id).c_str());
-        if (range.step > 0) {
-            auto onGrid = [&](float v) {
-                float const steps = (v - range.minimum) / range.step;
-                return std::abs(steps - std::round(steps)) <= 1e-3f;
-            };
-            check(onGrid(initial) && onGrid(range.maximum),
-                  std::format("option {}'s default and maximum lie on its slider's steps", option.id).c_str());
-        }
-        range.write(value, range.minimum);
+        check(range.step > 0 && count > 1, std::format("option {} is a slider with steps (L-469)", option.id).c_str());
+        check(!ui::optionAction(option.id) && !ui::fixedPressOf(option.id),
+              std::format("number row {} has no key cell for its slider to run into", option.id).c_str());
+        auto onStep = [&](float v) { return same(settings::stepValue(steps, settings::nearestStep(steps, v)), v); };
+        check(onStep(initial) && onStep(range.maximum) && onStep(range.minimum),
+              std::format("option {}'s default and ends lie on its slider's positions", option.id).c_str());
+        float const left = settings::stepValue(steps, 0), right = settings::stepValue(steps, count - 1);
+        check(same(right, range.zeroLast ? 0 : range.maximum) && same(left, range.zeroLast ? range.step : range.minimum),
+              std::format("option {}'s slider runs from its smallest value to its maximum or to no limit", option.id).c_str());
+        range.write(value, left);
         value.normalize();
-        bool reachedDefault = same(std::get<float>(option.read(value)), initial), reachedMaximum = false;
-        for (int press = 0; press < 5000 && !reachedMaximum; ++press) {
+        bool reachedDefault = same(std::get<float>(option.read(value)), initial), reachedMaximum = false, reachedRight = count == 1;
+        for (int press = 0; press < 5000 && !reachedRight; ++press) {
             float const before = std::get<float>(option.read(value));
             option.adjust(value, 1);
             float const after = std::get<float>(option.read(value));
             if (after == before) break;
+            check(same(after, settings::stepValue(steps, press + 1)),
+                  std::format("option {}'s + goes to the slider's next position ({} after {})", option.id, after, before).c_str());
             reachedDefault = reachedDefault || same(after, initial);
-            reachedMaximum = same(after, range.maximum);
+            reachedMaximum = reachedMaximum || same(after, range.maximum);
+            reachedRight = same(after, right);
         }
-        check(reachedDefault && reachedMaximum,
-              std::format("option {}'s stepper reaches its default and maximum from its minimum", option.id).c_str());
+        check(reachedDefault && reachedMaximum && reachedRight,
+              std::format("option {}'s + reaches its default, its maximum and the right end from the left end", option.id).c_str());
+        option.adjust(value, -1);
+        check(same(std::get<float>(option.read(value)), settings::stepValue(steps, count - 2)),
+              std::format("option {}'s - comes back from the right end", option.id).c_str());
+    }
+    check(numbers == 47, "47 number rows, every one a slider");
+    // L-469: positions over a stop list and back, and where a typed value between two stops goes.
+    {
+        using namespace settings;
+        auto const& stops = intervalSteps;
+        check(stepCount(stops) == 47 && stepValue(stops, 0) == 1 && stepValue(stops, 19) == 20 && stepValue(stops, 20) == 25
+              && stepValue(stops, 35) == 100 && stepValue(stops, 36) == 200 && stepValue(stops, 46) == 1200,
+              "the interval stops every tick to 20, every 5 to 100 and every 100 to 1200");
+        bool back = true;
+        for (int i = 0; i < stepCount(stops); ++i)
+            back = back && nearestStep(stops, stepValue(stops, i)) == i
+                && stepAt(stops, stepFraction(stops, stepValue(stops, i))) == stepValue(stops, i);
+        check(back && stepAt(stops, 0) == 1 && stepAt(stops, 1) == 1200 && stepAt(stops, .5f) == stepValue(stops, 23),
+              "a place on the track gives a stop, and a stop gives its place back");
+        check(nearestStep(stops, 37) == 22 && stepValue(stops, 22) == 35 && nextStep(stops, 37, 1) == 40 && nextStep(stops, 37, -1) == 35
+              && nextStep(stops, 40, 1) == 45 && nextStep(stops, 20, 1) == 25 && nextStep(stops, 100, 1) == 200
+              && nextStep(stops, 150, -1) == 100 && nextStep(stops, 1, -1) == 1 && nextStep(stops, 1200, 1) == 1200,
+              "a typed 37 sits at the nearest stop, and - and + take it to the next stops");
+        auto* interval = find("interaction.attackTicks");
+        Settings typed;
+        interval->numeric->write(typed, 37);
+        typed.normalize();
+        bool kept = typed.interaction.attackTicks == 37;
+        interval->adjust(typed, 1);
+        check(kept && typed.interaction.attackTicks == 40, "a typed interval between stops is kept as typed until it is stepped");
+        // "No limit" is the right end: 100 ... 10000, then the saved 0.
+        auto const& far = waypointDistanceSteps;
+        check(stepCount(far) == 101 && stepValue(far, 0) == 100 && stepValue(far, 99) == 10000 && stepValue(far, 100) == 0
+              && nearestStep(far, 0) == 100 && stepFraction(far, 0) == 1 && stepFraction(far, 100) == 0 && stepAt(far, 1) == 0
+              && nextStep(far, 10000, 1) == 0 && nextStep(far, 0, 1) == 0 && nextStep(far, 0, -1) == 10000
+              && nextStep(far, 100, -1) == 100 && nextStep(far, 50, 1) == 100 && nextStep(far, 50, -1) == 50,
+              "no limit comes after the maximum, and the smallest value is one step");
+        // A small typed distance stays a distance: only an exact 0 is no limit.
+        Settings small;
+        small.map.waypointDistance = 40; small.schematic.outlineDistance = 7;
+        small.normalize();
+        Settings none;
+        none.map.waypointDistance = 0; none.schematic.outlineDistance = 0;
+        none.normalize();
+        Settings beyond;
+        beyond.map.waypointDistance = 20000; beyond.schematic.outlineDistance = 100;
+        beyond.normalize();
+        check(small.map.waypointDistance == 100 && small.schematic.outlineDistance == 16 && none.map.waypointDistance == 0
+              && none.schematic.outlineDistance == 0 && beyond.map.waypointDistance == 10000 && beyond.schematic.outlineDistance == 96,
+              "a typed 40 or 7 becomes one step, not no limit");
+        check(stepCount(outlineDistanceSteps) == 13 && stepValue(outlineDistanceSteps, 0) == 16 && stepValue(outlineDistanceSteps, 12) == 0,
+              "the ghost outline distance runs from 16 to 192, then no limit");
+        NumberSteps const even{.02f, .3f, .01f};
+        check(stepCount(even) == 29 && std::abs(stepValue(even, 28) - .3f) < 1e-5f && nearestStep(even, .1f) == 8
+              && std::abs(nextStep(even, .1f, 1) - .11f) < 1e-5f && std::abs(nextStep(even, .1f, -1) - .09f) < 1e-5f
+              && stepFraction(even, 9) == 1 && stepFraction(even, std::numeric_limits<float>::quiet_NaN()) == 0,
+              "even steps count from the minimum and clamp at the ends");
+    }
+    // L-464 check 2: every percent steps by 5, and a number whose smallest value is 0 says what
+    // that 0 is: no limit (the right end, a word), does nothing (a word), or a quantity.
+    {
+        constexpr std::array<std::string_view, 9> quantity{"inventory.restockThreshold", "visuals.highlightStrength",
+            "interaction.elytraReturnSeconds", "camera.flightSmoothness", "camera.zoomSmoothness", "camera.smoothness",
+            "camera.smoothCameraZoom", "inventory.recipesBackdrop", "inventory.massCraftDelay"};
+        constexpr std::array<std::string_view, 3> moreQuantity{"interface.hudBackgroundOpacity", "schematic.ghostTint", "schematic.ghostLineWidth"};
+        auto listed = [&](std::string_view id) {
+            return std::ranges::find(quantity, id) != quantity.end() || std::ranges::find(moreQuantity, id) != moreQuantity.end();
+        };
+        auto english = [&](settings::Option const& option, float v) {
+            return ui::optionValueText(option, settings::OptionValue{v}, translate);
+        };
+        auto percentBy5 = [](settings::NumericOption const& range) { return range.step == 5 && range.stops.empty(); };
+        // 0 for "not declared", else which of the three the row's 0 is.
+        enum { Undeclared, NoLimit, DoesNothing, Quantity, NoZero };
+        auto zeroKind = [&](std::string_view id, settings::NumericOption const& range) {
+            if (range.minimum != 0) return !range.zeroLast && range.zero.empty() ? NoZero : Undeclared;
+            if (range.zeroLast) return range.zero.empty() ? Undeclared : NoLimit;
+            if (!range.zero.empty()) return DoesNothing;
+            return listed(id) ? Quantity : Undeclared;
+        };
+        // A number carries its unit: its value is never digits alone. The HUD line height counts the HUD's own
+        // units, which have no name on screen.
+        auto bare = [](std::string_view text) {
+            return !text.empty() && text.find_first_not_of("0123456789.,- ") == std::string_view::npos;
+        };
+        int percents = 0, unlimited = 0, never = 0;
+        for (auto const& option : settings::options) {
+            if (!option.numeric) continue;
+            auto const& range = *option.numeric;
+            check(option.id == "interface.hudRowHeight" || (!bare(english(option, range.maximum)) && !bare(english(option, range.smallest()))),
+                  std::format("number {} shows its unit", option.id).c_str());
+            if (translate(option.label).find('%') != std::string::npos) {
+                ++percents;
+                check(percentBy5(range), std::format("percent {} steps by 5", option.id).c_str());
+            }
+            auto const kind = zeroKind(option.id, range);
+            check(kind != Undeclared, std::format("{}'s 0 is declared: no limit, does nothing, or a quantity (L-464 check 2)", option.id).c_str());
+            if (kind == NoLimit) {
+                ++unlimited;
+                check(english(option, 0) == "Unlimited" && english(option, range.maximum) != "Unlimited",
+                      std::format("{}'s no limit shows a word at the right end", option.id).c_str());
+            } else if (kind == DoesNothing) {
+                ++never;
+                check(english(option, 0) == "Never", std::format("{}'s 0 says the row does nothing", option.id).c_str());
+            }
+        }
+        // The check bites: the old 4 % step, a new row from 0 nobody classified, and a no limit without its word.
+        check(bare("12") && bare("0.5") && !bare("12 blocks") && !bare("50%") && !bare("Unlimited") && !bare(""),
+              "a value of digits alone is caught");
+        check(!percentBy5({0, 100, nullptr, 4}) && zeroKind("made.upRange", {0, 64, nullptr, 1}) == Undeclared
+              && zeroKind("made.upRange", {0, 64, nullptr, 1, 0, nullptr, {}, true}) == Undeclared
+              && zeroKind("made.upRange", {4, 64, nullptr, 1, 0, nullptr, {}, false, "number.never"}) == Undeclared
+              && zeroKind("made.upRange", {4, 64, nullptr, 1}) == NoZero,
+              "check 2 fails a 4 % step, an unclassified 0 and a word on a row that never shows 0");
+        check(percents == 27 && unlimited == 2 && never == 1, "27 percent rows, two that end in no limit and one whose 0 keeps");
+        check(ui::translations::find("number.unlimited", "ja_JP") == "無制限" && ui::translations::find("number.never", "ja_JP") == "消さない"
+              && ui::translations::find("number.unlimited", "zh_CN") == "无限制" && ui::translations::find("number.unlimited", "zh_TW") == "無限制"
+              && ui::translations::find("number.never", "zh_CN") == "不移除",
+              "the end words as decided");
+        auto slot = settings::find("inventory.fakeOffhandSlot");
+        check(slot && !slot->numeric && ui::optionValueText(*slot, slot->read(Settings{}), translate) == "Hotbar 9"
+              && ui::translations::find("hotbarSlot.9", "ja_JP") == "ホットバーの 9",
+              "Fake offhand's slot is named as a hotbar slot, not a bare number");
     }
     // L-464: an Experimental feature is off until the player turns it on (DESIGN.md).
     // The map layers below start on and show nothing until a map is open or a
@@ -346,7 +477,7 @@ void settingsRowsTests() {
     // is not seen. Counted but for a feature's own switch, whose help that is; the
     // count only goes down (lower it here when a row gets its help).
     {
-        constexpr int rowsWithoutHelp = 65;
+        constexpr int rowsWithoutHelp = 64;
         auto ownHelp = [](std::string_view id) {
             return !ui::translations::find("help." + std::string(id), "en_US").empty();
         };
@@ -538,8 +669,8 @@ void settingsRowsTests() {
     size_t listed = 0;
     // Placement mode is saved but left out until something reads it (L-338).
     for (auto const& option : settings::options)
-        if (!option.id.starts_with("hud.") && option.id != "interaction.placementMode") ++listed;
-    check(!options.contains("interaction.placementMode"), "a setting nothing reads is not shown");
+        if (!option.id.starts_with("hud.")) ++listed;
+    check(!settings::find("interaction.placementMode"), "the placement mode nothing read is gone (L-469)");
     size_t live = 0;
     for (size_t i = 0; i < input::actions.size(); ++i) if (!input::retired(static_cast<input::Action>(i))) ++live;
     check(options.size() == listed && actions.size() == live, "all settings and actions are reachable");

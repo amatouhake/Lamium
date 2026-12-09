@@ -51,7 +51,6 @@ struct Settings {
         bool elytraRiptide = true;      // A Riptide trident launch puts the elytra on (L-180).
         interaction::RestrictionMode breakingMode = interaction::RestrictionMode::Plane;
         float breakingBand = 2; // Height band mode: rows from the feet up (L-15).
-        interaction::RestrictionMode placementMode = interaction::RestrictionMode::Plane;
     } interaction;
     struct Camera {
         // Activation: false = hold the key, true = press to switch. Zoom,
@@ -473,7 +472,7 @@ struct Settings {
         map.radarMarkSize = std::clamp(map.radarMarkSize, 50, 200);
         schematic.ghostOpacity = std::clamp(schematic.ghostOpacity, 10, 100);
         if (!std::isfinite(schematic.outlineDistance)) schematic.outlineDistance = 48;
-        schematic.outlineDistance = std::clamp(std::round(schematic.outlineDistance / 16) * 16, 0.f, 192.f);
+        schematic.outlineDistance = schematic.outlineDistance > 0 ? std::clamp(std::round(schematic.outlineDistance / 16) * 16, 16.f, 192.f) : 0;
         information.debugBackground = std::clamp(information.debugBackground, 0, 1);
         information.debugEntityTypes = std::clamp(information.debugEntityTypes, 0, 2);
         ui.hudRowHeight = std::clamp(ui.hudRowHeight, 9, 16);
@@ -486,7 +485,6 @@ struct Settings {
         information.targetDistance = std::clamp(std::round(information.targetDistance), 2.f, 64.f);
         if (!std::isfinite(interaction.edgeMargin)) interaction.edgeMargin = 0.1f;
         interaction.edgeMargin = std::clamp(interaction.edgeMargin, .02f, .3f);
-        normalizeMode(interaction.placementMode, lamium::interaction::placementLabels.size());
         if (inventory.fakeOffhandSlot < 1 || inventory.fakeOffhandSlot > 9) inventory.fakeOffhandSlot = 9;
         inventory.toolSwitchSlot = std::clamp(inventory.toolSwitchSlot, 0, 9);
         if (inventory.toolSwitchDrop < 0 || inventory.toolSwitchDrop > 2) inventory.toolSwitchDrop = 0;
@@ -549,7 +547,8 @@ struct Settings {
         map.netherView = std::clamp(map.netherView, 0, 3);
         for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn}) *shownOn = map::clampShownOn(*shownOn);
         if (!std::isfinite(map.waypointDistance)) map.waypointDistance = 0;
-        map.waypointDistance = std::clamp(std::round(map.waypointDistance / 100) * 100, 0.f, 10000.f);
+        // 0 is "no limit" (L-469): a small distance stays a distance, it does not round down to that.
+        map.waypointDistance = map.waypointDistance > 0 ? std::clamp(std::round(map.waypointDistance / 100) * 100, 100.f, 10000.f) : 0;
         if (!std::isfinite(map.waypointArrival)) map.waypointArrival = 6;
         map.waypointArrival = std::clamp(std::round(map.waypointArrival), 0.f, 32.f);
         camera.freeCameraSpeed = camera::normalizeFlightSpeed(camera.freeCameraSpeed);

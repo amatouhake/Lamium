@@ -135,7 +135,7 @@ Json encode(Settings const& settings) {
                          {"elytraRiptide", settings.interaction.elytraRiptide},
                          {"breakingMode", interaction::restrictionNames[static_cast<size_t>(settings.interaction.breakingMode)]},
                          {"breakingBand", settings.interaction.breakingBand},
-                         {"placementMode", interaction::restrictionNames[static_cast<size_t>(settings.interaction.placementMode)]}}},
+                         {"placementMode", nullptr}}}, // L-469: nothing read it; removed by the merge.
         {"information", {{"hud", settings.information.hud}, {"coordinates", settings.information.coordinates},
                          {"scaledCoordinates", settings.information.scaledCoordinates},
                          {"debug", settings.information.debug}, {"debugLabels", settings.information.debugLabels},
@@ -443,7 +443,6 @@ Settings decodeSettings(std::string_view text) {
             return interaction::RestrictionMode::Plane;
         };
         value.interaction.breakingMode = mode("breakingMode");
-        value.interaction.placementMode = mode("placementMode");
         value.interaction.breakingBand = settingsValue(options, "breakingBand", value.interaction.breakingBand);
     }
     if (data.contains("information") && data.at("information").is_object()) {

@@ -344,14 +344,7 @@ void settingsStoreTests() {
               "an unknown stored restriction mode falls back without discarding other settings");
     }
     {
-        // L-15: Height band is a breaking mode only; old files keep their mode.
-        auto* placement = settings::find("interaction.placementMode");
-        Settings value;
-        placement->adjust(value,-1);
-        check(value.interaction.placementMode == interaction::RestrictionMode::Layer, "placement does not offer Height band");
-        value.interaction.placementMode = interaction::RestrictionMode::HeightBand;
-        value.normalize();
-        check(value.interaction.placementMode == interaction::RestrictionMode::Plane, "placement drops Height band");
+        // L-15: Height band is a breaking mode; old files keep their mode.
         auto decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":3}})");
         check(decoded.interaction.breakingMode == interaction::RestrictionMode::HeightBand
               && decoded.interaction.breakingBand == 3, "Height band and its rows load");
@@ -694,7 +687,6 @@ void settingsStoreTests() {
         auto unknownMode = decodeSettings(R"({"interaction":{"breakingMode":"mystery","placementMode":"plane"},
             "camera":{"magnification":7}})");
         check(unknownMode.interaction.breakingMode == interaction::RestrictionMode::Plane
-              && unknownMode.interaction.placementMode == interaction::RestrictionMode::Plane
               && unknownMode.camera.magnification == 7,
               "an unknown restriction mode falls back without discarding other settings");
     }
@@ -755,6 +747,17 @@ void settingsStoreTests() {
         std::string saved{std::istreambuf_iterator<char>(file), {}};
         file.close();
         check(saved.find("\"size\"") == std::string::npos, "saving removes map.size");
+        // L-469: the placement mode nothing read leaves the file the same way; the breaking mode beside it stays.
+        { std::ofstream old(path, std::ios::trunc); old << R"({"interaction":{"breakingMode":"line","placementMode":"column"}})"; }
+        auto placed = readSettings(path);
+        writeSettings(path, placed);
+        std::ifstream placedFile(path);
+        std::string rewritten{std::istreambuf_iterator<char>(placedFile), {}};
+        placedFile.close();
+        check(placed.interaction.breakingMode == interaction::RestrictionMode::Line && rewritten.find("placementMode") == std::string::npos
+              && rewritten.find("\"breakingMode\"") != std::string::npos,
+              "saving removes interaction.placementMode and keeps the breaking mode");
+        { std::ofstream back(path, std::ios::trunc); back << R"({"hud":{"minimap":{"scale":135}},"map":{"side":288}})"; }
         check(readSettings(path).hud.minimap.scale == 135, "a converted file does not convert again");
         // L-457: the side at 100 % went from a fifth of the screen's height to 288 px at 1080p, 96 blocks by default.
         check(Map::fromSmallerSide(100, 128).scale == 100 && Map::fromSmallerSide(100, 128).zoom == map::defaultZoomIndex,

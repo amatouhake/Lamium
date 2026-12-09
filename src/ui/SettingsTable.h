@@ -157,37 +157,39 @@ struct SettingsTable {
             if (x >= footerButtonX(i) && x < footerButtonX(i) + footerButtonWidth) return i;
         return -1;
     }
-    // Numeric and choice steppers: one width on every row, ending before the
-    // key column whether or not the row has a key (L-349), so values line up
-    // and never run into a key cell. A long value is cut with "...".
+    // Choice steppers: one width on every row, ending before the key column
+    // whether or not the row has a key (L-349), so values line up and never
+    // run into a key cell. A long value is cut with "...".
     static constexpr float stepperColumnWidth = 96;
     float stepperWidth() const { return stepperColumnWidth; }
     float stepperX() const { return keyX - gap - stepperColumnWidth; }
     static constexpr float arrowWidth = 11;
-    // Sliders span the state and key columns: track left, value right.
-    static constexpr float sliderValueWidth = 50;
+    // Sliders span the state and key columns: track left, value right. Every
+    // number row is one (L-469). The value takes the width of the widest text
+    // the row can show, out of the track, which keeps sliderTrackMin; a text
+    // wider than that is cut and shows whole in a tip.
+    static constexpr float sliderValueWidth = 50, sliderTrackMin = 48;
     float sliderX() const { return controlX(); }
-    float sliderWidth() const { return std::max(0.0f, controlWidth() - sliderValueWidth - 4); }
-    float sliderValueX() const { return controlX() + controlWidth() - sliderValueWidth; }
+    float sliderValueFor(float text) const {
+        return std::clamp(text, sliderValueWidth, std::max(sliderValueWidth, controlWidth() - 4 - sliderTrackMin));
+    }
+    float sliderWidth(float value = sliderValueWidth) const { return std::max(0.0f, controlWidth() - value - 4); }
+    float sliderValueX(float value = sliderValueWidth) const { return controlX() + controlWidth() - value; }
     // Fraction of the track under x (0-1), or -1 when x is on the value text.
-    float sliderFraction(float x) const {
-        if (x >= sliderValueX()) return -1;
-        float usable = sliderWidth() - 6; // knob width
+    float sliderFraction(float x, float value = sliderValueWidth) const {
+        if (x >= sliderValueX(value)) return -1;
+        float usable = sliderWidth(value) - 6; // knob width
         if (!(usable > 0)) return 0;
         return std::clamp((x - sliderX() - 3) / usable, 0.0f, 1.0f);
     }
-    static float sliderValue(float fraction, float minimum, float maximum, float step) {
-        float value = minimum + (maximum - minimum) * std::clamp(fraction, 0.0f, 1.0f);
-        if (step > 0) value = minimum + std::round((value - minimum) / step) * step;
-        return std::clamp(value, minimum, maximum);
-    }
-    static float sliderPosition(float value, float minimum, float maximum) {
-        if (!(maximum > minimum) || !std::isfinite(value)) return 0;
-        return std::clamp((value - minimum) / (maximum - minimum), 0.0f, 1.0f);
-    }
+    // A number being typed draws `- value +` at the row's right end, where
+    // its value stood, not in the choices' column (L-469).
+    float numberEditX() const { return controlX() + controlWidth() - stepperColumnWidth; }
     // -1 decrease, 1 increase, 0 value, 2 outside.
-    int stepperPart(float x) const {
-        float sx = stepperX(), sw = stepperWidth();
+    int stepperPart(float x) const { return boxPart(x, stepperX()); }
+    int numberEditPart(float x) const { return boxPart(x, numberEditX()); }
+    int boxPart(float x, float sx) const {
+        float sw = stepperWidth();
         if (x < sx || x >= sx + sw) return 2;
         if (x < sx + arrowWidth) return -1;
         if (x >= sx + sw - arrowWidth) return 1;
