@@ -39,6 +39,12 @@ release. Look at an entry when its feature misbehaves or is changed.
 - The panels' opacity (L-470; the editor's slider, its reset and the row's
   removal seen 2026-12-10, `841a43cd`; the link's name `9f60a7ba`), not
   seen: the Items category's reset putting the opacity back to 50 %.
+- The panel editor's switched-off pages (L-478; the wrapped lines, the
+  drop beside an off page, the Favorites chip's press and the way back
+  seen 2026-12-10, `4dcda983`), not seen: two chips on two rows, the line
+  between two panels with an off page between them, a chip leading to
+  Recipes' or Plan's heading, the one name "Panel layout and look" on the
+  row, the editor's title and its button's tip.
 - The key help button (L-477; the press and Esc back on the inventory and
   a chest, the recipe book closed, an item on the cursor, an open window
   seen 2026-12-10, `9f60a7ba`), not seen: a server, a "make" or a mass

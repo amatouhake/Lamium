@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The panel editor's switched-off pages (L-478, 2026-12-10)
+
+`4dcda983` on main (DLL SHA-256
+`3672aa78cfad71af2bcd5fad25361f0a0a72f66ce8ef655a79d570b0bc17f905`),
+1.26.60.05 Dev, by the maintainer.
+- L-478 OK: with Favorites off, the editor's hint and the tray's line are
+  read whole on the inventory's window.
+- L-478 OK: the plan, moved to the top region and then to the left one
+  that holds only the switched-off Favorites, is taken there.
+- L-478 OK: a left press on the dimmed chip "Favorites (off)" opens the
+  settings at Favorites' row; switched on, Esc returns into the editor
+  with the Favorites panel on the left.
+- OK: dragging panels and the lines between them as before.
+
+Not looked at: two chips on two rows, the line between two panels with a
+switched-off page between them, a chip leading to a feature's heading
+(Recipes or Plan off), the one name of the row, the editor's title and
+its button's tip (a later build).
+
 ## The key help button's press and the panel editor's chips (L-477, L-478, 2026-12-10)
 
 `9f60a7ba` on main (DLL SHA-256
