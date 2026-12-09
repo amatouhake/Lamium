@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Bundle box, first look (L-448, 2026-12-09)
+
+`0617ed70` on main (DLL SHA-256
+`688685fb338ab8ba3286273db21291ee0dfbb5ca07b32d7467c91df385dcc5cd`),
+1.26.60.05 Dev, local world, by the maintainer, compared with the game's
+panel (Bundle previews off) in two screenshots.
+- L-448 NG on looks: the chosen name's box far wider than its name; the
+  fullness bar's fill with uneven gaps inside its edge, at the left above
+  and below; the chosen mark a small green area in a large white frame
+  (the game: green filling the cell inside a one-unit white edge). The
+  textures are nine-slices drawn stretched (changed after this run).
+- L-448 OK: the wheel moves the mark and the name box, and a right click
+  takes out the marked stack, small bundles included. The order and the
+  marked stack match the game's panel; its "+14" counts the hidden stacks'
+  items (17 stacks shown by Lamium, 8 by the game). Lamium's box is 5
+  columns wide for 17 stacks, the game's 4.
+- Others unchanged, the shulker grid included.
+
 ## Map image: the area plate's look and place (L-462, 2026-12-09)
 
 `0617ed70` on main (DLL SHA-256
