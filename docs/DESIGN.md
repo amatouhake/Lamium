@@ -221,8 +221,8 @@ dark look. No control plays a sound.
   why.
 - **Numbers** in the settings (L-469): a number row is a slider, its value and unit at the right; a click on the value types it, in a `-
   value +` box at the row's right end. Its positions are even steps (percents by 5) or a stop list (the Periodic interval); a typed value
-  between two is kept, the knob on the nearer. "No limit" is the right end and shows a word; a 0 that switches the row off stays left and
-  may show one; a 0 that is a quantity stays a number.
+  between two is kept, the knob on the nearer. "No limit" is the right end and shows a word; a 0 that switches the row off stays left and may
+  show one; a 0 that is a quantity stays a number. A slider whose values are all words is not typed into and shows no range (L-473).
 - **Buttons** take only a left click (a right click presses nothing, Delete
   included), three kinds of one shape: a fill, a 1-unit edge lighter than
   the fill, centered white text; only the colors differ. Hovering lightens
