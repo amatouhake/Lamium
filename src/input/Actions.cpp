@@ -115,8 +115,14 @@ void emitToggleToast(IClientInstance& client, input::Action action, Settings con
     auto name = toggleFeatureName(action);
     if (auto mode = autoModeText(value, action)) name += ": " + *mode;
     // Only a child's key: the feature's own key is the main switch.
-    if (ui::shownOnOption(action) && ui::effectsPaused(input::actions[static_cast<size_t>(action)].feature,value))
-        name += " (" + ui::translated("effectsPaused") + ")";
+    for (auto const& option : settings::options) {
+        if (ui::optionAction(option.id) != action) continue;
+        auto pause = ui::rowPause(option.feature,option.id,value);
+        if (pause == ui::RowPause::MainSwitch) name += " (" + ui::translated("effectsPaused") + ")";
+        // A row that needs another says which one is off (L-468).
+        if (pause == ui::RowPause::NeededRow)
+            name += " (" + ui::rowNeedNote(*ui::rowNeed(option.id),false,[](std::string_view key) { return ui::translated(key); }) + ")";
+    }
     bool on = toggleState(client, value, action);
     auto level = pausedLevel(input::actions[static_cast<size_t>(action)].feature);
     // Each effect has its own paths: a failure in fog must not label particles

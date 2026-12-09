@@ -143,8 +143,8 @@ Lets HUD layout move, resize and hide the game's chat, paper doll, scoreboard an
 | Setting | Default | Description |
 |---|---|---|
 | Chat | Game's own | Moved: moves ordinary chat messages; with the default layout they go to the bottom left. Hidden: the HUD shows no chat messages. Text, backgrounds and fading stay the game's; the chat input screen stays as it is. |
-| Scoreboard | Moved | Moved: moves the scoreboard that some worlds and servers show at the right of the screen. Hidden: it is not drawn. Its text and background stay the game's. |
 | Paper doll | Moved | Moved: moves the game's paper doll, the small player model on the HUD. Hidden: it is not drawn. Its look and when it shows stay the game's. |
+| Scoreboard | Moved | Moved: moves the scoreboard that some worlds and servers show at the right of the screen. Hidden: it is not drawn. Its text and background stay the game's. |
 | Boss bars | Moved | Moved: moves the boss bars shown at the top of the screen; more bars stack from the side the layout anchors them to. Hidden: the bars and names are not drawn; the boss state is unchanged. Their look stays the game's. |
 | Hide the game's position line | Off | The game's own position line (Show Coordinates) is not drawn, also where the world turns it on. The world's options are not changed; the Info HUD can show the position where you want. Works while Game HUD is on. |
 | Hide the game's days played line | Off | The game's own days played line (Show Days Played) is not drawn, also where the world turns it on. The world's options are not changed. Works while Game HUD is on. |
@@ -207,10 +207,6 @@ Show the targeted block or mob: icon, name, health, growth and more, with whethe
 
 | Setting | Default | Description |
 |---|---|---|
-| Look up to | 6 blocks | How far from the viewpoint (the player, or the camera during Freelook and FreeCamera) the card looks for a target. Range: 2 to 64 |
-| Up to the render distance | Off | Look for a target as far as the game draws, instead of the range above. For measuring far away; it costs more while you look across open ground. |
-| Schematic information | On | Show the ghost under the crosshair as the target, and what differs from the selected schematic in the block you look at. |
-| Target water and lava | Off | Show the water or lava under the crosshair, source or flow, instead of looking through it. Real liquid in front of a ghost is then shown over the ghost. |
 | Icon | On | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
 | Identifier | On | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
 | Health | Hearts | Hearts: one heart per 2 health, as the game draws them. Bar: one bar. Number: the health as a number. |
@@ -220,6 +216,10 @@ Show the targeted block or mob: icon, name, health, growth and more, with whethe
 | Block entity data | On | What the block entity stores: a sign's text, a note block's pitch, a lectern's page, a banner's patterns. A container's contents are never shown. |
 | Position | Off | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
 | Distance | Off | How far the aimed block or mob is, from your eye to the surface you look at. During FreeCamera or Freelook, from the camera. |
+| Look up to | 6 blocks | How far from the viewpoint (the player, or the camera during Freelook and FreeCamera) the card looks for a target. Range: 2 to 64 |
+| Up to the render distance | Off | Look for a target as far as the game draws, instead of the range above. For measuring far away; it costs more while you look across open ground. |
+| Schematic information | On | Show the ghost under the crosshair as the target, and what differs from the selected schematic in the block you look at. |
+| Target water and lava | Off | Show the water or lava under the crosshair, source or flow, instead of looking through it. Real liquid in front of a ghost is then shown over the ghost. |
 
 #### Player list
 
@@ -245,6 +245,7 @@ A Java-F3-like panel: player and world on the left, client settings and PC on th
 | Row name style | Game standard | Game standard names each row in the game's language. Java F3 style uses the short names of Java Edition's F3 screen. FPS and Ping read the same in both. |
 | Hide Info HUD while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Hide Target info while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Hide the minimap while open | On | While Lamium's Debug view is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
 | Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Background | Per line | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Entity breakdown | On | Adds a line that splits the entity count into players, items, hostile, passive and other. |
@@ -260,12 +261,12 @@ Show the durability of the held item, and optionally the offhand and armor.
 
 | Setting | Default | Description |
 |---|---|---|
-| Look | Bar and number | Bar shows the number only once a quarter or less remains. |
 | Main hand | On | Show the durability of the held item, and optionally the offhand and armor. |
 | Offhand | On | Show the durability of the held item, and optionally the offhand and armor. |
 | Armor | On | Helmet, chestplate, leggings and boots. |
 | Elytra | On | While an elytra is worn, show its row and fireworks. |
 | Show ammo | On | Arrows beside a bow, arrows and fireworks beside a crossbow, fireworks beside an elytra. Counts the whole inventory. |
+| Look | Bar and number | Bar shows the number only once a quarter or less remains. |
 
 #### Inventory HUD
 
@@ -413,22 +414,14 @@ A small map of the terrain around you, built from the chunks your game has loade
 | Round | Off | Draws the minimap as a circle. Off: a square. |
 | Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until the key or this row changes it. Outside the Nether the world map opens in it too. |
 | Nether view | Same as others | The view used in the Nether. Same as others: the Cave view row applies there too. This row has its own key; the Cave view row's key does not change it. |
-| Hide the minimap while Debug view is open | On | While Lamium's Debug view is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
+| Compass letters | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
+| Coordinates below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
+| Scaled coordinates below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
+| Chunk below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
+| Biome below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
 | Zoom the minimap in | — | Runs once per press. |
 | Zoom the minimap out | — | Runs once per press. |
 | Enlarge the minimap while held | — | Active while the key is held. |
-
-#### Map text
-
-The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout.
-
-| Setting | Default | Description |
-|---|---|---|
-| Compass letters | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
-| Coordinates below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
-| Scaled coordinates below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
-| Chunk below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
-| Biome below the map | Off | The text shown on the minimap: compass letters, the lines below it and player names. Whether it keeps the standard size or follows the minimap's scale is chosen under Look in HUD layout. |
 
 #### Map marks *Exp.*
 
@@ -451,10 +444,6 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 
 | Setting | Default | Description |
 |---|---|---|
-| Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
-| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The row's key flips faces and dots while held. |
-| Mark size | 100% | How large faces and dots are on the minimap and the world map. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap. Range: 50 to 200 |
-| Outline in the kind's color | Off | Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart. |
 | Include invisible ones | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. |
 | Players | On | Show other players: a light-blue dot, or their skin's head when drawn as faces. |
 | Always show names | Off | Show players' names beside them on both maps at all times. Off, names still show on the minimap while the enlarge key is held (with the distance) and on the world map while the pointer is over a player. |
@@ -462,6 +451,10 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 | Hostile mobs | On | Show hostile mobs: a red dot, or the mob's face when drawn as faces. |
 | Passive and neutral mobs | On | Show passive and neutral mobs: a white dot, or the mob's face when drawn as faces. |
 | Dropped items | Off | Show dropped items as yellow dots. |
+| Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
+| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The row's key flips faces and dots while held. |
+| Mark size | 100% | How large faces and dots are on the minimap and the world map. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap. Range: 50 to 200 |
+| Outline in the kind's color | Off | Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart. |
 
 #### Slime chunks
 
@@ -486,8 +479,8 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 | Show up to | 0 blocks | World markers farther than this are hidden. 0 shows them at any distance. Range: 0 to 10000 |
 | Record the death point | On | Dying adds a waypoint where you died, with the date and time in its name. |
 | Temporary death point | On | The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards. |
-| Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
 | Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. 0 keeps it until you delete it. Range: 0 to 32 |
+| Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
 | Add a waypoint here | — | Runs once per press. |
 | Open the Waypoints screen | — | Runs once per press. |
 
@@ -700,8 +693,8 @@ Merge and sort inventory or container slots.
 
 | Setting | Default | Description |
 |---|---|---|
-| Sort now | — | Runs once per press. |
 | Sort storage containers | On | Also sort ordinary storage such as chests, barrels and shulker boxes while their screen is open. Off: only your inventory is sorted. |
+| Sort now | — | Runs once per press. |
 
 #### Inventory transfer *Exp.*
 
@@ -936,8 +929,8 @@ Places blocks from the target slot, then switches back. When the main hand canno
 
 | Setting | Default | Key | Description |
 |---|---|---|---|
-| Fake offhand activation | — | `Right click` | Active while the key is held. |
 | Target slot | 9 | — | Hotbar slot used for placement and supported instant item use (1-9). |
+| Fake offhand activation | — | `Right click` | Active while the key is held. |
 
 #### Offhand swap
 
@@ -947,8 +940,8 @@ Swaps the held item with the offhand. Items the offhand cannot hold swap with Fa
 
 | Setting | Default | Key | Description |
 |---|---|---|---|
-| Swap now | — | `F` | Runs once per press. |
 | Fireworks to Fake offhand | On | — | While Fake offhand is on, fireworks swap with its slot instead of the offhand, so they can be launched. Off: they go to the offhand, where crossbows load them. |
+| Swap now | — | `F` | Runs once per press. |
 
 #### Death layout restore *Exp.*
 

@@ -39,8 +39,16 @@ append-only action ids and default keys in `src/input/Binding.h`.
 | 3. Named command without a switch | Settings screen, Schematic menu | Runs that command | none |
 | 4. Command inside a feature | Sort now, Add here, open its screen, cycle a mode, hold-to-do | never on the parent | one row per command |
 | 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row, only when changing during play is useful |
-| 6. Heading only | Map text, Block restrictions | none | none |
+| 6. Heading only | Block restrictions | none | none |
 
+- (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
+  and tuning, its interplay with other features, commands last. A "Hide X
+  while Y shows" row sits under Y as "Hide X while open" (Debug view has
+  three). A row that works only while a sibling row is on is declared once
+  (`rowNeeds`, `SettingsRows.h`), sits right under that row and dims while
+  it is off; the footer and a keyed row's toast name the row, or the main
+  switch while that is off too. A feature that needs another's switch is
+  that feature's rows (the minimap's text rows).
 - A key that opens a screen belongs to the feature that owns the screen
   (row 4). Screens owned by no feature (Hotkeys, HUD layout) stay under
   General > Settings screen. The sidebar's pinned items open every screen

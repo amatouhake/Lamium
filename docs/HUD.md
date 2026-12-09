@@ -237,6 +237,7 @@ is fixed to the screen edges and is not an element.
   text width plus 1 unit each side, rows touch, text centered in the band; on
   an element anchored to the right the bands and text line up on the right
   edge. Defaults: Info HUD per line, Status on a card, Debug view per line.
+  Debug view keeps its look rows in the settings: a full-screen view, not an element (L-416).
 - **Debug** (L-54): a two-column panel modeled on Java's F3 screen, off by
   default, toggled by F3. Not a HUD element: the left column hangs from the
   top-left inset and the right column from the top-right (moved down only as

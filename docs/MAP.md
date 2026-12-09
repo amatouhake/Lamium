@@ -13,8 +13,8 @@ independently; other map mods are reference-only ([PROVENANCE.md](PROVENANCE.md)
 group 3).
 
 Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range,
-heading up, round, Cave view, Nether view, Debug view hiding, zoom/enlarge keys,
-layout link); "Map text" (compass; below the map coordinates, scaled ones behind the destination's
+heading up, round, Cave view, Nether view, zoom/enlarge keys, layout link; its
+text rows: compass; below the map coordinates, scaled ones behind the destination's
 block, "Chunk x, z (x, z)", biome; the two from #80 off); "Radar" (switch, kinds, invisible, faces); "Waypoints"
 (switch, add key, Show in the world with its key, Distance, Show up to, Show on the
 minimap, Record the death point, Temporary death point, cross-dimension

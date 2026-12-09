@@ -36,6 +36,14 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Settings rows (L-468, `xmake` tests only, not seen in game): Tool
+  switch's "Fetch into" dims while "Fetch from inventory" is off and its
+  footer names that row; Info HUD's "Name display" stays lit while
+  Dimension or Biome is on; Minimap lists the map's text rows and dims them
+  with its switch; "Hide the minimap while open" is under Debug view; "Sort
+  now", "Swap now" and "Fake offhand activation" are the last rows of
+  their features; Game HUD's parts read chat, paper doll, scoreboard, boss
+  bars.
 - Settings help (L-467, `xmake` tests only, not seen in game): in Japanese,
   the footer under Debug view's "Row name style", Target info's "Health"
   and Sneak placement's "Method" shows the row's own help and fits its two

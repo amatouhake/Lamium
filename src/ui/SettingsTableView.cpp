@@ -861,7 +861,13 @@ std::string baseDescription() {
             text += "\n" + translated("numberRangeLine", range.minimum, range.maximum);
         }
         // The setting's own help stays readable under the note.
-        if (effectsPaused(entry.feature->id,Runtime::instance().preferences())) text = translated("help.effectsPaused") + "\n" + text;
+        switch (rowPause(entry.feature->id,entry.option->id,Runtime::instance().preferences())) {
+        case RowPause::MainSwitch: text = translated("help.effectsPaused") + "\n" + text; break;
+        case RowPause::NeededRow:
+            text = rowNeedNote(*rowNeed(entry.option->id),true,[](std::string_view key) { return translated(key); }) + "\n" + text;
+            break;
+        case RowPause::None: break;
+        }
         // Where its key works (Hotkeys) or where its fixed gesture does (L-372).
         if (auto linked = optionAction(entry.option->id); linked && hotkeysView()) {
             auto const where = input::whereActs(*linked);
@@ -1269,7 +1275,8 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
         // drawn at the end, so a band laid over it would not cover it).
         bool const paused = entry.kind == RowKind::Fixed
             ? fixedOff(input::fixedPresses[static_cast<size_t>(entry.press)], preferences)
-            : dimsWhenPaused(entry.kind) && entry.feature && effectsPaused(entry.feature->id,preferences);
+            : dimsWhenPaused(entry.kind) && entry.feature
+                && rowPause(entry.feature->id,entry.option ? entry.option->id : std::string_view{},preferences) != RowPause::None;
         DrawOpacity dim{paused ? pausedRowOpacity : 1.f};
         auto buttons = captureButtons();
         float buttonsX = t.captureButtonX(0, static_cast<int>(buttons.size()));

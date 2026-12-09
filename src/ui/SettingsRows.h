@@ -33,7 +33,7 @@ inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", 
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
 inline constexpr std::string_view inWorld[] = {"chunkBorders", "hitboxes", "lightOverlay", "redstoneOverlay", "shapes", "blockHighlight", "entityHighlight"};
-inline constexpr std::string_view map[] = {"minimap", "mapText", "mapMarks", "radar", "slimeChunks", "waypoints", "worldMap"};
+inline constexpr std::string_view map[] = {"minimap", "mapMarks", "radar", "slimeChunks", "waypoints", "worldMap"};
 inline constexpr std::string_view schematics[] = {"schematic", "schematicMenu", "schematicRepeat", "schematicLook", "schematicCheck", "schematicAssist", "schematicHud",
     "schematicMove", "schematicPlacement", "schematicLayers", "schematicShow", "schematicSave", "schematicScreen"};
 inline constexpr std::string_view itemScreens[] = {"previews", "itemDetails", "englishSearch", "sorting", "transfer", "lockedTrades",
@@ -136,8 +136,6 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"redstoneOverlay", "feature.redstoneOverlay", "help.redstoneOverlay", "overlays.redstone", false, input::Action::RedstoneOverlay},
     {"shapes", "feature.shapes", "help.shapes", "overlays.shapes", false, input::Action::ToggleShapes},
     {"minimap", "feature.minimap", "help.minimap", "map.minimap", true, input::Action::Minimap},
-    // A heading for the minimap's text, without a switch of its own.
-    {"mapText", "feature.mapText", "help.mapText", ""},
     {"mapMarks", "feature.mapMarks", "help.mapMarks", "map.mapMarks", true, input::Action::ToggleMapMarks},
     {"radar", "feature.radar", "help.radar", "map.radar", true, input::Action::ToggleRadar},
     {"slimeChunks", "feature.slimeChunks", "help.slimeChunks", "map.worldMapSlime", false, input::Action::ToggleSlimeChunks},
@@ -295,6 +293,42 @@ inline bool effectsPaused(std::string_view id, Settings const& value) {
         }
     }
     return false;
+}
+// A row that works only while another row of its feature is on (L-468): it sits right under
+// that row and is drawn dimmed while every row it names is off, as under a main switch (still
+// editable). Written once here; the table, the footer, a keyed row's toast and the tests read it.
+struct RowNeed {
+    std::string_view row;
+    std::array<std::string_view, 2> needs; // On when one of them is on; the second may be empty.
+};
+inline constexpr auto rowNeeds = std::to_array<RowNeed>({
+    {"inventory.toolSwitchSlot", {"inventory.toolSwitchInventory"}},
+    {"inventory.weaponSwitchSlot", {"inventory.weaponSwitchInventory"}},
+    {"information.biomeDisplay", {"information.dimension", "information.biome"}},
+    {"information.realTimeDisplay", {"information.realTime"}},
+    {"map.waypointsDeathTemporary", {"map.waypointsDeath"}},
+    {"inventory.enchantOrderAnvilChoose", {"inventory.enchantOrderAnvil"}},
+    {"inventory.enchantOrderAnvilMarks", {"inventory.enchantOrderAnvil"}},
+});
+inline constexpr RowNeed const* rowNeed(std::string_view option) {
+    for (auto const& need : rowNeeds)
+        if (need.row == option) return &need;
+    return nullptr;
+}
+// Why a setting row does nothing now. The main switch speaks first: while it is off, turning
+// the needed row on would not make the row work.
+enum class RowPause { None, MainSwitch, NeededRow };
+inline RowPause rowPause(std::string_view feature, std::string_view option, Settings const& value) {
+    if (effectsPaused(feature, value)) return RowPause::MainSwitch;
+    auto need = rowNeed(option);
+    if (!need) return RowPause::None;
+    for (auto id : need->needs) {
+        auto needed = id.empty() ? nullptr : settings::find(id);
+        if (!needed) continue;
+        auto current = needed->read(value);
+        if (auto state = std::get_if<bool>(&current); state && *state) return RowPause::None;
+    }
+    return RowPause::NeededRow;
 }
 
 // MapCache: the world map's saved data for this world, with a delete button.
@@ -463,11 +497,6 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 if (input::actions[i].feature == feature.id && action != primary && !shownOnOption(action))
                     children.push_back({RowKind::Action, &feature, nullptr, action, section});
             }
-            if (feature.id == "sorting" || feature.id == "fakeOffhand" || feature.id == "offhandSwap")
-                std::stable_partition(children.begin(), children.end(), [](SettingsRow const& row) {
-                    return row.action == input::Action::Sort || row.action == input::Action::FakeOffhandUse
-                        || row.action == input::Action::SwapOffhand;
-                });
             // Fixed presses (L-372): read-only rows after the bindings. On the settings screen a gesture with
             // its own switch is that switch's row, which shows the keys.
             for (size_t i = 0; i < input::fixedPresses.size(); ++i) {
@@ -570,6 +599,42 @@ inline LabelParts splitLabel(std::string_view pattern) {
         return {name, "{}"};
     }
     return {std::string(pattern.substr(0, split)), std::string(pattern.substr(split + 2))};
+}
+// The note of a row whose needed rows are off: the footer's sentence (help) or the short form a toast adds.
+template<class Translate>
+std::string rowNeedNote(RowNeed const& need, bool help, Translate translate) {
+    auto name = [&](std::string_view id) {
+        auto option = settings::find(id);
+        return option ? splitLabel(translate(option->label)).name : std::string(id);
+    };
+    auto first = name(need.needs[0]);
+    if (need.needs[1].empty())
+        return std::vformat(std::string(translate(help ? "help.rowNeedOff" : "rowNeedOff")), std::make_format_args(first));
+    auto second = name(need.needs[1]);
+    return std::vformat(std::string(translate(help ? "help.rowNeedsOff" : "rowNeedsOff")), std::make_format_args(first, second));
+}
+// A row that needs another sits right under it: only rows needing the same rows may lie between (L-464 check 5).
+inline bool underNeededRow(std::vector<SettingsRow> const& rows, size_t index) {
+    auto need = rows[index].option ? rowNeed(rows[index].option->id) : nullptr;
+    if (!need) return true;
+    for (size_t above = index; above-- > 0;) {
+        auto const* option = rows[above].kind == RowKind::Option ? rows[above].option : nullptr;
+        if (!option) return false;
+        if (std::ranges::find(need->needs, option->id) != need->needs.end()) return true;
+        auto other = rowNeed(option->id);
+        if (!other || other->needs != need->needs) return false;
+    }
+    return false;
+}
+// Command rows come after a feature's setting rows (L-464 check 9; DESIGN "Screens").
+inline bool settingsBeforeCommands(std::vector<SettingsRow> const& rows) {
+    bool command = false;
+    for (auto const& row : rows) {
+        if (!row.child()) command = false;
+        else if (row.kind != RowKind::Option) command = true;
+        else if (command) return false;
+    }
+    return true;
 }
 // An option's value as its stepper or slider shows it: a choice's name, or a number in its label's pattern.
 template<class Translate>

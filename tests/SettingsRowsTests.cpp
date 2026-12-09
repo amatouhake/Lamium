@@ -251,6 +251,77 @@ void settingsRowsTests() {
             check(sentenceCase(translate(feature.name)),
                   std::format("feature {}'s English name capitalizes only its first word", feature.id).c_str());
     }
+    // L-468: a row that needs another row of its feature (L-416 rule 3).
+    {
+        auto english = [&](std::string_view key) { return translate(key); };
+        auto japanese = [](std::string_view key) { return std::string(ui::translations::find(key, "ja_JP")); };
+        Settings value;
+        value.inventory.toolSwitch = true;
+        value.inventory.toolSwitchInventory = false;
+        check(ui::rowPause("toolSwitch", "inventory.toolSwitchSlot", value) == ui::RowPause::NeededRow
+              && ui::rowPause("toolSwitch", "inventory.toolSwitchDrop", value) == ui::RowPause::None,
+              "a row dims while the row it needs is off; its siblings do not");
+        value.inventory.toolSwitchInventory = true;
+        check(ui::rowPause("toolSwitch", "inventory.toolSwitchSlot", value) == ui::RowPause::None, "the needed row on: the row works");
+        value.inventory.toolSwitch = false;
+        value.inventory.toolSwitchInventory = false;
+        check(ui::rowPause("toolSwitch", "inventory.toolSwitchSlot", value) == ui::RowPause::MainSwitch,
+              "the main switch speaks first: turning the needed row on would not help yet");
+        Settings lines;
+        lines.information.hud = true;
+        lines.information.dimension = false;
+        lines.information.biome = true;
+        check(ui::rowPause("infoHud", "information.biomeDisplay", lines) == ui::RowPause::None, "one of two needed rows is enough");
+        lines.information.biome = false;
+        check(ui::rowPause("infoHud", "information.biomeDisplay", lines) == ui::RowPause::NeededRow, "both needed rows off dim the row");
+        check(ui::rowNeedNote(*ui::rowNeed("inventory.toolSwitchSlot"), false, english) == "\"Fetch from inventory\" is off"
+              && ui::rowNeedNote(*ui::rowNeed("information.biomeDisplay"), false, japanese) == "「ディメンション」と「バイオーム」がオフ"
+              && ui::rowNeedNote(*ui::rowNeed("information.realTimeDisplay"), true, japanese)
+                  == "「現実時刻」がオフ: この設定は保たれますが、オンにするまで働きません。",
+              "the note names the rows that are off, short for a toast and whole for the footer");
+        for (auto const& need : ui::rowNeeds) {
+            auto row = settings::find(need.row);
+            check(row && settings::find(need.needs[0]) && (need.needs[1].empty() || settings::find(need.needs[1])),
+                  std::format("{} and the rows it needs exist", need.row).c_str());
+            for (auto id : need.needs) {
+                auto needed = id.empty() ? nullptr : settings::find(id);
+                check(!needed || (needed->feature == row->feature && std::holds_alternative<bool>(needed->read(Settings{}))),
+                      std::format("{} needs a switch of its own feature", need.row).c_str());
+            }
+        }
+        // L-464 checks 5 and 9 on the whole table, every feature open.
+        std::set<std::string_view> all;
+        for (auto const& feature : ui::features) all.insert(feature.id);
+        auto table = ui::buildSettingsRows(false, {}, {}, all, translate);
+        int dependent = 0;
+        for (size_t i = 0; i < table.size(); ++i) {
+            if (table[i].option && ui::rowNeed(table[i].option->id)) ++dependent;
+            check(ui::underNeededRow(table, i), std::format("{} sits right under the row it needs",
+                  table[i].option ? table[i].option->id : std::string_view{}).c_str());
+        }
+        check(dependent == static_cast<int>(ui::rowNeeds.size()), "every row that declares a need is on the settings screen");
+        check(ui::settingsBeforeCommands(table), "command rows come after a feature's setting rows");
+        check(ui::settingsBeforeCommands(ui::buildSettingsRows(true, {}, {}, all, translate)), "Hotkeys lists them in the same order");
+        // The checks bite: a dependent row moved away from its row, and a command above a setting.
+        auto at = [&](std::string_view id) {
+            return std::find_if(table.begin(), table.end(), [&](auto const& row) { return row.option && row.option->id == id; });
+        };
+        std::vector<ui::SettingsRow> moved{*at("inventory.toolSwitchInventory"), *at("inventory.toolSwitchDrop"), *at("inventory.toolSwitchSlot")};
+        std::vector<ui::SettingsRow> anvil{*at("inventory.enchantOrderAnvil"), *at("inventory.enchantOrderAnvilChoose"), *at("inventory.enchantOrderAnvilMarks")};
+        check(!ui::underNeededRow(moved, 2) && ui::underNeededRow(anvil, 2) && ui::underNeededRow(anvil, 1),
+              "a row between breaks it, but for one that needs the same row");
+        auto command = std::find_if(table.begin(), table.end(), [](auto const& row) { return row.action == input::Action::Sort; });
+        std::vector<ui::SettingsRow> mixed{*command, *at("inventory.sortContainers")};
+        check(command != table.end() && !ui::settingsBeforeCommands(mixed), "a command above a setting row is found");
+        // Where the moved rows are (L-416 rules 2 and 3).
+        check(at("map.compass")->feature->id == "minimap" && at("map.biome")->feature->id == "minimap"
+              && at("map.debugHide")->feature->id == "debugView" && at("map.debugHide") == at("information.debugHideTarget") + 1,
+              "Map text's rows are Minimap's, and the minimap's Debug view row sits with the other two");
+        check(at("information.paperDollPosition") == at("information.chatPosition") + 1
+              && at("information.scoreboardPosition") == at("information.paperDollPosition") + 1
+              && at("information.bossBarPosition") == at("information.scoreboardPosition") + 1,
+              "Game HUD's parts follow the editor's order");
+    }
     // L-464 check 3: a row without its own help shows its feature's help, so the gap
     // is not seen. Counted but for a feature's own switch, whose help that is; the
     // count only goes down (lower it here when a row gets its help).
@@ -344,7 +415,7 @@ void settingsRowsTests() {
                     || feature.id == "calculator" || feature.id == "enchantOrder" || feature.id == "savedData"
                     || feature.id == "gameLanguage"), // Named commands: a key without a switch.
                 "a parent key belongs to the feature's own state or screen opener");
-    for (auto id : {"restrictions", "mapText"}) {
+    for (auto id : {"restrictions"}) {
         auto found = std::find_if(ui::features.begin(), ui::features.end(),
             [=](auto const& feature) { return feature.id == id; });
         check(found != ui::features.end() && !ui::primaryAction(*found),
@@ -374,7 +445,7 @@ void settingsRowsTests() {
         Settings off;
         off.information.hud = false; off.inspection.containerPreviews = false; off.map.waypoints = false;
         check(ui::effectsPaused("infoHud",off) && ui::effectsPaused("previews",off) && !ui::effectsPaused("previews",Settings{})
-              && ui::effectsPaused("waypoints",off) && !ui::effectsPaused("mapText",off),
+              && ui::effectsPaused("waypoints",off) && !ui::effectsPaused("restrictions",off),
               "every switched-off feature dims its child settings, a heading without a switch none (L-319)");
     }
     effectSettings.visuals.hideEffects = true;
@@ -469,10 +540,11 @@ void settingsRowsTests() {
         auto sort = std::find_if(rows.begin(), rows.end(), [](auto const& row) {
             return row.heading() && row.feature->id == "sorting";
         });
-        check(sort != rows.end() && sort + 1 != rows.end()
-            && (sort + 1)->action == input::Action::Sort
+        auto sortNow = std::find_if(rows.begin(), rows.end(), [](auto const& row) { return row.action == input::Action::Sort; });
+        check(sort != rows.end() && sort + 1 != rows.end() && (sort + 1)->kind == RowKind::Option
+            && sortNow != rows.end() && sortNow > sort + 1 && sortNow->feature == sort->feature
             && input::defaultChord(input::Action::Sort).empty(),
-            "Sort is the first child of the sorting switch, without a key of its own");
+            "Sort now follows the sorting switch's setting rows, without a key of its own (L-468)");
         auto breaking = std::find_if(rows.begin(), rows.end(), [](auto const& row) {
             return row.option && row.option->id == "interaction.breaking";
         });
@@ -489,8 +561,8 @@ void settingsRowsTests() {
         check(minimap != rows.end() && ui::optionAction("map.caveView") == input::Action::MinimapView
               && optionAt("map.caveView") == optionAt("map.round") + 1
               && optionAt("map.netherView") == optionAt("map.caveView") + 1
-              && optionAt("map.debugHide") == optionAt("map.netherView") + 1,
-              "the cave and Nether view choices follow Round, precede Debug View hiding, and the first carries the view key");
+              && optionAt("map.compass") == optionAt("map.netherView") + 1,
+              "the cave and Nether view choices follow Round, precede the map's text rows, and the first carries the view key");
         // L-317: the Nether view row has its own key, stepping the row as its stepper does.
         Settings keyed;
         auto const* netherRow = settings::find("map.netherView");
