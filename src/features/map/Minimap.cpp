@@ -1203,8 +1203,10 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
 }
 
 void record(IClientInstance& client, Settings::Map const& settings, bool scanning) {
-    if (state.failed) return;
     try {
+        // The world map's image save goes on without the minimap (failed, or no place yet).
+        if (auto* player = client.getLocalPlayer()) image_export::frame(static_cast<int>(player->getDimensionId()));
+        if (state.failed) return;
         auto place = waypoints::place();
         auto* player = client.getLocalPlayer();
         if (!place.active || !player) return;
@@ -1212,7 +1214,6 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
         if (!view) return;
         auto time = now();
         follow(view->dimension);
-        image_export::frame(view->dimension);
         // The Nether is cave-only. The Overworld records the surface and,
         // while the player is under a roof, the cave layer too (L-228).
         // A forced HUD view does not decide what is recorded. The view is
