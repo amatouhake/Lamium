@@ -229,7 +229,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-454](backlog/L-454.md) Recipes side panels without the dimmed backdrop (Ready): Seen in game (2026-12-08); steps of 5 after the check, not seen; asked for on Discord 2026-12-05
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-463](backlog/L-463.md) Shulker box contents inside the game's tooltip (Ready): Built; cause of the empty room found and fixed (2026-12-09), not checked in game
+- [L-463](backlog/L-463.md) Shulker box contents inside the game's tooltip (Ready): Grid seen in game (2026-12-09); its step with the frame fixed, not checked in game
 
 ## Later / parked
 

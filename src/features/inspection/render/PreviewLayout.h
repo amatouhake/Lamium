@@ -19,6 +19,13 @@ struct Rect {
     constexpr bool operator==(Rect const&) const = default;
 };
 
+/// `units` on the nearest screen pixel. What the game draws at a fractional place steps by pixels, and a grid
+/// rounded to whole units beside it stepped at other moments (L-463, 2026-12-09).
+[[nodiscard]] inline float onPixel(float units, double pixelsPerUnit) {
+    if (!std::isfinite(pixelsPerUnit) || pixelsPerUnit <= 0) return std::round(units);
+    return static_cast<float>(std::round(units * pixelsPerUnit) / pixelsPerUnit);
+}
+
 /// Positions a `columns` x `rows` grid of vanilla-sized slots inside a framed
 /// box. All units are GUI units (the same space the UI render context uses).
 struct PreviewLayout {

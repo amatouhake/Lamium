@@ -10,6 +10,7 @@
 #include "mc/client/game/IMinecraftGame.h"
 #include "mc/client/gui/CaretMeasureData.h"
 #include "mc/client/gui/Font.h"
+#include "mc/client/gui/GuiData.h"
 #include "ui/GameFont.h"
 #include "ui/Widgets.h"
 #include "ui/VanillaFrame.h"
@@ -118,7 +119,10 @@ void PreviewRenderer::render(
 
 void PreviewRenderer::renderGrid(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, float x, float y) {
     if (preview.columns <= 0 || preview.rows <= 0 || preview.slots.size() < static_cast<size_t>(preview.slotCount())) return;
-    float const left = std::round(x) - PreviewLayout::kPadding, top = std::round(y) - PreviewLayout::kPadding;
+    // On the screen pixel the hover text's frame lands on, so the two step together (L-463, 2026-12-09).
+    double const inverse = context.mClient.getGuiData()->mInvGuiScale;
+    double const pixelsPerUnit = std::isfinite(inverse) && inverse > 0 ? 1 / inverse : 1;
+    float const left = onPixel(x, pixelsPerUnit) - PreviewLayout::kPadding, top = onPixel(y, pixelsPerUnit) - PreviewLayout::kPadding;
     PreviewLayout const layout{preview.columns, preview.rows,
         Rect{left, top, left + PreviewLayout::frameWidth(preview.columns), top + PreviewLayout::frameHeight(preview.rows)}};
     drawContents(context, preview, layout);

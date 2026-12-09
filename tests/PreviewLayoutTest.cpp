@@ -8,6 +8,7 @@
 
 using lamium::inspection::render::PreviewLayout;
 using lamium::inspection::render::Rect;
+using lamium::inspection::render::onPixel;
 
 namespace {
 
@@ -129,9 +130,17 @@ void testSnapsToWholeUnits() {
     CHECK_RECT(layout.frame, 339.0f, 170.0f, 509.0f, 232.0f);
 }
 
+void testOnPixel() {
+    CHECK(onPixel(100.4f, 3.0) == static_cast<float>(301.0 / 3.0));
+    CHECK(onPixel(100.4f, 2.0) == 100.5f);
+    CHECK(onPixel(100.4f, 1.0) == 100.0f);
+    CHECK(onPixel(100.6f, 0.0) == 101.0f);
+}
+
 } // namespace
 
 int runPreviewLayoutTests() {
+    testOnPixel();
     testSnapsToWholeUnits();
     testMovesClearOfHoverText();
     testFrameSize();

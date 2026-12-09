@@ -28,6 +28,7 @@
 #include <variant>
 #include "mc/world/level/block/actor/FurnaceBlockActor.h"
 #include "mc/client/gui/Font.h"
+#include "mc/client/gui/GuiData.h"
 #include "mc/client/gui/screens/ScreenContext.h"
 #include "mc/client/gui/controls/renderers/HoverTextRenderer.h"
 #include "mc/client/renderer/screen/MinecraftUIRenderContext.h"
@@ -406,9 +407,10 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
             if (gridDraw->bytes != toldBytes && told < 12) {
                 toldBytes = gridDraw->bytes, ++told;
                 Runtime::instance().self().getLogger().info(
-                    "Shulker grid: {} lines, box {}x{} (lines give {}), grid room at line {} of {} glyphs {} units wide, max width {}{}",
-                    gridDraw->lines, size.x, size.y, expected, gridDraw->block.line, gridDraw->block.count, width, static_cast<int>(mMaxWidth),
-                    fits ? "" : ": not drawn");
+                    "Shulker grid: {} lines, box {}x{} at ({}, {}) (lines give {}), text at ({}, {}), grid room at line {} of {} glyphs {} "
+                    "units wide, max width {}, unit {} pixels{}",
+                    gridDraw->lines, size.x, size.y, at.x, at.y, expected, gridDraw->x, gridDraw->y, gridDraw->block.line,
+                    gridDraw->block.count, width, static_cast<int>(mMaxWidth), 1 / client.getGuiData()->mInvGuiScale, fits ? "" : ": not drawn");
             }
             if (fits) {
                 float const room = static_cast<float>(gridDraw->block.count) * glyphUnits.load();

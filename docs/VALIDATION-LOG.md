@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker grid in the tooltip (L-463, 2026-12-09)
+
+`1d2c9597` on main (DLL SHA-256
+`af13b20bb146b6df1dde08ab7f60c0518ff0096ed3043b682acdf25aba998ad8`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-463 OK: over a shulker box with contents the 9x3 grid shows in the
+  tooltip under the name. Remark: the grid sometimes moves at another
+  moment than the tooltip's frame, so the gap between them is not steady
+  (it was rounded to whole GUI units; changed after this run).
+- Not answered: an empty shulker box with "Show empty ones" on.
+
 ## Map image: the plate's Save button (L-462, 2026-12-09)
 
 `1d2c9597` on main (DLL SHA-256
