@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The panel editor's own panel, tidied (L-479, 2026-12-10)
+
+`68a0ec7b` on main (DLL SHA-256
+`a10ca17be4a1fd73cc11901802c5fc87f3572f83f5686f7d63bc009d83d066b3`),
+1.26.60.05 Dev, by the maintainer, Japanese, the inventory's window,
+Favorites switched off.
+- OK: the hint and the tray's line "Pages not placed" on one line each.
+- OK: "Off: Favorites" with the "Settings >" button under the tray, and no
+  dimmed chip in it.
+- OK: the button opens the settings at Favorites' row; switched on and
+  closed with Esc, the editor goes on without the off line.
+- OK: the tray's line reads "Drop here to take it out" only while a panel
+  is held.
+- Remarks: "maybe the layout, it is still a little hard to read" (which
+  part was not said). A page dragged out of the tray and dropped showed
+  its chip in the tray for an instant as it was placed.
+- Not seen: Recipes off (two names on the line, Recipes' heading as the
+  landing row), the wide window, the other languages.
+
 ## One name for the panel editor (2026-12-10)
 
 `7c89b2ca` on main (DLL SHA-256
