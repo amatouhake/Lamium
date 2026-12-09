@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map image: the world's name in the file name (L-462, 2026-12-09)
+
+`7b10cbcd` on main (DLL SHA-256
+`927fd88ee867685d1c46e3013bccb59f46e8aa31756318896e35907fb9f11003`),
+1.26.60.05 Dev, a local world and a server, by the maintainer.
+- L-462 OK: a saved image's name starts with the local world's name, in
+  the notice and in `map-images/`; on a server it starts with the name
+  the saved data list shows, ":" written as "_".
+- Others unchanged.
+
 ## Map area without its own menu (L-462, 2026-12-09)
 
 `bddc46a3` on main (DLL SHA-256
