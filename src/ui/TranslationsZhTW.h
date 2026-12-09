@@ -162,6 +162,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"band.page.items", "物品清單"},
     {"band.page.favorites", "收藏"},
     {"band.page.plan", "計畫"},
+    {"band.pageOff", "{}（關）"},
     {"recipes.plan.schematic", "包含藍圖尚需的材料"},
     {"recipes.plan.noChecked", "沒有正在核對的放置"},
     {"feature.massCraft", "批量合成"},

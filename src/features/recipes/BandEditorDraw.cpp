@@ -32,7 +32,7 @@ std::optional<Sizing> sizing;
 bool sliding = false; // the opacity's slider is held
 // The last frame's controls, for this frame's press.
 Box trayBox, resetBox, doneBox, trackBox;
-std::vector<std::pair<band::Page, Box>> chips;
+std::vector<std::pair<band::Page, Box>> chips; // the tray's chips that can be dragged
 struct Line { int region, first; Box box; float length; };
 std::vector<Line> lines;
 
@@ -187,7 +187,17 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     // As wide as the widest value, so the track keeps its length while it is dragged.
     float valueWidth = 0;
     if (backdrop) valueWidth = std::max(textWidth(context, backdropText(backdrop->numeric->minimum)), textWidth(context, backdropText(backdrop->numeric->maximum))) + 2;
-    auto const own = band::editor::ownPanel(window, valueWidth);
+    // The tray's chips, laid out first: a second row of them makes the panel taller.
+    auto const trayChips = band::editor::trayChips(shown, pageOn);
+    std::vector<std::string> chipNames;
+    std::vector<float> chipWidths;
+    for (auto const& chip : trayChips) {
+        chipNames.push_back(chip.off ? translated("band.pageOff", pageName(chip.page)) : pageName(chip.page));
+        chipWidths.push_back(textWidth(context, chipNames.back()) + 10);
+    }
+    float const panelWidth = band::editor::ownPanel(window, valueWidth).tray.w;
+    auto const chipRows = band::editor::chipRows(chipWidths, 0, 0, panelWidth - 6);
+    auto const own = band::editor::ownPanel(window, valueWidth, chipRows.rows);
     float const x = own.box.x, y = own.box.y, w = own.box.w, h = own.box.h;
     panel(context, x, y, w, h, opacity::floating);
     frame(context, x, y, w, h, palette::white, .14f);
@@ -205,14 +215,11 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     frame(context, trayBox.x, trayBox.y, trayBox.w, trayBox.h, trayLit ? palette::warning : palette::white, trayLit ? 1.f : .2f);
     label(context, trayBox.x + 3, trayBox.y + 2, trayBox.w - 6, translated("band.tray"), palette::faint);
     chips.clear();
-    float chipX = trayBox.x + 3;
-    for (auto page : band::editor::unplaced(shown)) {
-        std::string name = pageName(page);
-        float const cw = textWidth(context, name) + 10;
-        Box const chip{chipX, trayBox.y + 13, cw, 11};
-        drawButton(context, chip.x, chip.y, chip.w, chip.h, std::move(name), chip.has(px, py));
-        chips.push_back({page, chip});
-        chipX += cw + 3;
+    for (size_t i = 0; i < trayChips.size(); ++i) {
+        Box const chip{trayBox.x + 3 + chipRows.boxes[i].x, trayBox.y + 13 + chipRows.boxes[i].y, chipRows.boxes[i].w, chipRows.boxes[i].h};
+        bool const fixed = trayChips[i].fixed;
+        drawButton(context, chip.x, chip.y, chip.w, chip.h, std::move(chipNames[i]), !fixed && chip.has(px, py), ButtonKind::Plain, !fixed);
+        if (!fixed) chips.push_back({trayChips[i].page, chip});
     }
     std::string const resetLabel = translated("hudEditor.resetAll"), resetConfirm = translated("confirm.resetLayout");
     std::string done = translated("hudEditor.done");
@@ -234,6 +241,5 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         labelScaled(context, px + 10, py + 7, tw - 8, std::move(text), 1.f, warn ? palette::panel : palette::text, Align::Left, !warn);
     }
     late.tip.clear(), late.tipLines.clear();
-    (void)pageOn;
 }
 }

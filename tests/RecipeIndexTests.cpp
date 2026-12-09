@@ -1139,6 +1139,23 @@ void recipeIndexTests() {
                   && std::abs(lamium::ui::sliderFractionAt(own.track.x + own.track.w / 2, own.track.x, own.track.w) - .5f) < 1e-5f
                   && lamium::ui::sliderFractionAt(5, 0, 4) == 0,
               "the slider's knob follows the pointer and stays on the track");
+        // L-478: a placed page whose feature is off shows as a chip in the tray, which cannot be dragged.
+        check(trayChips(layout, all).empty()
+                  && trayChips(layout, {true, false, false}) == std::vector<Chip>{{Page::Favorites, true, true}, {Page::Plan, true, true}},
+              "with every feature on the tray is empty; a placed page whose feature is off stands in it, fixed");
+        {
+            auto out = apply(layout, plan, {editor::Kind::Tray});
+            check(out && trayChips(*out, all) == std::vector<Chip>{{Page::Plan, false, false}}
+                      && trayChips(*out, {true, false, false}) == std::vector<Chip>{{Page::Plan, true, false}, {Page::Favorites, true, true}},
+                  "a page taken out can be dragged back, off or not; the fixed ones follow it");
+        }
+        auto const oneRow = chipRows({58, 26}, 0, 0, 152), twoRows = chipRows({90, 82, 26}, 0, 0, 152);
+        check(oneRow.rows == 1 && oneRow.boxes[1] == Box{61, 0, 26, 11} && twoRows.rows == 2 && twoRows.boxes[1] == Box{0, 13, 82, 11}
+                  && twoRows.boxes[2] == Box{85, 13, 26, 11} && chipRows({200}, 0, 0, 152).rows == 1 && chipRows({}, 0, 0, 152).rows == 1,
+              "chips stand in a row, and one that does not fit starts the next");
+        check(ownPanel({232, 97, 176, 166}, 20, 2).box.h == own.box.h + 13 && ownPanel({232, 97, 176, 166}, 20, 2).tray.h == own.tray.h + 13
+                  && ownPanel({232, 97, 176, 166}, 20, 2).buttonsY == own.buttonsY + 13,
+              "a second row of chips makes the tray and the panel taller by a row");
         auto swapped = apply(layout, plan, {editor::Kind::Swap, Left, 0});
         check(swapped && swapped->regions[Left][0].page == Page::Plan && swapped->regions[Left][1].page == Page::Favorites,
               "a swap trades the two panels' places");

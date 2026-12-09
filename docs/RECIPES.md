@@ -314,8 +314,8 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   goes and the layout after the drop; `BandEditorDraw.cpp` draws the
   editor over the inventory, which the "Panel layout and look" link rows
   (Recipes, Plan) open after closing the settings; its own panel
-  (`ownPanel`) also holds the panels' background opacity. A page whose feature is off is
-  left out; each panel keeps one row; a region too low for one row lends
+  (`ownPanel`) also holds the panels' background opacity. A page whose feature is off has
+  no panel and stands in the editor's tray as a dimmed chip named "(off)" (L-478); each panel keeps one row; a region too low for one row lends
   its panels to a side on that screen. `BandPages.cpp` draws the
   favorites, the plan's list and the open container's line, which lies
   in the left region's last panel.

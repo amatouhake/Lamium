@@ -121,16 +121,49 @@ struct OwnPanel {
     Box box, tray, name, track, value;
     float buttonsY = 0;
 };
-inline OwnPanel ownPanel(Box window, float valueWidth) {
+// The tray grows by a row of chips for each row past the first (`chipRows`), and what is under it moves down.
+inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3;
+inline OwnPanel ownPanel(Box window, float valueWidth, int chipRows = 1) {
     float const w = std::min(window.w - 8, 230.f), x = window.x + (window.w - w) / 2, y = window.y + std::min(30.f, window.h / 4);
-    float const left = x + 5, valueX = x + w - 5 - valueWidth;
-    return {{x, y, w, 98}, {left, y + 25, w - 10, 26}, {left, y + 56, w - 10, 9}, {left, y + 66, valueX - 4 - left, 10},
-            {valueX, y + 67, valueWidth, 9}, y + 81};
+    float const left = x + 5, valueX = x + w - 5 - valueWidth, more = static_cast<float>(std::max(chipRows, 1) - 1) * chipPitch;
+    return {{x, y, w, 98 + more}, {left, y + 25, w - 10, 26 + more}, {left, y + 56 + more, w - 10, 9},
+            {left, y + 66 + more, valueX - 4 - left, 10}, {valueX, y + 67 + more, valueWidth, 9}, y + 81 + more};
 }
 // The pages the layout does not place: the tray.
 inline std::vector<Page> unplaced(Layout const& layout) {
     std::vector<Page> out;
     for (int i = 0; i < pageCount; ++i) if (!placedPage(layout, static_cast<Page>(i))) out.push_back(static_cast<Page>(i));
+    return out;
+}
+// The tray's chips (L-478): the pages not placed, which a drag puts back, then the placed pages whose feature is
+// off. No panel shows those, so the tray says where they went; their place is kept and they cannot be dragged.
+struct Chip {
+    Page page = Page::Items;
+    bool off = false;   // its feature is off: the chip says so
+    bool fixed = false; // placed and off: not dragged
+    bool operator==(Chip const&) const = default;
+};
+inline std::vector<Chip> trayChips(Layout const& layout, std::array<bool, pageCount> const& on) {
+    std::vector<Chip> out;
+    for (auto page : unplaced(layout)) out.push_back({page, !on[static_cast<size_t>(page)], false});
+    for (int i = 0; i < pageCount; ++i)
+        if (auto const page = static_cast<Page>(i); placedPage(layout, page) && !on[static_cast<size_t>(i)]) out.push_back({page, true, true});
+    return out;
+}
+// Where the chips stand in a tray whose first row starts at `x`, `y` and is `width` wide: one after another, a
+// chip that does not fit beside the last starting the next row (two "(off)" chips do not fit the inventory's window).
+struct ChipRows {
+    std::vector<Box> boxes;
+    int rows = 1;
+};
+inline ChipRows chipRows(std::vector<float> const& widths, float x, float y, float width) {
+    ChipRows out;
+    float at = x;
+    for (float w : widths) {
+        if (at > x && at + w > x + width) at = x, ++out.rows;
+        out.boxes.push_back({at, y + static_cast<float>(out.rows - 1) * chipPitch, w, chipHeight});
+        at += w + chipGap;
+    }
     return out;
 }
 }
