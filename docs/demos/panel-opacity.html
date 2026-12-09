@@ -82,7 +82,8 @@ function controls() {
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 function draw() {
-  const editor = { window: state.window, backdrop: state.opacity };
+  // The record of L-470's choice: the panel as it was then, before its groups were set apart (L-479).
+  const editor = { window: state.window, backdrop: state.opacity, groupGap: 0 };
   const today = beforeRows(), proposal = proposalRows();
   let track = null;
   Lamium.page.compare(document.getElementById('view'), [
