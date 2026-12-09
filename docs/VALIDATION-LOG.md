@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Value rows: switches, the underground view's off, two sliders (L-473, 2026-12-09)
+
+`faaf28e5` on main (DLL SHA-256
+`ba35202383df6a25f2186d71f2a436f9fddc3dc2fb9d035b349cbdfb08c6280e`),
+1.26.60.05 Dev, by the maintainer.
+- L-473 OK: Debug view's "Background per line" and the Info HUD's "Also
+  show the date" are switches and look as their two values did;
+  FreeCamera's "Keep underground view" is a slider with the value chosen
+  before kept, and at "No underground view" the view does not switch
+  inside terrain; the minimap's "Width shown" is a slider from 16 to 512
+  blocks, a typed 100 becomes 96, and the zoom keys move it as before;
+  Enter or a click on the value of "Keep underground view" and of the
+  ghost's line width types nothing.
+- The maintainer's remarks on Waypoints' rows, open: "Flip the world
+  display while held" is far from "Show in the world" and hard to
+  understand on the settings screen; the rows about a distance (Distance,
+  Show up to, Remove temporary ones within) have the death point rows
+  between them.
+
 ## Row keys: a key on every switch and choice row (L-472, 2026-12-09)
 
 `e2264621` on main (DLL SHA-256
