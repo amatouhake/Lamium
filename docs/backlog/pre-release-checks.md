@@ -36,6 +36,12 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Held keys (L-471, `xmake` tests only, not seen in game): a settings
+  file saved with "Show in the world" at Always arrives on, at the other
+  two values off; the key bound before to that row now sits on Waypoints'
+  last command row "Flip the world display while held" and hides the
+  markers while the switch is on, shows them while it is off; Radar's
+  "Swap faces and dots while held" does what the row's key did.
 - Settings rows (L-468, `xmake` tests only, not seen in game): Tool
   switch's "Fetch into" dims while "Fetch from inventory" is off and its
   footer names that row; Info HUD's "Name display" stays lit while

@@ -185,7 +185,9 @@ inline int actionRank(input::Action action) {
         A::SchematicCorner1, A::SchematicCorner2, A::SaveSchematicArea, A::ClearSchematicArea,
         A::OpenSchematicFiles, A::OpenSchematicPlaced, A::OpenSchematicCheck, A::OpenSchematicMaterials, A::OpenSchematicKeys};
     for (size_t i = 0; i < std::size(order); ++i) if (order[i] == action) return static_cast<int>(i);
-    return static_cast<int>(std::size(order)) + static_cast<int>(action);
+    // A key that flips a row's display only while held closes its feature (L-471).
+    int const held = action == A::HideWaypoints || action == A::RadarFaces ? static_cast<int>(input::actions.size()) : 0;
+    return static_cast<int>(std::size(order)) + held + static_cast<int>(action);
 }
 // A feature row only carries the binding named by that row. Other actions
 // remain under the feature, even if they were registered first.
@@ -247,8 +249,6 @@ inline std::optional<input::Action> optionAction(std::string_view option) {
     if (option == "interaction.attackHeldOnly") return input::Action::AttackHeldOnly;
     if (option == "interaction.useHeldOnly") return input::Action::UseHeldOnly;
     if (option == "interaction.breakingMode") return input::Action::CycleBreakingMode;
-    if (option == "map.waypointsWorld") return input::Action::HideWaypoints;
-    if (option == "map.radarFaces") return input::Action::RadarFaces;
     if (option == "map.worldMap") return input::Action::ToggleWorldMap;
     if (option == "information.targetMeasure") return input::Action::TargetMeasure;
     if (option == "information.targetStates") return input::Action::TargetDetails;

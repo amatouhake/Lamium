@@ -235,7 +235,7 @@ struct Settings {
         int radarMarkSize = 100; // Percent; 100 is 16 px on a 1080 px high screen (L-458).
         bool radarKindOutline = false; // Faces ringed in their dot's color, not black (L-458).
         bool waypoints = true; // All waypoint markers.
-        int waypointsWorld = 0; // map::WorldMarkers: always, while the key is held, off.
+        bool waypointsWorld = true; // Markers in the world; the held key flips them (L-471).
         int waypointMeasure = 0; // L-350: waypoint distances in 3D (0) or horizontally (1).
         float waypointDistance = 0; // World markers up to this many blocks away; 0 shows all.
         bool waypointsDeath = true; // Record the last death point.
@@ -543,7 +543,6 @@ struct Settings {
         hud.bossBars.shadow = true;
         normalizeElement(hud.statusEffects, ui::defaultHudElement(ui::HudElementId::StatusEffects), true);
         map.zoom = map::clampZoomIndex(map.zoom);
-        map.waypointsWorld = std::clamp(map.waypointsWorld, 0, 2);
         map.waypointMeasure = std::clamp(map.waypointMeasure, 0, 1);
         map.seedSite = std::clamp(map.seedSite, 0, 1);
         map.caveView = std::clamp(map.caveView, 0, 2);

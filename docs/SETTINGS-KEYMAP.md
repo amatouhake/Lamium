@@ -37,8 +37,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
 | 1. Feature with a saved switch | Night vision, Minimap, Sorting, Waypoints | Toggles that switch. **Always provided**, unbound by default | The feature's commands (row 4) |
 | 2. Session feature (no saved state) | Zoom, Freelook, FreeCamera, permanent sneak | Starts/stops it (hold or toggle, per its Activation) | Commands such as speed |
 | 3. Named command without a switch | Settings screen, Schematic menu | Runs that command | none |
-| 4. Command inside a feature | Sort now, Add here, open its screen, cycle a mode, hold-to-do | never on the parent | one row per command |
-| 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row, only when changing during play is useful |
+| 4. Command inside a feature | Sort now, Add here, open its screen, hold-to-do (Enlarge the minimap, Flip the world display, Swap faces and dots while held) | never on the parent | one row per command |
+| 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row, only a key that changes the saved value (L-416 rule 9); one that acts only while held is row 4 |
 | 6. Heading only | Block restrictions | none | none |
 
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look

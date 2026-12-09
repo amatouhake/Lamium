@@ -452,9 +452,10 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 | Passive and neutral mobs | On | Show passive and neutral mobs: a white dot, or the mob's face when drawn as faces. |
 | Dropped items | Off | Show dropped items as yellow dots. |
 | Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
-| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The row's key flips faces and dots while held. |
+| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The key of "Swap faces and dots while held" below swaps them for as long as it is down. |
 | Mark size | 100% | How large faces and dots are on the minimap and the world map. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap. Range: 50 to 200 |
 | Outline in the kind's color | Off | Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart. |
+| Swap faces and dots while held | — | While held, the radar draws dots where "Faces instead of dots" draws faces, and faces where it draws dots. Nothing is saved. Active while the key is held. |
 
 #### Slime chunks
 
@@ -474,7 +475,7 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 
 | Setting | Default | Description |
 |---|---|---|
-| Show in the world | Always | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. Always: the key hides them while held. While the key is held: they show only then. Off: the key does nothing. |
+| Show in the world | On | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. The key of "Flip the world display while held" below hides them while this is on and shows them while it is off. |
 | Distance | 3D | How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance. |
 | Show up to | 0 blocks | World markers farther than this are hidden. 0 shows them at any distance. Range: 0 to 10000 |
 | Record the death point | On | Dying adds a waypoint where you died, with the date and time in its name. |
@@ -483,6 +484,7 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 | Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
 | Add a waypoint here | — | Runs once per press. |
 | Open the Waypoints screen | — | Runs once per press. |
+| Flip the world display while held | — | While held, the waypoints' markers in the world hide if "Show in the world" is on and show if it is off. Nothing is saved. Active while the key is held. |
 
 #### World map *Exp.*
 

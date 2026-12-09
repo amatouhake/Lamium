@@ -70,8 +70,6 @@ inline constexpr std::array<std::string_view,11> mapZoomLabels{
     "mapZoom.16", "mapZoom.24", "mapZoom.32", "mapZoom.48", "mapZoom.64", "mapZoom.96", "mapZoom.128",
     "mapZoom.192", "mapZoom.256", "mapZoom.384", "mapZoom.512"};
 static_assert(mapZoomLabels.size() == map::zoomSteps.size());
-inline constexpr std::array<std::string_view,3> worldMarkerLabels{
-    "worldMarkers.always", "worldMarkers.whileHeld", "worldMarkers.off"};
 inline constexpr std::array<std::string_view,2> waypointMeasureLabels{
     "waypointMeasure.3d", "waypointMeasure.horizontal"};
 // L-460: Settings::Map::seedSite.
@@ -642,7 +640,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::map, &Settings::Map::worldMapSlime>("map.worldMapSlime", "slimeChunks", "mapSlimeChunks"),
     choice<&Settings::map, &Settings::Map::slimeShownOn, shownOnLabels>("map.slimeShownOn", "slimeChunks", "mapShownOn"),
     toggle<&Settings::map, &Settings::Map::waypoints>("map.waypoints", "waypoints", "mapWaypoints"),
-    choice<&Settings::map, &Settings::Map::waypointsWorld, worldMarkerLabels>("map.waypointsWorld", "waypoints", "mapWaypointsWorld"),
+    toggle<&Settings::map, &Settings::Map::waypointsWorld>("map.waypointsWorld", "waypoints", "mapWaypointsWorld"),
     choice<&Settings::map, &Settings::Map::waypointMeasure, waypointMeasureLabels>("map.waypointMeasure", "waypoints", "mapWaypointMeasure"),
     {"map.waypointDistance", "waypoints", "mapWaypointDistance",
         [](Settings const& s) -> OptionValue { return s.map.waypointDistance; },

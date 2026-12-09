@@ -1,6 +1,7 @@
 #include "settings/SettingsStore.h"
 #include "features/information/InventoryHud.h"
 #include "features/map/MinimapLayout.h"
+#include "features/map/Waypoints.h"
 #include "settings/SettingsValue.h"
 #include "nlohmann/json.hpp"
 #include <array>
@@ -708,10 +709,11 @@ Settings decodeSettings(std::string_view text) {
         value.map.radarMarkSize = settingsValue(map, "radarMarkSizePercent", value.map.radarMarkSize);
         value.map.radarKindOutline = settingsValue(map, "radarKindOutline", value.map.radarKindOutline);
         value.map.waypoints = settingsValue(map, "waypoints", value.map.waypoints);
-        // A switch in the first 5b build: on is "always", off is "off".
+        // A switch (L-471). Between two builds it held three values, read as on or off.
         if (auto world = map.find("waypointsWorld"); world != map.end()) {
-            if (world->is_boolean()) value.map.waypointsWorld = world->get<bool>() ? 0 : 2;
-            else value.map.waypointsWorld = settingsValue(map, "waypointsWorld", value.map.waypointsWorld);
+            if (world->is_boolean()) value.map.waypointsWorld = world->get<bool>();
+            else if (int saved = settingsValue(map, "waypointsWorld", -1); saved >= 0)
+                value.map.waypointsWorld = map::worldMarkersOn(saved);
         }
         value.map.waypointMeasure = settingsValue(map, "waypointMeasure", value.map.waypointMeasure);
         value.map.waypointDistance = settingsValue(map, "waypointDistance", value.map.waypointDistance);

@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-471](backlog/done/L-471.md) Keys held on a value's row: one shape for Waypoints and Radar
 - [L-468](backlog/done/L-468.md) Settings rows: placement, order and rows that need a sibling
 - [L-467](backlog/done/L-467.md) Settings help: a row's own help and one word per thing
 - [L-466](backlog/done/L-466.md) Settings names: the agreed feature, row and value names

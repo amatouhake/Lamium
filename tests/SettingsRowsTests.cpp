@@ -289,6 +289,26 @@ void settingsRowsTests() {
                       std::format("{} needs a switch of its own feature", need.row).c_str());
             }
         }
+        // L-471: a key that acts only while held has a row of its own, the last command of its feature.
+        {
+            std::set<std::string_view> open{"waypoints", "radar"};
+            auto map = ui::buildSettingsRows(false, "section.world", {}, open, translate);
+            auto lastCommand = [&](std::string_view feature) {
+                std::optional<input::Action> last;
+                for (auto const& row : map)
+                    if (row.kind == RowKind::Action && row.feature->id == feature) last = row.action;
+                return last;
+            };
+            check(lastCommand("waypoints") == input::Action::HideWaypoints && lastCommand("radar") == input::Action::RadarFaces
+                  && !ui::optionAction("map.waypointsWorld") && !ui::optionAction("map.radarFaces")
+                  && input::actions[static_cast<size_t>(input::Action::HideWaypoints)].behavior == input::Behavior::Hold
+                  && input::actions[static_cast<size_t>(input::Action::RadarFaces)].behavior == input::Behavior::Hold
+                  && std::holds_alternative<bool>(settings::find("map.waypointsWorld")->read(Settings{})),
+                  "the two held keys close their features, and Show in the world is a switch without them");
+            check(translate(ui::actionTranslationKey(input::Action::HideWaypoints)) == "Flip the world display while held"
+                  && ui::translations::find(ui::actionTranslationKey(input::Action::RadarFaces), "ja_JP") == "押している間、顔と点を入れ替える",
+                  "the command rows are named after what the key does while held");
+        }
         // L-464 checks 5 and 9 on the whole table, every feature open.
         std::set<std::string_view> all;
         for (auto const& feature : ui::features) all.insert(feature.id);

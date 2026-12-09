@@ -154,8 +154,8 @@ from the file); never restate them here.
    recipe book, L-408 enchanted book search and L-450 review questions.
 4. **Settings made consistent** (L-416's decisions, maintainer
    2026-12-09), one at a time in this order because they share the
-   translation and row files (L-466 names, L-467 help and L-468 rows done): L-471
-   held keys, L-469 number rows, L-472 a key on every switch and choice
+   translation and row files (L-466 names, L-467 help, L-468 rows and L-471 held keys done):
+   L-469 number rows, L-472 a key on every switch and choice
    row, then L-465 badges and defaults. L-464's look checks at any time;
    L-470 the panels' opacity waits for its mockup.
 5. **Other small and medium work** (before large features, maintainer
@@ -205,7 +205,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-469](backlog/L-469.md) Number rows: every one a slider, even steps and words at the ends (Ready): Open, not started (from L-416, decided 2026-12-09); after L-471
 - [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
-- [L-471](backlog/L-471.md) Keys held on a value's row: one shape for Waypoints and Radar (Ready): Open, not started (from L-416 rule 9, decided 2026-12-09); after L-468
 - [L-472](backlog/L-472.md) Keys on value rows: every switch and choice row can take one (Ready): Open, not started (decided 2026-12-09, from L-471); after L-469
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)

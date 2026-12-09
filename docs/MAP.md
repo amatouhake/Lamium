@@ -16,7 +16,7 @@ Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range,
 heading up, round, Cave view, Nether view, zoom/enlarge keys, layout link; its
 text rows: compass; below the map coordinates, scaled ones behind the destination's
 block, "Chunk x, z (x, z)", biome; the two from #80 off); "Radar" (switch, kinds, invisible, faces); "Waypoints"
-(switch, add key, Show in the world with its key, Distance, Show up to, Show on the
+(switch, add key, Show in the world, its held flip key, Distance, Show up to, Show on the
 minimap, Record the death point, Temporary death point, cross-dimension
 scale, arrival distance, open-screen key); "World map" (switch = Record, open
 key `M`, seed link, saved map size with a two-press clear); "Map marks" and
@@ -122,8 +122,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   their way when outside. Temporary ones are hollow in every view.
 - World: a 7-unit diamond with the distance ("128 m"), the name above when
   the crosshair is within 20 x 30 units; far ones first; on whole screen
-  pixels. "Show in the world": Always (key hides while held) / While the key
-  is held / Off (key does nothing). "Show up to": 0 = any, 100-10000 by 100.
+  pixels. "Show in the world" is a switch; the held key of "Flip the world display
+  while held" shows them while it is off (L-471). "Show up to": 0 = any, 100-10000 by 100.
   Distance, range and order (also the lists and the map panel) use the rendered
   FreeCamera eye, else the feet (L-199), as "Distance: 3D / Horizontal" says
   (L-350, default 3D; arrival always 3D; placements and shapes horizontal).

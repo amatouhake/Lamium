@@ -451,6 +451,14 @@ void settingsStoreTests() {
               && decodeSettings(R"({"map":{"minimapLayers":false,"marksShownOn":2}})").map.marksShownOn == 2,
           "marks hidden from the minimap before L-297 show on the world map only; the new key wins");
     check(decodeSettings(R"({"map":{"radarShownOn":7}})").map.radarShownOn == 0, "an unknown map choice falls back to both maps");
+    // L-471: "Show in the world" is a switch; the three values saved before it arrive as on or off.
+    check(Settings{}.map.waypointsWorld && decodeSettings(R"({"map":{"waypointsWorld":0}})").map.waypointsWorld
+              && !decodeSettings(R"({"map":{"waypointsWorld":1}})").map.waypointsWorld
+              && !decodeSettings(R"({"map":{"waypointsWorld":2}})").map.waypointsWorld
+              && !decodeSettings(R"({"map":{"waypointsWorld":false}})").map.waypointsWorld
+              && decodeSettings(R"({"map":{"waypointsWorld":true}})").map.waypointsWorld
+              && decodeSettings(R"({"map":{"waypointsWorld":"always"}})").map.waypointsWorld,
+          "Always is on, the other two values are off, a switch stays as saved and nonsense keeps the default");
     check(!old.map.worldMapNames && decodeSettings(R"({"map":{"worldMapNames":true}})").map.worldMapNames,
           "world map names show on hover until Always is saved on");
     check(old.map.worldMapWaypoints && old.map.worldMapSchematics && old.map.worldMapShapes

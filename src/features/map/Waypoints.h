@@ -225,16 +225,12 @@ inline std::optional<ScreenPoint> project(CameraView const& c, double wx, double
         return std::nullopt;
     return ScreenPoint{sx, sy, depth};
 }
-// "Show in the world": always (the key hides while held), only while the
-// key is held, or off (the key does nothing). Decided 2026-10-01.
-enum class WorldMarkers { Always, WhileHeld, Off };
-inline bool worldMarkersShown(int mode, bool held) {
-    switch (static_cast<WorldMarkers>(mode)) {
-    case WorldMarkers::Always: return !held;
-    case WorldMarkers::WhileHeld: return held;
-    default: return false;
-    }
-}
+// "Show in the world" is a switch; its command row's key flips what shows for as long
+// as it is held (L-471).
+inline constexpr bool worldMarkersShown(bool on, bool held) { return on != held; }
+// The value saved before it was a switch: 0 always, 1 only while the key is held, 2 off.
+// Only "always" showed the markers without a key.
+inline constexpr bool worldMarkersOn(int saved) { return saved <= 0; }
 // The name shows when the crosshair is near the marker.
 inline bool nearCrosshair(double sx, double sy, double width, double height) {
     return std::abs(sx - width / 2) < 20 && std::abs(sy - height / 2) < 30;
