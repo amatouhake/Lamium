@@ -200,7 +200,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Research): Rules 1-9, the format changes and the map features' badge decided 2026-12-09; the word findings await the maintainer (from L-342)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Design): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-11 specified by L-416's rules and built with its changes; 6 and 8 agreed; 12 proposed in L-465; 7 not decided
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Design): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-11 specified by L-416's rules and built with its changes; 6 and 8 agreed, 7 dropped; 12 proposed in L-465
 - [L-465](backlog/L-465.md) Which features start on: one written criterion (Design): Criterion agreed in outline and seven badges taken off 2026-12-09; Tool Protection and the pinned list wait for the maintainer
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
