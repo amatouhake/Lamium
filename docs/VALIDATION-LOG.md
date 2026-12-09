@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Row keys: a key on every switch and choice row (L-472, 2026-12-09)
+
+`e2264621` on main (DLL SHA-256
+`7f8e46d9cff11676b750e2bfb5fa5754db52afe360aafc4bc337b76e3c956743`),
+1.26.60.05 Dev, by the maintainer.
+- L-472 OK: a key bound from the key cell of a switch row (Zoom's
+  "Wide-angle view") toggles it in play with the toast "Zoom > Wide-angle
+  view: On", and the state column still toggles by click; a choice row's
+  key (Zoom's "Activation") steps to the next value, the toast naming it;
+  the same key on a row and an action colors both key cells and each tip
+  lists the other; Hotkeys lists the rows' keys and finds one by search
+  and by Find by key; the keys are kept over a restart; the default keys
+  (C, F3 + G) and rebound ones act as before; the settings screen and the
+  HUD as before.
+- Not seen: "Reset all keys" removing a row's key; the gesture and number
+  rows offering no key; a key on Night vision's "Even brightness".
+- The maintainer's remarks on FreeCamera's rows, open: "Activation" has
+  two values but is a stepper where Radar's "Faces instead of dots" is a
+  switch; the underground view cannot be switched off; "Keep underground
+  view" is a list of seconds on a stepper, not a slider. Other features
+  have rows of the same kinds.
+
 ## Map image: the world's name in the file name (L-462, 2026-12-09)
 
 `7b10cbcd` on main (DLL SHA-256
