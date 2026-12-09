@@ -1830,6 +1830,96 @@
     return { side };
   };
 
+  // ---- The panel layout editor over an item screen: BandLayout.h (regionsAround, place, backdropAlpha), BandPages.cpp
+  //      ground, BandEditorDraw.cpp draw, HudEditorLayout.h dashedFrame. The game's slots and the panels' contents
+  //      (item cells, headings, tabs) are left out: a panel is its ground and, while arranging, its outline. ----
+  // dashedFrame(p, x, y, w, h, color, alpha): one-unit dashes, 3 on and 2 off, along the four edges.
+  L.dashedFrame = (p, x, y, w, h, color, alpha = 1, on = 3, off = 2) => {
+    const c = L.color(color, alpha);
+    const edge = (ex, ey, ew, eh, across) => {
+      const e = box(p, ex, ey, ew, eh);
+      e.style.background = `repeating-linear-gradient(${across ? '90deg' : '180deg'}, ${c} 0 ${on}px, transparent ${on}px ${on + off}px)`;
+    };
+    edge(x, y, w, 1, true); edge(x, y + h - 1, w, 1, true); edge(x, y, 1, h, false); edge(x + w - 1, y, 1, h, false);
+  };
+  // bandEditor(stage, {window, windowHeight, backdrop, editing, look, onSlide}) -> {panel, window, placed, track}
+  //   window: the game window's width (the inventory's 176; 326 with its recipe book open, RecipeView.h
+  //   planWindowWidth); backdrop: the panels' background opacity in percent; editing: false draws the item
+  //   screen without the editor. look: a proposal's slider in the editor's own panel,
+  //   {name, layout: 'stacked' | 'line'}; onSlide(percent) makes its track clickable.
+  L.bandEditor = (stage, o = {}) => {
+    const SW = stage.size.width, SH = stage.size.height;
+    const ww = o.window || 176, wh = o.windowHeight || 166, backdrop = Math.min(100, Math.max(0, o.backdrop ?? 50));
+    const editing = o.editing ?? true;
+    const g = L.group(stage);
+    const win = { x: Math.floor((SW - ww) / 2), y: Math.floor((SH - wh) / 2), w: ww, h: wh };
+    // The centre keeps the recipe view's two columns free (RecipeViewLayout::width 236), so the panels never move.
+    const viewLeft = (SW - 236) / 2, coverLeft = Math.min(win.x, viewLeft), right = Math.max(win.x + ww, viewLeft + 236);
+    const gap = 4, lowest = SH - 30; // RecipeView.h hintY - 1 (330 of 360, as tests/RecipeIndexTests.cpp has it)
+    const regions = {
+      left: { x: 0, y: 0, w: Math.max(0, coverLeft - gap), h: SH },
+      right: { x: right + gap, y: 0, w: Math.max(0, SW - right - gap), h: SH },
+      top: { x: coverLeft, y: 0, w: right - coverLeft, h: Math.max(0, win.y - 2) },
+      bottom: { x: coverLeft, y: win.y + wh + 2, w: right - coverLeft, h: Math.max(0, lowest - win.y - wh - 2) },
+    };
+    // BandLayout.h defaultLayout: favorites over the plan on the left, the item list on the right.
+    const half = Math.floor(regions.left.h / 2);
+    const placed = [
+      { page: 'favorites', region: 'left', first: true, box: { ...regions.left, h: half } },
+      { page: 'plan', region: 'left', first: false, box: { ...regions.left, y: half, h: regions.left.h - half } },
+      { page: 'items', region: 'right', first: true, box: { ...regions.right } },
+    ];
+    L.gameWindow(g, win.x, win.y, win.w, win.h);
+    for (const { box: b, first } of placed) { // BandPages.cpp ground
+      L.fill(g, b.x, b.y, b.w, b.h, 'panel', backdrop / 100);
+      if (!first) L.fill(g, b.x + 3, b.y, b.w - 6, 1, 'white', .2 * Math.min(1, backdrop / 100 * 2));
+    }
+    const out = { window: win, placed, regions, panel: null, track: null };
+    if (!editing) return out;
+    L.fill(g, win.x, win.y, win.w, win.h, 'shade', .45);
+    for (const name of ['top', 'bottom']) { // an empty region that can take a panel
+      const r = regions[name];
+      if (r.w < 2 * 18 + 4 || r.h < 14 + 18 + 3) continue;
+      L.dashedFrame(g, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 'white', .3);
+      L.label(g, r.x, r.y + r.h / 2 - 4, r.w, L.t('band.empty'), { color: 'faint', align: 'center' });
+    }
+    for (const { box: b } of placed) L.dashedFrame(g, b.x, b.y, b.w, b.h, 'white', .55);
+    const a = placed[0].box, b = placed[1].box; // the line between two panels of a region, which sizes them
+    L.fill(g, a.x + 2, b.y - 1, a.w - 4, 3, 'white', .35);
+    // The editor's own panel over the game's window.
+    const look = o.look, stacked = look && look.layout !== 'line', extra = look ? (stacked ? 24 : 14) : 0;
+    const w = Math.min(win.w - 8, 230), x = win.x + (win.w - w) / 2, y = win.y + Math.min(30, win.h / 4), h = 74 + extra;
+    L.panel(g, x, y, w, h, { floating: true, frame: true });
+    L.label(g, x, y + 4, w, L.t('band.title'), { align: 'center' });
+    L.label(g, x, y + 14, w, L.t('band.hint'), { color: 'faint', align: 'center' });
+    L.frame(g, x + 5, y + 25, w - 10, 26, 'white', .2);
+    L.label(g, x + 8, y + 27, w - 16, L.t('band.tray'), { color: 'faint' });
+    if (look) { // a settings row's slider with its value (SettingsTable::sliderValueFor), in the panel's width
+      const name = L.pick(look.name), value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55;
+      const nameW = stacked ? inner : Math.min(L.textWidth(name) + 1, inner - 4 - T.sliderTrackMin - 4 - vw);
+      const sx = stacked ? x + 5 : x + 5 + nameW + 4, sy = stacked ? ly + 11 : ly, sw = x + w - 5 - vw - 4 - sx;
+      L.label(g, x + 5, ly + 1, nameW, name);
+      L.slider(g, sx, sy, sw, backdrop / 100);
+      L.label(g, x + w - 5 - vw, sy + 1, vw, value, { align: 'right' });
+      out.track = { x: sx, y: sy, w: sw, nameFits: L.textWidth(name) <= nameW };
+      if (o.onSlide) {
+        const hot = box(g, sx, sy, sw, W.sliderKnobHeight);
+        hot.className = 'lk-hot';
+        hot.addEventListener('click', (event) => {
+          const at = (L.pointer(stage, event).x - sx - W.sliderKnobWidth / 2) / (sw - W.sliderKnobWidth);
+          o.onSlide(Math.min(100, Math.max(0, Math.round(at * 20) * 5)));
+        });
+      }
+    }
+    const reset = L.t('hudEditor.resetAll'), done = L.t('hudEditor.done');
+    const resetW = Math.max(L.textWidth(reset), L.textWidth(L.t('confirm.resetLayout'))) + 10, doneW = L.textWidth(done) + 10;
+    const bx = x + (w - resetW - 4 - doneW) / 2, by = y + 57 + extra;
+    L.button(g, bx, by, resetW, 12, reset, { kind: 'danger' });
+    L.button(g, bx + resetW + 4, by, doneW, 12, done, { kind: 'primary' });
+    out.panel = { x, y, w, h };
+    return out;
+  };
+
   // ---- The page around the stages ----
   L.page = {};
   // A row of choices for the reader (案, 言語, 状態). onChange(value) redraws.
