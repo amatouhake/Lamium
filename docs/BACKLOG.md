@@ -197,10 +197,11 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
-- [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Research): Rules 1-9 and the format changes decided 2026-12-09; the map layers' defaults and the word findings await the maintainer (from L-342)
+- [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Research): Rules 1-9, the format changes and the map layers' badge decided 2026-12-09; the maps' own badge and the word findings await the maintainer (from L-342)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Design): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-11 specified by L-416's rules and built with its changes; three map layers' defaults and 6-8 not decided
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Design): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-11 specified by L-416's rules and built with its changes; 12 proposed in L-465; 6-8 not decided
+- [L-465](backlog/L-465.md) Which features start on: one written criterion (Design): Proposed 2026-12-09: a criterion in two questions, its misfits and a pinned list; waits for the maintainer
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
