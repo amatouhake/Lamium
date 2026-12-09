@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker grid with the frame (L-463, 2026-12-09)
+
+`86526a5a` on main (DLL SHA-256
+`c3c6622b7f9c2d0cae2b3a70be0eec8549298bc81b5d27e9914822cd2c687609`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-463 OK: moving the pointer slowly over a shulker box with contents,
+  the tooltip's frame and the grid move together, the gap steady; an empty
+  shulker box with "Show empty ones" on shows the empty 9x3 cells.
+- Others unchanged (the run's map item is in its own entry).
+
 ## Map image: the plain Save button (L-462, 2026-12-09)
 
 `86526a5a` on main (DLL SHA-256

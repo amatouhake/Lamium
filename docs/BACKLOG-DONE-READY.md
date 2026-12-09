@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-463](backlog/done/L-463.md) Shulker box contents inside the game's tooltip
 - [L-462](backlog/done/L-462.md) World map: save an area as an image
 - [L-460](backlog/done/L-460.md) World map menu: copy coordinates, another seed map, item order
 - [L-451](backlog/done/L-451.md) Player documents in the game's languages
