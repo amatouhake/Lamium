@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The panel editor's groups set apart (L-479, 2026-12-10)
+
+`0d33039b` on main (DLL SHA-256
+`bce1bf762f4be7acfe99b44521c41bbccd68a6939bcf2cebc42e2d46ccfb70f5`),
+1.26.60.05 Dev, by the maintainer.
+- OK: the editor's panel in four groups with a gap between them (title
+  and hint, the tray, the opacity, the buttons).
+- OK: with Favorites off, "Off: Favorites" right under the tray and a gap
+  before the opacity.
+- OK: nothing else changed.
+- Not seen: Recipes off (two names on the off line, Recipes' heading as
+  the landing row), the wide window, the other languages.
+
 ## The panel editor's drop without the chip's flash (L-479, 2026-12-10)
 
 `7f7019d3` on main (DLL SHA-256

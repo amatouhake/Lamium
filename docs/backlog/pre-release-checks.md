@@ -43,6 +43,12 @@ release. Look at an entry when its feature misbehaves or is changed.
   drop beside an off page, the Favorites chip's press and the way back
   seen 2026-12-10, `4dcda983`; the chips were replaced by L-479's line),
   not seen: the line between two panels with an off page between them.
+- The panel editor's own panel, tidied (L-479; the short lines, the off
+  line with its button and the way back, the tray's line while a panel is
+  held, the drop without the chip's flash, the groups set apart seen
+  2026-12-10, `68a0ec7b` to `0d33039b`), not seen: Recipes off (two names
+  on the off line, Recipes' heading as the landing row), the wide window,
+  the other languages.
 - The key help button (L-477; the press and Esc back on the inventory and
   a chest, the recipe book closed, an item on the cursor, an open window
   seen 2026-12-10, `9f60a7ba`), not seen: a server, a "make" or a mass
