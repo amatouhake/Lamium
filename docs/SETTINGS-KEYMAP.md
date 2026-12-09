@@ -70,11 +70,11 @@ append-only action ids and default keys in `src/input/Binding.h`.
   file (`belongsToRowAbove`, `markRowsUnder`). A key acting on one row is
   drawn the same way. A search hit on such a row lists the upper row with
   it; only where the view has no such row (Hotkeys lists no slider) is it
-  a plain row. (Maintainer 2026-12-09, L-476) A row that needs one of two
-  rows (Container previews' "Show empty ones") is no child of either: it
-  stands after them, not stepped in, and dims while both are off, the
-  footer naming both. Chosen in the build, not yet seen: Info HUD's "Name
-  display" the same way, and a search lists such a row alone.
+  a plain row. (Maintainer 2026-12-09, L-476) A row that leans on more
+  than one row (Container previews' "Show empty ones") is a child of
+  none: it stands after them, not stepped in, and dims while all are off,
+  the footer naming them. Chosen in the build, not yet seen: Info HUD's
+  "Name display" the same way, and a search lists such a row alone.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has
