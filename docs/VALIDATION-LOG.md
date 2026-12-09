@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Rows under a row drawn one step in (L-475, 2026-12-09)
+
+`daa0dac8` on main (DLL SHA-256
+`e1ad97da1c47abe688134b40ef0add41ce0345b07e10358197d3ad13bee5b78e`),
+1.26.60.05 Dev, by the maintainer.
+- L-475 OK: Waypoints' "Flip while held" and "Temporary death point" are
+  one step in with a guide line from the row above and the feature's
+  line passing them; Info HUD's "Name display" is under Biome and lit
+  with Dimension alone, the anvil's two rows are one step in, dimming
+  and the footer are as before; the keys under a row (the minimap's zoom
+  keys, FreeCamera's speed keys, Radar's held swap) are drawn the same
+  way; a search without the upper row lists the row plain, and Hotkeys
+  looks the same.
+- The maintainer's remarks: nesting up to two levels reads better than
+  expected; a row under a row that a search lists alone, without the
+  sibling that acts as its parent, reads wrong; the guide line of a
+  feature's last row lacks its corner pixel, nested or not.
+
 ## Row order: each feature read through, keys under their row (L-474, 2026-12-09)
 
 `daf44ae2` on main (DLL SHA-256

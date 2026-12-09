@@ -606,6 +606,30 @@ void settingsRowsTests() {
             check(!without[1].under && !without[2].under && without[2].lastChild && !without[1].lastChild,
                   "a row listed without the row it belongs to is a plain row");
             check(hit->under == ui::keyUnderItsRow(found, static_cast<size_t>(hit - found.begin())), "a search hit too");
+            // A hit on a row that belongs to a row lists that row too, so it never reads as a plain row there.
+            auto search = [&](char const* text, bool hotkeysView) {
+                ui::SearchQuery q;
+                q.set(text);
+                return ui::buildSettingsRows(hotkeysView, {}, q, all, translate);
+            };
+            auto optionAt = [](std::vector<ui::SettingsRow> const& list, std::string_view id) {
+                return std::find_if(list.begin(), list.end(), [&](auto const& row) { return row.option && row.option->id == id; });
+            };
+            check(hit->under && hit != found.begin() && (hit - 1)->option && (hit - 1)->option->id == "map.waypointsWorld"
+                  && translate(ui::actionRowNameKey(found, static_cast<size_t>(hit - found.begin()))) == "Flip while held",
+                  "a search for the held key lists the row it flips above it");
+            auto death = search("temporary death", false);
+            auto temporary = optionAt(death, "map.waypointsDeathTemporary");
+            check(temporary != death.end() && temporary->under && (temporary - 1)->option->id == "map.waypointsDeath"
+                  && optionAt(death, "map.waypointMeasure") == death.end(), "a search for a row that needs a row lists that row, not its other siblings");
+            auto named = search("name display", false);
+            check(optionAt(named, "information.biomeDisplay") != named.end() && optionAt(named, "information.biomeDisplay")->under
+                  && optionAt(named, "information.dimension") != named.end() && optionAt(named, "information.biome") != named.end(),
+                  "a row that needs one of two rows brings both");
+            auto zoomKey = search("zoom the minimap in", true);
+            auto zoomIn = std::find_if(zoomKey.begin(), zoomKey.end(), [](auto const& row) { return row.action == input::Action::MinimapZoomIn; });
+            check(zoomIn != zoomKey.end() && !zoomIn->under && optionAt(zoomKey, "map.zoom") == zoomKey.end(),
+                  "Hotkeys has no row for a slider: its keys stay plain rows there");
         }
         // Where the moved rows are (L-416 rules 2 and 3).
         check(at("map.compass")->feature->id == "minimap" && at("map.biome")->feature->id == "minimap"

@@ -283,7 +283,7 @@
   // A row under a row (`under`, L-475) has its own guide one step in; the feature's passes it (`passes`).
   L.guide = (p, x, y, last, under, passes) => {
     if (under) { if (passes) L.fill(p, x, y, 1, T.rowHeight, 'white', .18); x += T.childIndent; }
-    L.fill(p, x, y, 1, last ? T.rowHeight / 2 : T.rowHeight, 'white', .18);
+    L.fill(p, x, y, 1, last ? T.rowHeight / 2 + 1 : T.rowHeight, 'white', .18);
     L.fill(p, x + 1, y + T.rowHeight / 2, 5, 1, 'white', .18);
   };
 

@@ -59,11 +59,11 @@ append-only action ids and default keys in `src/input/Binding.h`.
 - (Decided 2026-12-09, L-475) A row that needs the row above is drawn one
   step in, its guide line starting under that row; it dims as before. The
   list stays one level: no fold of its own, nothing new in the settings
-  file, and a search or Hotkeys view that leaves the upper row out lists
-  it as a plain row (`belongsToRowAbove`, `markRowsUnder`). Chosen in the
-  build, not yet confirmed by the maintainer: a key acting on one row is
+  file (`belongsToRowAbove`, `markRowsUnder`). A key acting on one row is
   drawn the same way, and Info HUD's "Name display", which needs one of
-  two rows, is drawn under the lower one (the footer names both).
+  two rows, under the lower one (the footer names both). A search hit on
+  such a row lists the upper row with it; only where the view has no such
+  row (Hotkeys lists no slider) is it a plain row.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has

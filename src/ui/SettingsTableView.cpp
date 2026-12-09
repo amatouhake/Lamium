@@ -793,7 +793,8 @@ void drawGuide(MinecraftUIRenderContext& context, float y, SettingsRow const& ro
         if (row.guidePasses) line(x,y,1,SettingsTable::rowHeight);
         x += SettingsTable::childIndent;
     }
-    line(x,y,1,row.lastChild ? SettingsTable::rowHeight / 2 : SettingsTable::rowHeight);
+    // The last row's line reaches the branch, so the corner has its pixel.
+    line(x,y,1,row.lastChild ? SettingsTable::rowHeight / 2 + 1 : SettingsTable::rowHeight);
     line(x+1,y+SettingsTable::rowHeight/2,5,1);
 }
 std::string navLabel(int index) {

@@ -578,6 +578,27 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 return std::string(input::actions[static_cast<size_t>(*row.action)].id) + " "
                     + translate(actionTranslationKey(*row.action, true)) + " " + translate(actionTranslationKey(*row.action));
             };
+            // A hit row that belongs to a row brings that row with it (L-475): without it the row would read
+            // as a plain one. Where the view has no such row (Hotkeys lists no slider) it stays alone.
+            auto hits = [&](auto&& matches) {
+                std::vector<bool> hit(children.size());
+                for (size_t i = 0; i < children.size(); ++i) hit[i] = matches(children[i]);
+                for (size_t i = 0; i < children.size(); ++i) {
+                    if (!hit[i]) continue;
+                    auto const& child = children[i];
+                    auto const need = child.kind == RowKind::Option ? rowNeed(child.option->id) : nullptr;
+                    auto const keyRow = child.kind == RowKind::Action ? rowOfKey(*child.action) : std::string_view{};
+                    for (size_t j = 0; j < i; ++j) {
+                        if (children[j].kind != RowKind::Option) continue;
+                        auto const id = children[j].option->id;
+                        if ((need && std::ranges::find(need->needs, id) != need->needs.end()) || (!keyRow.empty() && keyRow == id)) hit[j] = true;
+                    }
+                }
+                std::vector<SettingsRow> matching;
+                for (size_t i = 0; i < children.size(); ++i)
+                    if (hit[i]) matching.push_back(children[i]);
+                return matching;
+            };
             if (hotkeys) {
                 // Hotkeys (L-372): the same tree, always open, only rows with a key. A hit child shows under its
                 // parent without its siblings; a parent hit, or a parent pressed while searching, shows them all.
@@ -590,9 +611,7 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 };
                 bool const self = keys ? hasPrimary && input::chordUses(input::effectiveChord(keys->bindings, *primary), keys->pressed)
                                        : query.matches(scope);
-                std::vector<SettingsRow> matching;
-                for (auto const& child : children)
-                    if (keys ? uses(child) : query.matches(scope + " " + childText(child))) matching.push_back(child);
+                auto const matching = hits([&](SettingsRow const& child) { return keys ? uses(child) : query.matches(scope + " " + childText(child)); });
                 if (!self && matching.empty()) continue;
                 bool const all = (!keys && self) || (!keys && !searching) || expanded.contains(feature.id);
                 auto const& shown = all ? children : matching;
@@ -610,8 +629,7 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
             bool self = query.matches(scope);
             std::vector<SettingsRow> matching;
             if (!self) {
-                for (auto const& child : children)
-                    if (query.matches(scope + " " + childText(child))) matching.push_back(child);
+                matching = hits([&](SettingsRow const& child) { return query.matches(scope + " " + childText(child)); });
                 if (matching.empty()) continue;
             }
             bool open = !children.empty() && (expanded.contains(feature.id)
