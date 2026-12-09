@@ -37,6 +37,7 @@
 #include <string_view>
 #include <vector>
 #include "app/Capabilities.h"
+#include "app/CapabilityHooks.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "features/inventory/EnchantPlan.h"
@@ -48,6 +49,12 @@
 #include "mc/client/gui/controls/UIControl.h"
 #include "mc/client/gui/controls/VisualTree.h"
 #include "mc/client/gui/screens/ScreenView.h"
+#include "mc/client/gui/VisibilityFlag.h"
+#include "mc/client/gui/screens/controllers/ActiveBundleData.h"
+#include "mc/client/gui/screens/controllers/BundleHelper.h"
+#include "mc/client/gui/screens/controllers/BundleTooltipLayoutData.h"
+#include "mc/client/gui/screens/controllers/ContainerScreenController.h"
+#include "mc/world/item/components/storage_item_utility/StorageItemUtility.h"
 #include "mc/safety/RedactableString.h"
 #include "mc/world/item/Item.h"
 #include "mc/world/item/ItemStackBase.h"
@@ -461,6 +468,86 @@ std::optional<render::Rect> bundleTooltipBox(ScreenView const& view) {
     if (!any) return std::nullopt;
     return box;
 }
+// L-448: the game's bundle panel is invisible for the screen's draw and restored right after, as FreeCamera hides the
+// hotbar (L-191); one box of Lamium's takes its place. Hiding and drawing are one decision, made in the hook and
+// tagged with the UI frame: the listener draws only a box decided in its own frame, and nothing hides without one.
+// Laid out in the listener, where the text can be measured.
+struct BundleBoxFrame { render::BundleBoxView view; unsigned frame; };
+std::optional<BundleBoxFrame> bundleBox;
+bool bundlePanelHookInstalled = false;
+// TypedStorage of a trivial type is the type itself; of others a wrapper.
+template <class T>
+decltype(auto) stored(T const& v) {
+    if constexpr (requires { v.get(); }) return v.get(); else return (v);
+}
+std::string gameString(char const* key) { return getI18n().get(key, getI18n().getCurrentLanguage()); }
+std::optional<render::BundleBoxView> bundleBoxFor(ScreenView& view, UIControl const& panel) {
+    if ((static_cast<int>(panel.mVisible) & 1) == 0) return std::nullopt;
+    auto const settings = Runtime::instance().snapshot();
+    auto const& preferences = settings->inspection;
+    if (!preferences.containerPreviews || !preferences.bundlePreviews || !versionSensitiveAllowed(capabilities::Id::BundlePanel))
+        return std::nullopt;
+    auto& screen = static_cast<ContainerScreenController&>(*view.mController);
+    auto const* contents = cache.resolve(screen);
+    auto const* bundle = hover::HoverTracker::getInstance().resolveItem(screen);
+    if (!contents || !bundle || contents->family != preview::ContainerPreview::Family::Bundle) return std::nullopt;
+    int const stacks = contents->filledSlotCount();
+    if (stacks == 0 && !preferences.emptyPreviews) return std::nullopt;
+    auto const& active = stored(stored(screen.mBundleHelper).mActiveBundleData);
+    render::BundleBoxView box;
+    box.bundleName = bundle->getHoverName();
+    box.reachable = std::min(stacks, 10);
+    std::optional<int> const selected = stored(active.mSelectedCollectionIndex);
+    if (auto const& layout = stored(active.mCachedBundleTooltipLayoutData)) {
+        int const rows = stored(layout->numRows), columns = stored(layout->numCols), shown = stored(layout->numShownItemStacks);
+        box.reachable = std::min(stacks, shown);
+        if (selected) box.chosen = render::bundle_box::chosenStack(*selected, rows, columns, shown, stored(layout->numHiddenItemStacks));
+    }
+    int weight = 0;
+    for (int i = 0; i < stacks; ++i) weight += StorageItemUtility::getItemWeightInStorageItem(contents->slots[static_cast<size_t>(i)], std::nullopt);
+    box.fullness = render::bundle_box::fullness(weight);
+    box.full = weight >= 64;
+    if (box.chosen && *box.chosen < stacks) box.chosenName = contents->slots[static_cast<size_t>(stacks - 1 - *box.chosen)].getHoverName();
+    else box.chosen.reset();
+    if (stacks == 0) box.emptyText = gameString("item.bundle.empty");
+    if (box.full) box.fullText = gameString("item.bundle.full");
+    // What Lamium worked out in place of the game's panel, once per change, to compare with the game's panel (the
+    // Bundle previews row off shows it).
+    static std::string told;
+    static int lines = 0;
+    std::string line = std::format("{} stacks, selected {}, stack {}, reach {}, weight {}, name '{}', chosen '{}'", stacks,
+        selected ? std::to_string(*selected) : "none", box.chosen ? std::to_string(*box.chosen) : "none", box.reachable, weight,
+        box.bundleName, box.chosenName);
+    if (line != told && lines < 40) {
+        told = line, ++lines;
+        Runtime::instance().self().getLogger().info("Bundle box: {}", line);
+    }
+    return box;
+}
+LL_TYPE_INSTANCE_HOOK(BundlePanelHide, ll::memory::HookPriority::Normal, ScreenView, &ScreenView::render, void,
+    UIRenderContext& context) {
+    std::shared_ptr<UIControl> panel;
+    auto was = ::ui::VisibilityFlag::None;
+    try {
+        if (mController && mController->_isContainerScreen() && mVisualTree)
+            if (auto control = mVisualTree->getControlByName("bundle_cursor_tooltip", true))
+                if (auto box = bundleBoxFor(*this, *control)) {
+                    bundleBox = BundleBoxFrame{std::move(*box), uiFrame};
+                    panel = std::move(control);
+                    was = static_cast<::ui::VisibilityFlag>(panel->mVisible);
+                    panel->mVisible = ::ui::VisibilityFlag::None;
+                }
+    } catch (...) {
+        panel.reset();
+        bundleBox.reset();
+    }
+    struct Restore {
+        std::shared_ptr<UIControl>& panel;
+        ::ui::VisibilityFlag was;
+        ~Restore() { if (panel) panel->mVisible = was; }
+    } restore{panel, was};
+    origin(context);
+}
 }
 void setBeforeTooltip(void (*painter)(MinecraftUIRenderContext&)) { beforeTooltip = painter; }
 void setDeferTooltip(bool (*wants)()) { deferTooltip = wants; }
@@ -517,6 +604,11 @@ bool start() {
         foodHooksInstalled = TooltipPainter::hook(true) == 0 && foodHooksInstalled;
         if (!foodHooksInstalled) throw std::runtime_error("Could not install food tooltip hooks");
         hover::HoverTracker::getInstance().install();
+        capabilities::begin(capabilities::Id::BundlePanel);
+        capabilities::attachHook<BundlePanelHide>(bundlePanelHookInstalled, {capabilities::Id::BundlePanel});
+        capabilities::hooks(capabilities::Id::BundlePanel, bundlePanelHookInstalled);
+        if (!bundlePanelHookInstalled)
+            Runtime::instance().self().getLogger().warn("The game's bundle panel cannot be hidden; it shows instead of the bundle box");
         auto& bus = ll::event::EventBus::getInstance();
         // Last of the after-render listeners: a held tooltip goes over what the others painted, and the
         // container preview, which keeps clear of the tooltip's box, after that.
@@ -531,7 +623,8 @@ bool start() {
             // A shulker box's grid goes where its hover text kept room, whenever that text is the one shown: the game
             // keeps a slot's text for the whole hover, also past a setting changed meanwhile.
             bool const grid = tooltipGrid && tooltipGrid->frame == frame;
-            if (!settings->inspection.containerPreviews && !grid) { cache.clear(); return; }
+            bool const boxed = bundleBox && bundleBox->frame == frame;
+            if (!settings->inspection.containerPreviews && !grid && !boxed) { cache.clear(); return; }
             auto const* contents = cache.resolve(*controller);
             bool const shulker = contents && contents->family == preview::ContainerPreview::Family::Shulker;
             if (grid) {
@@ -541,16 +634,26 @@ bool start() {
                     if (!told) told = true, Runtime::instance().self().getLogger().info("Shulker grid: the hovered slot holds no shulker box");
                 }
             }
-            if (!contents || shulker || !settings->inspection.containerPreviews) return;
+            if (!contents || shulker) return;
+            if (boxed) {
+                auto& box = bundleBox->view;
+                auto& context = event.uiRenderContext();
+                std::optional<float> nameWidth;
+                if (box.chosen && !box.chosenName.empty()) nameWidth = std::min(200.f, ui::gameTextWidth(context, box.chosenName));
+                glm::vec2 const pointer = event.screenView().mPointerLocationPrevious, screen = event.screenView().mSize;
+                box.layout = render::bundle_box::place(contents->filledSlotCount(), nameWidth, pointer.x, pointer.y, screen.x, screen.y);
+                renderer.renderBundleBox(context, *contents, box);
+                return;
+            }
+            if (!settings->inspection.containerPreviews) return;
             auto const& preferences = settings->inspection;
             if (!preferences.bundlePreviews) return;
             if (contents->filledSlotCount() == 0 && contents->skippedSlotCount == 0 && !preferences.emptyPreviews) return;
+            // The game's panel shown, not hidden for a box: it stays alone (L-448). Only a bundle the game shows no
+            // panel for keeps the separate preview, never placed from the panel.
+            if (bundleTooltipBox(event.screenView())) return;
             std::optional<render::HoverTextBox> hoverText;
             if (tooltipBox && tooltipBox->frame == frame) hoverText = tooltipBox->box;
-            if (auto box = bundleTooltipBox(event.screenView())) {
-                glm::vec2 const pointer = event.screenView().mPointerLocationPrevious;
-                hoverText = render::HoverTextBox{*box, pointer.x, pointer.y, true};
-            }
             renderer.render(event.screenView(), event.uiRenderContext(), *contents, hoverText);
         }, ll::event::EventPriority::Lowest);
         exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { cache.clear(); });
@@ -566,6 +669,9 @@ void stop() {
     for (auto* listener : {&renderListener, &exitListener}) {
         if (*listener) { bus.removeListener(*listener); listener->reset(); }
     }
+    capabilities::stop(capabilities::Id::BundlePanel);
+    capabilities::detachHook<BundlePanelHide>(bundlePanelHookInstalled, {capabilities::Id::BundlePanel});
+    bundleBox.reset();
     cache.clear();
     heldTooltips.clear();
     hover::HoverTracker::getInstance().uninstall();

@@ -22,7 +22,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Client tasks | n/a: a queue | n/a: a queue | n/a: a queue |
 | Camera | own | own | own; keys also CustomInput |
 | Lighting | n/a: render only | n/a: render only | n/a: render only |
-| Inspection | own | n/a: per frame, screen-bound | n/a: draw-only |
+| Inspection | own | n/a: per frame, screen-bound | n/a: draw-only (the bundle panel hidden for one draw at a time) |
 | Locked trades | own | n/a: the trade screen closes | n/a: draw-only |
 | English search | own | n/a: filters per call | n/a: filters per call |
 | Inventory | own (Sort, Transfer, Hand restock) | polled (Transfer, Hand restock); Sort ends with its screen | own (Hand restock), CustomInput (Transfer); Sort: n/a, an item move that ends itself |

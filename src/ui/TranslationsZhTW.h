@@ -49,6 +49,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"capability.SchematicCreativePick", "創造模式下選取藍圖虛影方塊"},
     {"capability.PlacementAssist", "藍圖放置輔助"},
     {"capability.PaperDollAlways", "紙娃娃常駐顯示"},
+    {"capability.BundlePanel", "組合包內容合為一個框"},
     {"capability.reason.game", "此 Minecraft 版本尚未驗證"},
     {"capability.reason.loader", "此 LeviLamina 版本不在支援範圍內"},
     {"capability.reason.hook", "無法連接所需的遊戲處理"},

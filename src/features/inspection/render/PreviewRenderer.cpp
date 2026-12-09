@@ -30,6 +30,7 @@
 #include "mc/deps/input/RectangleArea.h"
 #include "mc/world/item/Item.h"
 
+#include <algorithm>
 #include <optional>
 #include <vector>
 #include <string>
@@ -129,27 +130,75 @@ void PreviewRenderer::renderGrid(MinecraftUIRenderContext& context, preview::Con
 }
 
 void PreviewRenderer::drawContents(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, PreviewLayout const& layout) {
-    for (int slot = 0; slot < preview.slotCount(); ++slot) {
-        context.fillRectangle(toArea(layout.icon(slot)), kSlotBackground, kSlotAlpha);
-    }
+    std::vector<CellAt> cells;
+    for (int slot = 0; slot < preview.slotCount(); ++slot) cells.push_back({&preview.slots[static_cast<size_t>(slot)], layout.cell(slot)});
+    drawCells(context, cells);
+}
+
+void PreviewRenderer::renderBundleBox(MinecraftUIRenderContext& context, preview::ContainerPreview const& preview, BundleBoxView const& view) {
+    auto const& layout = view.layout;
+    int const stacks = std::min(layout.stacks, preview.filledSlotCount());
+    auto frame = [&](Rect const& box) {
+        for (auto const& r : ui::vanilla_frame::tooltip(box.x0, box.y0, box.width(), box.height()))
+            context.fillRectangle(RectangleArea{r.x, r.x + r.w, r.y, r.y + r.h},
+                                  r.part == ui::vanilla_frame::Part::Border ? kFrameLine : kFrameFill, 1.0f);
+    };
+    frame(layout.frame);
+    if (layout.nameBox) frame(*layout.nameBox);
     context.flushImages(kWhite, 1.0f, kFillMaterial);
+    Rect const name = layout.nameLine();
+    ui::gameText(context, name.x0, name.y0, name.width(), view.bundleName);
+    if (layout.nameBox) {
+        Rect const box = *layout.nameBox;
+        float const inset = bundle_box::nameBoxInset;
+        ui::gameText(context, box.x0 + inset, box.y0 + inset, box.width() - 2 * inset, view.chosenName);
+    }
+    std::vector<CellAt> cells;
+    for (int i = 0; i < stacks; ++i)
+        cells.push_back({&preview.slots[static_cast<size_t>(stacks - 1 - i)], layout.cellOf(i), i >= view.reachable});
+    std::optional<Rect> chosen;
+    if (view.chosen && *view.chosen < stacks) chosen = layout.cellOf(*view.chosen);
+    drawCells(context, cells, chosen);
+    // The game's own bar textures: the fill cut from the left at the bundle's fullness, the red one when full.
+    Rect const bar = layout.bar();
+    ui::ImageRect const whole{bar.x0, bar.y0, bar.width(), bar.height()};
+    if (view.full) ui::images(context, "textures/ui/container_weight_bar_full", {whole});
+    else if (view.fullness > 0)
+        ui::imageUv(context, "textures/ui/container_weight_bar_fill", {whole.x, whole.y, whole.w * view.fullness, whole.h}, 0, 0, view.fullness, 1);
+    ui::images(context, "textures/ui/empty_stack_progress_bar", {whole});
+    std::string const& onBar = view.full ? view.fullText : stacks == 0 ? view.emptyText : std::string{};
+    if (!onBar.empty()) ui::label(context, whole.x, whole.y + (whole.h - 9) / 2, whole.w, onBar, ui::palette::text, ui::Align::Center);
+}
+
+void PreviewRenderer::drawCells(MinecraftUIRenderContext& context, std::vector<CellAt> const& cells, std::optional<Rect> chosen) {
+    auto const iconOf = [](Rect const& cell) {
+        float const inset = (PreviewLayout::kCellSize - PreviewLayout::kIconSize) / 2;
+        return Rect{cell.x0 + inset, cell.y0 + inset, cell.x1 - inset, cell.y1 - inset};
+    };
+    for (auto const& at : cells) context.fillRectangle(toArea(iconOf(at.cell)), kSlotBackground, kSlotAlpha);
+    context.flushImages(kWhite, 1.0f, kFillMaterial);
+    // The game's bundle panel marks its chosen cell with these two, under the item.
+    if (chosen) {
+        ui::ImageRect const mark{chosen->x0, chosen->y0, chosen->width(), chosen->height()};
+        ui::images(context, "textures/ui/highlight_slot", {mark});
+        ui::images(context, "textures/ui/focus_border_white", {mark});
+    }
 
     // 2. Item icons, drawn the way vanilla slots draw them, with the glint
     //    overlay.
     IClientInstance& client       = context.mClient;
     ItemRenderer*    itemRenderer = client.getItemRenderer();
     if (itemRenderer) {
-        Mob* const             holder = client.getLocalPlayer();
-        std::vector<IconAt>    icons;
-        std::vector<int>       frames(static_cast<size_t>(preview.slotCount()), 0);
-        for (int slot = 0; slot < preview.slotCount(); ++slot) {
-            ItemStack const& stack = preview.slots[static_cast<size_t>(slot)];
+        Mob* const          holder = client.getLocalPlayer();
+        std::vector<IconAt> icons;
+        for (auto const& at : cells) {
+            ItemStack const& stack = *at.stack;
             if (stack.isNull() || !stack.mItem) continue;
             // Same frame source as a vanilla inventory slot: the item decides
             // (clock, compass, crossbow, ...); static items return 0.
-            frames[static_cast<size_t>(slot)] = stack.mItem->getAnimationFrameFor(holder, false, &stack, true);
-            Rect const icon = layout.icon(slot);
-            icons.push_back({&stack, icon.x0, icon.y0, 1.0f, frames[static_cast<size_t>(slot)], 1.0f, true});
+            int const frame = stack.mItem->getAnimationFrameFor(holder, false, &stack, true);
+            Rect const icon = iconOf(at.cell);
+            icons.push_back({&stack, icon.x0, icon.y0, 1.0f, frame, 1.0f, true});
         }
         drawItemIcons(context, icons, kItemZOrder);
     }
@@ -158,27 +207,21 @@ void PreviewRenderer::drawContents(MinecraftUIRenderContext& context, preview::C
     //    overlay sits on top of the sprite) but before the stack counts, so
     //    counts stay legible. Uses the stack's own damageable/damaged/max-damage
     //    state directly: no NBT decode or ItemStack rebuild in the render loop,
-    //    just a few tiny rectangles for <=27 slots.
-    for (int slot = 0; slot < preview.slotCount(); ++slot) {
-        ItemStack const& stack = preview.slots[static_cast<size_t>(slot)];
-        if (stack.isNull() || !stack.mItem) {
-            continue;
-        }
+    //    just a few tiny rectangles for <=64 cells.
+    for (auto const& at : cells) {
+        ItemStack const& stack = *at.stack;
+        if (stack.isNull() || !stack.mItem) continue;
         int const maxDamage = static_cast<int>(stack.mItem->getMaxDamage());
-        if (!shouldShowDurabilityBar(stack.isDamageableItem(), stack.getDamageValue(), maxDamage)) {
-            continue;
-        }
+        if (!shouldShowDurabilityBar(stack.isDamageableItem(), stack.getDamageValue(), maxDamage)) continue;
         float const         ratio      = durabilityRatio(stack.getDamageValue(), maxDamage);
-        Rect const          background = durabilityBackground(layout.icon(slot));
+        Rect const          background = durabilityBackground(iconOf(at.cell));
         Rect const          foreground = durabilityForeground(background, ratio);
         DurabilityRgb const rgb        = durabilityColor(ratio);
         context.fillRectangle(toArea(background), kDurabilityBackground, kSlotAlpha);
         // The background stays unconditional so a nearly-broken item still
         // shows the black strip; the fill rounds to zero width below 1/24
         // remaining, as in the vanilla slot.
-        if (foreground.width() > 0.0f) {
-            context.fillRectangle(toArea(foreground), mce::Color{rgb.r, rgb.g, rgb.b, 1.0f}, kSlotAlpha);
-        }
+        if (foreground.width() > 0.0f) context.fillRectangle(toArea(foreground), mce::Color{rgb.r, rgb.g, rgb.b, 1.0f}, kSlotAlpha);
     }
     context.flushImages(kWhite, 1.0f, kFillMaterial);
     // 4. Stack counts, laid out like vanilla's stack_count_label: the font a
@@ -191,31 +234,23 @@ void PreviewRenderer::drawContents(MinecraftUIRenderContext& context, preview::C
     CaretMeasureData const caretData{-1, false};
     auto&                  measure = context.getMeasureStrategy();
     bool                   anyText = false;
-    for (int slot = 0; slot < preview.slotCount(); ++slot) {
-        ItemStack const& stack = preview.slots[static_cast<size_t>(slot)];
-        if (stack.isNull() || stack.mCount <= 1) {
-            continue;
-        }
+    for (auto const& at : cells) {
+        ItemStack const& stack = *at.stack;
+        if (stack.isNull() || stack.mCount <= 1) continue;
         std::string     text = std::to_string(static_cast<int>(stack.mCount));
         glm::vec2 const size =
             measure.measureText(fontRef, text, kCountMeasureLimit, kCountMeasureLimit, textData, caretData).mSize;
-        Rect const cell = layout.cell(slot);
-        Rect const textRect{cell.x1 - size.x, cell.y1 + kCountOffsetY - size.y, cell.x1, cell.y1 + kCountOffsetY};
-        context.drawText(
-            font,
-            toArea(textRect),
-            std::move(text),
-            kCountText,
-            1.0f,
-            ::ui::TextAlignment::Right,
-            textData,
-            caretData
-        );
+        Rect const& cell = at.cell;
+        Rect const  textRect{cell.x1 - size.x, cell.y1 + kCountOffsetY - size.y, cell.x1, cell.y1 + kCountOffsetY};
+        context.drawText(font, toArea(textRect), std::move(text), kCountText, 1.0f, ::ui::TextAlignment::Right, textData, caretData);
         anyText = true;
     }
-    if (anyText) {
-        context.flushText(0.0f, std::nullopt);
-    }
+    if (anyText) context.flushText(0.0f, std::nullopt);
+    // 5. The cells the game's wheel does not reach (a bundle box) go dark over all of it.
+    std::vector<ui::ImageRect> dim;
+    for (auto const& at : cells)
+        if (at.dim) dim.push_back({at.cell.x0, at.cell.y0, at.cell.width(), at.cell.height()});
+    if (!dim.empty()) ui::fills(context, dim, ui::palette::shade, .55f);
 }
 
 } // namespace lamium::inspection::render

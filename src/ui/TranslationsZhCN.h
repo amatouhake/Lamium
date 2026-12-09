@@ -49,6 +49,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"capability.SchematicCreativePick", "创造模式下选取原理图虚影方块"},
     {"capability.PlacementAssist", "蓝图放置辅助"},
     {"capability.PaperDollAlways", "纸娃娃常驻显示"},
+    {"capability.BundlePanel", "收纳袋内容合为一个框"},
     {"capability.reason.game", "此Minecraft版本尚未验证"},
     {"capability.reason.loader", "此LeviLamina版本不在支持范围内"},
     {"capability.reason.hook", "无法连接所需的游戏处理"},

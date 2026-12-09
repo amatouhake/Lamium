@@ -374,10 +374,12 @@ previews has three switches: Shulker Box previews, Bundle previews and one "Show
 ones" for both.
 
 - A Shulker Box's contents inside the game's tooltip, under its text, as the box's 3 x 9
-  grid in place of the game's list. A Bundle's contents in the game's tooltip box right
-  above the game's bundle tooltip below the pointer. With the pointer on the left of a
-  Bundle's slot the box can cover part of that slot's icon; accepted by the maintainer
-  2026-11-14.
+  grid in place of the game's list.
+- A Bundle: one box in the place of the game's bundle panel, as it looks (name line,
+  cells, fullness bar and the chosen item's name above), with every stack, newest first.
+  The wheel still chooses the stack the next right click takes out, among the stacks the
+  game's panel would show; the rest are dimmed. Bundle previews off, or on a game version
+  Lamium has not checked, the game's panel shows instead.
 - The anvil work penalty ("Work penalty: +3 (2 anvil uses)"): the levels the item adds
   to any anvil use and how many times it has been through an anvil. An item that has
   never been through one shows nothing; a surcharge that no number of anvil uses

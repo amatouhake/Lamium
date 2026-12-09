@@ -903,6 +903,7 @@ window.LAMIUM_DATA = {
  "capability.SchematicCreativePick": ["Creative pick of schematic ghosts","設計図のゴーストのクリエイティブでのピック","创造模式下选取原理图虚影方块","創造模式下選取藍圖虛影方塊"],
  "capability.PlacementAssist": ["Schematic placement assist","設計図の配置アシスト","蓝图放置辅助","藍圖放置輔助"],
  "capability.PaperDollAlways": ["Paper doll always shown","ペーパードールの常時表示","纸娃娃常驻显示","紙娃娃常駐顯示"],
+ "capability.BundlePanel": ["One box for a bundle's contents","バンドルの中身を一つの枠に","收纳袋内容合为一个框","組合包內容合為一個框"],
  "capability.reason.game": ["This Minecraft build has not been verified","このMinecraftのビルドは未検証です","此Minecraft版本尚未验证","此 Minecraft 版本尚未驗證"],
  "capability.reason.loader": ["This LeviLamina version is outside the supported range","このLeviLaminaのバージョンは対応範囲外です","此LeviLamina版本不在支持范围内","此 LeviLamina 版本不在支援範圍內"],
  "capability.reason.hook": ["Could not attach to the required game operation","必要なゲーム処理に接続できません","无法连接所需的游戏处理","無法連接所需的遊戲處理"],

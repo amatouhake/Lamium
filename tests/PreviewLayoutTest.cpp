@@ -1,6 +1,7 @@
 // Focused checks for the pure layout math used by the preview overlay.
 // Built with `xmake build LamiumTests`, run with `xmake run LamiumTests`.
 
+#include "features/inspection/render/BundleBox.h"
 #include "features/inspection/render/PreviewLayout.h"
 
 #include <cmath>
@@ -137,9 +138,44 @@ void testOnPixel() {
     CHECK(onPixel(100.6f, 0.0) == 101.0f);
 }
 
+// The game's panel as logged: 13 stacks in 3 rows of 4, 8 shown, "+5" last; the chosen index went 3 to 10.
+void testBundleBox() {
+    namespace box = lamium::inspection::render::bundle_box;
+    CHECK(box::chosenStack(3, 3, 4, 8, 5) == 0 && box::chosenStack(10, 3, 4, 8, 5) == 7 && !box::chosenStack(11, 3, 4, 8, 5)
+          && !box::chosenStack(2, 3, 4, 8, 5));
+    CHECK(box::chosenStack(1, 3, 4, 10, 9) == 0 && box::chosenStack(10, 3, 4, 10, 9) == 9);
+    CHECK(box::chosenStack(0, 3, 4, 12, 0) == 0 && box::chosenStack(11, 3, 4, 12, 0) == 11 && !box::chosenStack(1, 0, 4, 0, 0));
+    CHECK((box::shapeFor(0) == box::Shape{4, 0}) && (box::shapeFor(3) == box::Shape{4, 1}) && (box::shapeFor(13) == box::Shape{4, 4})
+          && (box::shapeFor(19) == box::Shape{5, 4}) && (box::shapeFor(64) == box::Shape{8, 8}));
+    // 12 stacks: the panel's 90x103 at the pointer + (10, 10), cells 20 apart from (6, 19), the bar at (7, 84).
+    auto const twelve = box::place(12, std::nullopt, 404.f, 240.f, 640.f, 360.f);
+    CHECK_RECT(twelve.frame, 414.f, 250.f, 504.f, 353.f);
+    CHECK_RECT(twelve.cellOf(0), 420.f, 269.f, 438.f, 287.f);
+    CHECK_RECT(twelve.cellOf(11), 480.f, 309.f, 498.f, 327.f);
+    CHECK_RECT(twelve.bar(), 421.f, 334.f, 497.f, 346.f);
+    CHECK_RECT(twelve.nameLine(), 419.f, 255.f, 496.f, 268.f);
+    CHECK(!twelve.nameBox);
+    // Fewer stacks than cells: the empty cells come first, as in the game's panel.
+    auto const two = box::place(2, 117.f, 404.f, 240.f, 640.f, 360.f);
+    CHECK_RECT(two.cellOf(0), 460.f, 269.f, 478.f, 287.f);
+    CHECK_RECT(*two.nameBox, 396.f, 229.f, 521.f, 250.f);
+    // An empty bundle: no rows, the bar right under the name line (90x43).
+    auto const empty = box::place(0, std::nullopt, 10.f, 10.f, 640.f, 360.f);
+    CHECK_RECT(empty.frame, 20.f, 20.f, 110.f, 63.f);
+    CHECK_RECT(empty.bar(), 27.f, 44.f, 103.f, 56.f);
+    // At the right and bottom edges it goes to the pointer's left and above it.
+    auto const corner = box::place(12, std::nullopt, 600.f, 340.f, 640.f, 360.f);
+    CHECK_RECT(corner.frame, 500.f, 227.f, 590.f, 330.f);
+    // The name box keeps on the screen: near the top the box goes down, near the left the name box shifts.
+    auto const top = box::place(2, 117.f, 0.f, 0.f, 640.f, 360.f);
+    CHECK(near(top.frame.y0, 21.f) && near(top.nameBox->x0, 0.f) && near(top.nameBox->y0, 0.f));
+    CHECK(near(box::fullness(0), 0.f) && near(box::fullness(16), .25f) && near(box::fullness(64), 1.f) && near(box::fullness(80), 1.f));
+}
+
 } // namespace
 
 int runPreviewLayoutTests() {
+    testBundleBox();
     testOnPixel();
     testSnapsToWholeUnits();
     testMovesClearOfHoverText();
