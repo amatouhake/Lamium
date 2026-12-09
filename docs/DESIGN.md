@@ -89,7 +89,7 @@ ones. Lamium's own colors carry one meaning each, everywhere:
 
 | Token | Meaning |
 |---|---|
-| `panel` | Background, by what is under it: the world `opacity::screen` (.8: the screen, docked panels, prompts, the schematic radial and its cards, the HUD editor's toolbar, idle panel and popovers); another Lamium panel `opacity::floating` (.97: tips, menus, the world map's side panels, the calculator's copy menu and help); the world map's bars `opacity::bar` (.85). On the map's terrain a transient notice is `screen` and anything the player operates (popovers, the empty-map plate) `floating` |
+| `panel` | Background, by what is under it: the world `opacity::screen` (.8: the screen, docked panels, prompts, the schematic radial and its cards, the HUD editor's toolbar, idle panel and popovers); another Lamium panel `opacity::floating` (.97: tips, menus, the world map's bars and side panels, the calculator's copy menu and help). On the map's terrain a transient notice is `screen` and anything the player operates (popovers, the empty-map plate) `floating` |
 | `text` / `dim` / `faint` | What it is / secondary text and icons / how to operate it |
 | `accent`, `accentDeep` | On, selected, links, primary buttons |
 | `off` | Switch off track |

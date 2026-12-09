@@ -1650,7 +1650,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         switchesW = compact ? iconsW : namedW;
     }
     state.top = oneRow ? rowHeight : 2 * rowHeight;
-    ui::fill(context, 0, 0, size.x, state.top, ui::palette::panel, ui::opacity::bar);
+    ui::fill(context, 0, 0, size.x, state.top, ui::palette::panel, ui::opacity::floating);
     ui::fill(context, 0, state.top - 1, size.x, 1, ui::palette::white, .14f);
     float x = 4, y = 2;
     ui::label(context, x, y + inset, brandW, "Lamium");
@@ -1752,7 +1752,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     // Bottom bar: the place under the cursor on the left; the scale bar on
     // the right with the hints before it, dropped when they would meet.
     float top = size.y - bottomHeight;
-    ui::fill(context, 0, top, size.x, bottomHeight, ui::palette::panel, ui::opacity::bar);
+    ui::fill(context, 0, top, size.x, bottomHeight, ui::palette::panel, ui::opacity::floating);
     ui::fill(context, 0, top, size.x, 1, ui::palette::white, .14f);
     float textY = top + 1 + inset;
     std::string where;

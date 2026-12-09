@@ -354,7 +354,7 @@
     let switchesW = namedFits ? namedW : iconsW;
     if (!oneRow) { compact = 4 + namedW > width; switchesW = compact ? iconsW : namedW; }
     const top = oneRow ? rowH : 2 * rowH;
-    L.fill(p, 0, 0, width, top, 'panel', .85);
+    L.fill(p, 0, 0, width, top, 'panel', S.opacity.floating);
     L.fill(p, 0, top - 1, width, 1, 'white', .14);
     let x = 4, y = 2;
     L.label(p, x, y + 2, brandW, 'Lamium');
@@ -462,7 +462,7 @@
   // the Record switch, the scale bar (WorldMapView.h scaleBarBlocks, at least 30 units) on the right.
   L.worldMapBottom = (p, width, height, { where = '', hint = L.t('worldMap.hint'), scale = 1, recording = true } = {}) => {
     const top = height - 13, textY = top + 1 + (L.langCode() === 'ja' ? 0 : 1);
-    L.fill(p, 0, top, width, 13, 'panel', .85);
+    L.fill(p, 0, top, width, 13, 'panel', S.opacity.floating);
     L.fill(p, 0, top, width, 1, 'white', .14);
     const blocks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].find((b) => b * scale >= 30) ?? 50000;
     const scaleText = L.t('worldMap.blocks', blocks), barW = blocks * scale, textW = L.textWidth(scaleText), barX = width - 4 - textW - 4 - barW;
