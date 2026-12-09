@@ -12,6 +12,30 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The key help button's press and the panel editor's chips (L-477, L-478, 2026-12-10)
+
+`9f60a7ba` on main (DLL SHA-256
+`749e5bdb7a0b7e448ba9ca9634e7641a32dae8ac2b8164c0f8f455849c958dfe`),
+1.26.60.05 Dev, by the maintainer.
+- L-477 OK: a left press on the item screens' "?" opens the settings at
+  Recipes' rows; Esc returns to the inventory with the items in place; the
+  tip's last line says a click opens the key settings.
+- L-477 OK: the same with the recipe book closed, an item on the cursor,
+  a recipe or plan window open, and on a chest.
+- OK: the link rows are named "Panel layout and look"; pressed in the
+  settings opened from the "?", the settings close and the editor starts.
+  Noted: three names for one thing (the row "Panel layout and look", the
+  editor's title "Panel layout", its button's tip "Arrange the panels").
+- L-478 not checked: the checklist line was not clear. A screenshot from
+  the maintainer shows the dimmed chip "Favorites (off)" in the tray.
+- Found: the editor's hint and the tray's line are cut on the inventory's
+  window. With Favorites off, the left region, drawn as empty, refused the
+  plan and the item list ("cannot go here").
+
+Not looked at: that the chip cannot be grabbed, two chips on two rows, a
+server, a "make" running when the "?" is pressed, the other ways out of
+the settings opened over a container.
+
 ## The panels' background opacity in the Panel layout editor (L-470, 2026-12-10)
 
 `841a43cd` on main (DLL SHA-256

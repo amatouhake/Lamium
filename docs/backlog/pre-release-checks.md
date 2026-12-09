@@ -37,9 +37,14 @@ release. Look at an entry when its feature misbehaves or is changed.
 ### Left from work after 0.10.4
 
 - The panels' opacity (L-470; the editor's slider, its reset and the row's
-  removal seen 2026-12-10, `841a43cd`), not seen: the link's new name
-  "Panel layout and look" (`4cd747b4`), the Items category's reset
-  putting the opacity back to 50 %.
+  removal seen 2026-12-10, `841a43cd`; the link's name `9f60a7ba`), not
+  seen: the Items category's reset putting the opacity back to 50 %.
+- The key help button (L-477; the press and Esc back on the inventory and
+  a chest, the recipe book closed, an item on the cursor, an open window
+  seen 2026-12-10, `9f60a7ba`), not seen: a server, a "make" or a mass
+  craft running when the press lands, the other ways out of the settings
+  opened over a container (the world map, the HUD layout editor, the
+  tools' views).
 - Row order (L-474; the orders and the keys under their row seen
   2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
   ("Waypoints > Flip the world display while held").

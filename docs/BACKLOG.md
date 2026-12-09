@@ -159,7 +159,8 @@ from the file); never restate them here.
    to L-469, L-471, L-472) and the control each kind of value takes (L-473) and each feature's
    row order (L-474) and the step in of a row that belongs to the row
    above (L-475) and which rows are a row's children (L-476) and the
-   panels' opacity in the Panel layout editor (L-470) are done.
+   panels' opacity in the Panel layout editor (L-470) are done; so is the
+   key help button's press (L-477).
 5. **Other small and medium work** (before large features, maintainer
    2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
    transfer extensions and L-173 quick shapes wait for the maintainer to
@@ -200,8 +201,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
-- [L-477](backlog/L-477.md) The key help button opens the key settings (Ready): The trial is built (2026-12-10), not seen in game
-- [L-478](backlog/L-478.md) Panel layout editor: a switched-off feature's page says where it went (Ready): The chips are built (2026-12-10), not seen in game; the press on one waits for L-477's trial
+- [L-478](backlog/L-478.md) Panel layout editor: a switched-off feature's page says where it went (Ready): Built (2026-12-10); the chip was seen in a screenshot, the rest is not seen in game
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Rechecked in code 2026-12-08: all five stand; "make" works with Recipes off (seen in game); three are the maintainer's choice
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
