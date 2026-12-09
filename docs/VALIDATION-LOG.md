@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Bundle box, measured look (L-448, 2026-12-09)
+
+`767f7540` on main (DLL SHA-256
+`d2350145b06ae59041c1656640efccdbae5fb9fc62f998c1d3a773129a362870`),
+1.26.60.05 Dev, local world, by the maintainer, compared with the game's
+panel in two screenshots.
+- L-448 OK: the chosen name's box fits its name; the fullness bar's fill
+  has no gaps.
+- L-448 remark: the bar's edge darker at its ends, left and right, above
+  and below. NG: the chosen cell's green does not reach the edge, a black
+  ring inside, the white edge's corners black. Both from the screenshot:
+  fills() drew a black eighth at each quad's ends (its texture's edge
+  texels); changed after this run to sample the texture's middle.
+- The game's panel showed panda then snow, Lamium snow then panda; the log
+  had snow as the newest, the game's screenshot was not logged (taken with
+  Bundle previews off), so whether the order differs is not seen.
+- Others unchanged. The world map's item on this run was not answered.
+
 ## Bundle box, first look (L-448, 2026-12-09)
 
 `0617ed70` on main (DLL SHA-256
