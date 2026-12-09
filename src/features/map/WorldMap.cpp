@@ -2303,7 +2303,7 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
         float const bx = px + pw - bw - 2, by = py + 2;
         bool const enabled = !refusal;
         ui::drawButton(context, bx, by, bw, buttonHeight, saveText, enabled && hovering(bx, by, bw, buttonHeight),
-                       ui::ButtonKind::Primary, enabled);
+                       ui::ButtonKind::Plain, enabled);
         if (enabled) state.hits.push_back({bx, by, bw, buttonHeight, Target::AreaSave});
     }
     if (refusal)

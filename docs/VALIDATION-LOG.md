@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map image: the plate's Save button (L-462, 2026-12-09)
+
+`1d2c9597` on main (DLL SHA-256
+`af13b20bb146b6df1dde08ab7f60c0518ff0096ed3043b682acdf25aba998ad8`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-462 OK: released, the plate reads "W x H blocks, W x H px [Save as
+  image]" and the button saves as the menu item does, no button while
+  dragging; while a large save runs a new area's button is greyed with the
+  reason on the plate's second line.
+- Remark: the button should be the plain grey one, not the green primary
+  one (changed after this run).
+- Others unchanged. The run's shulker items (L-463) are recorded in their
+  own entry.
+
 ## Map image: quitting during a large save (L-462, 2026-12-09)
 
 `b1931db0` on main (DLL SHA-256
