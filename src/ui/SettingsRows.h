@@ -402,9 +402,28 @@ inline std::string actionName(std::string label) {
     if (label.starts_with(prefix)) label.erase(0, prefix.size());
     return label;
 }
+// A key that acts on one row only sits right under that row, not with the commands at the end (L-474):
+// the held flip of a switch, the keys that step a slider.
+struct KeyUnderRow { input::Action action; std::string_view option; };
+inline constexpr auto keysUnderRows = std::to_array<KeyUnderRow>({
+    {input::Action::HideWaypoints, "map.waypointsWorld"}, {input::Action::RadarFaces, "map.radarFaces"},
+    {input::Action::MinimapZoomIn, "map.zoom"}, {input::Action::MinimapZoomOut, "map.zoom"},
+    {input::Action::FreeCameraSpeedUp, "camera.freeCameraSpeed"}, {input::Action::FreeCameraSpeedDown, "camera.freeCameraSpeed"},
+});
+inline constexpr std::string_view rowOfKey(input::Action action) {
+    for (auto const& entry : keysUnderRows)
+        if (entry.action == action) return entry.option;
+    return {};
+}
+// Under its row a held key is named short ("Flip while held"); named alone it keeps its whole name.
+inline constexpr bool shortUnderRow(input::Action action) {
+    return action == input::Action::HideWaypoints || action == input::Action::RadarFaces;
+}
 inline std::string actionTranslationKey(input::Action action, bool child = false) {
     if (child && action == input::Action::FreeCameraSpeedUp) return "freeCameraSpeedUp";
     if (child && action == input::Action::FreeCameraSpeedDown) return "freeCameraSpeedDown";
+    if (child && action == input::Action::HideWaypoints) return "waypointsWorldFlip";
+    if (child && action == input::Action::RadarFaces) return "radarFacesSwap";
     return "key.Lamium." + std::string(input::actions[static_cast<size_t>(action)].id);
 }
 // The catalog's name key for a feature id; empty for an unknown id.
@@ -509,12 +528,16 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 if (option.feature != feature.id || option.id == feature.toggle) continue;
                 if (option.id.starts_with("hud.")) continue; // Edited in the layout editor.
                 // Hotkeys lists the options that carry a key; a gesture's switch is its fixed row there.
-                if (hotkeys && !optionAction(option.id) && !takesRowKey(option)) continue;
-                children.push_back({RowKind::Option, &feature, &option, {}, section});
+                if (!hotkeys || optionAction(option.id) || takesRowKey(option))
+                    children.push_back({RowKind::Option, &feature, &option, {}, section});
+                // The keys that act on this row follow it, also where Hotkeys leaves the row itself out.
+                for (size_t i : actionOrder)
+                    if (auto action = static_cast<input::Action>(i); rowOfKey(action) == option.id && action != primary)
+                        children.push_back({RowKind::Action, &feature, nullptr, action, section});
             }
             for (size_t i : actionOrder) {
                 auto action = static_cast<input::Action>(i);
-                if (input::actions[i].feature == feature.id && action != primary && !shownOnOption(action))
+                if (input::actions[i].feature == feature.id && action != primary && !shownOnOption(action) && rowOfKey(action).empty())
                     children.push_back({RowKind::Action, &feature, nullptr, action, section});
             }
             // Fixed presses (L-372): read-only rows after the bindings. On the settings screen a gesture with
@@ -646,15 +669,34 @@ inline bool underNeededRow(std::vector<SettingsRow> const& rows, size_t index) {
     }
     return false;
 }
-// Command rows come after a feature's setting rows (L-464 check 9; DESIGN "Screens").
+// Command rows come after a feature's setting rows (L-464 check 9; DESIGN "Screens"), but for a key that
+// acts on one row only, which sits under that row (L-474).
 inline bool settingsBeforeCommands(std::vector<SettingsRow> const& rows) {
     bool command = false;
     for (auto const& row : rows) {
         if (!row.child()) command = false;
+        else if (row.kind == RowKind::Action && row.action && !rowOfKey(*row.action).empty()) continue;
         else if (row.kind != RowKind::Option) command = true;
         else if (command) return false;
     }
     return true;
+}
+// A key that acts on one row sits right under it: only that row's other keys may lie between (L-474).
+inline bool keyUnderItsRow(std::vector<SettingsRow> const& rows, size_t index) {
+    if (rows[index].kind != RowKind::Action || !rows[index].action) return true;
+    auto const option = rowOfKey(*rows[index].action);
+    if (option.empty()) return true;
+    for (size_t above = index; above-- > 0;) {
+        if (rows[above].kind == RowKind::Option) return rows[above].option && rows[above].option->id == option;
+        if (rows[above].kind != RowKind::Action || !rows[above].action || rowOfKey(*rows[above].action) != option) return false;
+    }
+    return false;
+}
+// The name an action's row shows. A held key is short only while its row is right above: a search or
+// Hotkeys' pressed-key filter can list the key without it.
+inline std::string actionRowNameKey(std::vector<SettingsRow> const& rows, size_t index) {
+    auto const action = *rows[index].action;
+    return actionTranslationKey(action, !shortUnderRow(action) || keyUnderItsRow(rows, index));
 }
 // An option's value as its stepper or slider shows it: a choice's name, or a number in its label's pattern.
 template<class Translate>
@@ -693,7 +735,7 @@ std::string actionTitle(input::Action action, Translate translate) {
         if (info.id == id && info.primary == action) return feature;
     for (auto const& option : settings::options)
         if (optionAction(option.id) == action) return feature + " > " + splitLabel(translate(option.label)).name;
-    return feature + " > " + actionName(std::string(translate(actionTranslationKey(action, true))));
+    return feature + " > " + actionName(std::string(translate(actionTranslationKey(action, !shortUnderRow(action)))));
 }
 // A row's own key is named as a keyed option's: "Feature > option".
 template<class Translate>

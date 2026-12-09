@@ -22,10 +22,10 @@ Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Active while t
 |---|---|---|
 | Activation | Hold | Hold: zooms while the key is held. Toggle: each press turns Zoom on or off. |
 | Magnification | 3x | The magnification Zoom starts at; the wheel changes it while zooming. Range: 2 to 50 |
-| Wide-angle view | Off | Allow the zoom wheel to go below 1x for a wider view. |
 | Reset on release | On | On: every press starts from the set magnification. Off: the wheel's magnification is kept for the next press. |
-| Show magnification | On | Show the current magnification while zooming; place it in the HUD layout. |
+| Wide-angle view | Off | Allow the zoom wheel to go below 1x for a wider view. |
 | Smoothness | 0% | Eases Zoom, the wheel and the turn while zoomed; 0 (default) is off. Smooth camera's value wins while on. Range: 0 to 100 |
+| Show magnification | On | Show the current magnification while zooming; place it in the HUD layout. |
 
 #### Freelook
 
@@ -47,13 +47,13 @@ Fly the view freely while the player stays in place. Toggle keeps its position t
 | Setting | Default | Description |
 |---|---|---|
 | Activation | Toggle | Hold: active while the key is held, ending on key release or input focus loss. Toggle: each press turns it on or off. A wheel binding always toggles. |
-| Position reference | Player | Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position. |
 | Leave when the body is hit | Off | Ends FreeCamera and returns to the body's view whenever the body is hit, even by a snowball that does no damage. Ongoing damage such as fire, poison or hunger ends it too. |
-| Hide while flying | Hand | What FreeCamera hides while it flies. The body cannot act meanwhile, so the hand and HUD only get in the way. Whole HUD hides everything F1 hides, Lamium's HUD included. |
-| Keep underground view | 3 s | How long the underground view stays after the camera leaves terrain. 0 s is the lightest of these; Always never redraws. "No underground view" never switches to it: lighter still, but far caves are not drawn and only some near the camera are. |
+| Position reference | Player | Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position. |
 | Flight speed | 20 blocks/s | Base flight speed. Sprint while moving forward for twice the horizontal speed. Range: 5 to 100 |
 | Increase speed | — | Runs once per press. |
 | Decrease speed | — | Runs once per press. |
+| Hide while flying | Hand | What FreeCamera hides while it flies. The body cannot act meanwhile, so the hand and HUD only get in the way. Whole HUD hides everything F1 hides, Lamium's HUD included. |
+| Keep underground view | 3 s | How long the underground view stays after the camera leaves terrain. 0 s is the lightest of these; Always never redraws. "No underground view" never switches to it: lighter still, but far caves are not drawn and only some near the camera are. |
 
 #### Smooth camera
 
@@ -242,14 +242,14 @@ A Java-F3-like panel: player and world on the left, client settings and PC on th
 
 | Setting | Default | Description |
 |---|---|---|
+| Entity breakdown | On | Adds a line that splits the entity count into players, items, hostile, passive and other. |
+| Entities by type | Top 5 | Lists the entity types with the most entities, the top 5 or 10; the rest is summed in one line. |
 | Row name style | Game standard | Game standard names each row in the game's language. Java F3 style uses the short names of Java Edition's F3 screen. FPS and Ping read the same in both. |
+| Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Background per line | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Hide Info HUD while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Hide Target info while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Hide the minimap while open | On | While Lamium's Debug view is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
-| Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Background per line | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Entity breakdown | On | Adds a line that splits the entity count into players, items, hostile, passive and other. |
-| Entities by type | Top 5 | Lists the entity types with the most entities, the top 5 or 10; the rest is summed in one line. |
 
 ### Hand and status
 
@@ -349,8 +349,8 @@ Light level on nearby solid floors, turned toward you. Red: monsters can spawn a
 | Setting | Default | Description |
 |---|---|---|
 | Numbers | Block light | Which light the numbers show. Both puts block light above sky light (blue). |
-| Range | 16 blocks | How many blocks around you (sideways and up/down) get markers. Lower it if the game slows down. Range: 4 to 64 |
 | Number direction | Follow the view | Following the view turns the numbers as you look around; far ones catch up over a few frames. A fixed direction never redraws them when you turn, which is lighter with large ranges. |
+| Range | 16 blocks | How many blocks around you (sideways and up/down) get markers. Lower it if the game slows down. Range: 4 to 64 |
 
 #### Redstone power overlay
 
@@ -410,6 +410,8 @@ A small map of the terrain around you, built from the chunks your game has loade
 | Setting | Default | Description |
 |---|---|---|
 | Width shown | 96 blocks | How many blocks the map shows across. The zoom keys change it too. Range: 16 to 512 |
+| Zoom the minimap in | — | Runs once per press. |
+| Zoom the minimap out | — | Runs once per press. |
 | Turn with view | Off | Keep the direction you face at the top. Off: north stays at the top and the arrow turns. |
 | Round | Off | Draws the minimap as a circle. Off: a square. |
 | Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until the key or this row changes it. Outside the Nether the world map opens in it too. |
@@ -419,8 +421,6 @@ A small map of the terrain around you, built from the chunks your game has loade
 | Scaled coordinates below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
 | Chunk below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
 | Biome below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
-| Zoom the minimap in | — | Runs once per press. |
-| Zoom the minimap out | — | Runs once per press. |
 | Enlarge the minimap while held | — | Active while the key is held. |
 
 #### Map marks
@@ -444,18 +444,18 @@ Show nearby players and mobs as dots on the maps: players light blue, hostile mo
 
 | Setting | Default | Description |
 |---|---|---|
-| Include invisible ones | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. |
 | Players | On | Show other players: a light-blue dot, or their skin's head when drawn as faces. |
 | Always show names | Off | Show players' names beside them on both maps at all times. Off, names still show on the minimap while the enlarge key is held (with the distance) and on the world map while the pointer is over a player. |
 | Pull players off the minimap to its edge | On | Show players beyond the minimap's range on its edge, on the side they are. While the enlarge key is held, their name and distance show too. |
 | Hostile mobs | On | Show hostile mobs: a red dot, or the mob's face when drawn as faces. |
 | Passive and neutral mobs | On | Show passive and neutral mobs: a white dot, or the mob's face when drawn as faces. |
 | Dropped items | Off | Show dropped items as yellow dots. |
+| Include invisible ones | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. |
 | Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
-| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The key of "Swap faces and dots while held" below swaps them for as long as it is down. |
+| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The key of "Swap while held" below swaps them for as long as it is down. |
+| Swap while held | — | While held, the radar draws dots where "Faces instead of dots" draws faces, and faces where it draws dots. Nothing is saved. Active while the key is held. |
 | Mark size | 100% | How large faces and dots are on the minimap and the world map. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap. Range: 50 to 200 |
 | Outline in the kind's color | Off | Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart. |
-| Swap faces and dots while held | — | While held, the radar draws dots where "Faces instead of dots" draws faces, and faces where it draws dots. Nothing is saved. Active while the key is held. |
 
 #### Slime chunks
 
@@ -475,16 +475,16 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 
 | Setting | Default | Description |
 |---|---|---|
-| Show in the world | On | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. The key of "Flip the world display while held" below hides them while this is on and shows them while it is off. |
+| Show in the world | On | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. The key of "Flip while held" below hides them while this is on and shows them while it is off. |
+| Flip while held | — | While held, the waypoints' markers in the world hide if "Show in the world" is on and show if it is off. Nothing is saved. Active while the key is held. |
 | Distance | 3D | How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance. |
 | Show up to | Unlimited | World markers farther than this are hidden. "Unlimited", at the right end, shows them at any distance. Range: 100 to 10000 |
-| Record the death point | On | Dying adds a waypoint where you died, with the date and time in its name. |
-| Temporary death point | On | The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards. |
 | Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. "Never", at the left end, keeps it until you delete it. Range: 0 to 32 |
 | Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
+| Record the death point | On | Dying adds a waypoint where you died, with the date and time in its name. |
+| Temporary death point | On | The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards. |
 | Add a waypoint here | — | Runs once per press. |
 | Open the Waypoints screen | — | Runs once per press. |
-| Flip the world display while held | — | While held, the waypoints' markers in the world hide if "Show in the world" is on and show if it is off. Nothing is saved. Active while the key is held. |
 
 #### World map
 
@@ -916,11 +916,11 @@ Refills the held slot from a matching inventory stack when it runs low. Bowls, b
 
 | Setting | Default | Description |
 |---|---|---|
-| Restock from hotbar | On | When the inventory has no reserve, also refill from other hotbar slots. |
 | Restock offhand totems | On | Also refill a totem in the offhand after it saves you. |
 | Restock shulker boxes | On | Refill a placed or used shulker box when it runs low. Off leaves shulker boxes alone; other items and remainders are unaffected. |
 | Restock buckets | On | Exchange an emptied water, lava, milk or powder snow bucket with a reserve. Off keeps the empty bucket. Filling a bucket from a source is unaffected. |
 | Refill at or below | 6 items | Refill when the held stack has this many items or fewer after a use. 0 refills only when it runs out. Range: 0 to 63 |
+| Restock from hotbar | On | When the inventory has no reserve, also refill from other hotbar slots. |
 | Take from | Smallest stack | Which matching stack to take from first. Smallest first uses up partial stacks and frees slots. The inventory still comes before the hotbar. |
 
 #### Fake offhand

@@ -12,13 +12,13 @@ unasked, and a death point is wanted more often than not. Agreed mockups:
 [world map review](demos/worldmap-review.html), [cave controls](demos/cave-map-simple.html). Specified here and
 written independently; other map mods are reference-only ([PROVENANCE.md](PROVENANCE.md) group 3).
 
-Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range,
-heading up, round, Cave view, Nether view, zoom/enlarge keys, layout link; its
-text rows: compass; below the map coordinates, scaled ones behind the destination's
-block, "Chunk x, z (x, z)", biome; the two from #80 off); "Radar" (switch, kinds, invisible, faces); "Waypoints"
-(switch, add key, Show in the world, its held flip key, Distance, Show up to, Show on the
-minimap, Record the death point, Temporary death point, cross-dimension
-scale, arrival distance, open-screen key); "World map" (switch = Record, open
+Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range and its
+zoom keys, heading up, round, Cave view, Nether view, its text rows: compass; below
+the map coordinates, scaled ones behind the destination's block, "Chunk x, z (x, z)",
+biome; the two from #80 off; enlarge key, layout link); "Radar" (switch, kinds, invisible, faces and their held swap); "Waypoints"
+(switch, Show in the world, its held flip key, Distance, Show up to, arrival distance,
+cross-dimension scale, Record the death point, Temporary death point, add
+key, open-screen key); "World map" (switch = Record, open
 key `M`, seed link, saved map size with a two-press clear); "Map marks" and
 "Slime chunks" headings choose which maps show each layer (L-297).
 Remembered on the map without a row: `worldMapPanel`, `worldMapList`, the

@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-474](backlog/done/L-474.md) Settings rows: each feature's order read through
 - [L-473](backlog/done/L-473.md) Value rows: the control fits the kind of value
 - [L-464](backlog/done/L-464.md) Look and settings choices checked by machine, not by memory
 - [L-472](backlog/done/L-472.md) Keys on value rows: every switch and choice row can take one

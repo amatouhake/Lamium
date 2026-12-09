@@ -464,22 +464,22 @@ void settingsRowsTests() {
                       std::format("{} needs a switch of its own feature", need.row).c_str());
             }
         }
-        // L-471: a key that acts only while held has a row of its own, the last command of its feature.
+        // L-471: a key that acts only while held has a row of its own; it sits right under the row it flips (L-474).
         {
             std::set<std::string_view> open{"waypoints", "radar"};
             auto map = ui::buildSettingsRows(false, "section.world", {}, open, translate);
-            auto lastCommand = [&](std::string_view feature) {
-                std::optional<input::Action> last;
-                for (auto const& row : map)
-                    if (row.kind == RowKind::Action && row.feature->id == feature) last = row.action;
-                return last;
+            auto keyUnder = [&](std::string_view option) {
+                std::optional<input::Action> next;
+                for (size_t i = 0; i + 1 < map.size(); ++i)
+                    if (map[i].option && map[i].option->id == option && map[i + 1].kind == RowKind::Action) next = map[i + 1].action;
+                return next;
             };
-            check(lastCommand("waypoints") == input::Action::HideWaypoints && lastCommand("radar") == input::Action::RadarFaces
+            check(keyUnder("map.waypointsWorld") == input::Action::HideWaypoints && keyUnder("map.radarFaces") == input::Action::RadarFaces
                   && !ui::optionAction("map.waypointsWorld") && !ui::optionAction("map.radarFaces")
                   && input::actions[static_cast<size_t>(input::Action::HideWaypoints)].behavior == input::Behavior::Hold
                   && input::actions[static_cast<size_t>(input::Action::RadarFaces)].behavior == input::Behavior::Hold
                   && std::holds_alternative<bool>(settings::find("map.waypointsWorld")->read(Settings{})),
-                  "the two held keys close their features, and Show in the world is a switch without them");
+                  "the two held keys have a row under the switch they flip, and Show in the world is a switch without them");
             check(translate(ui::actionTranslationKey(input::Action::HideWaypoints)) == "Flip the world display while held"
                   && ui::translations::find(ui::actionTranslationKey(input::Action::RadarFaces), "ja_JP") == "押している間、顔と点を入れ替える",
                   "the command rows are named after what the key does while held");
@@ -508,6 +508,71 @@ void settingsRowsTests() {
         auto command = std::find_if(table.begin(), table.end(), [](auto const& row) { return row.action == input::Action::Sort; });
         std::vector<ui::SettingsRow> mixed{*command, *at("inventory.sortContainers")};
         check(command != table.end() && !ui::settingsBeforeCommands(mixed), "a command above a setting row is found");
+        // L-474: a key that acts on one row only sits right under it, the one exception to "commands last".
+        {
+            auto ids = [&](std::string_view feature) {
+                std::vector<std::string> out;
+                for (auto const& row : table) {
+                    if (!row.child() || !row.feature || row.feature->id != feature) continue;
+                    if (row.kind == ui::RowKind::Option) out.emplace_back(row.option->id);
+                    else if (row.kind == ui::RowKind::Action) out.emplace_back(input::actions[static_cast<size_t>(*row.action)].id);
+                }
+                return out;
+            };
+            using Order = std::vector<std::string>;
+            int under = 0;
+            for (size_t i = 0; i < table.size(); ++i) {
+                if (table[i].kind == ui::RowKind::Action && !ui::rowOfKey(*table[i].action).empty()) ++under;
+                check(ui::keyUnderItsRow(table, i), "a key that acts on one row sits right under that row");
+            }
+            check(under == static_cast<int>(ui::keysUnderRows.size()), "every key declared under a row is on the settings screen");
+            auto key = [&](input::Action action) {
+                return std::find_if(table.begin(), table.end(), [&](auto const& row) { return row.kind == ui::RowKind::Action && row.action == action; });
+            };
+            std::vector<ui::SettingsRow> apart{*at("map.waypointsWorld"), *at("map.waypointMeasure"), *key(input::Action::HideWaypoints)};
+            std::vector<ui::SettingsRow> pair{*at("map.zoom"), *key(input::Action::MinimapZoomIn), *key(input::Action::MinimapZoomOut)};
+            check(!ui::keyUnderItsRow(apart, 2) && ui::keyUnderItsRow(pair, 1) && ui::keyUnderItsRow(pair, 2),
+                  "a row between breaks it, but for the same row's other key");
+            // The orders read through with the maintainer (2026-12-09).
+            check(ids("waypoints") == Order{"map.waypointsWorld", "hidewaypoints", "map.waypointMeasure", "map.waypointDistance", "map.waypointArrival",
+                      "map.waypointsCrossScale", "map.waypointsDeath", "map.waypointsDeathTemporary", "addwaypoint", "openwaypoints"},
+                  "Waypoints: the world display and its key, the three distances, the converted display, the death points, the commands");
+            check(ids("freecamera") == Order{"camera.freecameraActivation", "camera.freeCameraLeaveOnHit", "camera.freeCameraWorldFixed",
+                      "camera.freeCameraSpeed", "freecameraspeedup", "freecameraspeeddown", "camera.freeCameraHide", "camera.freeCameraUndergroundHold"},
+                  "FreeCamera: how it starts and ends, how it moves, what is drawn");
+            check(ids("debugView") == Order{"information.debugEntityKinds", "information.debugEntityTypes", "information.debugLabels",
+                      "information.debugShadow", "information.debugBackground", "information.debugHideHud", "information.debugHideTarget", "map.debugHide"},
+                  "Debug view: what it shows, its look, what it hides while open");
+            check(ids("zoom") == Order{"camera.zoomActivation", "camera.magnification", "camera.zoomResetOnRelease", "camera.zoomWideAngle",
+                      "camera.zoomSmoothness", "camera.showMagnification"}, "Zoom: the reset under the magnification, the readout last");
+            check(ids("handRestock") == Order{"inventory.restockOffhand", "inventory.restockShulkerBoxes", "inventory.restockBuckets",
+                      "inventory.restockThreshold", "inventory.restockFromHotbar", "inventory.restockOrder"}, "Hand restock: what, when, from where");
+            check(ids("lightOverlay") == Order{"overlays.lightValue", "overlays.lightFacing", "overlays.lightRange"}, "Light overlay: the numbers' rows together");
+            auto radar = ids("radar");
+            auto place = [&](std::string_view id) { return std::ranges::find(radar, id) - radar.begin(); };
+            check(place("map.radarItems") + 1 == place("map.radarInvisible") && place("map.radarFaces") + 1 == place("radarfaces"),
+                  "Radar: the invisible ones after the kinds, the held swap under the faces row");
+            auto minimap = ids("minimap");
+            check(minimap.size() > 3 && minimap[0] == "map.zoom" && minimap[1] == "minimapzoomin" && minimap[2] == "minimapzoomout"
+                  && minimap.back() == "minimapenlarge", "Minimap: the zoom keys under the width, the held enlarge last");
+            auto english = [&](std::string_view k) { return translate(k); };
+            check(ui::actionTitle(input::Action::HideWaypoints, english) == "Waypoints > Flip the world display while held"
+                  && translate(ui::actionTranslationKey(input::Action::HideWaypoints, true)) == "Flip while held",
+                  "a held key is named short under its row and whole when named alone");
+            auto const flip = static_cast<size_t>(key(input::Action::HideWaypoints) - table.begin());
+            std::vector<ui::SettingsRow> alone{*key(input::Action::AddWaypoint), *key(input::Action::HideWaypoints)};
+            ui::SearchQuery flipQuery;
+            flipQuery.set("flip the world");
+            auto found = ui::buildSettingsRows(false, {}, flipQuery, all, translate);
+            auto hit = std::find_if(found.begin(), found.end(), [](auto const& row) { return row.action == input::Action::HideWaypoints; });
+            check(translate(ui::actionRowNameKey(table, flip)) == "Flip while held"
+                  && translate(ui::actionRowNameKey(alone, 1)) == "Flip the world display while held"
+                  && translate(ui::actionRowNameKey(alone, 0)) == translate(ui::actionTranslationKey(input::Action::AddWaypoint, true))
+                  && hit != found.end()
+                  && (translate(ui::actionRowNameKey(found, static_cast<size_t>(hit - found.begin()))) == "Flip while held")
+                         == ui::keyUnderItsRow(found, static_cast<size_t>(hit - found.begin())),
+                  "a search that lists the held key without its row names it whole");
+        }
         // Where the moved rows are (L-416 rules 2 and 3).
         check(at("map.compass")->feature->id == "minimap" && at("map.biome")->feature->id == "minimap"
               && at("map.debugHide")->feature->id == "debugView" && at("map.debugHide") == at("information.debugHideTarget") + 1,

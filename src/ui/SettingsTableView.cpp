@@ -1406,12 +1406,12 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
                 drawGuide(context,y,entry.lastChild);
                 float const place = placeX(t);
                 label(context,t.nameX+12,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-t.nameX-12,
-                    actionLabel(*entry.action,true),palette::dim);
+                    actionName(translated(ui::actionRowNameKey(rows, static_cast<size_t>(i)))),palette::dim);
                 if (!editingRow || buttonsX > place + placeWidth)
                     label(context,place,y+3,placeWidth,placeNames(input::whereActs(*entry.action).layers, true),palette::dim);
             } else {
                 drawGuide(context,y,entry.lastChild);
-                label(context,t.nameX+12,y+3,(open ? nameRight - 14 : nameRight)-t.nameX-12,actionLabel(*entry.action,true),palette::dim);
+                label(context,t.nameX+12,y+3,(open ? nameRight - 14 : nameRight)-t.nameX-12,actionName(translated(ui::actionRowNameKey(rows, static_cast<size_t>(i)))),palette::dim);
             }
             drawKeyCell(context,current,y,*entry.action);
             if (open) drawOpenButton(context,t,y,openButtonHovered(t,hover,i));

@@ -36,6 +36,16 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Row order (L-474, `xmake` tests only, not seen in game): Waypoints
+  reads Show in the world, "Flip while held", Distance, Show up to, Remove
+  temporary ones within, the converted display, the two death point rows,
+  then Add and Open; Radar has "Swap while held" under "Faces instead of
+  dots" and "Include invisible ones" after the kinds; the minimap's two
+  zoom keys sit under "Width shown"; FreeCamera, Debug view, Zoom, Hand
+  restock and Light overlay read in the order of
+  [L-474](done/L-474.md); Hotkeys lists the same order, and a conflict tip
+  names the held key whole ("Waypoints > Flip the world display while
+  held").
 - Row keys (L-472; binding, toasts, conflicts, Hotkeys and restart seen
   2026-12-09): Hotkeys' "Reset all keys" removes a row's key; Item
   transfer's gesture rows and the number rows offer no key; a key on Night
@@ -57,10 +67,10 @@ release. Look at an entry when its feature misbehaves or is changed.
   file loses `placementMode` on the next save.
 - Held keys (L-471, `xmake` tests only, not seen in game): a settings
   file saved with "Show in the world" at Always arrives on, at the other
-  two values off; the key bound before to that row now sits on Waypoints'
-  last command row "Flip the world display while held" and hides the
-  markers while the switch is on, shows them while it is off; Radar's
-  "Swap faces and dots while held" does what the row's key did.
+  two values off; the key bound before to that row now sits on the
+  row "Flip while held" under it and hides the markers while the switch is
+  on, shows them while it is off; Radar's "Swap while held" does what the
+  row's key did.
 - Settings rows (L-468, `xmake` tests only, not seen in game): Tool
   switch's "Fetch into" dims while "Fetch from inventory" is off and its
   footer names that row; Info HUD's "Name display" stays lit while

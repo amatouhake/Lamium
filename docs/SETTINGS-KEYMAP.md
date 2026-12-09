@@ -37,7 +37,7 @@ append-only action ids and default keys in `src/input/Binding.h`.
 | 1. Feature with a saved switch | Night vision, Minimap, Sorting, Waypoints | Toggles that switch. **Always provided**, unbound by default | The feature's commands (row 4) |
 | 2. Session feature (no saved state) | Zoom, Freelook, FreeCamera, permanent sneak | Starts/stops it (hold or toggle, per its Activation) | Commands such as speed |
 | 3. Named command without a switch | Settings screen, Schematic menu | Runs that command | none |
-| 4. Command inside a feature | Sort now, Add here, open its screen, hold-to-do (Enlarge the minimap, Flip the world display, Swap faces and dots while held) | never on the parent | one row per command |
+| 4. Command inside a feature | Sort now, Add here, open its screen, hold-to-do (Enlarge the minimap, Flip the world display, Swap faces and dots while held) | never on the parent | one row per command; one that acts on a single row sits right under it |
 | 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row: a switch's key toggles it, a choice's steps to its next value, wrapping (L-472); one that acts only while held is row 4 |
 | 6. Heading only | Block restrictions | none | none |
 
@@ -47,6 +47,15 @@ append-only action ids and default keys in `src/input/Binding.h`.
   alternatives, two of equal weight included (Hold / Toggle, Player /
   World), and for names that happen to be numbers (a hotbar slot); a
   slider for an amount, with a word at an end that means none or no limit.
+- (Decided 2026-12-09, L-474) A key that acts on one row only sits right
+  under that row (`keysUnderRows`, `SettingsRows.h`), the exception to
+  "commands last": the held flip of Waypoints' "Show in the world" and of
+  Radar's "Faces instead of dots", the minimap's zoom keys under "Width
+  shown", FreeCamera's speed keys under "Flight speed". A held one is
+  named short there ("Flip while held") and whole where its row is not
+  right above (a conflict tip, a search). Rows
+  about one thing stay together (Waypoints' three distances); each
+  feature's order is pinned in `tests/SettingsRowsTests.cpp`.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has
