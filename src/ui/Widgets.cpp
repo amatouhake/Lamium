@@ -125,12 +125,13 @@ void fills(MinecraftUIRenderContext& context, std::vector<ImageRect> const& rect
     float s = currentScale, alpha = std::clamp(opacity,0.f,1.f) * currentOpacity;
     // Each fillRectangle costs about 10 us whether flushed or not (HUD editor
     // trace, 2026-11-26); quads on the game's white texture, tinted, are one
-    // draw for all of them.
+    // draw for all of them. They sample the texture's middle: its edge texels draw black, an eighth of each
+    // quad's size (a bundle box's 16-unit fill came out 12 inside a black ring, 2026-12-09).
     auto pointer = context.getTexture(ResourceLocation(Core::PathView("textures/ui/white")), false);
     if (std::shared_ptr<BedrockTextureData const> const& data = pointer.mClientTexture) {
         for (auto const& r : rects)
             if (r.w > 0 && r.h > 0)
-                context.drawImage(*data->mClientTexture, glm::vec2{r.x, r.y} * s, glm::vec2{r.w, r.h} * s, glm::vec2{0, 0}, glm::vec2{1, 1}, false);
+                context.drawImage(*data->mClientTexture, glm::vec2{r.x, r.y} * s, glm::vec2{r.w, r.h} * s, glm::vec2{.5f, .5f}, glm::vec2{0, 0}, false);
         context.flushImages(color(value), alpha, HashedString{"ui_textured_and_glcolor"});
         return;
     }
