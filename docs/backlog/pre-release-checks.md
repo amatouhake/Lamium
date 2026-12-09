@@ -46,12 +46,8 @@ release. Look at an entry when its feature misbehaves or is changed.
   other; Hotkeys lists the rows, finds one by search and by key; restart
   keeps the keys, Hotkeys' reset removes them; Item transfer's gesture rows
   and number rows offer no key.
-- Row keys to weigh (L-472, the maintainer's call before the release):
-  every switch and choice row takes a key, none excepted. Decide whether
-  any of the rows listed in [L-472](done/L-472.md) "Keys left in" (Never
-  let it break, the slot choices, Also restore the inventory, Record the
-  death point, Toggle toasts) should take none or warn; and see in game
-  whether a key on Night vision's "Even brightness" shows at once.
+- Row keys, one row to see (L-472): a key on Night vision's "Even
+  brightness" changes the light at once (not told from the code).
 - Badges (L-465, `xmake` tests only, not seen in game): Minimap, Map
   marks, Radar, Waypoints, World map, Inventory transfer and Enchantment order
   show no purple Experimental badge in the settings; the

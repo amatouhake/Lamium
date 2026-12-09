@@ -62,7 +62,9 @@ append-only action ids and default keys in `src/input/Binding.h`.
   id beside the actions' bindings. A press does what a press on the row's
   control does and acts in play; a dimmed row still changes, and its toast
   says what is off. On a switch row a press on the key cell edits the key;
-  the state column toggles.
+  the state column toggles. No row is left out for what its key could do
+  when hit by accident (a tool guard's override, a slot choice): the key
+  exists only once the player binds it.
 - A toggle key shows the toggle toast; a choice's key names the new value.
 - Hotkeys lists every key, unbound ones included: the actions' and the
   rows' own.
