@@ -80,8 +80,7 @@ json sizes() {
     auto t = T::fit(T::minWidth + T::margin + 400, 380 + T::marginY + 40, 0, 0, ui::nav::count);
     auto rel = [&](float x) { return x - t.left; };
     return {
-        {"opacity", {{"screen", ui::opacity::screen}, {"floating", ui::opacity::floating}, {"bar", ui::opacity::bar},
-                     {"plate", ui::opacity::plate}, {"field", ui::opacity::field}}},
+        {"opacity", {{"screen", ui::opacity::screen}, {"floating", ui::opacity::floating}}},
         {"widgets", {{"switchWidth", ui::switchWidth}, {"switchHeight", ui::switchHeight}, {"capHeight", ui::capHeight},
             {"sliderKnobWidth", ui::sliderKnobWidth}, {"sliderKnobHeight", ui::sliderKnobHeight}, {"sliderTrackHeight", ui::sliderTrackHeight},
             {"tabHeight", ui::tabHeight}, {"tabPad", ui::tabPad}, {"rowButtonHeight", ui::rowButtonHeight}, {"tipPad", ui::tipPad}}},

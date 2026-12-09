@@ -512,7 +512,7 @@ std::optional<render::BundleBoxView> bundleBoxFor(ScreenView& view, UIControl co
     for (int i = 0; i < stacks; ++i) weight += StorageItemUtility::getItemWeightInStorageItem(contents->slots[static_cast<size_t>(i)], std::nullopt);
     box.fullness = render::bundle_box::fullness(weight);
     box.full = weight >= 64;
-    if (box.chosen && *box.chosen < stacks) box.chosenName = contents->slots[static_cast<size_t>(stacks - 1 - *box.chosen)].getHoverName();
+    if (box.chosen && *box.chosen < stacks) box.chosenName = details::plain(contents->slots[static_cast<size_t>(stacks - 1 - *box.chosen)].getHoverName());
     else box.chosen.reset();
     if (stacks == 0) box.emptyText = gameString("item.bundle.empty");
     if (box.full) box.fullText = gameString("item.bundle.full");
@@ -646,7 +646,7 @@ bool start() {
                 auto& box = bundleBox->view;
                 auto& context = event.uiRenderContext();
                 std::optional<float> nameWidth;
-                if (box.chosen && !box.chosenName.empty()) nameWidth = std::min(200.f, ui::gameTextWidth(context, box.chosenName));
+                if (box.chosen && !box.chosenName.empty()) nameWidth = std::min(200.f, ui::labelWidth(context, box.chosenName, 1));
                 glm::vec2 const pointer = event.screenView().mPointerLocationPrevious, screen = event.screenView().mSize;
                 box.layout = render::bundle_box::place(contents->filledSlotCount(), nameWidth, pointer.x, pointer.y, screen.x, screen.y);
                 renderer.renderBundleBox(context, *contents, box);

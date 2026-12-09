@@ -1650,7 +1650,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         switchesW = compact ? iconsW : namedW;
     }
     state.top = oneRow ? rowHeight : 2 * rowHeight;
-    ui::fill(context, 0, 0, size.x, state.top, ui::palette::panel, ui::opacity::bar);
+    ui::fill(context, 0, 0, size.x, state.top, ui::palette::panel, .85f);
     ui::fill(context, 0, state.top - 1, size.x, 1, ui::palette::white, .14f);
     float x = 4, y = 2;
     ui::label(context, x, y + inset, brandW, "Lamium");
@@ -1752,7 +1752,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     // Bottom bar: the place under the cursor on the left; the scale bar on
     // the right with the hints before it, dropped when they would meet.
     float top = size.y - bottomHeight;
-    ui::fill(context, 0, top, size.x, bottomHeight, ui::palette::panel, ui::opacity::bar);
+    ui::fill(context, 0, top, size.x, bottomHeight, ui::palette::panel, .85f);
     ui::fill(context, 0, top, size.x, 1, ui::palette::white, .14f);
     float textY = top + 1 + inset;
     std::string where;
@@ -1850,7 +1850,7 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     float left = std::clamp(state.otherButton.x, 3.f, std::max(3.f, available - w));
     float top = std::max(state.otherButton.y + state.otherButton.h + 1, state.top + 1);
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
-    ui::frame(context, left, top, w, h, ui::palette::keyEdge);
+    ui::frame(context, left, top, w, h, ui::palette::white, .14f);
     state.hits.push_back({left, top, w, h, Target::OtherPanel});
     float inset = ui::boxTextInset();
     ui::label(context, left + 5, top + 4, w - 10, heading, ui::palette::faint);
@@ -1873,7 +1873,7 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     float left = std::clamp(state.infoButton.x, 3.f, std::max(3.f, available - w));
     float top = std::max(state.infoButton.y + state.infoButton.h + 1, state.top + 1);
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
-    ui::frame(context, left, top, w, h, ui::palette::keyEdge);
+    ui::frame(context, left, top, w, h, ui::palette::white, .14f);
     state.hits.push_back({left, top, w, h, Target::InfoPanel});
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
@@ -1910,7 +1910,7 @@ void drawCavePanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     float top = std::max(state.caveButton.y + state.caveButton.h + 1, state.top + 1);
     if (top + h > size.y - bottomHeight) top = std::max(state.top + 1.f, size.y - bottomHeight - h);
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
-    ui::frame(context, left, top, w, h, ui::palette::keyEdge);
+    ui::frame(context, left, top, w, h, ui::palette::white, .14f);
     // The panel background swallows clicks between its rows.
     state.hits.push_back({left, top, w, h, Target::CavePanel});
     float inset = ui::boxTextInset(), x = left + 5, y = top + 4;
@@ -2375,7 +2375,7 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     float right = snap(x + width), bottom = snap(y + height);
     x = snap(x), y = snap(y), width = right - x, height = bottom - y;
     ui::fill(context, x, y, width, height, ui::palette::panel, ui::opacity::floating);
-    ui::frame(context, x, y, width, height, ui::palette::keyEdge);
+    ui::frame(context, x, y, width, height, ui::palette::white, .14f);
     ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, headWarns ? ui::palette::warning : ui::palette::faint);
     ui::fill(context, x + 1, y + 9, width - 2, 1, ui::palette::white, .14f);
     // The menu swallows clicks on its head, lines and padding too; its rows lie over this.

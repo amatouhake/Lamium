@@ -390,7 +390,7 @@ struct EditFieldPlace {
 } lastField;
 }
 void drawFieldBox(MinecraftUIRenderContext& context, float x, float y, float w, float h, bool editing) {
-    fill(context,x,y,w,h,palette::shade,opacity::field);
+    fill(context,x,y,w,h,palette::shade,.45f);
     frame(context,x,y,w,h,editing ? palette::accent : palette::keyEdge);
 }
 void drawWindowFieldBox(MinecraftUIRenderContext& context, float x, float y, float w, float h, bool editing, bool hot) {

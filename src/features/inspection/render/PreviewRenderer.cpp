@@ -151,7 +151,9 @@ void PreviewRenderer::renderBundleBox(MinecraftUIRenderContext& context, preview
     if (layout.nameBox) {
         Rect const box = *layout.nameBox;
         float const inset = bundle_box::nameBoxInset;
-        ui::gameText(context, box.x0 + inset, box.y0 + inset, box.width() - 2 * inset, view.chosenName);
+        // The game's white label, centered, in a box sized by the width Lamium lays it out at (sized by
+        // gameTextWidth the box came out far wider than its Japanese name, 2026-12-09).
+        ui::label(context, box.x0 + inset, box.y0 + inset, box.width() - 2 * inset, view.chosenName, ui::palette::text, ui::Align::Center);
     }
     std::vector<CellAt> cells;
     for (int i = 0; i < stacks; ++i)
@@ -159,13 +161,19 @@ void PreviewRenderer::renderBundleBox(MinecraftUIRenderContext& context, preview
     std::optional<Rect> chosen;
     if (view.chosen && *view.chosen < stacks) chosen = layout.cellOf(*view.chosen);
     drawCells(context, cells, chosen);
-    // The game's own bar textures: the fill cut from the left at the bundle's fullness, the red one when full.
+    // The bar as the game draws it (measured on its panel, 2026-12-09): a one-unit edge with notched corners and an
+    // inner corner unit each, filled from the left inside it. The fill takes its color from the game's own fill
+    // texture's middle (the textures are nine-slices; stretched whole they drew a stepped fill and a thick edge).
     Rect const bar = layout.bar();
     ui::ImageRect const whole{bar.x0, bar.y0, bar.width(), bar.height()};
-    if (view.full) ui::images(context, "textures/ui/container_weight_bar_full", {whole});
-    else if (view.fullness > 0)
-        ui::imageUv(context, "textures/ui/container_weight_bar_fill", {whole.x, whole.y, whole.w * view.fullness, whole.h}, 0, 0, view.fullness, 1);
-    ui::images(context, "textures/ui/empty_stack_progress_bar", {whole});
+    float const fill = view.full ? whole.w - 2 : std::round((whole.w - 2) * view.fullness);
+    if (fill > 0)
+        ui::imageUv(context, view.full ? "textures/ui/container_weight_bar_full" : "textures/ui/container_weight_bar_fill",
+            {whole.x + 1, whole.y + 1, fill, whole.h - 2}, .5f, .5f, .5f, .5f);
+    float const r = whole.x + whole.w, b = whole.y + whole.h;
+    ui::fills(context, {{whole.x + 1, whole.y, whole.w - 2, 1}, {whole.x + 1, b - 1, whole.w - 2, 1}, {whole.x, whole.y + 1, 1, whole.h - 2},
+        {r - 1, whole.y + 1, 1, whole.h - 2}, {whole.x + 1, whole.y + 1, 1, 1}, {r - 2, whole.y + 1, 1, 1}, {whole.x + 1, b - 2, 1, 1},
+        {r - 2, b - 2, 1, 1}}, ui::palette::vanilla::bundleBarEdge);
     std::string const& onBar = view.full ? view.fullText : stacks == 0 ? view.emptyText : std::string{};
     if (!onBar.empty()) ui::label(context, whole.x, whole.y + (whole.h - 9) / 2, whole.w, onBar, ui::palette::text, ui::Align::Center);
     context.flushText(0.0f, std::nullopt);
@@ -178,11 +186,11 @@ void PreviewRenderer::drawCells(MinecraftUIRenderContext& context, std::vector<C
     };
     for (auto const& at : cells) context.fillRectangle(toArea(iconOf(at.cell)), kSlotBackground, kSlotAlpha);
     context.flushImages(kWhite, 1.0f, kFillMaterial);
-    // The game's bundle panel marks its chosen cell with these two, under the item.
+    // The game's bundle panel marks its chosen cell under the item: green inside a one-unit white edge (measured).
     if (chosen) {
-        ui::ImageRect const mark{chosen->x0, chosen->y0, chosen->width(), chosen->height()};
-        ui::images(context, "textures/ui/highlight_slot", {mark});
-        ui::images(context, "textures/ui/focus_border_white", {mark});
+        float const x = chosen->x0, y = chosen->y0, w = chosen->width(), h = chosen->height();
+        ui::fills(context, {{x + 1, y + 1, w - 2, h - 2}}, ui::palette::vanilla::bundleChosen);
+        ui::fills(context, {{x, y, w, 1}, {x, y + h - 1, w, 1}, {x, y + 1, 1, h - 2}, {x + w - 1, y + 1, 1, h - 2}}, ui::palette::white);
     }
 
     // 2. Item icons, drawn the way vanilla slots draw them, with the glint
