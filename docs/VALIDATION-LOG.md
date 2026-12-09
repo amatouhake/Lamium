@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Unseen checks on 767f7540: map edges, backdrop steps, shulker edges (2026-12-09)
+
+`767f7540` on main (DLL SHA-256
+`d2350145b06ae59041c1656640efccdbae5fb9fc62f998c1d3a773129a362870`),
+1.26.60.05 Dev, local world, by the maintainer.
+- World map OK: the +N, information and cave panels and the right-click
+  menu edged in the same grey line as the other menus; no backdrop stands
+  out in opacity (the data notice included).
+- L-454 OK: Recipes' Background opacity steps by 5 % and comes back to 50 %.
+- L-463 OK: at a screen edge the tooltip flips and the grid stays inside it.
+  Not seen: a wrapped name. The longest name the anvil takes did not wrap
+  (the grid did not cover it).
+- Not seen: Redstone overlay on a server (no BDS of this version at hand,
+  L-414); the world map's size-limit warning (L-462).
+
 ## Bundle box, measured look (L-448, 2026-12-09)
 
 `767f7540` on main (DLL SHA-256

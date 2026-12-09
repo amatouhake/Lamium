@@ -36,10 +36,11 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
-- Shulker box contents in the tooltip (L-463, passed on `1d2c9597` and
-  `86526a5a` for the grid, its step with the frame and empty boxes): the
-  tooltip at a screen edge with the grid in it; a long (renamed) box name
-  the game wraps gets no grid over the text.
+- Shulker box contents in the tooltip (L-463, passed on `1d2c9597`,
+  `86526a5a` and `767f7540` for the grid, its step with the frame, empty
+  boxes and a screen edge): a box name the game wraps gets no grid over
+  the text (the anvil's longest name did not wrap; a name from a command
+  or another source may).
 - World map area image (L-462, passed on `a0ba2a32` to `86526a5a` for the
   rectangle, its plate and Save button, saves, Open folder and quitting
   mid-save): over the limit the plate warns, its button and the menu item
