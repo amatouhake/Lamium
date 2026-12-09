@@ -183,6 +183,50 @@ void settingsRowsTests() {
                   std::format("option {} keeps {} after normalization", option.id, chosen).c_str());
         }
     }
+    // L-464: a number's default and maximum are reachable by its steps, on the
+    // slider's grid and by the stepper from the minimum (the Recipes backdrop's
+    // step of 4 could not come back to its 50 %).
+    for (auto const& option : settings::options) {
+        if (!option.numeric) continue;
+        auto const& range = *option.numeric;
+        auto same = [](float a, float b) { return std::abs(a - b) <= 1e-4f * std::max(1.f, std::abs(b)); };
+        Settings value;
+        float const initial = std::get<float>(option.read(value));
+        check(initial >= range.minimum && initial <= range.maximum,
+              std::format("option {} starts within its range", option.id).c_str());
+        if (range.step > 0) {
+            auto onGrid = [&](float v) {
+                float const steps = (v - range.minimum) / range.step;
+                return std::abs(steps - std::round(steps)) <= 1e-3f;
+            };
+            check(onGrid(initial) && onGrid(range.maximum),
+                  std::format("option {}'s default and maximum lie on its slider's steps", option.id).c_str());
+        }
+        range.write(value, range.minimum);
+        value.normalize();
+        bool reachedDefault = same(std::get<float>(option.read(value)), initial), reachedMaximum = false;
+        for (int press = 0; press < 5000 && !reachedMaximum; ++press) {
+            float const before = std::get<float>(option.read(value));
+            option.adjust(value, 1);
+            float const after = std::get<float>(option.read(value));
+            if (after == before) break;
+            reachedDefault = reachedDefault || same(after, initial);
+            reachedMaximum = same(after, range.maximum);
+        }
+        check(reachedDefault && reachedMaximum,
+              std::format("option {}'s stepper reaches its default and maximum from its minimum", option.id).c_str());
+    }
+    // L-464: an Experimental feature is off until the player turns it on (DESIGN.md).
+    // The map layers below start on and show nothing until a map is open or a
+    // waypoint is made; whether they stay so is the maintainer's call (L-464).
+    std::set<std::string_view> const onUntilDecided{"radar", "waypoints", "mapMarks"};
+    for (auto const& feature : ui::features) {
+        if (!feature.experimental || feature.toggle.empty() || onUntilDecided.contains(feature.id)) continue;
+        auto found = std::find_if(settings::options.begin(), settings::options.end(),
+                                  [&](settings::Option const& option) { return option.id == feature.toggle; });
+        check(found != settings::options.end() && std::get<bool>(found->read(Settings{})) == false,
+              std::format("Experimental {} is off by default", feature.id).c_str());
+    }
     // Every name the UI resolves from the catalogs exists in every language
     // (L-158): checked from the catalogs, not the tables.
     for (auto locale : {"en_US", "ja_JP", "zh_CN", "zh_TW"}) {
