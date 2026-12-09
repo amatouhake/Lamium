@@ -1254,7 +1254,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"worldMap.saveImage", "保存为图片"},
     {"worldMap.areaPixels", "{} × {} 格，{} × {} 像素"},
     {"worldMap.areaTooLarge", "太大，无法保存: 总计最多 {} × {} 像素"},
-    {"worldMap.areaHint", "在区域内右键: 保存为图片  Esc: 取消"},
+    {"worldMap.areaHint", "Esc: 取消"},
     {"worldMap.imageBusy", "正在保存地图图片"},
     {"worldMap.imageComposing", "正在保存地图图片… {} / {} 区域"},
     {"worldMap.imageWriting", "正在写入地图图片…"},

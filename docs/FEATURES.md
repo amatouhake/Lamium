@@ -281,7 +281,7 @@ or per server address and port.
   for slime chunks and the radar; they are the same settings as in Lamium
   Settings.
 - Names show when the pointer is over a mark; an option shows them all.
-- Shift + drag chooses an area; right-click inside it saves it as a PNG in
+- Shift + drag chooses an area; its plate's button saves it as a PNG in
   `mods/Lamium/map-images/`, one pixel per block of the terrain shown
   (surface or cave), without marks, unrecorded parts transparent, at most
   8192 x 8192 pixels in all. The marks inside join the list's selection.

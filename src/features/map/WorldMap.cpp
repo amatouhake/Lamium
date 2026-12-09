@@ -153,7 +153,7 @@ struct Hit {
     int item = -1;
     MarkKey mark{}; // List rows and their switches: the entry they stand for.
 };
-enum class MenuKind { Ground, Waypoint, Placement, Shape, Area };
+enum class MenuKind { Ground, Waypoint, Placement, Shape };
 struct Menu {
     MenuKind kind;
     float x, y;    // Screen, where it was opened.
@@ -807,7 +807,6 @@ struct MenuRow {
     std::string text;
     std::optional<MenuItem> item;
     bool lineBefore = false;
-    bool enabled = true; // Greyed: the menu's head says why.
 };
 // ---- The chosen area (L-462) ----
 bool insideArea(float x, float y) {
@@ -860,11 +859,6 @@ std::string imageResultText(image_export::Result const& result) {
 }
 std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
     std::vector<MenuRow> rows;
-    if (menu.kind == MenuKind::Area) {
-        for (auto const& entry : areaMenu())
-            rows.push_back({ui::translated("worldMap.saveImage"), entry.item, entry.lineBefore, !areaRefusal()});
-        return rows;
-    }
     if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
         auto const* area = areaOf(menu.mark);
         auto visibility = ui::translated(area && area->visible ? "worldMap.hide" : "worldMap.show");
@@ -887,7 +881,6 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
         case MenuItem::Edit: text = ui::translated("worldMap.edit"); break;
         case MenuItem::ToggleVisible: text = ui::translated(w && w->visible ? "worldMap.hide" : "worldMap.show"); break;
         case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), ui::confirmDelete(), menu.armed); break;
-        case MenuItem::SaveImage: text = ui::translated("worldMap.saveImage"); break;
         }
         rows.push_back({std::move(text), entry.item, entry.lineBefore});
     }
@@ -915,7 +908,6 @@ Request chooseMenu(int index) {
         }
         return request;
     }
-    if (!rows[static_cast<size_t>(index)].enabled) return request;
     auto item = *rows[static_cast<size_t>(index)].item;
     auto const* w = menu.kind == MenuKind::Waypoint ? waypointOf(set, menu.mark) : nullptr;
     if (menu.kind == MenuKind::Waypoint && !w) { state.menu.reset(); return request; }
@@ -952,7 +944,6 @@ Request chooseMenu(int index) {
         select(menu.mark, false);
         break;
     case MenuItem::ToggleVisible: changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; }); break;
-    case MenuItem::SaveImage: saveArea(); break;
     case MenuItem::Delete: break;
     }
     return request;
@@ -2339,15 +2330,8 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto set = waypoints::current();
     auto rows = menuRows(*state.menu, set);
     std::string head;
-    bool headWarns = false;
     auto const& m = *state.menu;
-    if (m.kind == MenuKind::Area) {
-        if (!state.area) { state.menu.reset(); return; }
-        auto a = state.area->blocks();
-        auto refusal = areaRefusal();
-        headWarns = refusal.has_value();
-        head = refusal ? *refusal : ui::translated("worldMap.areaSize", a.width(), a.height());
-    } else if (m.kind == MenuKind::Ground)
+    if (m.kind == MenuKind::Ground)
         head = m.known ? std::format("{}, {}, {}", m.worldX, m.worldY, m.worldZ)
                        : std::format("{}, ?, {}  {}", m.worldX, m.worldZ, ui::translated("worldMap.unrecorded"));
     else if (m.kind == MenuKind::Placement || m.kind == MenuKind::Shape) {
@@ -2376,7 +2360,7 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
     x = snap(x), y = snap(y), width = right - x, height = bottom - y;
     ui::fill(context, x, y, width, height, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, width, height, ui::palette::keyEdge);
-    ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, headWarns ? ui::palette::warning : ui::palette::faint);
+    ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, ui::palette::faint);
     ui::fill(context, x + 1, y + 9, width - 2, 1, ui::palette::white, .14f);
     // The menu swallows clicks on its head, lines and padding too; its rows lie over this.
     state.hits.push_back({x, y, width, height, Target::None});
@@ -2387,11 +2371,11 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
             iy += lineHeight;
         }
         bool danger = rows[i].item == MenuItem::Delete;
-        bool over = rows[i].enabled && hovering(x, iy, width, itemHeight);
+        bool over = hovering(x, iy, width, itemHeight);
         if (danger && m.armed) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::danger);
         else if (over) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::white, .07f);
         ui::label(context, x + pad, iy + 1, width - 2 * pad, rows[i].text,
-                  !rows[i].enabled ? ui::palette::faint : danger && over && !m.armed ? ui::palette::dangerText : ui::palette::text);
+                  danger && over && !m.armed ? ui::palette::dangerText : ui::palette::text);
         state.hits.push_back({x, iy, width, itemHeight, Target::Menu, static_cast<int>(i)});
         iy += itemHeight;
     }
@@ -2557,10 +2541,9 @@ Request press(float x, float y, bool right) {
     commitName();
     bool onMap = y > state.top && y < state.view.height - bottomHeight && !hit;
     if (right) {
-        // Inside the chosen area its own menu; outside, a click lets the area go.
-        if (onMap && insideArea(x, y)) state.menu = Menu{MenuKind::Area, x, y};
-        else if (onMap) {
-            state.area.reset();
+        // The ground or mark menu, inside the chosen area too; outside, the area goes.
+        if (onMap) {
+            if (!insideArea(x, y)) state.area.reset();
             openMenu(x, y);
         }
         return request;

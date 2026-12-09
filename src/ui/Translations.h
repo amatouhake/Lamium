@@ -1263,7 +1263,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"worldMap.saveImage", "Save as image", "画像で保存"},
     {"worldMap.areaPixels", "{} x {} blocks, {} x {} px", "{} × {} ブロック、{} × {} ピクセル"},
     {"worldMap.areaTooLarge", "Too large to save: at most {} x {} pixels in all", "大きすぎて保存できません: 合計 {} × {} ピクセルまで"},
-    {"worldMap.areaHint", "Right-click inside: save as image  Esc: clear", "範囲内で右クリック：画像で保存　Esc：解除"},
+    {"worldMap.areaHint", "Esc: clear", "Esc：解除"},
     {"worldMap.imageBusy", "A map image is being saved", "地図の画像を保存中です"},
     {"worldMap.imageComposing", "Saving the map image... {} / {} regions", "地図の画像を保存中… {} / {} 領域"},
     {"worldMap.imageWriting", "Writing the map image...", "地図の画像を書き出し中…"},

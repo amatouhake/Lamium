@@ -2112,7 +2112,7 @@ window.LAMIUM_DATA = {
  "worldMap.saveImage": ["Save as image","画像で保存","保存为图片","儲存為圖片"],
  "worldMap.areaPixels": ["{} x {} blocks, {} x {} px","{} × {} ブロック、{} × {} ピクセル","{} × {} 格，{} × {} 像素","{} × {} 格，{} × {} 像素"],
  "worldMap.areaTooLarge": ["Too large to save: at most {} x {} pixels in all","大きすぎて保存できません: 合計 {} × {} ピクセルまで","太大，无法保存: 总计最多 {} × {} 像素","太大，無法儲存: 總計最多 {} × {} 像素"],
- "worldMap.areaHint": ["Right-click inside: save as image  Esc: clear","範囲内で右クリック：画像で保存　Esc：解除","在区域内右键: 保存为图片  Esc: 取消","在區域內右鍵: 儲存為圖片  Esc: 取消"],
+ "worldMap.areaHint": ["Esc: clear","Esc：解除","Esc: 取消","Esc: 取消"],
  "worldMap.imageBusy": ["A map image is being saved","地図の画像を保存中です","正在保存地图图片","正在儲存地圖圖片"],
  "worldMap.imageComposing": ["Saving the map image... {} / {} regions","地図の画像を保存中… {} / {} 領域","正在保存地图图片… {} / {} 区域","正在儲存地圖圖片… {} / {} 區域"],
  "worldMap.imageWriting": ["Writing the map image...","地図の画像を書き出し中…","正在写入地图图片…","正在寫入地圖圖片…"],

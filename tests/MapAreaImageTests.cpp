@@ -1,5 +1,4 @@
 #include "features/map/MapAreaImage.h"
-#include "features/map/WorldMapMenu.h"
 #include <set>
 void check(bool, char const*);
 namespace {
@@ -66,10 +65,6 @@ void marks() {
     taken = marksInside(noPoints, {100, 100, 110, 110}, 2);
     check(taken.listKind == 2 && taken.keys.empty(), "an empty area keeps the listed layer");
 }
-void menu() {
-    auto rows = areaMenu();
-    check(rows.size() == 1 && rows[0].item == MenuItem::SaveImage && !rows[0].lineBefore, "inside the area the menu saves it as an image");
-}
 }
 void mapAreaImageTests() {
     drag();
@@ -77,5 +72,4 @@ void mapAreaImageTests() {
     name();
     pieces();
     marks();
-    menu();
 }

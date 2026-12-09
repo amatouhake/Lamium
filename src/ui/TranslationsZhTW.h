@@ -1254,7 +1254,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"worldMap.saveImage", "儲存為圖片"},
     {"worldMap.areaPixels", "{} × {} 格，{} × {} 像素"},
     {"worldMap.areaTooLarge", "太大，無法儲存: 總計最多 {} × {} 像素"},
-    {"worldMap.areaHint", "在區域內右鍵: 儲存為圖片  Esc: 取消"},
+    {"worldMap.areaHint", "Esc: 取消"},
     {"worldMap.imageBusy", "正在儲存地圖圖片"},
     {"worldMap.imageComposing", "正在儲存地圖圖片… {} / {} 區域"},
     {"worldMap.imageWriting", "正在寫入地圖圖片…"},

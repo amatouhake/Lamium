@@ -177,12 +177,12 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   keeps its shape, the rest under "+N ▾"; named from the identifier ("example:sky_islands"
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
-- Area image ([L-462](backlog/done/L-462.md)): Shift + left drag draws a box on whole blocks (the wheel still zooms);
-  a plate ("W x H blocks, W x H px [Save as image]" on the names' translucent plate, at its lower left or inside along
-  its bottom edge; the button greyed until release) stays, and its marks (L-462 has which) become the list's
-  selection. The right-click menu inside has "Save as image" too; Esc or a click outside clears it. One pixel per
+- Area image ([L-462](backlog/done/L-462.md)): Shift + left drag draws a box on whole blocks; a plate ("W x H blocks,
+  W x H px [Save as image]" on the names' translucent plate, at its lower left or inside along its bottom edge; the
+  button greyed until release) stays, and its marks become the list's selection. The button is the only way to save
+  (right-click inside gives the ground or mark menu, the area kept); Esc or a click outside clears it. One pixel per
   block of the terrain shown (`shadeRegion`), no marks, unrecorded parts transparent; at most 8192 x 8192 px (beyond,
-  or while one saves, both are greyed and the plate says why). The worker composes it a region a turn, progress in the
+  or while one saves, the button is greyed and the plate says why). Composed a region a worker turn, progress in the
   notice box; a writer thread writes `mods/Lamium/map-images/<dimension>_<x>_<z>_<date-time>.png`, then the notice
   offers "Open folder" (a toast if the map closed). World exit, a clear or the player's dimension change drops it; a
   drop while the PNG is encoded waits for stb (about 4 s at the limit) and writes nothing.
