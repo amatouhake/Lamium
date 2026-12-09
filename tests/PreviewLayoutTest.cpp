@@ -156,9 +156,13 @@ void testBundleBox() {
     CHECK_RECT(twelve.bar(), 421.f, 334.f, 497.f, 346.f);
     CHECK_RECT(twelve.nameLine(), 419.f, 255.f, 496.f, 268.f);
     CHECK(!twelve.nameBox);
-    // Fewer stacks than cells: the empty cells come first, as in the game's panel.
+    // Fewer stacks than cells: filled from the top left, the empty cells last (the game's panel has them first).
     auto const two = box::place(2, 117.f, 404.f, 240.f, 640.f, 360.f);
-    CHECK_RECT(two.cellOf(0), 460.f, 269.f, 478.f, 287.f);
+    CHECK_RECT(two.cellOf(0), 420.f, 269.f, 438.f, 287.f);
+    CHECK_RECT(two.cellOf(1), 440.f, 269.f, 458.f, 287.f);
+    auto const nineteen = box::place(19, std::nullopt, 0.f, 0.f, 640.f, 360.f);
+    CHECK_RECT(nineteen.cellOf(5), 16.f, 49.f, 34.f, 67.f);
+    CHECK_RECT(nineteen.cellOf(18), 76.f, 89.f, 94.f, 107.f);
     CHECK_RECT(*two.nameBox, 396.f, 229.f, 521.f, 250.f);
     // An empty bundle: no rows, the bar right under the name line (90x43).
     auto const empty = box::place(0, std::nullopt, 10.f, 10.f, 640.f, 360.f);

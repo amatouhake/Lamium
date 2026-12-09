@@ -47,10 +47,10 @@ struct Layout {
     Rect frame;
     std::optional<Rect> nameBox;
 
-    // Stack `i` (newest first). The grid fills from the end as the game's panel does: empty cells come first.
+    // Stack `i` (newest first), from the top left with the empty cells last: the game's panel fills from the end, but
+    // then the stacks the wheel reaches start mid-row and spread over one row more (maintainer 2026-12-09).
     [[nodiscard]] constexpr Rect cellOf(int i) const {
-        int const k = shape.rows * shape.columns - stacks + i;
-        float const x = frame.x0 + padding + (k % shape.columns) * pitch + 1, y = frame.y0 + gridTop + (k / shape.columns) * pitch + 1;
+        float const x = frame.x0 + padding + (i % shape.columns) * pitch + 1, y = frame.y0 + gridTop + (i / shape.columns) * pitch + 1;
         return {x, y, x + cell, y + cell};
     }
     [[nodiscard]] constexpr Rect bar() const {
