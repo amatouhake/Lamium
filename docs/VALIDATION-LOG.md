@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## A search hit brings its upper row; the guide's corner (L-475, 2026-12-09)
+
+`26d37b0e` on main (DLL SHA-256
+`b5eba6bfdc1ad347b47115b34d60b9b70d6c71396e5ff6091ed90856e5298a10`),
+1.26.60.05 Dev, by the maintainer.
+- L-475 OK: a search for "Temporary death point" lists "Record the death
+  point" above it with the row one step in, and one for "Name display"
+  lists Dimension and Biome; a search for the held flip key lists it
+  under "Show in the world" by its short name; the last row of a
+  feature, and of the rows under a row, ends its guide in a full corner.
+
 ## Rows under a row drawn one step in (L-475, 2026-12-09)
 
 `daa0dac8` on main (DLL SHA-256

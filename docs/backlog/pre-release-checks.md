@@ -36,11 +36,6 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
-- Rows under a row (L-475; the step in seen 2026-12-09, `daa0dac8`), not
-  seen: a search for "Temporary death point" lists "Record the death
-  point" above it, one for "Name display" lists Dimension and Biome, one
-  for the held flip key lists "Show in the world"; the last row of a
-  feature and of the rows under a row ends its guide in a full corner.
 - Row order (L-474; the orders and the keys under their row seen
   2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
   ("Waypoints > Flip the world display while held").
