@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The panel editor's drop without the chip's flash (L-479, 2026-12-10)
+
+`7f7019d3` on main (DLL SHA-256
+`987ddaff6d21a7ec8ecdb61bdd8a2ac8754b9989948a6bd519da40029740ca56`),
+1.26.60.05 Dev, by the maintainer.
+- OK: a panel dropped on the tray shows as a chip there.
+- OK: that chip dragged to a region and dropped no longer shows in the
+  tray for an instant.
+- OK: nothing else changed.
+
 ## The panel editor's own panel, tidied (L-479, 2026-12-10)
 
 `68a0ec7b` on main (DLL SHA-256
