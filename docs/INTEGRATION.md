@@ -59,7 +59,7 @@ Depends on C. Size: small once C exists.
 
 ### E. Settings cross-links
 
-Feature help could link related features (Tool Switch with Tool Protection,
+Feature help could link related features (Tool switch with Tool protection,
 Map with Waypoints and Schematics). Size: small. Risk: low. Useful but not
 integration in the sense above.
 

@@ -98,7 +98,7 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
    and dimension change; one that holds input or changes game state also on
    focus loss, so nothing stays stuck. Draw-only changes (HUD placement and
    hiding) are decided per draw and kept while the window is unfocused. A
-   lock the player switched on (Permanent Sneak and Sprint, Auto Attack/Use)
+   lock the player switched on (Permanent sneak and sprint, Auto attack/use)
    stays on through focus loss, and an automatic item move that holds no
    input and ends by itself may finish. Each feature's answer is a line in
    docs/LIFECYCLE.md.

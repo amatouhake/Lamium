@@ -33,6 +33,19 @@ terminology. Send them as a pull request that edits the language's file
   example 靈魂出竅 for FreeCamera, 環顧四周 for Freelook). Item, block and
   biome names always use the game's own text.
 
+Words Lamium keeps to (decided 2026-12-09, L-416):
+
+- English feature names capitalize their first word only ("Night vision",
+  "Tool switch"), but for HUD, NBT, FreeCamera, Freelook and English.
+- The game's own parts are "the game's" (ゲームの), never "vanilla" or
+  バニラ; 標準 means a default only.
+- Japanese: スロット for a slot (枠 is a frame), 隠す for hiding, ミラー for
+  mirroring, 目印 for a mark, ウィンドウ for a window, ティック for a tick.
+  並び is the order of items, 配置 the placing of blocks and HUD parts. A
+  background has 不透明度; 濃さ is a strength.
+- Distances: a radius around the player is "Range" (範囲), a cut-off "Show
+  up to" (表示する距離). A number and its unit are apart by a space.
+
 If you would rather not open a pull request, open an issue with the
 language, where the text appears, the current text and your wording
 ([Contributing](../CONTRIBUTING.md)).

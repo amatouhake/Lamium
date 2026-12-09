@@ -34,7 +34,7 @@ append-only action ids and default keys in `src/input/Binding.h`.
 
 | Row | Examples | Key on the parent row | Keys on child rows |
 |---|---|---|---|
-| 1. Feature with a saved switch | Night Vision, Minimap, Sorting, Waypoints | Toggles that switch. **Always provided**, unbound by default | The feature's commands (row 4) |
+| 1. Feature with a saved switch | Night vision, Minimap, Sorting, Waypoints | Toggles that switch. **Always provided**, unbound by default | The feature's commands (row 4) |
 | 2. Session feature (no saved state) | Zoom, Freelook, FreeCamera, permanent sneak | Starts/stops it (hold or toggle, per its Activation) | Commands such as speed |
 | 3. Named command without a switch | Settings screen, Schematic menu | Runs that command | none |
 | 4. Command inside a feature | Sort now, Add here, open its screen, cycle a mode, hold-to-do | never on the parent | one row per command |
@@ -96,12 +96,12 @@ append-only action ids and default keys in `src/input/Binding.h`.
   `A` and `W` for an item's recipes, uses, favorite and wanted on item
   screens and `Backspace` for back in the recipe view (L-359; Sort lost `R`),
   `Ctrl+F` the item list's search field (2026-11-21, L-377),
-  `M` world map, `Tab` player list (hold), `F3` Debug View, `F3+B` Hitboxes,
-  `F3+G` Chunk Borders (Java's debug keys, 2026-09-27), right button Fake
+  `M` world map, `Tab` player list (hold), `F3` Debug view, `F3+B` Hitboxes,
+  `F3+G` Chunk borders (Java's debug keys, 2026-09-27), right button Fake
   Offhand use, `F` swap with offhand (2026-10-06, Java's key; Bedrock has
   none), `Alt+Wheel` move the schematic target away/closer (2026-10-21).
   Record the date when one is added.
-- Night Vision is unbound: `J` had no mnemonic and `N` is Bedrock's
+- Night vision is unbound: `J` had no mnemonic and `N` is Bedrock's
   notifications key. Saved bindings, explicit unbinds included, win over
   changed defaults; no saved binding or action id is rewritten.
 - New action ids are appended, never reordered.
@@ -267,7 +267,7 @@ append-only action ids and default keys in `src/input/Binding.h`.
   to hover. The footer keeps the description and, for a binding on the
   game's click or keys, that note.
 - (Decided 2026-10-06, L-97) Colliding settings: when one option's value
-  defeats another (a fetch slot equal to Fake Offhand's target slot), every
+  defeats another (a fetch slot equal to Fake offhand's target slot), every
   row involved draws its stepper frame and value in the warning color, and
   selecting one shows the reason in the warning color in the footer.
 - (Decided 2026-11-01, L-293 follow-up) A stepper value cut with "..." shows

@@ -161,7 +161,7 @@ Decided by the maintainer on 2026-11-28.
   call passes through them (`placing`). They act on the client thread
   only: in a local world the integrated server calls the same game mode
   and packet functions on its thread, which pass straight to the game (as
-  Edge Guard, L-406). The aim shown each auth input remembers a ghost no
+  Edge guard, L-406). The aim shown each auth input remembers a ghost no
   candidate places for 250 ms (`noWayMemo`) instead of asking every
   candidate each tick; a press always asks.
 - Settings field `schematic.placementAssist`, option, store, row

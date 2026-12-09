@@ -14,7 +14,7 @@ Elements: **Info lines**, **Target**, **Status**, **Toast**, **Zoom
 magnification**, **Durability**, **Minimap**, **Schematic HUD**, **Player
 list**, **Inventory**, **Used slots HUD** and **Status effects** are Lamium's;
 **Chat**, **Paper doll**, **Scoreboard** and **Boss bars** are the game's own
-parts, in the editor only while Game HUD placement places them. Feature
+parts, in the editor only while Game HUD places them. Feature
 documents describe the contents of the latter elements. The **Debug** panel
 is fixed to the screen edges and is not an element.
 
@@ -158,7 +158,7 @@ is fixed to the screen edges and is not an element.
   Defaults on: exact position, facing, biome, FPS. Names follow the game's
   own position line (L-223): "Position" / 位置 is the whole-number block
   position, as Show Coordinates prints it; "Exact position" / 正確な位置 has
-  decimals; the target card's row is "Position" too; Debug View keeps "XYZ"
+  decimals; the target card's row is "Position" too; Debug view keeps "XYZ"
   and "Block". Default order, also the settings rows' order (L-219):
   position (exact position, position, target block, scaled coordinates,
   chunk, dimension, biome), view (facing, rotation, yaw, pitch), movement
@@ -231,12 +231,12 @@ is fixed to the screen edges and is not an element.
   notices only; a message saying what an action did (waypoint added,
   schematic saved, restore ended) and a warning show either way.
 - **Line height and per-line backgrounds** (L-98): the Info HUD, Status and
-  Debug View share one "HUD line height", 9-16 GUI units (default 12). Info,
+  Debug view share one "HUD line height", 9-16 GUI units (default 12). Info,
   Status and the player list add "Per line" to their Background choice; the
-  Debug View has "Background: None / Per line". Each line gets a band of its
+  Debug view has "Background: None / Per line". Each line gets a band of its
   text width plus 1 unit each side, rows touch, text centered in the band; on
   an element anchored to the right the bands and text line up on the right
-  edge. Defaults: Info HUD per line, Status on a card, Debug View per line.
+  edge. Defaults: Info HUD per line, Status on a card, Debug view per line.
 - **Debug** (L-54): a two-column panel modeled on Java's F3 screen, off by
   default, toggled by F3. Not a HUD element: the left column hangs from the
   top-left inset and the right column from the top-right (moved down only as
@@ -257,10 +257,10 @@ is fixed to the screen edges and is not an element.
 
 ## Paper doll always shown (L-447)
 
-A default-off switch of its own (unbound key), beside Game HUD placement
+A default-off switch of its own (unbound key), beside Game HUD
 and independent of it: the game's paper doll stays shown the whole time in
 play instead of only for a while after sneaking, sprinting, swimming or
-flying. Hiding wins: Debug View, the Info HUD over the doll, Game HUD
+flying. Hiding wins: Debug view, the Info HUD over the doll, Game HUD
 placement's Hidden and F1. Where the doll is and how large stays Game HUD
 placement's.
 
@@ -271,7 +271,7 @@ placement's.
 - Off, the game's count resumes from 1, so the doll fades out as after an
   action. Draw-only: nothing to restore on focus loss or world exit.
 
-## Game HUD placement (L-321, L-309, L-323, L-334)
+## Game HUD (L-321, L-309, L-323, L-334)
 
 What HUD layout places of the game's own HUD is one feature with a saved,
 default-off main switch and a row per part (chat, paper doll, scoreboard,
@@ -279,7 +279,7 @@ boss bars). Each row is Standard (the game's own), Placed (moved and scaled
 by the layout) or Hidden (not drawn), saved as the part switch and a show
 value. The chat starts Standard, the other parts Placed, so switching the
 feature on moves nothing (L-349). Each part has one unbound key that steps Standard,
-Placed, Hidden like Tool Switch's drop priority; with the main switch off it
+Placed, Hidden like Tool switch's drop priority; with the main switch off it
 changes the choice only and says so. The boss bars' key is the old Hide boss
 bars key. The main switch off leaves every part the game's and keeps the
 choices. The hotbar is not part of it.
@@ -370,7 +370,7 @@ choices. The hotbar is not part of it.
   `TargetCard.h`, `TargetRows.h`, `TargetPick.h`, `TargetInfo.cpp`,
   `SchematicTarget.h` (Target), `DebugLines.h` / `DebugVanillaHud.cpp`
   (Debug), `ChatPosition.cpp`, `ScoreboardPosition.cpp`,
-  `BossBarPosition.cpp` (Game HUD placement).
+  `BossBarPosition.cpp` (Game HUD).
 - Settings: `Settings.h` `information` and `ui` groups (`targetDistance`,
   `hudBackgroundOpacity`, the Game HUD part switches).
 

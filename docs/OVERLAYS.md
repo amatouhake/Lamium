@@ -3,7 +3,7 @@
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/OVERLAYS.md`.
 
 World-space overlays drawn by Lamium: Shapes (block-grid building guides with
-their own view and per-world file), Chunk Borders, Hitboxes, and the shared
+their own view and per-world file), Chunk borders, Hitboxes, and the shared
 face/line drawing that the light overlay ([LIGHT-OVERLAY.md](LIGHT-OVERLAY.md)),
 the breaking restriction ([RESTRICTIONS.md](RESTRICTIONS.md)) and Schematics
 ([SCHEMATIC.md](SCHEMATIC.md)) also use.
@@ -12,7 +12,7 @@ Settings and keys:
 - Shape rendering: switch with the `toggleshapes` key on the parent row, the
   `openshapes` command on a child row (both unbound). Shapes also open from
   the pinned sidebar entry.
-- Chunk Borders: default off, `chunkborders` key, default `F3+G`.
+- Chunk borders: default off, `chunkborders` key, default `F3+G`.
 - Hitboxes: `hitboxes` key, default `F3+B`.
 
 ## Behavior
@@ -20,19 +20,19 @@ Settings and keys:
 ### World overlays
 
 - Block-grid shapes show the blocks that form the shape, not smooth
-  wireframes. Wireframes are for Chunk Borders and Hitboxes. Turning center
+  wireframes. Wireframes are for Chunk borders and Hitboxes. Turning center
   snapping off never turns a building guide into a smooth mesh.
 - (Decided 2026-10-12) Against the vanilla block selection outline (the black
   frame on the targeted block): position markers win, building guides yield.
-  Chunk Borders, Hitboxes and the schematic corners and save area draw over
+  Chunk borders, Hitboxes and the schematic corners and save area draw over
   it; Shapes and the light overlay let it show over them; the breaking
   restriction leaves the targeted block out. `Depth.h` holds the pulls that
   set this order.
-- (Decided 2026-10-07) World-space overlays (Chunk Borders, Hitboxes, light
+- (Decided 2026-10-07) World-space overlays (Chunk borders, Hitboxes, light
   levels, Shapes, schematic ghosts) stay visible with vanilla Hide HUD (F1).
   Screen HUD elements and in-world waypoint markers hide with it (L-106,
   L-107).
-- (Decided) Line overlays get per-batch colors so Chunk Borders and Hitboxes
+- (Decided) Line overlays get per-batch colors so Chunk borders and Hitboxes
   follow Java's F3+G / F3+B color coding.
 - Meshes are rebuilt only when a shape changes, never per frame.
 
@@ -45,7 +45,7 @@ front of the block face at any distance and angle; an offset along the
 normal is allowed only toward the side the camera must be on (light tints
 lift into their air cell); layers drawn over each other use increasing
 pulls. Pulls: schematic ghosts .998; faces and light tints .997; light
-digits and marks over the selection outline .995; Chunk Borders and
+digits and marks over the selection outline .995; Chunk borders and
 Hitboxes .994; light digit lines .993 (save-area corners in between, see
 the file).
 
@@ -175,7 +175,7 @@ faces/lines are never stored.
   flushes it, then replaces the destination; on failure it removes only its
   own temporary file and leaves the destination intact.
 
-### Chunk Borders
+### Chunk borders
 
 Draws the current chunk's walls with a yellow 2-block grid, blue 16-block
 section lines and current-chunk corners, and red neighbor-chunk corners,
@@ -218,10 +218,10 @@ outline or glow is not taken up
 
 ### Line drawing
 
-Chunk Borders and Hitboxes submit grouped per-color line batches through the
+Chunk borders and Hitboxes submit grouped per-color line batches through the
 shared tessellator path, pulled toward the eye by `worldLinePull`, and keep
 no actor or player pointer across frames. `drawLines()` submits each
-nonempty color group separately (up to five for Chunk Borders, three for
+nonempty color group separately (up to five for Chunk borders, three for
 Hitboxes) with the `LineColor.h` selection-outline material and that group's
 shader color, restored after every draw; vertex colors stay for the `debug`
 fallback.
@@ -271,7 +271,7 @@ fallback.
   fighting the terrain (replaced by the `Depth.h` rules, L-110).
 - Lines on block faces without a pull break into dashes (L-157); a pull of
   .996 still lets the selection outline cover them.
-- Chunk Borders and Hitboxes as one vertex-colored `debug` mesh: colors lost
+- Chunk borders and Hitboxes as one vertex-colored `debug` mesh: colors lost
   in Vibrant Visuals (L-176).
 
 ## Limits
@@ -280,5 +280,5 @@ fallback.
   only; there is no in-screen load retry after a failed load.
 - Ender Dragon part boxes are not shown.
 - In-game coverage, graphics modes, resource packs and performance:
-  [VALIDATION.md](VALIDATION.md) rows "Shapes (L-13)" and "Chunk Borders
+  [VALIDATION.md](VALIDATION.md) rows "Shapes (L-13)" and "Chunk borders
   (L-10), Hitboxes (L-11, L-51)".

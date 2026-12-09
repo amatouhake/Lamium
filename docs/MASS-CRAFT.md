@@ -1,4 +1,4 @@
-# Mass Craft
+# Mass craft
 
 Crafting one recipe over and over while a key is held, taking the product
 and throwing it out, at the inventory and the crafting table. A setting of

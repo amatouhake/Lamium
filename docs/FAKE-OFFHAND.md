@@ -1,4 +1,4 @@
-# Fake Offhand
+# Fake offhand
 
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/FAKE-OFFHAND.md`.
 
@@ -6,7 +6,7 @@ Uses a configured hotbar slot as a second hand while the activation binding
 is held: blocks placed and instant items used from that slot without
 selecting it. Under Inventory, off by default (`inventory.fakeOffhand`).
 Rows: "Target slot" (`fakeOffhandSlot`, 1-9, default 9), the toggle action
-`fakeoffhand` (unbound) and the hold action "Fake Offhand activation"
+`fakeoffhand` (unbound) and the hold action "Fake offhand activation"
 (`fakeoffhanduse`, right click by default). It performs no inventory
 transfer and does not use the real offhand (that is Offhand swap, L-94).
 Decision records: [L-49](backlog/done/L-49.md) (placement),
@@ -116,7 +116,7 @@ uses stay available.
   physical down is suppressed.
 - Any other binding (L-288, L-292): replays the captured vanilla use edges
   with the borrowed slot selected, only while a build tick has a slot. Such
-  a binding asks for the Fake Offhand, so the primary item does not keep
+  a binding asks for the Fake offhand, so the primary item does not keep
   priority, and an interactive block aimed without sneaking is opened with
   the borrowed slot selected. With the target slot itself selected, a press
   borrows nothing and sends the vanilla use edge, held until the key is
@@ -127,11 +127,11 @@ uses stay available.
   interactive-block choice takes Sneak Placement's sneak state instead of
   the player's, for every binding: the slot's block is placed on a chest
   with an empty main hand; with "Open while sneaking", sneaking opens it.
-  Without that option such a chest opens only with Fake Offhand off or its
+  Without that option such a chest opens only with Fake offhand off or its
   slot empty. When Sneak Placement holds a use back and replays it, the
   replay selects the slot the use came from for that call only.
-- Auto Elytra reads the target slot's fireworks for its jump trigger
-  ([EQUIPMENT.md](EQUIPMENT.md) "Auto Elytra").
+- Auto elytra reads the target slot's fireworks for its jump trigger
+  ([EQUIPMENT.md](EQUIPMENT.md) "Auto elytra").
 
 ### Selection and holds
 
@@ -229,6 +229,6 @@ Observed in game (trace builds):
   covers them.
 - Server acceptance of the borrowed selection is not established beyond
   everyday use.
-- Unchecked in game: the "Fake Offhand (L-49, L-95)" row in
+- Unchecked in game: the "Fake offhand (L-49, L-95)" row in
   [VALIDATION.md](VALIDATION.md); the own key with eating, a bow, a shield
   or a trident ([L-342 Lower findings of the 2026-11-14 review, kept for later](backlog/done/L-342.md)).

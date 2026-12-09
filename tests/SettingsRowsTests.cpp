@@ -227,6 +227,30 @@ void settingsRowsTests() {
         check(found != settings::options.end() && std::get<bool>(found->read(Settings{})) == false,
               std::format("Experimental {} is off by default", feature.id).c_str());
     }
+    // L-464 check 11: an English feature name capitalizes its first word only, but for
+    // proper names and abbreviations (L-416 rule 8).
+    {
+        auto sentenceCase = [](std::string_view name) {
+            static constexpr std::string_view kept[]{"HUD", "NBT", "FreeCamera", "Freelook", "English"};
+            bool first = true;
+            for (size_t at = 0; at < name.size();) {
+                auto end = name.find(' ', at);
+                if (end == std::string_view::npos) end = name.size();
+                auto word = name.substr(at, end - at);
+                if (!first && !word.empty() && word[0] >= 'A' && word[0] <= 'Z'
+                    && std::ranges::find(kept, word) == std::end(kept)) return false;
+                first = false;
+                at = end + 1;
+            }
+            return true;
+        };
+        check(!sentenceCase("Night Vision") && !sentenceCase("Hide Offhand Item") && sentenceCase("Night vision")
+              && sentenceCase("Info HUD") && sentenceCase("FreeCamera") && sentenceCase("Search English names too"),
+              "the feature name check tells title case from sentence case");
+        for (auto const& feature : ui::features)
+            check(sentenceCase(translate(feature.name)),
+                  std::format("feature {}'s English name capitalizes only its first word", feature.id).c_str());
+    }
     // Every name the UI resolves from the catalogs exists in every language
     // (L-158): checked from the catalogs, not the tables.
     for (auto locale : {"en_US", "ja_JP", "zh_CN", "zh_TW"}) {

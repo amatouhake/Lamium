@@ -4,14 +4,14 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 
 Breaking Restriction keeps mining inside a region anchored where the attack
 press starts, so ground can be leveled and tunnels dug without breaking past
-a chosen level or face. Placement restriction is not implemented. Edge Guard
+a chosen level or face. Placement restriction is not implemented. Edge guard
 stops walking off block edges without sneaking. The breaking mining session
-is shared with Tool Protection and Tool Switch.
+is shared with Tool protection and Tool switch.
 
 Settings and keys: Breaking Restriction switch (`breakingrestriction`
 toggle) with its mode (`cyclebreakingmode` cycles it) and the height band
-`breakingBand` (1-16, default 2) under the "Block Restrictions" heading;
-Edge Guard switch (`edgeguard` toggle) with "Stop inside the edge by"
+`breakingBand` (1-16, default 2) under the "Block restrictions" heading;
+Edge guard switch (`edgeguard` toggle) with "Stop inside the edge by"
 (`interaction.edgeMargin`). All keys unbound by default. The whole plan,
 placement included, is reopened for redesign:
 [L-15 Breaking and placement restrictions](backlog/L-15.md).
@@ -39,8 +39,8 @@ region. No Minecraft pointers are stored.
 - `PressAnchor` (pure, tested) holds the region for one attack press. The
   first block mined in a press anchors it (mode from the settings, axis from
   the mined face); a release or a new press ends it. The attack button state
-  comes from vanilla's own button handlers through the Auto Attack/Use
-  adapter (`periodic::attackButton()`), so Auto Attack's synthetic presses
+  comes from vanilla's own button handlers through the Auto attack/use
+  adapter (`periodic::attackButton()`), so Auto attack's synthetic presses
   count too. A call made without a held press does not anchor and is allowed.
 - Toggling, changing the mode, world exit and dimension change clear the
   anchor.
@@ -60,7 +60,7 @@ region. No Minecraft pointers are stored.
 ### Mining session (L-73 B)
 
 `MiningSession.cpp` owns the GameMode start/continue/stop hooks for the
-client's own player and asks Breaking Restriction, Tool Protection and Tool
+client's own player and asks Breaking Restriction, Tool protection and Tool
 Switch in that order (`MiningSession.h`, pure and tested). The first answer
 other than Proceed is applied and later features are not asked:
 
@@ -69,10 +69,10 @@ other than Proceed is applied and later features are not asked:
 - Pause: keep the session without progress; progress already made is aborted
   through vanilla's stop, and the next allowed call restarts through vanilla's
   start so the server gets a start action again.
-- Restart: Tool Switch fetched a tool; start afresh on this block.
+- Restart: Tool switch fetched a tool; start afresh on this block.
 
-A restart the session makes is not a new press for Tool Protection, and the
-pause's own stop is not a stop for Tool Switch. The integrated server's
+A restart the session makes is not a new press for Tool protection, and the
+pause's own stop is not a stop for Tool switch. The integrated server's
 player in a local world is left to vanilla. `destroyBlock` is still gated by
 Breaking Restriction directly (creative instant breaks go through it).
 
@@ -91,7 +91,7 @@ Rules any placement gate must meet before it is connected:
 - Do not cancel unrelated item use or container interaction because the hit
   block is out of range.
 
-### Edge Guard
+### Edge guard
 
 (Decided 2026-10-12, L-160/L-161.)
 
@@ -173,7 +173,7 @@ v26.51.3 event source for API semantics only):
   item consumption. The trace build has not been run yet.
 - Do not claim packet suppression or complete enforcement from tests or
   local checks. Breaking on servers is unchecked.
-- Edge Guard: slippery blocks slide further than the guard expects.
+- Edge guard: slippery blocks slide further than the guard expects.
 - Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking Restriction,
-  press-anchored modes and height band (L-15 step 1)" and "Edge Guard (L-40,
+  press-anchored modes and height band (L-15 step 1)" and "Edge guard (L-40,
   L-160..L-162)".

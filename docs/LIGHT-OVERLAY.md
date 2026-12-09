@@ -50,7 +50,7 @@ a fixed north/east/south/west up).
 
 ## Redstone power (L-414)
 
-A separate switch under In the world, "Redstone Power Overlay" (`overlays.redstone`,
+A separate switch under In the world, "Redstone power overlay" (`overlays.redstone`,
 default off, toggle key `redstoneoverlay`, unbound; `overlays.redstoneRange`
 4-64, default 16), drawn with this overlay's digits:
 
@@ -105,4 +105,4 @@ default off, toggle key `redstoneoverlay`, unbound; `overlays.redstoneRange`
 - Non-air surfaces, partial blocks and unusual collision shapes are not
   comprehensively handled.
 - Frame time is not measured on other machines.
-- Coverage: [VALIDATION.md](VALIDATION.md) row "Light Level Overlay (L-16)".
+- Coverage: [VALIDATION.md](VALIDATION.md) row "Light level overlay (L-16)".

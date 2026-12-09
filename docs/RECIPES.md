@@ -253,7 +253,7 @@ after using the first build. What is still open is in the L-item.
   heading naming all the process's stations as elsewhere, then the
   recipes it goes into, none twice.
 
-### Mass Craft
+### Mass craft
 A feature of its own that works with Recipes off: [MASS-CRAFT.md](MASS-CRAFT.md).
 
 ### The look, reviewed with the maintainer (2026-11-19)
@@ -325,7 +325,7 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   `CreativeTake.cpp`: the take through the creative list's cells.
 - `PlacePlan.h` (pure): which carried stacks go into which grid cell.
   `RecipePlace.cpp` does it with the slot calls Item transfer uses, behind
-  its capability; Mass Craft's run too ([MASS-CRAFT.md](MASS-CRAFT.md)).
+  its capability; Mass craft's run too ([MASS-CRAFT.md](MASS-CRAFT.md)).
 - `RecipeNotes.h` (pure; documents in `RecipeNotesStore.cpp`): favorites,
   chosen recipes, picked members and items marked as gathered, for all
   worlds in the config folder's `recipes.json`; the wanted items per world

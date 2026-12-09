@@ -3,16 +3,16 @@
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/EQUIPMENT.md`.
 
 Tools that move the player's own equipment without a screen: Tool
-Protection, Tool Switch's and Weapon Switch's fetch from the inventory, and
-Auto Elytra. All use the screenless move shared with
+Protection, Tool switch's and Weapon switch's fetch from the inventory, and
+Auto elytra. All use the screenless move shared with
 [HAND-RESTOCK.md](HAND-RESTOCK.md).
 
 | Feature | Section, default | Settings | Toggle action |
 |---|---|---|---|
-| Tool Protection | Interaction, on | `interaction.toolGuard`; child "Never let it break" (`toolGuardStrict`, on) | `toolguard` |
-| Tool Switch fetch | Inventory, child of Tool Switch | "Fetch from inventory" (`toolSwitchInventory`, off), "Fetch into" (`toolSwitchSlot`) | `toolswitch` (the feature) |
-| Weapon Switch | Inventory, off | `weaponSwitch`; "Fetch from inventory" (`weaponSwitchInventory`, off), "Fetch into" (`weaponSwitchSlot`) | `weaponswitch` |
-| Auto Elytra | Interaction, off | `elytraSwap`; "Jump with fireworks" (on), "Riptide launch" (on), "Chestplate back after landing" (0-10 s, default 3 s, half-second steps) | `elytraswap`; command "Put on / take off the elytra" (`elytraswapkey`, unbound) |
+| Tool protection | Interaction, on | `interaction.toolGuard`; child "Never let it break" (`toolGuardStrict`, on) | `toolguard` |
+| Tool switch fetch | Inventory, child of Tool switch | "Fetch from inventory" (`toolSwitchInventory`, off), "Fetch into" (`toolSwitchSlot`) | `toolswitch` (the feature) |
+| Weapon switch | Inventory, off | `weaponSwitch`; "Fetch from inventory" (`weaponSwitchInventory`, off), "Fetch into" (`weaponSwitchSlot`) | `weaponswitch` |
+| Auto elytra | Interaction, off | `elytraSwap`; "Jump with fireworks" (on), "Riptide launch" (on), "Chestplate back after landing" (0-10 s, default 3 s, half-second steps) | `elytraswap`; command "Put on / take off the elytra" (`elytraswapkey`, unbound) |
 
 ## Shared move
 
@@ -23,12 +23,12 @@ or move is in progress. Inside the client legacy request scope it calls the
 vanilla setters, then flushes the balanced transaction. A transaction left
 unbalanced after the setters throws, and the caller stops.
 
-Moves follow the Hand Restock ordering rule: never right behind a
+Moves follow the Hand restock ordering rule: never right behind a
 server-side change they depend on. For durability, breaking and hits that
 means 150 ms (`restockQuietMs`) after the last break, durability change or
 hit.
 
-## Tool Protection
+## Tool protection
 
 - A held damageable item that wears down to 1 durability while held (or is
   used to mine at 1) is swapped with the same item: main inventory first,
@@ -42,18 +42,18 @@ hit.
 - A worn elytra at 1 (it stops working rather than breaking) is swapped with
   another elytra the same way.
 
-## Tool Switch: fetch from inventory
+## Tool switch: fetch from inventory
 
 When neither the held item nor the hotbar has an effective tool for the
 block, the fastest one in the main inventory (ties: the higher slot; never
 one about to break) is moved into the selected slot and stays there, or
 into the "Fetch into" hotbar slot, which is then selected. "Fetch into"
-never uses Fake Offhand's slot: if it is set to that slot, fetched items go
+never uses Fake offhand's slot: if it is set to that slot, fetched items go
 to the selected slot and the row warns. On a new press it moves at once if
 the last break is 150 ms behind; while a held attack moves to another block,
 breaking pauses until then, the tool moves and breaking restarts.
 
-## Weapon Switch
+## Weapon switch
 
 When the local player attacks a living entity (anything with the Mob type
 except armor stands), the hotbar item with the highest attack damage plus
@@ -70,7 +70,7 @@ otherwise the next hit tries again.
 A switch sends the equipment packet at once, as the client's own tick
 would, and marks it sent (see Known).
 
-## Auto Elytra
+## Auto elytra
 
 - Put on: the command key, any jump while holding firework rockets in the
   main hand ("Jump with fireworks"), or a Riptide launch ("Riptide
@@ -78,10 +78,10 @@ would, and marks it sent (see Known).
   inventory, then the hotbar; it takes the chest slot and the chest item
   takes its slot. No automatic glide: a second jump glides as in vanilla
   (starting it from the mod: [L-71 Start an elytra glide from the mod](backlog/L-71.md)).
-- Fake Offhand's slot: while Fake Offhand is on and its target slot holds
+- Fake offhand's slot: while Fake offhand is on and its target slot holds
   firework rockets, a jump puts the elytra on whatever the main hand holds.
   It is an equipment trigger only: no firework is used and no glide starts.
-  It follows the Fake Offhand setting, not the `FakeOffhandTargets`
+  It follows the Fake offhand setting, not the `FakeOffhandTargets`
   capability ([FAKE-OFFHAND.md](FAKE-OFFHAND.md)). (L-246)
 - Riptide (maintainer 2026-10-14, 2026-10-30): the trigger is the launch,
   not the charge, since Riptide flies without an elytra. A launch is the
@@ -114,10 +114,10 @@ would, and marks it sent (see Known).
   elytra state machine and Riptide wait), `ToolChoice.h`, `WeaponChoice.h`.
 - Mining: `src/features/interaction/MiningSession.cpp` owns GameMode
   start/continue/stopDestroyBlock (highest priority). Breaking Restriction,
-  Tool Protection and Tool Switch each answer a gate (`MiningSession.h`:
+  Tool protection and Tool switch each answer a gate (`MiningSession.h`:
   Proceed, Pause, End, Restart) in that order; the first answer other than
   Proceed applies and the later features are not asked.
-- Weapon Switch hooks GameMode and SurvivalMode `attack`. Tool Protection
+- Weapon switch hooks GameMode and SurvivalMode `attack`. Tool protection
   also runs a client tick listener.
 - Tests: `tests/EquipmentPlanTests.cpp` (incl. hand-worn elytra, key on the
   ground, sprint-jump delay, empty chest), `tests/WeaponChoiceTests.cpp`.
@@ -148,9 +148,9 @@ would, and marks it sent (see Known).
 - Moves send with no response tracking; a rejected legacy transaction
   relies on vanilla's correction
   ([L-299 Screenless inventory moves can leave a slot stuck when client and server desync](backlog/L-299.md)).
-- Tool Protection's elytra swap is not checked in flight.
+- Tool protection's elytra swap is not checked in flight.
 - A Riptide launch underwater that reaches the surface later than the
   two-second coast does not equip.
-- Unchecked in game: the "Tool Protection (L-62)", "Tool Switch, fetch from
-  inventory (L-69)", "Weapon Switch (L-67)", "Fixed-slot fetch (L-97)" and
-  "Auto Elytra (L-70)" rows in [VALIDATION.md](VALIDATION.md).
+- Unchecked in game: the "Tool protection (L-62)", "Tool switch, fetch from
+  inventory (L-69)", "Weapon switch (L-67)", "Fixed-slot fetch (L-97)" and
+  "Auto elytra (L-70)" rows in [VALIDATION.md](VALIDATION.md).

@@ -41,7 +41,7 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 
 - The speed keys change the speed in steps of 5; the game's sprint key while
   moving forward doubles the horizontal speed until forward movement stops.
-- The camera's own position and facing show in the Info HUD and Debug View.
+- The camera's own position and facing show in the Info HUD and Debug view.
 - Waypoints are added where the camera is.
 - Underground, the view keeps the cave drawing for a while after the camera
   leaves terrain: switching redraws the view, slower at a large render
@@ -66,16 +66,16 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 - FreeCamera may redraw when it enters or leaves terrain; FreeCamera's
   Keep underground view "Always" avoids it at a frame-rate cost.
 
-### Night Vision
+### Night vision
 
 Works under Simple and Fancy graphics, Vibrant Visuals and ray tracing. The
 Darkness and Blindness effects stay dark. A mod that draws the world itself
 (a shader mod running its own pipeline) follows the play screen, which asks
-the player for the real effect; while Night Vision is on that question is
+the player for the real effect; while Night vision is on that question is
 answered with yes, for night vision on the local player only, so such a mod
 brightens too. No effect is given and nothing is sent to a server.
 
-### Hide Offhand Item
+### Hide offhand item
 
 Shields are hidden too. On Minecraft 1.26.60.05 the arm that holds an
 offhand map stays drawn.
@@ -85,12 +85,12 @@ offhand map stays drawn.
 Under Vibrant Visuals the distance fog stays. The carved pumpkin overlay and
 the spyglass frame cannot be hidden.
 
-### Connected Textures
+### Connected textures
 
 Only glass, glass panes, bookshelves and sandstone connect. Glass,
 bookshelves and sandstone keep the texture's own scale; joined glass panes
 stretch their glass by one texel at the joins. The flat-notch corner texel is
-kept whenever Connected Textures is on.
+kept whenever Connected textures is on.
 
 ## HUD
 
@@ -100,7 +100,7 @@ A live HUD layout editor places and scales Lamium's HUD elements (25-400 %; Alt 
 dragging lets an element go past the screen edge), switches them on or off from a check on their name tag (a switched-off element
 is drawn faint and hatched) and shows where the game's hotbar is.
 
-### Game HUD placement
+### Game HUD
 
 The parts switched to placed are moved and resized in the HUD layout editor;
 the chat starts at the bottom left, as on Java Edition. Their text,
@@ -110,10 +110,10 @@ hidden even where a server's world shows them.
 ### Paper doll always shown
 
 Keeps the game's paper doll shown the whole time in play, not only for a
-while after sneaking, sprinting, swimming or flying. Hiding it (Debug View,
-the Info HUD over it, Game HUD placement, F1) still wins.
+while after sneaking, sprinting, swimming or flying. Hiding it (Debug view,
+the Info HUD over it, Game HUD, F1) still wins.
 
-### Target Info
+### Target info
 
 A card for the block or mob you aim at: icon, name, hearts in real health
 units (one heart per 2 HP), armor and bars such as growth. "States and details" adds
@@ -137,7 +137,7 @@ Where a player is is known only while they
 share your dimension: elsewhere the list shows the dimension they were last
 seen in, faded, without a distance.
 
-### Debug View
+### Debug view
 
 A panel like Java Edition's F3 screen: game, world, look-at and PC details,
 entity counts by kind and the most common entity types. The game's own
@@ -163,12 +163,12 @@ The game's own effect icons are hidden while it shows.
 
 ## World
 
-### Light Level Overlay
+### Light level overlay
 
 Red: monsters can spawn at any time; yellow: only at night. A large range
 fills in over a moment.
 
-### Redstone Power Overlay
+### Redstone power overlay
 
 The power (0-15) of nearby redstone dust as a number on the dust; unpowered
 dust shows a faint 0. Only dust is numbered, not repeaters or comparators.
@@ -540,7 +540,7 @@ optional outlines show the stores in the world. The Notes window lists them
 with what you carry and the ender chest. Details in
 [PLAN.md](PLAN.md).
 
-### Mass Craft
+### Mass craft
 
 On the inventory and the crafting table, hold its key with the pointer over an item, in Lamium's lists or a slot of the game:
 that item's recipe is laid in as many times as divide evenly, crafted and
@@ -554,19 +554,19 @@ ingredients beyond the recipe's share are thrown out too. A server may limit how
 
 Two groups: action helpers (the first five below) and hands and equipment.
 
-### Block Restrictions
+### Block restrictions
 
 Breaking modes anchored where you start breaking, including a height band.
 The breaking modes are to be redesigned.
 
-### Permanent Sneak and Permanent Sprint
+### Permanent sneak and Permanent sprint
 
-Toggle sneaking or sprinting with a key. Permanent Sneak ends on death,
-a dimension change or leaving the world; Permanent Sprint stays on, also
+Toggle sneaking or sprinting with a key. Permanent sneak ends on death,
+a dimension change or leaving the world; Permanent sprint stays on, also
 after a restart, until you switch it off. The game still decides when you
 can sprint (moving forward, enough food), and an open menu pauses it.
 
-### Edge Guard
+### Edge guard
 
 Stops at block edges without sneaking, slowing down or crouching, with an
 adjustable margin; drops up to about half a block stay walkable. Also works
@@ -586,13 +586,13 @@ the server you sneak just before the use, which delays it by about a
 twentieth of a second and may slow you for an instant while walking;
 "Crouch briefly" is for servers that pull you back or object.
 
-### Auto Attack and Auto Use
+### Auto attack and Auto use
 
 Clicks for you in Periodic, Hold or Fast click mode. Your own clicks take
 priority and it resumes when you let go; menus pause it, and leaving the
 world switches it off. Servers may treat very fast input as cheating.
 
-### Tool Switch and Weapon Switch
+### Tool switch and Weapon switch
 
 A drop priority, cycled with a key, decides between tools where the
 enchantment changes what a block drops (read from the block's own drops):
@@ -603,14 +603,14 @@ Touch tool. Between equally good tools, the one used last wins. A tool is
 fetched from the inventory only when the hotbar has none that fits; under
 Fortune, also when the inventory holds a higher Fortune level.
 
-### Hand Restock
+### Hand restock
 
 Swaps container remainders (bowls,
 bottles, empty buckets) and refills an offhand totem after it saves you.
-It does not refill tools (Tool Protection swaps a tool before it breaks).
+It does not refill tools (Tool protection swaps a tool before it breaks).
 Server timing, very fast use or an unclear inventory change can skip a refill.
 
-### Fake Offhand
+### Fake offhand
 
 Uses a hotbar block or item as if it were in the offhand, also when the item
 in your hand has nothing to do where you aim: places its blocks and switches
@@ -631,17 +631,17 @@ picked up since stay in the inventory and nothing is dropped; nothing happens
 when the inventory was kept. On a server other players can keep the place
 loaded while you are away, so the items can be gone before the layout ends.
 
-### Tool Protection
+### Tool protection
 
 At 1 durability a tool or worn elytra is swapped for a spare,
 or mining stops.
 
-### Auto Elytra
+### Auto elytra
 
 A key, a firework jump or a Riptide trident launch puts an elytra on; a
 Riptide launch waits until you are in the air out of the water. The chestplate
 returns a few seconds after landing, and landing in water counts. The jump
-counts firework rockets in Fake Offhand's target slot too, while that feature
+counts firework rockets in Fake offhand's target slot too, while that feature
 is on.
 
 ## General
@@ -680,7 +680,7 @@ Text fields in Lamium have a caret, paste and click placement.
 ### Game version check
 
 On a game version Lamium has not been checked on, the parts that depend on
-it (for example Night Vision's light, Edge Guard, Connected Textures, ghost
+it (for example Night vision's light, Edge guard, Connected textures, ghost
 blocks) stay vanilla. The settings screen, toggle toasts and a toast on
 joining a world say which features are paused.
 

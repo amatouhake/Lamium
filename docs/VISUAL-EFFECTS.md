@@ -19,7 +19,7 @@ each with its own unbound toggle key:
 | Nether portal screen | `visuals.hidePortal` | `hideportal` |
 
 Hide boss bars is no longer part of Hide effects: since L-334 it is the boss
-bars' show value under Game HUD placement ([HUD.md](HUD.md)), and the old
+bars' show value under Game HUD ([HUD.md](HUD.md)), and the old
 `hidebossbars` action is the boss bars' key there. The carved pumpkin and spyglass
 frames are not supported (switches removed before release; research in
 [L-79 Carved pumpkin and spyglass frame draw path](backlog/L-79.md)).

@@ -17,7 +17,7 @@ block), `outlineDistance` 0-192 in 16s (48, 0 draws all); Schematic HUD
 `hud` (off) with `hudVerify`, `hudMaterials` (on). Check heading:
 `mistakeMarks` (on), `litAsState`, then `ignoreSignal`, `ignoreGrowth`,
 `ignoreBlockEntities`, `ignoreSignText` (off), each with an optional key.
-Target Info: "Show schematic information" (`information.targetSchematic`, on).
+Target info: "Show schematic information" (`information.targetSchematic`, on).
 
 ## Behavior
 
@@ -197,7 +197,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
 - With "Show schematic information" on, a ghost hit first is the target:
   named in light blue with "Schematic: Not placed yet", no placement name, not
   paired with the real block behind it. Ghost liquids are always targetable;
-  real liquids only with Target Info's own option (L-264).
+  real liquids only with Target info's own option (L-264).
 - A real block's differences are read live for that cell (after checking the
   selected placement's revision, visibility, dimension and shown layers), not
   from the capped list. Difference rows come first: "Schematic: Wrong block /

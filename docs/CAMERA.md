@@ -24,7 +24,7 @@ plus two unbound FreeCamera speed actions.
 
 ### Switches and lifecycle (decided 2026-09-26, L-47, L-27)
 
-- Zoom, Freelook, FreeCamera, Permanent Sneak and Permanent Sprint have no
+- Zoom, Freelook, FreeCamera, Permanent sneak and Permanent sprint have no
   saved switch. Their switch shows whether they are wanted; the key or a
   click on the switch flips it, and the effect starts when gameplay allows (a
   click in settings takes effect after closing them). Nothing is saved

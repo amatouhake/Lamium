@@ -12,7 +12,7 @@ Do not infer game success from a build or unit-test result.
 Not decided yet (BACKLOG "Current execution order" 8).
 
 Release notes: player names on the maps are off by default from L-453;
-existing installs lose them until "Always label players with names" is switched on.
+existing installs lose them until Radar's "Always show names" is switched on.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
@@ -36,6 +36,12 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Settings names (L-466, `xmake` tests only, not seen in game): the
+  renamed rows read right in Japanese and in one Chinese (Game HUD and
+  its values, Used slots HUD, Death layout restore, the Map marks rows,
+  Zoom's Smoothness, the distance rows); the Info HUD's day line reads
+  日数と時刻: N日目 HH:MM and has 时间: in Chinese; the Auto attack click
+  row shows "Clicks per tick".
 - One box for a bundle's contents (L-448, passed on `0617ed70`,
   `767f7540` and `9a4a9bad` for choosing, taking out, the order and the
   look against the game's panel): a full bundle (the full bar and its
@@ -64,7 +70,7 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 - Recipes: an add-on whose creative entries share one id (L-363's few
   tags path is tests only), and how the game writes a string tag's SNBT.
-- Night Vision (L-444): a mod asking for the effect by itself, servers;
+- Night vision (L-444): a mod asking for the effect by itself, servers;
   Vibrant Visuals and ray tracing outside a local Overworld.
 
 ### Left from 0.10.3
@@ -111,7 +117,7 @@ release. Look at an entry when its feature misbehaves or is changed.
 ### Left from 0.9.0
 
 - Not seen on a server: taking items out in creative (L-360), radar faces
-  (L-330), Target Info's row keys and Sneak placement's "Send only" door
+  (L-330), Target info's row keys and Sneak placement's "Send only" door
   fix (L-410).
 
 ### Left from 0.8.0
@@ -119,7 +125,7 @@ release. Look at an entry when its feature misbehaves or is changed.
 - Accepted for 0.8.0 as not checkable here: a Realm and a friend's world
   (a second account), a key the game calls "ButtonNNN", add-on items, an
   unverified game build, a real server's latency or refusals (a refused
-  take in "make" or Mass Craft, L-390 1-7); an unreadable `servers.json`
+  take in "make" or Mass craft, L-390 1-7); an unreadable `servers.json`
   (can be brought about by breaking the file, rare).
 - Craft runs on one planner (L-388, `f7fd1d78`): seen in a local world;
   on a server not seen: a plan's step given back, crafting onto the pointer
@@ -205,7 +211,7 @@ not seen was still not seen in 0.7.0.
   between visits cannot be checked by the maintainer: left to user
   reports.
 - Work of 2026-11-15 and 16 passed in game (VALIDATION-LOG 2026-11-15/16):
-  Game HUD placement's position and days played switches (L-348), the
+  Game HUD's position and days played switches (L-348), the
   minimap's Text size and Nether view rows and the Map size row's removal
   (L-337, L-317), Zoom's Reset on release (L-325), Durability HUD's Main
   hand and Contents switches (L-336), English Search for enchanted books
@@ -225,7 +231,7 @@ not seen was still not seen in 0.7.0.
 - Changed since 0.6.0 with open cases listed in VALIDATION.md or their
   items: Enchantment order (L-170: Survival, the 40-level refusal, an unbound
   key, servers), Item details (L-319), death waypoints (L-328, L-332), shared
-  toasts, Fake Offhand's own key (L-322), Connected Textures panes (L-331),
+  toasts, Fake offhand's own key (L-322), Connected textures panes (L-331),
   and the features that lost the Experimental badge.
 - Fixes from the 2026-11-16 pre-release review (from `b8cd9142`): the
   shared input paths and the directly opened pages passed on `cd5dce83`
@@ -243,9 +249,9 @@ not seen was still not seen in 0.7.0.
     hitch walking by; the list's tooltip.
   - Game HUD: Alt+Tab with chat, scoreboard and boss bars placed or hidden
     moves nothing; hidden position and days lines over a settings change.
-  - Inventory: Fake Offhand's own key held while scrolling to another
+  - Inventory: Fake offhand's own key held while scrolling to another
     slot; a finished enchantment plan after Change; an enchanted book
-    without enchantments as the planned item; Tool Switch, Auto Elytra and
+    without enchantments as the planned item; Tool switch, Auto elytra and
     the player list after leaving and joining a world again.
   - Map and saved data: the world map's right edge after closing a long
     waypoint list; a click where "Use this data" was right after the
@@ -269,7 +275,7 @@ loads and passed a short smoke; Bedrinth and LeviLauncher list 0.6.0
 (VALIDATION-LOG 2026-11-12). An install through LeviLauncher or LIP is not checked.
 
 Passed on `bb1cc4be` (VALIDATION-LOG): load, settings, Block highlight (L-320),
-the HUD layout editor (L-321), Tool Switch's drop priority (L-318), a clean
+the HUD layout editor (L-321), Tool switch's drop priority (L-318), a clean
 exit on LeviLamina 26.60.4. Not checked: a settings file from 0.5.1 with only
 Chat position on, which the release notes describe from the code; a label
 with a zero-wide character aligned right or centered. Other open gaps are in
@@ -331,17 +337,17 @@ validation checkpoints" (snapshot 2026-10-20).
 | LMR2 regions, L-216 | Older-build fill-only merges, refusal without overwrite, damaged-file recovery, 10 s failed-save retry, measured frame times, broader servers; a focused live check of the review follow-ups (save batching, legacy warnings, cave provisional tint). |
 | Map storage on servers, L-241 (c) | A server without map storage keeps its map while moving far and back, and the temporary folder is gone after leaving. |
 | FreeCamera, L-207/L-213/L-214 | Frame times per underground-hold choice, servers, broader graphics/resource/lifecycle cases. The sky-only view past the loaded edge is a known issue (L-227). |
-| Connected Textures corners, L-208 | Resource packs, live resource reload, servers. |
+| Connected textures corners, L-208 | Resource packs, live resource reload, servers. |
 | Target/HUD/settings, L-217 to L-224 | Remaining language, size, input and server gaps in VALIDATION.md. |
 | Item Transfer, L-169 | Held-stack/drop gestures passed the local chest checklist; try inventory and slot-role screens, servers and a rebound drop key. Full gesture/screen matrix, cursor/hotbar/keep-one/re-entry/saved-switch cases, controlled rejection/timeouts, world/dimension interruption, unverified-game fallback and packs remain. See ITEM-TRANSFER.md. |
 | Shared capability migration, L-198 to L-202 | Server/server-pack smoke. A separately requested forced-unverified build should check vanilla fallback and matching UI/notices while independent paths work. Injected hook/cleanup failures and partial-loss/restart UI remain unverified in game. |
 | Settings/help and map layers, L-197/L-146 | Broader sizes, languages and editing states; narrow-window two-row map bar. Use current DESIGN and VALIDATION, not superseded footer-expansion checkpoints. |
 | HUD layout editor rework, L-321 | Each element at 50 % and 200 % (text, icons, minimap), the toolbar's Reset and shadow button, saved 75-150 % layouts, Pocket UI, other GUI scales, text fit in other languages. |
-| Game HUD placement as one feature, L-321 | A settings file with only Chat position on or off, fresh settings, the keys and their toasts, paused notices, other languages. |
+| Game HUD as one feature, L-321 | A settings file with only Chat position on or off, fresh settings, the keys and their toasts, paused notices, other languages. |
 | Scoreboard position and scale, chat scale, L-321 | Pocket UI, other GUI scales, long lists, servers and their custom sidebars; chat at 200 %, fading and many messages at a scale. |
 | Paper doll position, L-309 | Pocket UI (the game's place there is 15, 25, Lamium's default the desktop 15, 15), other GUI scales, servers, the doll hidden under the Info HUD at its placed box. Known limit: overlapping another element it may not be shown or is not drawn behind it. |
 | Chat position, L-174/L-203 | Fresh settings, GUI scales/Pocket UI, packs, world/dimension/focus and servers beyond the recorded local checks. See CHAT-POSITION.md. |
-| Edge Guard, L-162 | Longer play, other servers, slippery blocks; correction that already puts feet off support remains a limit. Preserve environment/build/log if a fall recurs. |
+| Edge guard, L-162 | Longer play, other servers, slippery blocks; correction that already puts feet off support remains a limit. Preserve environment/build/log if a fall recurs. |
 | Repeated trading, L-166 part 1 | Real RTT/loss and other servers, price changes, forced exit with a pending response, timeout/dimension cancellation isolated from earlier stops; controlled MC_SERVER delays do not establish network behavior. |
 | Effects/ammo HUD, L-147/L-150 | Beacon effects, server updates/counts, Pocket UI, layout sample, F1/inventory interplay. |
 | In-world language/server packs, L-167 | English Search and schematic ghosts after a change, broader servers/packs, rapid switching/hang risk and the 5 s interval (L-310). Cosmetic BDS evidence does not establish all pack types. See LANGUAGE.md. |
@@ -350,5 +356,5 @@ validation checkpoints" (snapshot 2026-10-20).
 | Recipes window and panels, L-382 | The bottom row with a panel arranged below the game's window, on a narrow screen and in Pocket UI; the store button beside other containers' close buttons (barrel, shulker box, ender chest) and at other GUI scales. |
 | Map names, minimap size and text defaults, L-457 | Seen at 1080p on a saved layout (2026-12-07). Players' names in white on a plate on both maps, a new install (288 px, 96 blocks, standard text), an untouched older file taking the new defaults, other GUI scales and resolutions remain. |
 | Map faces and rims on whole GUI units, L-456 | Seen at 1080p, UI zoom 75 % and 100 %. Other resolutions, GUI scales 5 and 6, and marks low on the screen remain. |
-| Custom dimensions, L-445 | Placements, waypoints, the world map and caves seen with the test pack (2026-12-06). Holobuild, a server, Night Vision in a custom dimension and the redesigned top bar remain. |
+| Custom dimensions, L-445 | Placements, waypoints, the world map and caves seen with the test pack (2026-12-06). Holobuild, a server, Night vision in a custom dimension and the redesigned top bar remain. |
 | Distribution listings | 0.1.4–0.1.8 registry pickup is recorded; LeviLauncher 0.2.0 was seen; 0.5.1 is offered by the LIP registry, Bedrinth and LeviLauncher (VALIDATION-LOG 2026-11-07). Verify the version being released using DISTRIBUTION.md rather than reopening old release gates. |

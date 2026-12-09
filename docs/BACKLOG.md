@@ -125,10 +125,10 @@ Experimental badge, as it stands (the `experimental` flag in
 - Carry it: Inventory transfer (L-299; off for new installs, a saved on
   stays on), Death layout restore (L-240, L-338), Enchantment order, the
   Map features (minimap, map marks, Radar, Waypoints, world map),
-  Schematics (open bugs), and Recipes, Plan, Stores and Mass Craft (first
+  Schematics (open bugs), and Recipes, Plan, Stores and Mass craft (first
   released in 0.8.0, off by default).
 - Settled without it: everything else. Remaining limits stay in the
-  README's known issues (Edge Guard: rare drops under heavy lag or a very
+  README's known issues (Edge guard: rare drops under heavy lag or a very
   small margin). Block highlight lost it on 2026-11-16 (maintainer, ahead of
   its second release).
 
@@ -154,7 +154,7 @@ from the file); never restate them here.
    recipe book, L-408 enchanted book search and L-450 review questions.
 4. **Settings made consistent** (L-416's decisions, maintainer
    2026-12-09), one at a time in this order because they share the
-   translation and row files: L-466 names, L-467 help, L-468 rows, L-471
+   translation and row files (L-466 names done): L-467 help, L-468 rows, L-471
    held keys, L-469 number rows, L-472 a key on every switch and choice
    row, then L-465 badges and defaults. L-464's look checks at any time;
    L-470 the panels' opacity waits for its mockup.
@@ -203,7 +203,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
-- [L-466](backlog/L-466.md) Settings names: the agreed feature, row and value names (Ready): Open, not started (from L-416, decided 2026-12-09)
 - [L-467](backlog/L-467.md) Settings help: a row's own help and one word per thing (Ready): Open, not started (from L-416, decided 2026-12-09); after L-466
 - [L-468](backlog/L-468.md) Settings rows: placement, order and rows that need a sibling (Ready): Open, not started (from L-416, decided 2026-12-09); after L-467
 - [L-469](backlog/L-469.md) Number rows: every one a slider, even steps and words at the ends (Ready): Open, not started (from L-416, decided 2026-12-09); after L-471
@@ -212,7 +211,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-472](backlog/L-472.md) Keys on value rows: every switch and choice row can take one (Ready): Open, not started (decided 2026-12-09, from L-471); after L-469
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1, 4 and the look checks 6 and 8 built (2026-12-09); 2, 3, 5, 9-13 land with L-465 to L-469 and L-472; 7 dropped
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1, 4, 6, 8 and 11 built (2026-12-09); 2, 3, 5, 9, 10, 12 and 13 land with L-465, L-467 to L-469 and L-472; 7 dropped
 - [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-472
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
@@ -221,7 +220,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Design): Range seen in game at levels 1 to 4 and the level read from the client (2026-12-08); waiting for the key or menu choice
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
-- [L-165](backlog/L-165.md) Mass Craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
+- [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
 - [L-132](backlog/L-132.md) Move while the inventory screen is open (Research): Parked 2026-10-10 after eight trial rounds without smooth movement; resume from Next
 - [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design done; Research first): Planned, nothing built; no step starts until the maintainer says so
 - [L-15](backlog/L-15.md) Breaking and placement restrictions (Design): Breaking shipped in 0.1.8 and stays until replaced; the whole plan is reopened for redesign before placement is built
@@ -232,9 +231,9 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs are L-428, L-429 and L-433 (L-426 and L-427 done); the game's side (render distance, mob drawing) is not taken up
-- [L-428](backlog/L-428.md) Debug View: lower its cost per frame (Research): Split measured 2026-12-08: drawing the panel's text is nearly all of it; the cut waits for the maintainer
+- [L-428](backlog/L-428.md) Debug view: lower its cost per frame (Research): Split measured 2026-12-08: drawing the panel's text is nearly all of it; the cut waits for the maintainer
 - [L-429](backlog/L-429.md) Map recording: its cost per frame standing still (Research): Measured 2026-12-08: at 64 chunks the scan spends its whole budget every frame on partial chunks; the rule waits for the maintainer
-- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug View (Research): Split measured at a light place 2026-12-08 (text drawing leads); the schematic part and the cut are open
+- [L-433](backlog/L-433.md) HUD: its cost per frame without Debug view (Research): Split measured at a light place 2026-12-08 (text drawing leads); the schematic part and the cut are open
 - [L-431](backlog/L-431.md) Schematic ghosts: draw the far translucent sections in groups (Research): Open, not started (left from L-426, 2026-11-30)
 - [L-432](backlog/L-432.md) Schematic ghosts: the smaller stages left each frame (Research): Open, not started (left from L-426, 2026-11-30); each is small, the maintainer chooses
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
@@ -290,5 +289,5 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
   seen); decide whether faces become the default once they hold up.
 - L-21 Shape color picker or more colors: only if the four colors prove
   insufficient.
-- Mass Craft became L-165 (2026-10-12). (Schematic became L-93; Fast
+- Mass craft became L-165 (2026-10-12). (Schematic became L-93; Fast
   Attack/Use became L-34; Scroll Transfer became L-41.)

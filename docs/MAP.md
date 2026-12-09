@@ -13,7 +13,7 @@ independently; other map mods are reference-only ([PROVENANCE.md](PROVENANCE.md)
 group 3).
 
 Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range,
-heading up, round, Cave view, Nether view, Debug View hiding, zoom/enlarge keys,
+heading up, round, Cave view, Nether view, Debug view hiding, zoom/enlarge keys,
 layout link); "Map text" (compass; below the map coordinates, scaled ones behind the destination's
 block, "Chunk x, z (x, z)", biome; the two from #80 off); "Radar" (switch, kinds, invisible, faces); "Waypoints"
 (switch, add key, Show in the world with its key, Distance, Show up to, Show on the
@@ -85,8 +85,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   with it. An old "Map size" (`map.size`) converts once on load to scale x
   (size / 20), 5 % steps, 50-200 %, and is removed at the next save.
   Hold-to-enlarge: twice the side at the same scale, at most 85 % of the
-  screen height, markers and names at normal size. Hidden while Debug View
-  shows ("Hide the minimap while Debug View is open", L-349), not while
+  screen height, markers and names at normal size. Hidden while Debug view
+  shows ("Hide the minimap while Debug view is open", L-349), not while
   zooming or in FreeCamera.
 - While FreeCamera owns the view the center and heading follow the camera;
   the player's arrow is drawn where the player is (hidden off the map); no
@@ -106,7 +106,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   (L-458): faces, heads and dots baked at screen pixels: an 8-texel face 16 px (others in proportion, 13-21; a thin one at least 10 thick, to 32) on a 1080 px high screen times
   "Mark size" (50-200 %), following the screen, not the minimap or its range. A face is scaled smoothly, once, from
   its finest picture, in a 1 px black ring ("Outline in the kind's color", off: the dot's color). The world map
-  draws the same marks. L-453: "Always label players with names" (off; off, the world map names one under the pointer); "Pull
+  draws the same marks. L-453: "Always show names" (off; off, the world map names one under the pointer); "Pull
   players off the minimap to its edge" (on), nearest on top. Names white, under
   their marks on a dark plate (above near the bottom; overlaps left out, players first).
   Enlarged: name and distance (two lines, one plate) for every player and waypoint.

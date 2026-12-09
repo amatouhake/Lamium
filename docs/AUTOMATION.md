@@ -2,17 +2,17 @@
 
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/AUTOMATION.md`.
 
-**Auto Attack** and **Auto Use** (L-34) press the attack or use button for
-the player: periodically, held down, or as fast clicks. **Permanent Sneak**
-and **Permanent Sprint** (L-43) keep sneaking or sprinting without holding
+**Auto attack** and **Auto use** (L-34) press the attack or use button for
+the player: periodically, held down, or as fast clicks. **Permanent sneak**
+and **Permanent sprint** (L-43) keep sneaking or sprinting without holding
 the key. All four ship unbound and without the Experimental badge.
 
 | Row | Switch | Keys (action ids) |
 |---|---|---|
-| Auto Attack | `interaction.autoAttack` (session, never saved) | on/off `periodicattack`; next mode `cycleattackmode`; Fast click only while held `cycleattacktrigger` |
-| Auto Use | `interaction.autoUse` (session, never saved) | `periodicuse`, `cycleusemode`, `cycleusetrigger` |
-| Permanent Sneak | none saved | `permanentsneak` |
-| Permanent Sprint | none saved | `permanentsprint` |
+| Auto attack | `interaction.autoAttack` (session, never saved) | on/off `periodicattack`; next mode `cycleattackmode`; Fast click only while held `cycleattacktrigger` |
+| Auto use | `interaction.autoUse` (session, never saved) | `periodicuse`, `cycleusemode`, `cycleusetrigger` |
+| Permanent sneak | none saved | `permanentsneak` |
+| Permanent sprint | none saved | `permanentsprint` |
 
 Saved options per action: `attackMode`/`useMode` (by name; an unknown name
 loads as Periodic), `attackTicks`/`useTicks` (1-1200, default 10),
@@ -59,15 +59,15 @@ set of keys.
   releasing any synthetic press; it resumes when gameplay input returns.
   Focus loss, screen and dimension changes also forget the physical held
   state (the release may never be reported).
-- The status element shows "Auto Attack: Periodic", with "(paused)" while
+- The status element shows "Auto attack: Periodic", with "(paused)" while
   paused ([HUD.md](HUD.md), Automation status). Toasts name the mode:
-  "Auto Attack: Hold  ON".
+  "Auto attack: Hold  ON".
 - Help text warns that servers may treat very fast input as cheating.
 - Why this shape: the first version had separate Periodic/Hold/Fast toggles
   plus a parent row without a switch, so it was unclear what was on, and
   stopping on a manual click felt arbitrary.
 
-### Permanent Sneak and Sprint
+### Permanent sneak and sprint
 
 - No saved switch (CAMERA.md "Decided 2026-09-26", shared with Zoom,
   Freelook and FreeCamera): the switch shows whether they are wanted, the key
@@ -88,8 +88,8 @@ set of keys.
   and `update` yields the edges for one native input update.
 - `src/features/interaction/AutomationInput.h` (pure,
   `tests/AutomationInputTests.cpp`): the session intent shared with
-  Permanent Sneak/Sprint. `AutoMode.h`: the mode enum and its names.
-- `src/features/interaction/PeriodicInput.cpp`: the Auto Attack/Use adapter.
+  Permanent sneak/Sprint. `AutoMode.h`: the mode enum and its names.
+- `src/features/interaction/PeriodicInput.cpp`: the Auto attack/use adapter.
   Hooks `InputHandler::registerButtonDownHandler`/`registerButtonUpHandler`
   capture the vanilla callbacks for `button.destroy_or_attack` and
   `button.build_or_interact`, scoped to their owning `InputHandler` (weak
@@ -153,7 +153,7 @@ set of keys.
 ## Limits
 
 - Whether several clicks within one input update all land on servers is
-  unchecked; see [VALIDATION.md](VALIDATION.md), rows "Auto Attack / Auto
-  Use (L-34)" and "Permanent Sneak, Permanent Sprint (L-43)".
+  unchecked; see [VALIDATION.md](VALIDATION.md), rows "Auto attack / Auto
+  Use (L-34)" and "Permanent sneak, Permanent sprint (L-43)".
 - Synthetic presses go only to the primary client; split-screen is not
   covered.

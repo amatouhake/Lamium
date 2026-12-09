@@ -1,4 +1,4 @@
-# Hand Restock
+# Hand restock
 
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/HAND-RESTOCK.md`.
 
@@ -31,7 +31,7 @@ shared with the equipment features ([EQUIPMENT.md](EQUIPMENT.md)).
   (`RestockRemainder.h`); no target, a changed inventory or hand, or about
   two seconds leave it where it is. Unknown transformations fail open.
 - "Restock shulker boxes" off keeps a placed or used shulker box out of
-  Hand Restock; "Restock buckets" off keeps an emptied bucket instead of
+  Hand restock; "Restock buckets" off keeps an emptied bucket instead of
   exchanging it with a reserve. The other remainders and filling a bucket
   from a source are unchanged.
 - Totems: a totem that saved the player is refilled in its slot, the
@@ -100,7 +100,7 @@ Deadlines only cancel: one second after an ordinary or completed use; a
 timed use gets its duration (at most 60 s) plus one second. Screens, input
 or focus loss, disabling, selection, dimension or world changes and drops
 invalidate pending work, as does changing the hotbar-source setting. An
-exception after a move stops Hand Restock until the next context reset.
+exception after a move stops Hand restock until the next context reset.
 
 ## Code
 
@@ -120,5 +120,5 @@ exception after a move stops Hand Restock until the next context reset.
 - A move the server rejects is not retried; vanilla corrects the slot.
 - A slot that stays stuck after a client/server desync: research in
   [L-299 Screenless inventory moves can leave a slot stuck when client and server desync](backlog/L-299.md).
-- Unchecked in game: see the "Hand Restock (L-66)" and "Offhand totems
+- Unchecked in game: see the "Hand restock (L-66)" and "Offhand totems
   (L-68)" rows in [VALIDATION.md](VALIDATION.md).

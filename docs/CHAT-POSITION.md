@@ -3,14 +3,14 @@
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/CHAT-POSITION.md`.
 
 HUD layout places and scales the game's own HUD chat messages. The chat is
-one part of **Game HUD placement** (default off), beside the paper doll, the
-scoreboard and the boss bars ([HUD.md](HUD.md), "Game HUD placement" and
+one part of **Game HUD** (default off), beside the paper doll, the
+scoreboard and the boss bars ([HUD.md](HUD.md), "Game HUD" and
 "Showing, hiding and names"). Its row there is Standard / Placed /
 Hidden, default Standard, with one unbound key that steps the three. The
 other parts start Placed at the game's own place, so switching the feature on
 changes nothing; the chat's default place is not the game's, so it starts
 Standard to keep that true (L-349). A saved chat choice stays as it is.
-Older settings with Chat position on load with Game HUD placement on and only
+Older settings with Chat position on load with Game HUD on and only
 the chat selected.
 
 ## Behavior

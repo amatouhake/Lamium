@@ -39,11 +39,11 @@ how it got there is in git.
 | Light-level overlay | [LIGHT-OVERLAY.md](LIGHT-OVERLAY.md) |
 | Visual effect hiding | [VISUAL-EFFECTS.md](VISUAL-EFFECTS.md) |
 | In-world language selection and pack research | [LANGUAGE.md](LANGUAGE.md) |
-| Auto Attack/Use and permanent movement | [AUTOMATION.md](AUTOMATION.md) |
+| Auto attack/use and permanent movement | [AUTOMATION.md](AUTOMATION.md) |
 | Breaking/placement restrictions and research | [RESTRICTIONS.md](RESTRICTIONS.md) |
-| Hand Restock | [HAND-RESTOCK.md](HAND-RESTOCK.md) |
-| Tool/Weapon Switch, Tool Protection and Auto Elytra | [EQUIPMENT.md](EQUIPMENT.md) |
-| Fake Offhand | [FAKE-OFFHAND.md](FAKE-OFFHAND.md) |
+| Hand restock | [HAND-RESTOCK.md](HAND-RESTOCK.md) |
+| Tool/Weapon switch, Tool protection and Auto elytra | [EQUIPMENT.md](EQUIPMENT.md) |
+| Fake offhand | [FAKE-OFFHAND.md](FAKE-OFFHAND.md) |
 | Villager trade helpers and L-166 diagnostics | [TRADE-HELPERS.md](TRADE-HELPERS.md) |
 | Item Transfer and L-169 native-handler investigation | [ITEM-TRANSFER.md](ITEM-TRANSFER.md) |
 | Enchantment order planner and the panels beside the anvil (L-170) | [ENCHANT-ORDER.md](ENCHANT-ORDER.md) |
@@ -54,7 +54,7 @@ how it got there is in git.
 | Schematic controls: move target, repeat, cut-plane layers, menu and keys | [SCHEMATIC-CONTROLS.md](SCHEMATIC-CONTROLS.md) |
 | Schematic placement assist: placing the ghost's block in its state | [PLACEMENT-ASSIST.md](PLACEMENT-ASSIST.md) |
 | Recipes: the item list, the recipe view, favorites, taking in creative (L-359, L-360) | [RECIPES.md](RECIPES.md) |
-| Mass Craft (L-165) | [MASS-CRAFT.md](MASS-CRAFT.md) |
+| Mass craft (L-165) | [MASS-CRAFT.md](MASS-CRAFT.md) |
 | The plan and the stores (L-359, L-373) | [PLAN.md](PLAN.md) |
 | Integration between features (closed proposal, L-111) | [INTEGRATION.md](INTEGRATION.md) |
 

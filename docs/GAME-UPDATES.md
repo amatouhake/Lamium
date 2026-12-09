@@ -84,7 +84,7 @@ valid adapter. Durable hook/target/contract failures do.
 The registry
 keeps only owned atomic values, no game pointers; successful hot-path checks
 do not log, allocate strings or take a mutex.
-Night Vision, repeated trading, Connected Textures and server-pack skipping
+Night vision, repeated trading, Connected textures and server-pack skipping
 can roll back a partial start behind their shared gate: a startup failure
 leaves those adapters unavailable while Lamium and its settings UI continue.
 Failures of critical input/render foundations retain the existing full
@@ -104,11 +104,11 @@ the package/SDK loader-policy alignment in CI.
 | Capability (log name) | Where | Stays vanilla | Still works |
 |---|---|---|---|
 | FreeCamera terrain (native culler request) | `FreeCameraCulling.cpp` | underground terrain hidden as vanilla culls it | FreeCamera itself |
-| Connected Textures (chunk mesh vertices) | `ConnectedTexturesHooks.cpp`, `ConnectedSprites.cpp` | glass with borders | the setting (no effect) |
+| Connected textures (chunk mesh vertices) | `ConnectedTexturesHooks.cpp`, `ConnectedSprites.cpp` | glass with borders | the setting (no effect) |
 | Block highlight (chunk section marks) | `BlockHighlightHooks.cpp` | no glow | the key, list and setting (no effect) |
-| Night Vision (light texture data) | `NightVision.cpp` (also the vision description under Vibrant Visuals and the play screen's effect question) | vanilla light | the key and setting (no effect) |
-| Edge Guard (movement request) | `EdgeGuard.cpp` (movement request and move vector), `EdgeGuardHistory.cpp` (replay input capture) | vanilla movement and history capture | the setting (no effect) |
-| Edge Guard (replay capture) | `EdgeGuardHistory.cpp` | vanilla replay capture | ordinary movement guarding |
+| Night vision (light texture data) | `NightVision.cpp` (also the vision description under Vibrant Visuals and the play screen's effect question) | vanilla light | the key and setting (no effect) |
+| Edge guard (movement request) | `EdgeGuard.cpp` (movement request and move vector), `EdgeGuardHistory.cpp` (replay input capture) | vanilla movement and history capture | the setting (no effect) |
+| Edge guard (replay capture) | `EdgeGuardHistory.cpp` | vanilla replay capture | ordinary movement guarding |
 | Repeated trades (trade row handlers) | `RepeatTrades.cpp` | vanilla single trading | the setting and key |
 | Item Transfer (native slot routes) | `TransferRoutes.cpp`, `TransferSession.cpp` | no new gestures, drops or additional screens; no native hover/route filtering | the original four gestures in ordinary storage and inventory screens |
 | Hide effects (fog and camera medium) | `HideEffects.cpp` `MediumFogVisibility` | water/lava/powder snow fog, distance fog | the other hide effects |
@@ -122,16 +122,16 @@ the package/SDK loader-policy alignment in CI.
 | Game language (native apply) | `GameLanguage.cpp` | no in-world language list; vanilla title-screen Settings > Language | everything else |
 | Skip server resource packs (pack stack packet) | `ServerPacks.cpp` | server packs applied as vanilla | the setting and key (no effect) |
 | FreeCamera hide (hotbar control) | `FreeCameraHide.cpp` `FreeCameraHud` (the hotbar control's visibility, restored after the draw) | the hotbar stays drawn in FreeCamera | hiding the hand and the whole HUD |
-| Fake Offhand (item use targets) | `FakeOffhand.cpp` `targetUse` (planter component by name, copper fields, `canBeFertilized`, `isRailBlock`) | the primary item keeps priority on blocks as before L-189 | air checks, the rest of Fake Offhand |
-| Chat position (HUD control positions) | `ChatPosition.cpp` | vanilla chat position | the setting, key and layout preview; the other parts of Game HUD placement |
-| Scoreboard position (HUD control positions) | `ScoreboardPosition.cpp` | vanilla scoreboard position | the setting, key and layout preview; the other parts of Game HUD placement |
-| Boss bar position (HUD control positions) | `BossBarPosition.cpp` | vanilla boss bar position | the setting, key and layout preview; Hide boss bars; the other parts of Game HUD placement |
-| Paper doll position (HUD control position) | `DebugVanillaHud.cpp` `DollPlacement` (the `hud_player` control's cached position and size, restored after the draw) | the doll where the game puts it | the setting, key and layout preview; hiding the doll; the other parts of Game HUD placement |
+| Fake offhand (item use targets) | `FakeOffhand.cpp` `targetUse` (planter component by name, copper fields, `canBeFertilized`, `isRailBlock`) | the primary item keeps priority on blocks as before L-189 | air checks, the rest of Fake offhand |
+| Chat position (HUD control positions) | `ChatPosition.cpp` | vanilla chat position | the setting, key and layout preview; the other parts of Game HUD |
+| Scoreboard position (HUD control positions) | `ScoreboardPosition.cpp` | vanilla scoreboard position | the setting, key and layout preview; the other parts of Game HUD |
+| Boss bar position (HUD control positions) | `BossBarPosition.cpp` | vanilla boss bar position | the setting, key and layout preview; Hide boss bars; the other parts of Game HUD |
+| Paper doll position (HUD control position) | `DebugVanillaHud.cpp` `DollPlacement` (the `hud_player` control's cached position and size, restored after the draw) | the doll where the game puts it | the setting, key and layout preview; hiding the doll; the other parts of Game HUD |
 | Paper doll always shown (doll renderer fade time) | `DebugVanillaHud.cpp` `dollAlways` (`HudPlayerRenderer::mRenderTime` set to 1 before the draw) | the doll fades as vanilla | the setting and key (no effect); placing and hiding the doll |
 | FreeCamera hide (hand pass) | `FreeCameraHide.cpp` | hand drawn | FreeCamera and independent HUD paths |
 | FreeCamera hide (HUD pass) | `FreeCameraHide.cpp` | whole HUD drawn | FreeCamera and hand hiding |
 | Hide effects (particle passes) | `HideEffects.cpp` | particles drawn | independent hide selections |
-| Hide boss bars (boss bar passes) | `HideEffects.cpp` `BossBarPosition.cpp` | boss bars drawn | Hide effects; boss bar placement; the other parts of Game HUD placement |
+| Hide boss bars (boss bar passes) | `HideEffects.cpp` `BossBarPosition.cpp` | boss bars drawn | Hide effects; boss bar placement; the other parts of Game HUD |
 | Schematic ghosts (blended pass) | `GhostRenderer.cpp` (below 100% opacity also skinless entity faces in its sorted mesh, with a white concrete quad's vertex streams) | no blended ghost pass; entity ghosts in the ghost pass | ordinary ghosts and checking |
 | Schematic ghosts (actor lighting) | `GhostActors.cpp` | vanilla ghost actor lighting | ghost rendering and checking |
 | Schematic pick (creative inventory give) | `GhostPick.cpp`, `InventoryMove.cpp` (`giveCreative`) | a creative ghost pick of a block not carried does nothing | picks of carried blocks, survival picks |
@@ -147,7 +147,7 @@ the package/SDK loader-policy alignment in CI.
 | English Search (enchanted books' enchantments) | `EnglishSearch.cpp` `storedEnchantNames` (`constructItemEnchantsFromUserData`, `Enchant::mEnchants`, `mEnchantType`, `mDescription`, `mStringId`) | Creative search does not find an enchanted book by its enchantments' names | English names and IDs of items, the book's own name |
 | Work penalty line (an item's anvil uses) | `Inspection.cpp` (`ItemStackBase::getBaseRepairCost` read as the anvil surcharge) | item tooltips carry no work penalty line | the game's tooltip, Item details' other lines |
 | World map colors of add-on blocks (block material instances) | `Minimap.cpp` `topMaterial`: the read of the row above, named for the world map's recording | as the row above | as the row above |
-| Recipes and the plan (the client's recipe table) | `recipes/RecipeSnapshot.cpp` (`Level::getRecipes`, `Recipes::mRecipes`, each `Recipe`'s `mMyIngredients`, `mResults`, `mPriority`, `mWidth`, `mHeight`, `isShapeless` and `isMultiRecipe`, an ingredient through `ItemDescriptor::mImpl`'s `getType`, `getItem`, `getFullName` and `forEachItemUntil`), asked for by `recipes/RecipeService.cpp` when the item list, a recipe view or Mass Craft wants the table | the item list, recipe view, plan and stores do not open beside item screens, and Mass Craft does not start | the schematic Materials tab and its hand-over to the plan, every other feature |
+| Recipes and the plan (the client's recipe table) | `recipes/RecipeSnapshot.cpp` (`Level::getRecipes`, `Recipes::mRecipes`, each `Recipe`'s `mMyIngredients`, `mResults`, `mPriority`, `mWidth`, `mHeight`, `isShapeless` and `isMultiRecipe`, an ingredient through `ItemDescriptor::mImpl`'s `getType`, `getItem`, `getFullName` and `forEachItemUntil`), asked for by `recipes/RecipeService.cpp` when the item list, a recipe view or Mass craft wants the table | the item list, recipe view, plan and stores do not open beside item screens, and Mass craft does not start | the schematic Materials tab and its hand-over to the plan, every other feature |
 | Counted places (an open container's position and its paired chest) | `recipes/RecipePlaces.cpp` (the screens named `small_chest_screen`, `large_chest_screen`, `barrel_screen`, `shulker_box_screen` and `ender_chest_screen`; `ContainerScreenController::mBlockPos` and `mEntityUniqueID`, class-layout reads; the collection `container_items`; for a double chest `ChestBlockActor::mLargeChestPaired` and `mLargeChestPairedPosition`, else the one neighbour of the same block; to drop a store whose block is gone, `LevelChunk::mLoadState` and the block's type name). What a bundle holds is read outside this capability, as the bundle preview reads it (`BundleHelper::getItemStackFromBundle` in `schematic/SchematicItems.cpp`) | no container is noted or offered as a store, and none is dropped; what was noted before still counts | the plan, the lists and the recipe view |
 | Search highlight (the screen's slot controls) | `recipes/SlotHighlight.cpp` (the visual tree's controls from `VisualTree::mRootControl`, for a small square control `UIControl::findAllCollectionIndices` for its collection's name and `findCollectionIndex` for its cell (the index the first passes its callback is not the cell's, the removed `slot_trace` build 2026-11-21); the stack through `ContainerManagerController::getItemStack`) | no slot is darkened | the search, the list and the button |
 | Taking items out in creative (the creative list's cells) | `recipes/CreativeTake.cpp` (the crafting screens' `creative_output_items` and `recipe_search` collections, a cell's stack through `ContainerScreenController::_getVisualItemStack`, the virtual `ContainerModel::refreshContainer(true)` on `recipe_search`'s model (`ContainerController::mContainerModel`), which fills it with every creative entry the game's own search lets through, and `_handleTakeAmount` / `_handleAutoPlace` on that cell, which the server sees as `CraftCreative`; the removed `creative_trace` build 2026-11-24) | Shift + a press in "All" and the favorites shows the recipes or places, and the take keys do nothing | everything else of the item list |
@@ -284,14 +284,14 @@ the furnace, blast furnace, smoker, stonecutter and smithing table by
 `furnace_ingredient_items`, `stonecutter_input_items` and the smithing
 table's `_template_items`, `_input_items` and `_material_items` with
 `handlePlaceAmount`, and empties a slot with `_handleAutoPlace`. After laying the stonecutter's input in it reads `mHoveredSlotData` for a press on the screen's result list `stones` and draws a notice over the control `stone_book_panel`. It reads `CraftingContainerManagerController::mCraftingRecipe`
-(a class-layout read) to tell that the grid makes something. Mass Craft
+(a class-layout read) to tell that the grid makes something. Mass craft
 (the same file) also reads `ContainerScreenController::mHoveredSlotData`
 and the hover tracker for the output slot and throws slots out with the
 slot routes' `drop`, `dropAmount` and `dropCursor`, after `pressAsPlainClick`
 on the output when the inventory is full. After a game update: lay a chest in
 with something on the pointer, Shift-place a stack of logs, Ctrl + press
 planks, place glass at a furnace and a netherite upgrade at the smithing
-table, and hold the Mass Craft key over the output.
+table, and hold the Mass craft key over the output.
 
 ## Inventory
 
@@ -358,7 +358,7 @@ Meaning: the vanilla HUD's position panel is named `player_position` (label
 vanilla `ui.brarchive` of 1.26.60, hidden by the same two hooks, L-348), and
 the HUD paper doll is drawn by
 `HudPlayerRenderer`, its control named `hud_player` (where the Info HUD
-covers it, L-145, or Game HUD placement hides it, L-334). A renamed control only stops the hiding. With Paper
+covers it, L-145, or Game HUD hides it, L-334). A renamed control only stops the hiding. With Paper
 doll position on (gated, L-309) the same hook draws the doll where the HUD
 layout puts it: `HudPlayerRenderer` centers the doll in `hud_player` and
 sizes it by the control, so the control's cached position and, for a scale
@@ -406,7 +406,7 @@ position is translated for its one draw from the sidebar's measured box, then
 restored; a scale other than 100 % sets the control's size and a text's font
 scale and line height for that draw as the chat does. Gated (Scoreboard position); a renamed sidebar, a clipping panel on
 the way (logged once when it is the sidebar itself) or invalid geometry
-leaves it vanilla. Checked locally on `f90e1f61` (L-321). A part hidden from Game HUD placement (L-334) is recognized the same way
+leaves it vanilla. Checked locally on `f90e1f61` (L-321). A part hidden from Game HUD (L-334) is recognized the same way
 and its draw is skipped instead of moved.
 
 ### `src/features/information/ChatPosition.cpp`
@@ -421,7 +421,7 @@ and, for a text, `TextComponent::mFontScaleFactor` and `mLineHeight` for the
 one draw and restore them: the layout's line breaks and spacing carry over
 (checked with the removed `chat_scale_trace` build, L-321).
 Gated (Chat position); renamed controls, clipping, invalid geometry or an
-ancestor walk beyond 16 controls leave it vanilla. A part hidden from Game HUD placement (L-334) is recognized the same way
+ancestor walk beyond 16 controls leave it vanilla. A part hidden from Game HUD (L-334) is recognized the same way
 and its draw is skipped instead of moved.
 Basic scope and the
 message-expiry/long-message regression passed on `b28a40d` (L-174);
@@ -497,7 +497,7 @@ Meaning: the movement request's fields and collision shapes in
 vector the client both simulates and sends (move x positive to the left), called
 with the local player's own input states; `startBuildBlock`, `buildBlock` and
 `useItemOn` (base and survival) before a slab is placed, with the clicked block
-and face (the held item read from the building hand). Gated (Edge Guard).
+and face (the held item read from the building hand). Gated (Edge guard).
 L-162 history mutations are removed: guarding only `ActorHistory::addFrame`
 did not prevent full physical keys reappearing during replay, and persisting
 processed horizontal input in `mRawInputState` broke normal WASD operation.
@@ -539,7 +539,7 @@ the actual replay entity before and after vanilla applies stored input.
 Hooks: `EdgeGuardCaptureHook`
 Meaning: the actual selected `IReplayableActorInput::capture` copies the
 local player's `MoveInputComponent` for later correction replay. Under the
-Edge Guard capability, exact local component, client-thread and walking
+Edge guard capability, exact local component, client-thread and walking
 checks, pass an owned component copy whose raw horizontal flags and analog
 vector agree with its already processed input. Jumping stays vanilla;
 non-horizontal flags, look and other component fields are preserved. Live
@@ -789,7 +789,7 @@ Meaning: an attack runs `GameMode::attack` before the swing reaches the server.
 
 ### `src/features/lighting/NightVision.cpp`
 Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`, `EffectAnswer`, `EffectScreen`
-Meaning: `BaseLightData`'s night vision fields. Gated (Night Vision).
+Meaning: `BaseLightData`'s night vision fields. Gated (Night vision).
 Under Vibrant Visuals (L-444): the frame builder is given the player's vision
 each frame as `RenderPlayerVisionDescription` (alternative 3 of the variant
 of the fifth declared `_insert` overload, a 16-byte variant passed by address,
@@ -801,12 +801,12 @@ the game's is written. It refuses (logged, vanilla light there) when the six
 overloads are not between `_getTextureResourceService` and `_initiateTDR`
 or two share an implementation; it changes nothing until 60 frames brought
 one or two vision-shaped descriptions (`VisionCheck.h`). Check after a game update: the log line
-"Night Vision under Vibrant Visuals: bound at virtual slot", then Night Vision
+"Night vision under Vibrant Visuals: bound at virtual slot", then Night vision
 in a dark place under Vibrant Visuals. Graphics modes Advanced and RayTraced
 are changed.
 The play screen's effect question (L-444): `EffectAnswer` hooks
 `Actor::getEffect(uint)`, installed from `VisionPreRender` the first time
-Night Vision is on. Meaning: effect id 16 is night
+Night vision is on. Meaning: effect id 16 is night
 vision; a null answer means the actor has none. For the local player a kept
 `MobEffectInstance` of one hour is returned then; a real effect is passed on.
 The game asks in three places, each twice (is it there, then what it holds):
@@ -814,7 +814,7 @@ under `InGamePlayScreen::render` (what a mod drawing the world itself
 follows), under the fog setup (the Nether's and the End's sky under Fancy
 follow it) and for the light texture data. Answered are the askers while
 `EffectScreen` (a hook on that render) is on the stack; the rest get the
-real answer. Check after a game update: with Night Vision on, a shader mod drawing the
+real answer. Check after a game update: with Night vision on, a shader mod drawing the
 world itself (it follows the play screen's question) brightens, the End's
 sky under Fancy stays black, and no effect icon appears.
 

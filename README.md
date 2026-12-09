@@ -36,7 +36,7 @@ Supported: Minecraft Bedrock 1.26.60.05, LeviLamina Client 26.60.4 or later
 (26.60 series; LeviLauncher installs need 26.60.8 or later), Windows x64. Android support is not currently planned: it
 would be a separate ARM64 port, not a repackaged build. On a game version
 Lamium has not been checked on, the parts that depend on it (for example
-Night Vision's light, Edge Guard, Connected Textures, ghost blocks) stay
+Night vision's light, Edge guard, Connected textures, ghost blocks) stay
 vanilla; the settings screen, toggle toasts and a toast on joining a world
 say which features are paused.
 
@@ -145,7 +145,7 @@ requests are handled.
   back in to see it again. Large terrain
   gaps after a dimension change or teleport were reported once; walking near
   reloads them.
-- **Game HUD placement:** the boss bars' default place does not follow the
+- **Game HUD:** the boss bars' default place does not follow the
   extra padding some layouts add above them. A paper doll placed over another
   HUD element may not be shown; place it apart.
 - **Item icons:** enchanted shields show no glint in Lamium's item icons
@@ -179,7 +179,7 @@ requests are handled.
   step (fast play, lag), an item can refuse to move. Holding that item and
   using it in the air, or placing any block, brings the server's inventory
   back.
-- **Recipes and Mass Craft:** a server that refuses a craft may make "Make"
+- **Recipes and Mass craft:** a server that refuses a craft may make "Make"
   count rounds that were not made.
 
 **Player**

@@ -33,11 +33,11 @@ with why), **open** (a finding not settled, named in its backlog item).
 | World overlay | own | polled | n/a: draw-only |
 | Offhand visibility | n/a: draw-only | n/a: draw-only | n/a: draw-only |
 | FreeCamera hiding | n/a: draw-only | n/a: draw-only | n/a: draw-only |
-| Connected Textures | n/a: chunks rebuild | n/a: chunks rebuild | n/a: render only |
+| Connected textures | n/a: chunks rebuild | n/a: chunks rebuild | n/a: render only |
 | Block highlight | n/a: marks re-checked | n/a: marks kept per dimension | n/a: draw-only |
 | Server resource packs | n/a: decided per join | n/a: join only | n/a: join only |
-| Tool Switch | own | polled | n/a: per mining call |
-| Weapon Switch | n/a: per attack, no state | n/a: per attack | n/a: per attack |
+| Tool switch | own | polled | n/a: per mining call |
+| Weapon switch | n/a: per attack, no state | n/a: per attack | n/a: per attack |
 | Death layout | polled (world change) | polled | n/a: an item move that ends itself |
 | Fake offhand | CustomInput | own | CustomInput |
 | Frame timing | n/a: measures only | n/a: measures only | n/a: measures only |
@@ -54,17 +54,17 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Breaking Restriction | own | own | CustomInput (the attack press it follows) |
 | Edge guard | n/a: decided per call | n/a: decided per call | n/a: decided per call |
 | Sneak placement | own | n/a: the pulse ends itself | n/a: the pulse ends itself |
-| Tool Protection | own | n/a: per call | n/a: an item move that ends itself |
+| Tool protection | own | n/a: per call | n/a: an item move that ends itself |
 | Mining session | n/a: reset on the next start | n/a: reset on the next start | n/a: reset on the next start |
-| Auto Elytra | own | polled | n/a: an item move that ends itself |
+| Auto elytra | own | polled | n/a: an item move that ends itself |
 | Recipe table | own | n/a: per world | n/a: data only |
 | Recipe notes | own | n/a: per world | n/a: data only |
 | Item list | own | n/a: closes with its screen | CustomInput |
-| Mass Craft | own; the key's release | n/a: ends with the key | CustomInput (held key) |
+| Mass craft | own; the key's release | n/a: ends with the key | CustomInput (held key) |
 | Carried bundles | n/a: read per frame | polled | n/a: read only |
 | Sneak | CustomInput (Sneak); Sprint: n/a, a saved switch kept on (L-441) | own (Sneak); Sprint: n/a, kept on | n/a: a lock the player set (rule 3) |
 | Effect visibility | n/a: draw-only | n/a: draw-only | n/a: draw-only |
-| Debug View vanilla HUD | n/a: draw-only | n/a: draw-only | n/a: draw-only |
+| Debug view vanilla HUD | n/a: draw-only | n/a: draw-only | n/a: draw-only |
 | Chat position | n/a: draw-only | n/a: draw-only | n/a: draw-only |
 | Scoreboard position | n/a: draw-only | n/a: draw-only | n/a: draw-only |
 | Boss bar position | n/a: draw-only | n/a: draw-only | n/a: draw-only |
