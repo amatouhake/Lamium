@@ -36,10 +36,9 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
-- Rows that need one of two rows (L-476; the other declared rows seen
-  2026-12-09, `71c75dff`), not seen: Info HUD's "Name display" and
-  Container previews' "Show empty ones" stand after their two rows without
-  a step in, dim while both are off, and a search lists them alone.
+- Rows that lean on two rows (L-476; their place and dimming seen
+  2026-12-09, `0d2a4b90`), not seen: a search lists Info HUD's "Name
+  display" and Container previews' "Show empty ones" alone.
 - Row order (L-474; the orders and the keys under their row seen
   2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
   ("Waypoints > Flip the world display while held").

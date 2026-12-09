@@ -206,7 +206,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
-- [L-476](backlog/L-476.md) Settings rows: the sibling dependencies not yet declared (Design): In progress (2026-12-09): the one table and the rows that need a sibling switch are built and seen in game (`71c75dff`); the other kinds wait for a yes each
+- [L-476](backlog/L-476.md) Settings rows: the sibling dependencies not yet declared (Design): In progress (2026-12-09): the one table and the rows that need a sibling switch are built and seen in game (`71c75dff`, `0d2a4b90`); the other kinds wait for a yes each
 - [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)

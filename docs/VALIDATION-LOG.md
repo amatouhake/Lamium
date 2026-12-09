@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Rows that lean on more than one row (L-476, 2026-12-09)
+
+`0d2a4b90` on main (DLL SHA-256
+`77605bd5423b6476699af18f8facc726d091fa6cfe4b4a6bf1376f357533d8e5`),
+1.26.60.05 Dev, by the maintainer.
+- L-476 OK: Container previews' "Show empty ones" is not stepped in, on
+  the level of the two previews, dims only while both are off and the
+  footer names both; Info HUD's "Name display" the same way; the rows
+  with one upper row are stepped in as before.
+- Not seen: a search lists "Name display" and "Show empty ones" alone.
+- The maintainer's remark on the dimming: is it needed? It is correct in
+  a way, but dimming a row outside a parent and child relation feels odd.
+
 ## Bundle box filled from the top left (L-448, 2026-12-09)
 
 `f33ff16f` on main (DLL SHA-256
