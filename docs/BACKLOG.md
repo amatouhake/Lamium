@@ -208,7 +208,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-468](backlog/L-468.md) Settings rows: placement, order and rows that need a sibling (Ready): Open, not started (from L-416, decided 2026-12-09); after L-467
 - [L-469](backlog/L-469.md) Number rows: every one a slider, even steps and words at the ends (Ready): Open, not started (from L-416, decided 2026-12-09); after L-468
 - [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
-- [L-471](backlog/L-471.md) Keys held on a value's row: one shape for Waypoints and Radar (Design): Open (from L-416 rule 9, 2026-12-09): two shapes proposed, the maintainer chooses
+- [L-471](backlog/L-471.md) Keys held on a value's row: one shape for Waypoints and Radar (Design): Open (from L-416 rule 9): the maintainer's shape written down 2026-12-09; one value's form and the new keys still to choose
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-12 land with L-465 to L-469; look checks 6 and 8 agreed, not built; 7 dropped
