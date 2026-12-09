@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map area without its own menu (L-462, 2026-12-09)
+
+`bddc46a3` on main (DLL SHA-256
+`28c46d3eca261bf51c9f3df64b5a6ab8958cc8365c55aae5ee4746d07d90e8ed`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-462 OK: right-click inside a chosen area gives the same ground or
+  mark menu as outside and the area stays; with an area the bottom hint
+  is only "Esc: clear", and the plate's Save as image button saves.
+- Others unchanged.
+
 ## World map bars at the side panels' opacity (2026-12-09)
 
 `9b3209af` on main (DLL SHA-256
