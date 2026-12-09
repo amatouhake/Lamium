@@ -36,6 +36,10 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- The panels' opacity (L-470; the editor's slider, its reset and the row's
+  removal seen 2026-12-10, `841a43cd`), not seen: the link's new name
+  "Panel layout and look" (`4cd747b4`), the Items category's reset
+  putting the opacity back to 50 %.
 - Row order (L-474; the orders and the keys under their row seen
   2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
   ("Waypoints > Flip the world display while held").

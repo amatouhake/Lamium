@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-470](backlog/done/L-470.md) The panels' background opacity in the Panel layout editor
 - [L-475](backlog/done/L-475.md) Settings rows: how a row shows that it belongs to the row above
 - [L-474](backlog/done/L-474.md) Settings rows: each feature's order read through
 - [L-473](backlog/done/L-473.md) Value rows: the control fits the kind of value

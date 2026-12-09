@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The panels' background opacity in the Panel layout editor (L-470, 2026-12-10)
+
+`841a43cd` on main (DLL SHA-256
+`9d12006f6af9c7e7f663968cfc6c0a2cfb904ac325bc83a70180eeda6a9f1515`),
+1.26.60.05 Dev, by the maintainer.
+- L-470 OK: Recipes' rows no longer have "Background opacity", and the
+  Panel layout link's help says the opacity is set there.
+- L-470 OK: the editor shows the name over the slider and its value, the
+  saved value kept; dragging darkens the panels at once; the name is not
+  cut on a narrow window.
+- L-470 OK: "Reset layout", pressed twice, puts the opacity back to 50 %
+  with the layout.
+- OK: the settings screen's other sliders drag as before.
+
+Not looked at: the link's new name "Panel layout and look" (a later
+build), the Items category's reset.
+
 ## No "cannot go here" on the press that grabs a panel (2026-12-10)
 
 `0a41cccc` on main (DLL SHA-256
