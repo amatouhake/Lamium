@@ -147,10 +147,13 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
 - One logical change per commit. Subject: English, imperative, sentence case,
   no prefix, ~70 chars. Body only when the why is not obvious.
 - Commit only when build + LamiumTests pass. Check `git diff --stat` first.
-- After a push, look at its CI run (`gh run watch`, or `gh run list -b main`
-  later). A red main is fixed before anything else is pushed: each push to
-  a red main sends the maintainer another failure email. A night or other
-  branch is merged only while its CI is green.
+- After a push, look at its CI run in the background (`gh run watch`, or
+  `gh run list -b main` later). A red main is fixed before anything else
+  is pushed: each push to a red main sends the maintainer another failure
+  email. A run that is still going holds nothing: push, deploy and report
+  without waiting for it (a newer push cancels the older run, so only the
+  newest run's result counts). A night or other branch is merged only
+  while its CI is green.
 - Other sessions may share this checkout: stage only your own files and
   hunks (never `git add -A`), and before a deploy make sure no other
   session deployed minutes ago, so one build does not overwrite another's.
