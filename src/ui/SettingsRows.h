@@ -271,9 +271,14 @@ using input::fixedPressOf;
 // its fixed press; a number row takes none, and the layout editor's options are not rows.
 // A number row whose value is typed: one whose positions are amounts. A slider of words (the underground
 // hold, the ghost's line width) has positions, not amounts, so nothing is typed and no range is shown (L-473).
+// Options edited in an editor and reached through its link, not rows of the list: a HUD element's look
+// (the HUD layout editor) and the panels' background opacity (the Panel layout editor, L-470).
+inline bool editorOnly(settings::Option const& option) {
+    return option.id.starts_with("hud.") || option.id == "inventory.recipesBackdrop";
+}
 inline bool typesNumber(settings::Option const& option) { return option.numeric && !option.numeric->names; }
 inline bool takesRowKey(settings::Option const& option) {
-    if (option.numeric || option.id.starts_with("hud.") || optionAction(option.id) || fixedPressOf(option.id)) return false;
+    if (option.numeric || editorOnly(option) || optionAction(option.id) || fixedPressOf(option.id)) return false;
     return std::any_of(features.begin(), features.end(), [&](FeatureInfo const& feature) {
         return feature.id == option.feature && feature.toggle != option.id;
     });
@@ -558,7 +563,7 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
             std::vector<SettingsRow> children;
             for (auto const& option : settings::options) {
                 if (option.feature != feature.id || option.id == feature.toggle) continue;
-                if (option.id.starts_with("hud.")) continue; // Edited in the layout editor.
+                if (editorOnly(option)) continue;
                 if (rowUnder(option.id)) continue; // Listed under its row, below.
                 // Hotkeys lists the options that carry a key; a gesture's switch is its fixed row there.
                 auto list = [&](settings::Option const& listed) {

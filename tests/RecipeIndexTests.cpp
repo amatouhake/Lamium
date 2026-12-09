@@ -13,6 +13,7 @@
 #include "features/recipes/HowTo.h"
 #include "features/recipes/RecipeNotes.h"
 #include "features/recipes/RecipeView.h"
+#include "ui/Widgets.h"
 void check(bool, char const*);
 void recipeIndexTests() {
     using namespace lamium::recipes;
@@ -1126,6 +1127,18 @@ void recipeIndexTests() {
         check(!refused(plan, aim(placed, regions, layout, plan, 50, 300, tray)) && refused(plan, aim(placed, regions, layout, plan, 300, 200, tray))
                   && !refused(Drag{Page::Plan}, aim(placed, regions, layout, Drag{Page::Plan}, 300, 130, tray)),
               "a press on a panel is over its own place, no refusal; the game's window refuses; a tray page over the tray does not");
+        // L-470: the panels' opacity in the editor's own panel, its name over the slider.
+        auto const own = ownPanel({232, 97, 176, 166}, 20), wide = ownPanel({157, 97, 326, 166}, 20);
+        check(own.box == Box{236, 127, 168, 98} && wide.box.w == 230 && own.tray == Box{241, 152, 158, 26}, "the editor's panel is the window less 8, at most 230");
+        check(own.name.w == 158 && own.track.y > own.name.y + 8 && own.track.w == 134 && own.value.x == own.track.x + own.track.w + 4
+                  && own.value.x + own.value.w == own.box.x + own.box.w - 5,
+              "the name has a line of its own; the slider and its value share the next");
+        check(own.buttonsY + 12 < own.box.y + own.box.h && own.track.y + own.track.h < own.buttonsY && own.tray.y + own.tray.h < own.name.y,
+              "the tray, the opacity and the buttons follow one another inside the panel");
+        check(lamium::ui::sliderFractionAt(own.track.x, own.track.x, own.track.w) == 0 && lamium::ui::sliderFractionAt(own.track.x + own.track.w, own.track.x, own.track.w) == 1
+                  && std::abs(lamium::ui::sliderFractionAt(own.track.x + own.track.w / 2, own.track.x, own.track.w) - .5f) < 1e-5f
+                  && lamium::ui::sliderFractionAt(5, 0, 4) == 0,
+              "the slider's knob follows the pointer and stays on the track");
         auto swapped = apply(layout, plan, {editor::Kind::Swap, Left, 0});
         check(swapped && swapped->regions[Left][0].page == Page::Plan && swapped->regions[Left][1].page == Page::Favorites,
               "a swap trades the two panels' places");

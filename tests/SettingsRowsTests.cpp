@@ -696,9 +696,9 @@ void settingsRowsTests() {
     }
     // L-464 check 3: a row without its own help shows its feature's help, so the gap
     // is not seen. Counted but for a feature's own switch, whose help that is; the
-    // count only goes down (lower it here when a row gets its help).
+    // count only goes down (lower it here when a row gets its help). An editor's options are not rows.
     {
-        constexpr int rowsWithoutHelp = 64;
+        constexpr int rowsWithoutHelp = 21;
         auto ownHelp = [](std::string_view id) {
             return !ui::translations::find("help." + std::string(id), "en_US").empty();
         };
@@ -706,7 +706,7 @@ void settingsRowsTests() {
         int missing = 0;
         for (auto const& option : settings::options) {
             bool featureSwitch = std::ranges::any_of(ui::features, [&](auto const& feature) { return feature.toggle == option.id; });
-            if (!featureSwitch && !ownHelp(option.id)) ++missing;
+            if (!featureSwitch && !ui::editorOnly(option) && !ownHelp(option.id)) ++missing;
         }
         check(missing == rowsWithoutHelp, std::format("{} rows have no help of their own, not {}", missing, rowsWithoutHelp).c_str());
     }
@@ -896,7 +896,13 @@ void settingsRowsTests() {
     size_t listed = 0;
     // Placement mode is saved but left out until something reads it (L-338).
     for (auto const& option : settings::options)
-        if (!option.id.starts_with("hud.")) ++listed;
+        if (!ui::editorOnly(option)) ++listed;
+    check(ui::editorOnly(*settings::find("inventory.recipesBackdrop")) && ui::editorOnly(*settings::find("hud.info.background"))
+              && !ui::editorOnly(*settings::find("interface.hudBackgroundOpacity")),
+          "a HUD element's look and the panels' opacity are set in their editors, the HUD's opacity in the list (L-470)");
+    check(settings::find("inventory.recipesBackdrop")->label == "band.backdrop"
+              && ui::splitLabel(ui::translations::find("band.backdrop", "en_US")).name == "Panels' background opacity",
+          "the panels' opacity has a name of its own (L-470)");
     check(!settings::find("interaction.placementMode"), "the placement mode nothing read is gone (L-469)");
     size_t live = 0;
     for (size_t i = 0; i < input::actions.size(); ++i) if (!input::retired(static_cast<input::Action>(i))) ++live;

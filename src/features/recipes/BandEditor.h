@@ -114,6 +114,19 @@ inline Layout resize(Layout layout, int region, int first, float startShare, flo
     b.share = sum - a.share;
     return layout;
 }
+// The editor's own panel over the game's window: the title and the hint, the tray, the panels' background
+// opacity (its name on a line, the slider with its value under it: the name does not fit beside a slider on
+// the inventory's window, L-470), then Reset layout and Done at `buttonsY`.
+struct OwnPanel {
+    Box box, tray, name, track, value;
+    float buttonsY = 0;
+};
+inline OwnPanel ownPanel(Box window, float valueWidth) {
+    float const w = std::min(window.w - 8, 230.f), x = window.x + (window.w - w) / 2, y = window.y + std::min(30.f, window.h / 4);
+    float const left = x + 5, valueX = x + w - 5 - valueWidth;
+    return {{x, y, w, 98}, {left, y + 25, w - 10, 26}, {left, y + 56, w - 10, 9}, {left, y + 66, valueX - 4 - left, 10},
+            {valueX, y + 67, valueWidth, 9}, y + 81};
+}
 // The pages the layout does not place: the tray.
 inline std::vector<Page> unplaced(Layout const& layout) {
     std::vector<Page> out;

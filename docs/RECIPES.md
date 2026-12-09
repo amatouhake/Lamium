@@ -37,9 +37,15 @@ after using the first build. What is still open is in the L-item.
   lines carry item icons; what else it shows is decided with the plan).
 - Both side lists lie on a dimmed panel that runs to the screen's edge, with
   no frame and no margin: the game dims the world too little for bare icons.
-  "Background opacity" (`inventory.recipesBackdrop`, 0-100 % in steps of 5,
-  default 50 %, the HUD's word) sets it for every panel; 0 % leaves the world as
+  The panels' background opacity (`inventory.recipesBackdrop`, 0-100 % in
+  steps of 5, default 50 %) sets it for every panel; 0 % leaves the world as
   the game draws it, and the thin rule between panels fades with it (L-454).
+  It acts on Recipes' and the Plan's panels alike, so it is set where they
+  meet, in the Panel layout editor, and the settings list has no row for it
+  (L-470, maintainer 2026-12-10): its name on a line, the slider and its
+  value under it, since the name does not fit beside a slider on the
+  inventory's window. The editor's "Reset layout" puts it back to 50 % with
+  the layout, as does the Items category's reset.
   The item list's and the favorites' cells stand in the middle of their
   panel, the width that holds no whole cell half on each side (L-409).
 - The favorite key puts the hovered item in or takes it out, wherever it
@@ -307,7 +313,8 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   look by default). `BandEditor.h` (pure, L-375): where a dragged panel
   goes and the layout after the drop; `BandEditorDraw.cpp` draws the
   editor over the inventory, which the "Panel layout" link rows
-  (Recipes, Plan) open after closing the settings. A page whose feature is off is
+  (Recipes, Plan) open after closing the settings; its own panel
+  (`ownPanel`) also holds the panels' background opacity. A page whose feature is off is
   left out; each panel keeps one row; a region too low for one row lends
   its panels to a side on that screen. `BandPages.cpp` draws the
   favorites, the plan's list and the open container's line, which lies

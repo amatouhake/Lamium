@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/ScrollBar.h"
+#include "ui/Widgets.h"
 #include <algorithm>
 #include <cmath>
 
@@ -179,9 +180,7 @@ struct SettingsTable {
     // Fraction of the track under x (0-1), or -1 when x is on the value text.
     float sliderFraction(float x, float value = sliderValueWidth) const {
         if (x >= sliderValueX(value)) return -1;
-        float usable = sliderWidth(value) - 6; // knob width
-        if (!(usable > 0)) return 0;
-        return std::clamp((x - sliderX() - 3) / usable, 0.0f, 1.0f);
+        return sliderFractionAt(x, sliderX(), sliderWidth(value));
     }
     // A number being typed draws `- value +` at the row's right end, where
     // its value stood, not in the choices' column (L-469).

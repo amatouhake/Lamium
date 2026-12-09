@@ -621,7 +621,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::inventory, &Settings::Inventory::searchHighlight>("inventory.searchHighlight", "recipes", "searchHighlight"),
     // The HUD's word (L-454): 0 % is no backdrop. Steps of 5 so the default 50 % can be chosen again
     // (with the HUD's 4 it could not, 2026-12-08).
-    {"inventory.recipesBackdrop", "recipes", "hudBackgroundOpacity",
+    {"inventory.recipesBackdrop", "recipes", "band.backdrop",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.inventory.recipesBackdrop); },
         [](Settings& s, int direction) { s.inventory.recipesBackdrop += direction * 5; s.normalize(); },
         NumericOption{0, 100, [](Settings& s, float v) { s.inventory.recipesBackdrop = static_cast<int>(std::lround(v)); }, 5}},

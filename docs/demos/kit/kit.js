@@ -1845,8 +1845,9 @@
   // bandEditor(stage, {window, windowHeight, backdrop, editing, look, onSlide}) -> {panel, window, placed, track}
   //   window: the game window's width (the inventory's 176; 326 with its recipe book open, RecipeView.h
   //   planWindowWidth); backdrop: the panels' background opacity in percent; editing: false draws the item
-  //   screen without the editor. look: a proposal's slider in the editor's own panel,
-  //   {name, layout: 'stacked' | 'line'}; onSlide(percent) makes its track clickable.
+  //   screen without the editor. The editor's own panel holds the panels' background opacity, its name over
+  //   the slider (BandEditor.h ownPanel, L-470); onSlide(percent) makes its track clickable. For the record
+  //   of that choice: look: false (the editor before it), {name, layout: 'line'} (the one-line proposal).
   L.bandEditor = (stage, o = {}) => {
     const SW = stage.size.width, SH = stage.size.height;
     const ww = o.window || 176, wh = o.windowHeight || 166, backdrop = Math.min(100, Math.max(0, o.backdrop ?? 50));
@@ -1887,7 +1888,8 @@
     const a = placed[0].box, b = placed[1].box; // the line between two panels of a region, which sizes them
     L.fill(g, a.x + 2, b.y - 1, a.w - 4, 3, 'white', .35);
     // The editor's own panel over the game's window.
-    const look = o.look, stacked = look && look.layout !== 'line', extra = look ? (stacked ? 24 : 14) : 0;
+    const look = o.look === false ? null : o.look || {}, stacked = look && look.layout !== 'line', extra = look ? (stacked ? 24 : 14) : 0;
+    const pattern = L.t('band.backdrop'), ownName = pattern.slice(0, pattern.lastIndexOf(': ', pattern.indexOf('{')));
     const w = Math.min(win.w - 8, 230), x = win.x + (win.w - w) / 2, y = win.y + Math.min(30, win.h / 4), h = 74 + extra;
     L.panel(g, x, y, w, h, { floating: true, frame: true });
     L.label(g, x, y + 4, w, L.t('band.title'), { align: 'center' });
@@ -1895,7 +1897,7 @@
     L.frame(g, x + 5, y + 25, w - 10, 26, 'white', .2);
     L.label(g, x + 8, y + 27, w - 16, L.t('band.tray'), { color: 'faint' });
     if (look) { // a settings row's slider with its value (SettingsTable::sliderValueFor), in the panel's width
-      const name = L.pick(look.name), value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55;
+      const name = look.name ? L.pick(look.name) : ownName, value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55;
       const nameW = stacked ? inner : Math.min(L.textWidth(name) + 1, inner - 4 - T.sliderTrackMin - 4 - vw);
       const sx = stacked ? x + 5 : x + 5 + nameW + 4, sy = stacked ? ly + 11 : ly, sw = x + w - 5 - vw - 4 - sx;
       L.label(g, x + 5, ly + 1, nameW, name);

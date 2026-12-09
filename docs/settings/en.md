@@ -762,7 +762,6 @@ Lists every item beside the inventory and other item screens. Click an item for 
 |---|---|---|---|
 | Favorites | On | — | Items kept as favorites, in the panel left of the game's window, and the key that keeps the item under the pointer as one. |
 | Highlight search matches in the inventory | Off | — | While the search field holds text, the slots of the open screen whose items do not match are darkened. The button beside the field switches it too. |
-| Background opacity | 50% | — | How dark the panels beside the game's window are (the item list, favorites and the plan). At 0% the world behind shows as the game draws it. Range: 0 to 100 |
 | Recipes of the item under the pointer | — | `R` | Runs once per press. |
 | Uses of the item under the pointer | — | `U` | Runs once per press. |
 | Back to the recipe shown before | — | `Backspace` | Runs once per press. |

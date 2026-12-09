@@ -13,8 +13,8 @@
 <main class="lk-page">
   <div>
     <h1>パネルの背景の不透明度を配置の編集画面へ（L-470）</h1>
-    <p class="lk-lede">レシピの設定にある「背景の不透明度」は、計画のパネルにも効いています。この行をレシピから出し、レシピと計画の両方から開く「パネルの配置」の編集画面に移すところまでは決まっています。上の 2 枚が編集画面、下の 2 枚が設定の一覧で、どちらも左が今、右が案です。<b>案のスライダーは押すと動き</b>、後ろのパネルの暗さが変わります。</p>
-    <p class="lk-meta">L-470 · 2026-12-10 · 決めること: 編集画面での置き方 / 設定の一覧に行を残すか / 「すべて既定に戻す」で戻すか</p>
+    <p class="lk-lede">レシピの設定にある「背景の不透明度」は、計画のパネルにも効いています。この行をレシピから出し、レシピと計画の両方から開く「パネルの配置」の編集画面に移しました（2026-12-10 に決定、同じ日に実装）。上の 2 枚が編集画面、下の 2 枚が設定の一覧で、どちらも左が作る前、右が案です。右の初めの表示が決まった形です。<b>案のスライダーは押すと動き</b>、後ろのパネルの暗さが変わります。</p>
+    <p class="lk-meta">L-470 · 2026-12-10 · 決定: 案 A（名前の下にスライダー）/ 設定の一覧に行を残さない / 「すべて既定に戻す」で 50% に戻す</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
@@ -22,34 +22,36 @@
   <section class="lk-box">
     <b>見るときの注意</b>
     <ul>
-      <li>編集画面は今のコード（BandEditorDraw.cpp・BandLayout.h）と同じ寸法で描いています。ゲームのウィンドウの中身（スロット）と、パネルの中身（アイテムの並び、見出し、タブ）は省いています。左上がお気に入り、左下が計画、右がアイテム一覧です。</li>
+      <li>編集画面はコード（BandEditorDraw.cpp・BandEditor.h・BandLayout.h）と同じ寸法で描いています。ゲームのウィンドウの中身（スロット）と、パネルの中身（アイテムの並び、見出し、タブ）は省いています。左上がお気に入り、左下が計画、右がアイテム一覧です。</li>
       <li>編集画面の白い枠は、ゲームのウィンドウの幅に合わせて決まります（ウィンドウの幅 − 8、最大 230）。インベントリなどの幅 176 のウィンドウでは 168、レシピ本を開いたインベントリやクリエイティブでは 230 です。上の「ウィンドウ」で切り替えられます。</li>
       <li>後ろの景色は略図です。ゲームが画面全体にかける暗さは入れていません。</li>
     </ul>
   </section>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項（2026-12-10）</b>
     <ul>
-      <li><b>編集画面での置き方。</b>幅 168 の枠では、スライダーを決まりの最短（48）まで縮めても、正式な名前「パネルの背景の不透明度」が 1 行に入りません（この図の文字幅で、日本語は 4、英語は 20 足りません。中国語と、幅 230 の枠では入ります）。案 A は名前を 1 行、その下にスライダーを置きます。案 B は 1 行に収める代わりに、編集画面の中だけ「パネルの」を省いて「背景の不透明度」と書きます（画面の題が「パネルの配置」なので何の背景かは分かる、という考えです）。設定の一覧や検索に出る名前は、どちらの案でも正式な名前です。</li>
-      <li><b>設定の一覧に行を残すか。</b>設定の検索は行の名前だけを見るので、行を残さないと「不透明度」で検索して出るのは、パネルには効かない HUD の「背景の不透明度」（とゴーストの不透明度）だけになります。また、移したあとは、アイテムの画面を開いているときにしか値を変えられません。「リンクの行を足す」は、今の「パネルの配置」と同じ形の行をレシピと計画の両方に 1 行ずつ足します。</li>
-      <li><b>「すべて既定に戻す」で不透明度も 50% に戻すか。</b>今のこのボタンは配置だけを戻します。</li>
+      <li><b>編集画面での置き方は案 A。</b>名前「パネルの背景の不透明度」を 1 行、その下にスライダーと値を置きます。幅 168 の枠では、スライダーを決まりの最短（48）まで縮めても名前が 1 行に入らないためです（この図の文字幅で、日本語は 4、英語は 20 足りません）。案 B（編集画面の中だけ「背景の不透明度」と書いて 1 行に収める）は採りません。</li>
+      <li><b>設定の一覧に行は残しません。</b>入口は、レシピと計画にある「パネルの配置」のリンクです。設定の検索は行の名前だけを見るので、「不透明度」で検索して出るのは、パネルには効かない HUD の「背景の不透明度」（とゴーストの不透明度）だけになります。値は、アイテムの画面を開いているときにだけ変えられます。</li>
+      <li><b>「すべて既定に戻す」は不透明度も 50% に戻します。</b>HUD レイアウトの「すべて既定に戻す」が、編集画面にある見た目も戻すのと同じです。</li>
     </ul>
   </section>
 </main>
 <script>
 // Everything the reader can switch lives in `state`; draw() redraws from it.
 const state = { place: 'stacked', list: 'none', window: 176, opacity: 50 };
-const PLACES = [['stacked', '案 A: 名前の下にスライダー'], ['line', '案 B: 1 行（「パネルの」を省く）']];
-const LISTS = [['none', '行を残さない'], ['link', 'リンクの行を足す']];
+const PLACES = [['stacked', '案 A（決定）: 名前の下にスライダー'], ['line', '案 B: 1 行（「パネルの」を省く）']];
+const LISTS = [['none', '行を残さない（決定）'], ['link', 'リンクの行を足す']];
 const WINDOWS = [[176, 'インベントリ（幅 176）'], [326, 'レシピ本を開いた・クリエイティブ（幅 326）']];
 const OPACITIES = [0, 25, 50, 75, 100].map((v) => [v, v + '%']);
 const FULL = Lamium.text(["Panels' background opacity", 'パネルの背景の不透明度', '面板背景不透明度', '面板背景不透明度']);
+// Recipes' row as it was until this was built: the list no longer has it.
+const OLD_ROW = {"kind": "option", "id": "inventory.recipesBackdrop", "name": ["Background opacity", "背景の不透明度", "背景不透明度", "背景不透明度"], "help": ["How dark the panels beside the game's window are (the item list, favorites and the plan). At 0% the world behind shows as the game draws it.", "ゲームのウィンドウの横のパネル（アイテム一覧・お気に入り・計画）の背景をどれだけ暗くするかです。0% にすると後ろの景色がゲームの表示のまま見えます。", "游戏窗口旁的面板（物品列表、收藏和计划）背景的深浅。设为 0% 时，后面的景色按游戏原样显示。", "遊戲視窗旁的面板（物品列表、收藏和計畫）背景有多暗。設為 0% 時，後方的景色會依遊戲原樣顯示。"], "control": {"type": "slider", "value": ["50%", "50%", "50%", "50%"], "position": 0.5, "wide": [["0%", "0%", "0%", "0%"], ["95%", "95%", "95%", "95%"], ["100%", "100%", "100%", "100%"]]}, "child": true, "changed": false};
+function beforeRows() { return Lamium.rows.insertAfter(Lamium.rows(NAV), 'inventory.searchHighlight', { ...OLD_ROW }); }
 const SHORT = Lamium.text(['Background opacity', '背景の不透明度', '背景不透明度', '背景不透明度']);
 const NAV = 'section.items';
 
 function proposalRows() {
   const rows = Lamium.rows(NAV);
-  Lamium.rows.remove(rows, 'inventory.recipesBackdrop');
   if (state.list === 'link')
     for (const id of ['link.recipes', 'link.plan']) {
       const link = Lamium.rows.find(rows, id);
@@ -81,22 +83,22 @@ function controls() {
 }
 function draw() {
   const editor = { window: state.window, backdrop: state.opacity };
-  const today = Lamium.rows(NAV), proposal = proposalRows();
+  const today = beforeRows(), proposal = proposalRows();
   let track = null;
   Lamium.page.compare(document.getElementById('view'), [
     { kind: 'today', title: Lamium.t('band.title'), height: 360,
-      note: '今の編集画面には見た目の設定がありません。暗さを変えるには、設定画面のレシピの行まで戻ります。',
-      draw: (stage) => Lamium.bandEditor(stage, editor) },
+      note: '作る前の編集画面には見た目の設定がありませんでした。暗さを変えるには、設定画面のレシピの行まで戻っていました。',
+      draw: (stage) => Lamium.bandEditor(stage, { ...editor, look: false }) },
     { kind: 'proposal', title: PLACES.find(([v]) => v === state.place)[1], height: 360,
       note: state.place === 'stacked'
         ? '置いていないページの枠とボタンの間に 2 行足します。白い枠は 74 から 98 に伸びます。'
         : '置いていないページの枠とボタンの間に 1 行足します。白い枠は 74 から 88 に伸びます。',
       draw: (stage) => {
-        track = Lamium.bandEditor(stage, { ...editor, look: { name: state.place === 'stacked' ? FULL : SHORT, layout: state.place },
+        track = Lamium.bandEditor(stage, { ...editor, look: state.place === 'stacked' ? undefined : { name: SHORT, layout: 'line' },
           onSlide: (v) => { state.opacity = v; controls(); draw(); } }).track;
       } },
     { kind: 'today', title: Lamium.t(NAV),
-      draw: (stage) => Lamium.settings(stage, { nav: NAV, open: ['recipes', 'plan'], first: firstOf(today), selected: 'inventory.recipesBackdrop' }) },
+      draw: (stage) => Lamium.settings(stage, { nav: NAV, rows: today, open: ['recipes', 'plan'], first: firstOf(today), selected: 'inventory.recipesBackdrop' }) },
     { kind: 'proposal', title: LISTS.find(([v]) => v === state.list)[1],
       note: state.list === 'link'
         ? '「背景の不透明度」の行がなくなり、レシピと計画の最後にリンクの行が 1 行ずつ増えます（計画の行は、下にスクロールすると出ます）。'

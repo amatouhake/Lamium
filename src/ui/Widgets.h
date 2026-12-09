@@ -11,6 +11,7 @@
 // - A control that must look or behave unlike the one here is a design
 //   question for the maintainer, not a local variant.
 // Details: docs/DESIGN.md "Visual language".
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -290,6 +291,11 @@ constexpr float switchWidth = 18, switchHeight = 9;
 // `fraction` is 0-1 along the track; the knob stays inside x..x+width.
 void slider(MinecraftUIRenderContext&, float x, float y, float width, float fraction, bool active = false);
 constexpr float sliderKnobWidth = 6, sliderKnobHeight = 10, sliderTrackHeight = 4;
+// Where along a slider drawn at `x`, `width` wide, the pointer is (0-1): the knob's middle follows it.
+constexpr float sliderFractionAt(float pointerX, float x, float width) {
+    float const usable = width - sliderKnobWidth;
+    return usable > 0 ? std::clamp((pointerX - x - sliderKnobWidth / 2) / usable, 0.f, 1.f) : 0.f;
+}
 // Glyph-independent disclosure and stepper arrows drawn from rectangles.
 void chevron(MinecraftUIRenderContext&, float x, float y, bool expanded, Rgb color = palette::dim);
 void arrow(MinecraftUIRenderContext&, float x, float y, bool left, Rgb color = palette::dim);
