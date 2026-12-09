@@ -310,26 +310,46 @@ inline bool effectsPaused(std::string_view id, Settings const& value) {
     }
     return false;
 }
-// A row that works only while another row of its feature is on (L-468): it sits right under
-// that row and is drawn dimmed while every row it names is off, as under a main switch (still
-// editable). Written once here; the table, the footer, a keyed row's toast and the tests read it.
+// A row that belongs to another row of its feature, written once (L-468, L-474, L-476): it is listed
+// right under that row and drawn one step in. A setting works only while that row, or `also`, is on,
+// and is dimmed otherwise as under a main switch (still editable); a key acts on that row. The list,
+// the footer, a keyed row's toast and the tests read this table. Rows under one row keep its order.
+struct RowUnder {
+    std::string_view row;   // an option's id, or the id of an action whose key acts on the row
+    std::string_view under; // the option it is listed under
+    std::string_view also;  // a second row that makes a setting work: one of the two is enough
+};
+inline constexpr auto rowsUnder = std::to_array<RowUnder>({
+    {"inventory.toolSwitchSlot", "inventory.toolSwitchInventory"},
+    {"inventory.weaponSwitchSlot", "inventory.weaponSwitchInventory"},
+    {"information.biomeDisplay", "information.biome", "information.dimension"},
+    {"information.realTimeDisplay", "information.realTime"},
+    {"hidewaypoints", "map.waypointsWorld"},
+    {"map.waypointsDeathTemporary", "map.waypointsDeath"},
+    {"inventory.enchantOrderAnvilChoose", "inventory.enchantOrderAnvil"},
+    {"inventory.enchantOrderAnvilMarks", "inventory.enchantOrderAnvil"},
+    {"radarfaces", "map.radarFaces"},
+    {"minimapzoomin", "map.zoom"}, {"minimapzoomout", "map.zoom"},
+    {"freecameraspeedup", "camera.freeCameraSpeed"}, {"freecameraspeeddown", "camera.freeCameraSpeed"},
+});
+inline constexpr RowUnder const* rowUnder(std::string_view row) {
+    if (row.empty()) return nullptr;
+    for (auto const& entry : rowsUnder)
+        if (entry.row == row) return &entry;
+    return nullptr;
+}
+// An option's id has its group before a dot; an action's id has none (the tests hold both).
+inline constexpr bool declaresKey(RowUnder const& entry) { return entry.row.find('.') == std::string_view::npos; }
+// The rows a setting needs: it works while one of them is on; the second may be empty.
 struct RowNeed {
     std::string_view row;
-    std::array<std::string_view, 2> needs; // On when one of them is on; the second may be empty.
+    std::array<std::string_view, 2> needs;
 };
-inline constexpr auto rowNeeds = std::to_array<RowNeed>({
-    {"inventory.toolSwitchSlot", {"inventory.toolSwitchInventory"}},
-    {"inventory.weaponSwitchSlot", {"inventory.weaponSwitchInventory"}},
-    {"information.biomeDisplay", {"information.dimension", "information.biome"}},
-    {"information.realTimeDisplay", {"information.realTime"}},
-    {"map.waypointsDeathTemporary", {"map.waypointsDeath"}},
-    {"inventory.enchantOrderAnvilChoose", {"inventory.enchantOrderAnvil"}},
-    {"inventory.enchantOrderAnvilMarks", {"inventory.enchantOrderAnvil"}},
-});
-inline constexpr RowNeed const* rowNeed(std::string_view option) {
-    for (auto const& need : rowNeeds)
-        if (need.row == option) return &need;
-    return nullptr;
+inline constexpr std::optional<RowNeed> rowNeed(std::string_view option) {
+    auto const* entry = rowUnder(option);
+    if (!entry || declaresKey(*entry)) return std::nullopt;
+    if (entry->also.empty()) return RowNeed{entry->row, {entry->under, {}}};
+    return RowNeed{entry->row, {entry->also, entry->under}};
 }
 // Why a setting row does nothing now. The main switch speaks first: while it is off, turning
 // the needed row on would not make the row work.
@@ -402,18 +422,10 @@ inline std::string actionName(std::string label) {
     if (label.starts_with(prefix)) label.erase(0, prefix.size());
     return label;
 }
-// A key that acts on one row only sits right under that row, not with the commands at the end (L-474):
-// the held flip of a switch, the keys that step a slider.
-struct KeyUnderRow { input::Action action; std::string_view option; };
-inline constexpr auto keysUnderRows = std::to_array<KeyUnderRow>({
-    {input::Action::HideWaypoints, "map.waypointsWorld"}, {input::Action::RadarFaces, "map.radarFaces"},
-    {input::Action::MinimapZoomIn, "map.zoom"}, {input::Action::MinimapZoomOut, "map.zoom"},
-    {input::Action::FreeCameraSpeedUp, "camera.freeCameraSpeed"}, {input::Action::FreeCameraSpeedDown, "camera.freeCameraSpeed"},
-});
+// The row a key acts on (L-474): it sits right under that row, not with the commands at the end.
 inline constexpr std::string_view rowOfKey(input::Action action) {
-    for (auto const& entry : keysUnderRows)
-        if (entry.action == action) return entry.option;
-    return {};
+    auto const* entry = rowUnder(input::actions[static_cast<size_t>(action)].id);
+    return entry ? entry->under : std::string_view{};
 }
 // Under its row a held key is named short ("Flip while held"); named alone it keeps its whole name.
 inline constexpr bool shortUnderRow(input::Action action) {
@@ -471,6 +483,12 @@ struct SettingsRow {
             && group == other.group && press == other.press;
     }
 };
+// The id a child row is declared by in `rowsUnder`: an option's, or an action's.
+inline std::string_view declaredId(SettingsRow const& row) {
+    if (row.kind == RowKind::Option && row.option) return row.option->id;
+    if (row.kind == RowKind::Action && row.action) return input::actions[static_cast<size_t>(*row.action)].id;
+    return {};
+}
 // The binding a row carries: its own action, a keyed option's, a feature's toggle key.
 inline std::optional<input::Action> rowAction(SettingsRow const& row) {
     if (row.kind == RowKind::Action) return row.action;
@@ -531,13 +549,21 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
             for (auto const& option : settings::options) {
                 if (option.feature != feature.id || option.id == feature.toggle) continue;
                 if (option.id.starts_with("hud.")) continue; // Edited in the layout editor.
+                if (rowUnder(option.id)) continue; // Listed under its row, below.
                 // Hotkeys lists the options that carry a key; a gesture's switch is its fixed row there.
-                if (!hotkeys || optionAction(option.id) || takesRowKey(option))
-                    children.push_back({RowKind::Option, &feature, &option, {}, section});
-                // The keys that act on this row follow it, also where Hotkeys leaves the row itself out.
-                for (size_t i : actionOrder)
-                    if (auto action = static_cast<input::Action>(i); rowOfKey(action) == option.id && action != primary)
-                        children.push_back({RowKind::Action, &feature, nullptr, action, section});
+                auto list = [&](settings::Option const& listed) {
+                    if (!hotkeys || optionAction(listed.id) || takesRowKey(listed))
+                        children.push_back({RowKind::Option, &feature, &listed, {}, section});
+                };
+                list(option);
+                // The rows declared under this one follow it, also where Hotkeys leaves the row itself out.
+                for (auto const& entry : rowsUnder) {
+                    if (entry.under != option.id) continue;
+                    if (auto const* dependent = settings::find(entry.row)) { list(*dependent); continue; }
+                    for (size_t i : actionOrder)
+                        if (auto action = static_cast<input::Action>(i); input::actions[i].id == entry.row && action != primary)
+                            children.push_back({RowKind::Action, &feature, nullptr, action, section});
+                }
             }
             for (size_t i : actionOrder) {
                 auto action = static_cast<input::Action>(i);
@@ -585,14 +611,11 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 for (size_t i = 0; i < children.size(); ++i) hit[i] = matches(children[i]);
                 for (size_t i = 0; i < children.size(); ++i) {
                     if (!hit[i]) continue;
-                    auto const& child = children[i];
-                    auto const need = child.kind == RowKind::Option ? rowNeed(child.option->id) : nullptr;
-                    auto const keyRow = child.kind == RowKind::Action ? rowOfKey(*child.action) : std::string_view{};
-                    for (size_t j = 0; j < i; ++j) {
-                        if (children[j].kind != RowKind::Option) continue;
-                        auto const id = children[j].option->id;
-                        if ((need && std::ranges::find(need->needs, id) != need->needs.end()) || (!keyRow.empty() && keyRow == id)) hit[j] = true;
-                    }
+                    auto const* entry = rowUnder(declaredId(children[i]));
+                    if (!entry) continue;
+                    for (size_t j = 0; j < i; ++j)
+                        if (children[j].kind == RowKind::Option && (children[j].option->id == entry->under || children[j].option->id == entry->also))
+                            hit[j] = true;
                 }
                 std::vector<SettingsRow> matching;
                 for (size_t i = 0; i < children.size(); ++i)
@@ -679,16 +702,17 @@ std::string rowNeedNote(RowNeed const& need, bool help, Translate translate) {
     auto second = name(need.needs[1]);
     return std::vformat(std::string(translate(help ? "help.rowNeedsOff" : "rowNeedsOff")), std::make_format_args(first, second));
 }
-// A row that needs another sits right under it: only rows needing the same rows may lie between (L-464 check 5).
-inline bool underNeededRow(std::vector<SettingsRow> const& rows, size_t index) {
-    auto need = rows[index].option ? rowNeed(rows[index].option->id) : nullptr;
-    if (!need) return true;
+// A row declared under another sits right under it: only rows declared under the same row may lie
+// between (L-464 check 5, L-474). True for a row that declares nothing.
+inline bool underItsRow(std::vector<SettingsRow> const& rows, size_t index) {
+    auto const* entry = rowUnder(declaredId(rows[index]));
+    if (!entry) return true;
     for (size_t above = index; above-- > 0;) {
-        auto const* option = rows[above].kind == RowKind::Option ? rows[above].option : nullptr;
-        if (!option) return false;
-        if (std::ranges::find(need->needs, option->id) != need->needs.end()) return true;
-        auto other = rowNeed(option->id);
-        if (!other || other->needs != need->needs) return false;
+        auto const id = declaredId(rows[above]);
+        if (id.empty()) return false;
+        if (rows[above].kind == RowKind::Option && (id == entry->under || id == entry->also)) return true;
+        auto const* other = rowUnder(id);
+        if (!other || other->under != entry->under) return false;
     }
     return false;
 }
@@ -698,31 +722,16 @@ inline bool settingsBeforeCommands(std::vector<SettingsRow> const& rows) {
     bool command = false;
     for (auto const& row : rows) {
         if (!row.child()) command = false;
-        else if (row.kind == RowKind::Action && row.action && !rowOfKey(*row.action).empty()) continue;
+        else if (row.kind == RowKind::Action && rowUnder(declaredId(row))) continue;
         else if (row.kind != RowKind::Option) command = true;
         else if (command) return false;
     }
     return true;
 }
-// A key that acts on one row sits right under it: only that row's other keys may lie between (L-474).
-inline bool keyUnderItsRow(std::vector<SettingsRow> const& rows, size_t index) {
-    if (rows[index].kind != RowKind::Action || !rows[index].action) return true;
-    auto const option = rowOfKey(*rows[index].action);
-    if (option.empty()) return true;
-    for (size_t above = index; above-- > 0;) {
-        if (rows[above].kind == RowKind::Option) return rows[above].option && rows[above].option->id == option;
-        if (rows[above].kind != RowKind::Action || !rows[above].action || rowOfKey(*rows[above].action) != option) return false;
-    }
-    return false;
-}
-// A row that belongs to the row above it (L-475): one that needs it, or a key that acts on it. It is
-// drawn one step in with a guide of its own; the list stays flat, so a search that leaves the row out
-// shows its dependents as plain rows.
+// A row that belongs to the row above it (L-475): drawn one step in with a guide of its own. The list
+// stays flat, so a view that has no such row above shows the row as a plain one.
 inline bool belongsToRowAbove(std::vector<SettingsRow> const& rows, size_t index) {
-    auto const& row = rows[index];
-    if (row.kind == RowKind::Option && row.option && rowNeed(row.option->id)) return underNeededRow(rows, index);
-    if (row.kind == RowKind::Action && row.action && !rowOfKey(*row.action).empty()) return keyUnderItsRow(rows, index);
-    return false;
+    return rowUnder(declaredId(rows[index])) && underItsRow(rows, index);
 }
 // Marks them, and ends each guide where its level ends: a feature's guide at its last row that is not
 // under another, a row's own guide at the last row under it.
@@ -745,7 +754,7 @@ inline void markRowsUnder(std::vector<SettingsRow>& rows) {
 // Hotkeys' pressed-key filter can list the key without it.
 inline std::string actionRowNameKey(std::vector<SettingsRow> const& rows, size_t index) {
     auto const action = *rows[index].action;
-    return actionTranslationKey(action, !shortUnderRow(action) || keyUnderItsRow(rows, index));
+    return actionTranslationKey(action, !shortUnderRow(action) || underItsRow(rows, index));
 }
 // An option's value as its stepper or slider shows it: a choice's name, or a number in its label's pattern.
 template<class Translate>

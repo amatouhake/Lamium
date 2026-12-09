@@ -47,8 +47,16 @@ append-only action ids and default keys in `src/input/Binding.h`.
   alternatives, two of equal weight included (Hold / Toggle, Player /
   World), and for names that happen to be numbers (a hotbar slot); a
   slider for an amount, with a word at an end that means none or no limit.
+- (Decided 2026-12-09, L-476) A row that belongs to another row of its
+  feature, a setting that needs it or a key that acts on it, is declared
+  once in `rowsUnder` (`SettingsRows.h`): the row, the row it is under,
+  and a second row that makes it work too. The list is put together from
+  that table (a row's dependents follow it in the table's order, wherever
+  they stand in `Options.h`), and the step in, the dimming, the footer,
+  the toast and a search hit's upper row read the same table. One level:
+  a row under a row has none under it.
 - (Decided 2026-12-09, L-474) A key that acts on one row only sits right
-  under that row (`keysUnderRows`, `SettingsRows.h`), the exception to
+  under that row, the exception to
   "commands last": the held flip of Waypoints' "Show in the world" and of
   Radar's "Faces instead of dots", the minimap's zoom keys under "Width
   shown", FreeCamera's speed keys under "Flight speed". A held one is
@@ -67,9 +75,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has
-  three). A row that works only while a sibling row is on is declared once
-  (`rowNeeds`, `SettingsRows.h`), sits right under that row and dims while
-  it is off; the footer and a keyed row's toast name the row, or the main
+  three). A row that works only while a sibling row is on sits right
+  under that row and dims while it is off; the footer and a keyed row's toast name the row, or the main
   switch while that is off too. A feature that needs another's switch is
   that feature's rows (the minimap's text rows).
 - A key that opens a screen belongs to the feature that owns the screen

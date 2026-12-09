@@ -454,16 +454,31 @@ void settingsRowsTests() {
               && ui::rowNeedNote(*ui::rowNeed("information.realTimeDisplay"), true, japanese)
                   == "「現実時刻」がオフ: この設定は保たれますが、オンにするまで働きません。",
               "the note names the rows that are off, short for a toast and whole for the footer");
-        for (auto const& need : ui::rowNeeds) {
-            auto row = settings::find(need.row);
-            check(row && settings::find(need.needs[0]) && (need.needs[1].empty() || settings::find(need.needs[1])),
-                  std::format("{} and the rows it needs exist", need.row).c_str());
-            for (auto id : need.needs) {
+        // The one table of rows under a row (L-476): what it names exists, in one feature, one level deep.
+        int needCount = 0, keyCount = 0;
+        for (auto const& entry : ui::rowsUnder) {
+            auto const what = [&](char const* text) { return std::format("{} {}", entry.row, text); };
+            auto const* upper = settings::find(entry.under);
+            check(upper && !ui::rowUnder(entry.under) && &entry == ui::rowUnder(entry.row), what("is declared once, under a row that is under none").c_str());
+            if (ui::declaresKey(entry)) {
+                ++keyCount;
+                auto action = std::ranges::find_if(input::actions, [&](auto const& a) { return a.id == entry.row; });
+                check(action != input::actions.end() && action->feature == upper->feature && entry.also.empty() && !ui::rowNeed(entry.row),
+                      what("is a key of the row's feature and needs nothing").c_str());
+                continue;
+            }
+            ++needCount;
+            auto const* row = settings::find(entry.row);
+            auto need = ui::rowNeed(entry.row);
+            check(row && need && row->feature == upper->feature, what("is a setting of the row's feature").c_str());
+            for (auto id : need->needs) {
                 auto needed = id.empty() ? nullptr : settings::find(id);
-                check(!needed || (needed->feature == row->feature && std::holds_alternative<bool>(needed->read(Settings{}))),
-                      std::format("{} needs a switch of its own feature", need.row).c_str());
+                check(id.empty() || (needed && needed->feature == row->feature && std::holds_alternative<bool>(needed->read(Settings{}))),
+                      what("needs a switch of its own feature").c_str());
             }
         }
+        for (auto const& option : settings::options) check(option.id.find('.') != std::string_view::npos, "an option's id has a dot");
+        for (auto const& action : input::actions) check(action.id.find('.') == std::string_view::npos, "an action's id has none");
         // L-471: a key that acts only while held has a row of its own; it sits right under the row it flips (L-474).
         {
             std::set<std::string_view> open{"waypoints", "radar"};
@@ -491,10 +506,10 @@ void settingsRowsTests() {
         int dependent = 0;
         for (size_t i = 0; i < table.size(); ++i) {
             if (table[i].option && ui::rowNeed(table[i].option->id)) ++dependent;
-            check(ui::underNeededRow(table, i), std::format("{} sits right under the row it needs",
+            check(ui::underItsRow(table, i), std::format("{} sits right under the row it needs",
                   table[i].option ? table[i].option->id : std::string_view{}).c_str());
         }
-        check(dependent == static_cast<int>(ui::rowNeeds.size()), "every row that declares a need is on the settings screen");
+        check(dependent == needCount, "every row that declares a need is on the settings screen");
         check(ui::settingsBeforeCommands(table), "command rows come after a feature's setting rows");
         check(ui::settingsBeforeCommands(ui::buildSettingsRows(true, {}, {}, all, translate)), "Hotkeys lists them in the same order");
         // The checks bite: a dependent row moved away from its row, and a command above a setting.
@@ -503,7 +518,7 @@ void settingsRowsTests() {
         };
         std::vector<ui::SettingsRow> moved{*at("inventory.toolSwitchInventory"), *at("inventory.toolSwitchDrop"), *at("inventory.toolSwitchSlot")};
         std::vector<ui::SettingsRow> anvil{*at("inventory.enchantOrderAnvil"), *at("inventory.enchantOrderAnvilChoose"), *at("inventory.enchantOrderAnvilMarks")};
-        check(!ui::underNeededRow(moved, 2) && ui::underNeededRow(anvil, 2) && ui::underNeededRow(anvil, 1),
+        check(!ui::underItsRow(moved, 2) && ui::underItsRow(anvil, 2) && ui::underItsRow(anvil, 1),
               "a row between breaks it, but for one that needs the same row");
         auto command = std::find_if(table.begin(), table.end(), [](auto const& row) { return row.action == input::Action::Sort; });
         std::vector<ui::SettingsRow> mixed{*command, *at("inventory.sortContainers")};
@@ -523,15 +538,15 @@ void settingsRowsTests() {
             int under = 0;
             for (size_t i = 0; i < table.size(); ++i) {
                 if (table[i].kind == ui::RowKind::Action && !ui::rowOfKey(*table[i].action).empty()) ++under;
-                check(ui::keyUnderItsRow(table, i), "a key that acts on one row sits right under that row");
+                check(ui::underItsRow(table, i), "a key that acts on one row sits right under that row");
             }
-            check(under == static_cast<int>(ui::keysUnderRows.size()), "every key declared under a row is on the settings screen");
+            check(under == keyCount, "every key declared under a row is on the settings screen");
             auto key = [&](input::Action action) {
                 return std::find_if(table.begin(), table.end(), [&](auto const& row) { return row.kind == ui::RowKind::Action && row.action == action; });
             };
             std::vector<ui::SettingsRow> apart{*at("map.waypointsWorld"), *at("map.waypointMeasure"), *key(input::Action::HideWaypoints)};
             std::vector<ui::SettingsRow> pair{*at("map.zoom"), *key(input::Action::MinimapZoomIn), *key(input::Action::MinimapZoomOut)};
-            check(!ui::keyUnderItsRow(apart, 2) && ui::keyUnderItsRow(pair, 1) && ui::keyUnderItsRow(pair, 2),
+            check(!ui::underItsRow(apart, 2) && ui::underItsRow(pair, 1) && ui::underItsRow(pair, 2),
                   "a row between breaks it, but for the same row's other key");
             // The orders read through with the maintainer (2026-12-09).
             check(ids("waypoints") == Order{"map.waypointsWorld", "hidewaypoints", "map.waypointMeasure", "map.waypointDistance", "map.waypointArrival",
@@ -570,7 +585,7 @@ void settingsRowsTests() {
                   && translate(ui::actionRowNameKey(alone, 0)) == translate(ui::actionTranslationKey(input::Action::AddWaypoint, true))
                   && hit != found.end()
                   && (translate(ui::actionRowNameKey(found, static_cast<size_t>(hit - found.begin()))) == "Flip while held")
-                         == ui::keyUnderItsRow(found, static_cast<size_t>(hit - found.begin())),
+                         == ui::underItsRow(found, static_cast<size_t>(hit - found.begin())),
                   "a search that lists the held key without its row names it whole");
             // L-475: a row that belongs to the row above is drawn one step in; the list stays flat.
             int marked = 0;
@@ -586,7 +601,7 @@ void settingsRowsTests() {
                 } else
                     check(row.lastChild == !later && !row.guidePasses, "a feature's guide ends at its last row that is not under another");
             }
-            check(marked == static_cast<int>(ui::rowNeeds.size() + ui::keysUnderRows.size()),
+            check(marked == needCount + keyCount,
                   "every row that needs a row and every key under a row is drawn one step in");
             check(at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
                   && at("inventory.enchantOrderAnvilChoose")->under && at("inventory.enchantOrderAnvilMarks")->under
@@ -605,7 +620,7 @@ void settingsRowsTests() {
             ui::markRowsUnder(without);
             check(!without[1].under && !without[2].under && without[2].lastChild && !without[1].lastChild,
                   "a row listed without the row it belongs to is a plain row");
-            check(hit->under == ui::keyUnderItsRow(found, static_cast<size_t>(hit - found.begin())), "a search hit too");
+            check(hit->under == ui::underItsRow(found, static_cast<size_t>(hit - found.begin())), "a search hit too");
             // A hit on a row that belongs to a row lists that row too, so it never reads as a plain row there.
             auto search = [&](char const* text, bool hotkeysView) {
                 ui::SearchQuery q;
