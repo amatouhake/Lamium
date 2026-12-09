@@ -1129,7 +1129,9 @@ void recipeIndexTests() {
               "a press on a panel is over its own place, no refusal; the game's window refuses; a tray page over the tray does not");
         // L-470: the panels' opacity in the editor's own panel, its name over the slider.
         auto const own = ownPanel({232, 97, 176, 166}, 20), wide = ownPanel({157, 97, 326, 166}, 20);
-        check(own.box == Box{236, 127, 168, 98} && wide.box.w == 230 && own.tray == Box{241, 152, 158, 26}, "the editor's panel is the window less 8, at most 230");
+        check(own.box == Box{236, 127, 168, 110} && wide.box.w == 230 && own.tray == Box{241, 156, 158, 26}, "the editor's panel is the window less 8, at most 230");
+        check(own.tray.y == own.box.y + 25 + groupGap && own.name.y == own.tray.y + own.tray.h + 5 + groupGap && own.buttonsY == own.track.y + 15 + groupGap,
+              "the panel's groups stand a gap further apart than the lines within one");
         check(own.name.w == 158 && own.track.y > own.name.y + 8 && own.track.w == 134 && own.value.x == own.track.x + own.track.w + 4
                   && own.value.x + own.value.w == own.box.x + own.box.w - 5,
               "the name has a line of its own; the slider and its value share the next");
@@ -1188,7 +1190,7 @@ void recipeIndexTests() {
         }
         {
             Box const inventory{232, 97, 176, 166};
-            auto const wrapped = ownPanel(inventory, 20, 1, 2, 2), tall = ownPanel(inventory, 20, 2, 3, 3);
+            auto const wrapped = ownPanel(inventory, 20, 1, 2, 2), tall = ownPanel(inventory, 20, 2, 3, 2);
             check(wrapped.box.h == own.box.h + 20 && wrapped.tray.y == own.tray.y + 10 && wrapped.tray.h == own.tray.h + 10
                       && wrapped.chipsY == own.chipsY + 20 && own.chipsY == own.tray.y + 13 && wrapped.buttonsY == own.buttonsY + 20
                       && wrapped.box.y == own.box.y,

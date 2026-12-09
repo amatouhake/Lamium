@@ -144,18 +144,19 @@ struct OwnPanel {
 };
 // The hint and the tray's line wrap where the game's window is narrow (the inventory's, in every language), and
 // the tray grows by a row of chips for each row past the first (`chipRows`): what is under them moves down, and
-// the panel stays on the game's window while it fits.
-inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3, linePitch = 10, hintInset = 3, trayInset = 3, offPitch = 14;
+// the panel stays on the game's window while it fits. Its four groups (title and hint, the tray with the off line,
+// the opacity, the buttons) stand `groupGap` further apart than the lines within one (L-479).
+inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3, linePitch = 10, hintInset = 3, trayInset = 3, offPitch = 14, groupGap = 4;
 inline OwnPanel ownPanel(Box window, float valueWidth, int chipRows = 1, int hintLines = 1, int trayLines = 1, int offLines = 0) {
     auto const past = [](int count, float pitch) { return static_cast<float>(std::max(count, 1) - 1) * pitch; };
     float const hintMore = past(hintLines, linePitch), trayMore = past(trayLines, linePitch), chipMore = past(chipRows, chipPitch);
     float const offMore = offLines > 0 ? offPitch + past(offLines, linePitch) : 0;
-    float const w = std::min(window.w - 8, 230.f), h = 98 + hintMore + trayMore + chipMore + offMore, x = window.x + (window.w - w) / 2;
+    float const w = std::min(window.w - 8, 230.f), h = 98 + 3 * groupGap + hintMore + trayMore + chipMore + offMore, x = window.x + (window.w - w) / 2;
     float const y = std::max(window.y + 2, std::min(window.y + std::min(30.f, window.h / 4), window.y + window.h - h - 2));
-    float const left = x + 5, valueX = x + w - 5 - valueWidth, trayY = y + 25 + hintMore, trayEnd = trayY + 26 + trayMore + chipMore;
-    float const under = trayEnd + offMore;
+    float const left = x + 5, valueX = x + w - 5 - valueWidth, trayY = y + 25 + hintMore + groupGap, trayEnd = trayY + 26 + trayMore + chipMore;
+    float const under = trayEnd + offMore + groupGap;
     return {{x, y, w, h}, {left, trayY, w - 10, trayEnd - trayY}, {left, under + 5, w - 10, 9}, {left, under + 15, valueX - 4 - left, 10},
-            {valueX, under + 16, valueWidth, 9}, under + 30, trayY + 13 + trayMore,
+            {valueX, under + 16, valueWidth, 9}, under + 30 + groupGap, trayY + 13 + trayMore,
             offLines > 0 ? Box{left, trayEnd + 3, w - 10, offMore - 2} : Box{}};
 }
 // The pages the layout does not place: the tray.

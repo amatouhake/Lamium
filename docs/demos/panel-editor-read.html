@@ -13,8 +13,8 @@
 <main class="lk-page">
   <div>
     <h1>パネルの配置の編集画面の枠を見やすくする（L-479）</h1>
-    <p class="lk-lede">整理した枠をゲームで見て、「レイアウトの問題かまだ少し見づらい」という感想がありました。どこが原因かはまだ分かっていません。原因の候補を 1 つずつ直した案を並べたので、上の「案」を切り替えて、どれが当たっているかを見てください。</p>
-    <p class="lk-meta">L-479 · 2026-12-10 · 決めること: 見づらさの原因はどれか / 組み合わせるか / HUD レイアウトの編集画面とそろえるか</p>
+    <p class="lk-lede">整理した枠をゲームで見て、「レイアウトの問題かまだ少し見づらい」という感想がありました。原因の候補を 1 つずつ直した案を並べ、A（まとまりの間を空ける）に決まりました。左が作る前、右が案です。採らなかった案も、上の「案」で見られます。</p>
+    <p class="lk-meta">L-479 · 2026-12-10 · 決定: A まとまりの間を 4 ずつ空ける / ほかの案は採らない</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
@@ -23,57 +23,47 @@
     <b>見るときの注意</b>
     <ul>
       <li>最初に出ている状態は、ゲームで見ていただいたもの（日本語・インベントリ・お気に入りがオフ・外してあるページなし）です。</li>
-      <li>A〜E は、それぞれ 1 か所だけを変えています。文言と部品は今のままで、新しい文字列はありません。</li>
+      <li>A〜E は、それぞれ作る前の枠から 1 か所だけを変えています。文言と部品は同じで、新しい文字列はありません。</li>
       <li>編集画面はコード（BandEditorDraw.cpp・BandEditor.h）と同じ寸法で描いています。画面は 427×240 です。</li>
       <li>日本語と中国語は、ゲームのフォントの方がこのページのフォントより幅が広いので、文字の幅を 1.2 倍にして折り返しを決めています。</li>
       <li>文字の形と太さはゲームと同じではありません。そのため、E（文字を濃く）はこのページとゲームとで見え方が最も違いそうです。</li>
     </ul>
   </section>
   <section class="lk-box">
-    <b>案の中身</b>
+    <b>決定事項（2026-12-10）</b>
     <ul>
-      <li><b>A 間を空ける。</b>枠の中身は 4 つのまとまりです（題と説明 / ページの枠とオフの行 / 不透明度 / ボタン）。今はほぼ同じ間隔で並んでいるので、まとまりの間を 4 ずつ空けます。HUD レイアウトの編集画面の枠も、間隔でまとまりを分けています。高さは 12 増えます。</li>
-      <li><b>B 線で区切る。</b>不透明度の上と、ボタンの上に、細い線を引きます。設定画面の見出しの下にある線と同じものです。高さは 6 増えます。</li>
-      <li><b>C 空の枠を 1 行に。</b>外してあるページがないとき、「置いていないページ」の枠は中が空です。そのときは見出しの 1 行だけの低い枠にします。高さは 13 減ります。ページを 1 つ外すと枠が今の高さに伸び、その下の部品が 13 下がります。</li>
-      <li><b>D 左にそろえる。</b>題と説明は中央、ほかは左寄せです。題と説明も左寄せにします。HUD レイアウトの編集画面は題と説明が中央なので、採ると 2 つの編集画面で形が分かれます。</li>
-      <li><b>E 文字を濃く。</b>説明と枠の見出しを、薄い色から 1 段濃い色にします（「オフ: …」の行と同じ色）。HUD レイアウトの編集画面の説明は薄い色のままです。</li>
-      <li><b>F A と C。</b>間を空け、空の枠を 1 行にします。ゲームで見た状態では、高さは今より 1 低くなります。組み合わせの例で、勧めているわけではありません。</li>
+      <li><b>A 間を空ける、に決まりました。</b>枠の中身は 4 つのまとまりです（題と説明 / ページの枠とオフの行 / 不透明度 / ボタン）。まとまりの間を 4 ずつ空けます。HUD レイアウトの編集画面の枠も、間隔でまとまりを分けています。高さは 12 増えます（日本語・インベントリで、すべてオンなら 110、ページがオフなら 124）。</li>
+      <li><b>採らなかった案。</b>B 線で区切る（不透明度の上とボタンの上に細い線）、C 空の枠を 1 行に（外してあるページがないときは見出しだけの低い枠）、D 左にそろえる（題と説明も左寄せ）、E 文字を濃く（説明と枠の見出しを 1 段濃い色に）、F A と C の組み合わせ。</li>
+      <li>D と E を採らなかったので、HUD レイアウトの編集画面と形は分かれません。C を採らなかったので、ページを外しても下の部品は動きません。</li>
     </ul>
-  </section>
-  <section class="lk-box">
-    <b>確認したいこと</b>
-    <ol>
-      <li>見づらかったのは、A〜E のどれに当たりますか。どれでもなければ、どのあたりかを教えてください。</li>
-      <li>当たっている案が 2 つ以上あるとき、組み合わせてよいですか（F は A と C の例です）。</li>
-      <li>D か E を採る場合、HUD レイアウトの編集画面も同じにそろえますか。そろえるなら、2 つの編集画面に共通の決まりになります。</li>
-      <li>C を採る場合、ページを外したときに枠が伸びて、下の部品が動くのは構いませんか。</li>
-    </ol>
   </section>
 </main>
 <script>
 // Everything the reader can switch lives in `state`; draw() redraws from it.
 const state = { plan: 'gap', pages: 'favOff', window: 176 };
-// Each proposal changes one thing of the built panel (kit.js bandEditor `read`); F joins two of them.
+// Each proposal changes one thing of the panel before (kit.js bandEditor `groupGap`, `read`); F joins two of
+// them. A is what was built.
 const PLANS = [
-  ['gap', 'A 間を空ける'],
+  ['gap', 'A 間を空ける（決定）'],
   ['rules', 'B 線で区切る'],
   ['emptyLine', 'C 空の枠を 1 行に'],
   ['left', 'D 左にそろえる'],
   ['ink', 'E 文字を濃く'],
   ['both', 'F A と C'],
 ];
+const BEFORE = { groupGap: 0 };
 const READS = {
-  gap: { gap: 4 },
-  rules: { rules: true },
-  emptyLine: { emptyLine: true },
-  left: { align: 'left' },
-  ink: { ink: 'dim' },
-  both: { gap: 4, emptyLine: true },
+  gap: {},
+  rules: { ...BEFORE, read: { rules: true } },
+  emptyLine: { ...BEFORE, read: { emptyLine: true } },
+  left: { ...BEFORE, read: { align: 'left' } },
+  ink: { ...BEFORE, read: { ink: 'dim' } },
+  both: { read: { emptyLine: true } },
 };
 const PLAN_NOTES = {
-  gap: 'まとまりの間を 4 ずつ空けています。中の部品と文字は今と同じです。',
+  gap: 'まとまりの間を 4 ずつ空けています。中の部品と文字は前と同じです。作ったのはこの形です。',
   rules: '不透明度の上と、ボタンの上に線があります。',
-  emptyLine: '外してあるページがないとき、枠は見出しの 1 行だけです。「計画を外してある」の状態では今と同じ高さの枠になります。',
+  emptyLine: '外してあるページがないとき、枠は見出しの 1 行だけです。「計画を外してある」の状態では前と同じ高さの枠になります。',
   left: '題と説明が左寄せです。ボタンは中央のままです。',
   ink: '説明と枠の見出しが、「オフ: …」の行と同じ濃さです。',
   both: '間を空け、空の枠を 1 行にしています。',
@@ -106,11 +96,11 @@ function controls() {
   Lamium.page.languages(c, () => { controls(); draw(); });
 }
 // The tallest the panel gets over the states, drawn off the page.
-function tallest(base, read) {
+function tallest(base, plan) {
   let most = 0;
   for (const setup of TALL) {
     const stage = Lamium.stage(document.createElement('div'), { width: 427, height: 240 });
-    most = Math.max(most, Lamium.bandEditor(stage, { ...base, ...setup, read }).panel.h);
+    most = Math.max(most, Lamium.bandEditor(stage, { ...base, ...setup, ...plan }).panel.h);
   }
   return most;
 }
@@ -120,13 +110,13 @@ function draw() {
   const editor = { ...base, ...SETUPS[state.pages] }, read = READS[state.plan];
   let now = null, plan = null;
   Lamium.page.compare(document.getElementById('view'), [
-    { kind: 'today', title: '今のビルド（7f7019d3）', width: 427, height: 240,
-      draw: (stage) => { now = Lamium.bandEditor(stage, editor).panel; } },
+    { kind: 'today', title: '作る前（7f7019d3）', width: 427, height: 240,
+      draw: (stage) => { now = Lamium.bandEditor(stage, { ...editor, ...BEFORE }).panel; } },
     { kind: 'proposal', title: PLANS.find(([id]) => id === state.plan)[1], width: 427, height: 240, note: PLAN_NOTES[state.plan],
-      draw: (stage) => { plan = Lamium.bandEditor(stage, { ...editor, read }).panel; } },
+      draw: (stage) => { plan = Lamium.bandEditor(stage, { ...editor, ...read }).panel; } },
   ]);
   document.getElementById('sizes').textContent = now && plan
-    ? `白い枠の高さ: 今 ${now.h} → 案 ${plan.h}。この言語とウィンドウで最も高くなる状態では、今 ${tallest(base)} → 案 ${tallest(base, read)}（ゲームのウィンドウは 166）。`
+    ? `白い枠の高さ: 前 ${now.h} → 案 ${plan.h}。この言語とウィンドウで最も高くなる状態では、前 ${tallest(base, BEFORE)} → 案 ${tallest(base, read)}（ゲームのウィンドウは 166）。`
     : '';
 }
 Lamium.ready(() => { controls(); draw(); });

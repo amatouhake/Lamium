@@ -1872,10 +1872,11 @@
   //   on a line under the tray with a button to the settings, BandEditor.h offPages, L-479); dragging: a page
   //   being carried over the tray. before: {hint, tray, pageOff}, the words of the panel before L-479, draws
   //   that one for the record: the off pages as dimmed chips in the tray, no line under it.
-  //   read: a proposal for the own panel's legibility (L-479), each field one change: {gap: units more
-  //   between its groups, rules: lines above the opacity and the buttons, emptyLine: the tray without chips
-  //   is its line only, align: 'left' for the title and the hint, ink: the token of the hint and the tray's
-  //   line instead of faint}.
+  //   groupGap: how much further apart the own panel's four groups stand than the lines within one
+  //   (BandEditor.h groupGap, 4; 0 draws the panel before L-479's gaps, for the record).
+  //   read: a change to the own panel that was shown and not taken (L-479), each field one change: {rules:
+  //   lines above the opacity and the buttons, emptyLine: the tray without chips is its line only, align:
+  //   'left' for the title and the hint, ink: the token of the hint and the tray's line instead of faint}.
   //   textScale: how much wider the game's font is than the stage's for this language (Japanese about 1.2,
   //   by a game screenshot of 2026-12-10), for where the panel's lines wrap and how wide its chips are.
   L.bandEditor = (stage, o = {}) => {
@@ -1956,8 +1957,9 @@
     const offText = tidy && off.length ? L.wrap(L.t('band.off', off.map(pageName).join(L.t('band.offJoin'))), (w - 10 - linkW - 4) / textScale, 2) : [];
     const offLine = offText.length ? 14 + (offText.length - 1) * 10 : 0;
     const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, chipMore = (chipRows - 1) * 13;
-    // A proposal's changes (`read`); without one every number below is the built panel's.
-    const read = o.read || {}, apart = read.gap || 0, ruled = read.rules ? 3 : 0, ink = read.ink || 'faint';
+    // The gaps between the groups are today's panel's; the records of the looks before it have none. `read`
+    // holds a change that was not taken; without one every number below is the built panel's.
+    const read = o.read || {}, apart = tidy ? o.groupGap ?? 4 : 0, ruled = read.rules ? 3 : 0, ink = read.ink || 'faint';
     const trayShort = read.emptyLine && !chips.length ? 13 : 0;
     const lookDown = apart - trayShort + apart + ruled, buttonsDown = lookDown + apart + ruled;
     const more = hintMore + trayMore + chipMore + offLine, h = 74 + extra + more + buttonsDown;
