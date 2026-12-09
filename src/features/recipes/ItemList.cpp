@@ -1184,7 +1184,7 @@ void drawKeysAndHints(Frame& f) {
     if (keysOver && late.tip.empty()) {
         auto& rows = late.tipTable;
         late.tip = translated("recipes.keys");
-        late.tipFoot = translated("recipes.keys.settings");
+        if (!f.editing) late.tipFoot = translated("recipes.keys.settings"); // while arranging every press is the editor's
         // The press, and the key that does the same over any item (ShowRecipes, ShowUses), where bound.
         auto both = [&](char const* press, std::string const& key) { return translated(press) + (key.empty() ? "" : " / " + key); };
         using item_input::KeyRow;
