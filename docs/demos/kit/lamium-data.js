@@ -65,6 +65,8 @@ window.LAMIUM_DATA = {
   "tooltipFill": "#1b0c1b",
   "tooltipLine": "#2c0863",
   "bundleCell": "#211a23",
+  "bundleChosen": "#62b531",
+  "bundleBarEdge": "#373737",
   "buttonShadow": "#646464",
   "switchTrack": "#7f7f7f",
   "tabBack": "#626262",
@@ -102,7 +104,10 @@ window.LAMIUM_DATA = {
 "sizes": {
  "opacity": {
   "screen": 0.800000011920929,
-  "floating": 0.9700000286102295
+  "floating": 0.9700000286102295,
+  "bar": 0.8500000238418579,
+  "plate": 0.5,
+  "field": 0.44999998807907104
  },
  "widgets": {
   "switchWidth": 18.0,

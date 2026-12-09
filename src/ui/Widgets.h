@@ -60,6 +60,8 @@ inline constexpr Rgb heart{.878f,.314f,.235f}, heartEmpty{.227f,.122f,.11f},
     tooltipFill{.106f,.047f,.106f}, tooltipLine{.173f,.031f,.388f},
     // A stack's cell in the game's bundle tooltip (#211a23, sampled 2026-12-08, L-448); container preview slots.
     bundleCell{.129f,.102f,.137f},
+    // The game's bundle panel (#62b531 the chosen cell's green, #373737 the fullness bar's edge; sampled 2026-12-09, L-448).
+    bundleChosen{98 / 255.f,181 / 255.f,49 / 255.f}, bundleBarEdge{55 / 255.f,55 / 255.f,55 / 255.f},
     // The game's controls on its window (L-367): a raised button's shadow, a switch's empty track, a tab
     // not chosen and the light along its top.
     buttonShadow{.392f,.392f,.392f}, switchTrack{.498f,.498f,.498f}, tabBack{.384f,.384f,.384f}, tabRim{.769f,.769f,.769f},
@@ -89,7 +91,9 @@ constexpr std::uint32_t packed(Rgb color, float alpha = 1) {
 // world (the screen, docked panels, prompts, the radial, the HUD editor's
 // panels) or another Lamium panel (tips, menus, the world map's side panels).
 namespace opacity {
-inline constexpr float screen = .8f, floating = .97f;
+// DESIGN "Colors": panel over the world, over another Lamium panel, the world map's bars;
+// the map names' shade plate; a field's shade back.
+inline constexpr float screen = .8f, floating = .97f, bar = .85f, plate = .5f, field = .45f;
 }
 enum class Align { Left, Right, Center };
 

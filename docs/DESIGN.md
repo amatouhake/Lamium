@@ -89,19 +89,19 @@ ones. Lamium's own colors carry one meaning each, everywhere:
 
 | Token | Meaning |
 |---|---|
-| `panel` | Background, by what is under it: the world `opacity::screen` (.8: the screen, docked panels, prompts, the schematic radial and its cards, the HUD editor's toolbar, idle panel and popovers); another Lamium panel `opacity::floating` (.97: tips, menus, the world map's side panels, the calculator's copy menu and help); the world map's bars .85 |
+| `panel` | Background, by what is under it: the world `opacity::screen` (.8: the screen, docked panels, prompts, the schematic radial and its cards, the HUD editor's toolbar, idle panel and popovers); another Lamium panel `opacity::floating` (.97: tips, menus, the world map's side panels, the calculator's copy menu and help); the world map's bars `opacity::bar` (.85). On the map's terrain a transient notice is `screen` and anything the player operates (popovers, the empty-map plate) `floating` |
 | `text` / `dim` / `faint` | What it is / secondary text and icons / how to operate it |
 | `accent`, `accentDeep` | On, selected, links, primary buttons |
 | `off` | Switch off track |
 | `knobOn`, `knobOff` | Switch knob |
-| `keyFill`, `keyEdge` | Key caps; plain button fill and edge |
+| `keyFill`, `keyEdge` | Key caps; plain button fill and edge; `keyEdge` also edges tips, menus and popovers (white at .14 is only for separator lines) |
 | `experimental` | Purple: only the Experimental badge |
 | `warning` | Yellow: only warnings (conflicts, refused values, notices, a schematic block in the wrong state) |
 | `danger`, `dangerEdge`, `dangerText` | Red: only destructive actions: armed fill, edge (hovered or armed), hovered text |
 | `info` | Light blue: reference, not Lamium's own content: drafts, ghosts, waypoint names on the map, the game's own HUD parts |
 | `mismatch`, `wrongState`, `notPlaced` | The schematic check's kinds, in the Check list and as mistake marks in the world: red for a block that differs from the file (not destructive, so not `danger`), yellow for one whose state differs (not `warning`), pale blue for one not placed yet |
 | `cornerOne`, `cornerTwo` | A schematic area's two corners, as their marks in the world |
-| `shade` | Black scrims, field backs and outlines; each use sets its opacity |
+| `shade` | Black scrims, field backs (`opacity::field`, .45), the map names' plate (`opacity::plate`, .5: names and the area plate, no edge) and outlines; each use sets its opacity |
 | `controlEdge`, `gripOn`, `gripOff` | Switch and slider parts only |
 | `syntaxOperator`, `syntaxUnit`, `syntaxVariable`, `syntaxFunction` | The calculator's expression colors |
 | `shapeCyan`, `shapePink`, `shapeYellow`, `shapeWhite` | The shapes' colors; the anvil's left (cyan) and right (pink) stacks |

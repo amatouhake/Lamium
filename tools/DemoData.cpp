@@ -62,7 +62,7 @@ json palette() {
         TOKEN(shapeWhite), TOKEN(mapGround)};
     using namespace ui::palette::vanilla;
     json game = {TOKEN(heart), TOKEN(heartEmpty), TOKEN(armor), TOKEN(curse), TOKEN(window), TOKEN(windowInk), TOKEN(windowFaint),
-        TOKEN(windowEdge), TOKEN(windowLight), TOKEN(windowShadow), TOKEN(tooltipFill), TOKEN(tooltipLine), TOKEN(bundleCell), TOKEN(buttonShadow),
+        TOKEN(windowEdge), TOKEN(windowLight), TOKEN(windowShadow), TOKEN(tooltipFill), TOKEN(tooltipLine), TOKEN(bundleCell), TOKEN(bundleChosen), TOKEN(bundleBarEdge), TOKEN(buttonShadow),
         TOKEN(switchTrack), TOKEN(tabBack), TOKEN(tabRim), {"controlEdge", hex(ui::palette::vanilla::controlEdge)}, TOKEN(brewingFuel),
         TOKEN(brewingFuelLight), TOKEN(windowSunk), TOKEN(closeHover), TOKEN(closeMark), TOKEN(slot), TOKEN(slotDark),
         TOKEN(slotLight), TOKEN(slotMissing)};
@@ -80,7 +80,8 @@ json sizes() {
     auto t = T::fit(T::minWidth + T::margin + 400, 380 + T::marginY + 40, 0, 0, ui::nav::count);
     auto rel = [&](float x) { return x - t.left; };
     return {
-        {"opacity", {{"screen", ui::opacity::screen}, {"floating", ui::opacity::floating}}},
+        {"opacity", {{"screen", ui::opacity::screen}, {"floating", ui::opacity::floating}, {"bar", ui::opacity::bar},
+                     {"plate", ui::opacity::plate}, {"field", ui::opacity::field}}},
         {"widgets", {{"switchWidth", ui::switchWidth}, {"switchHeight", ui::switchHeight}, {"capHeight", ui::capHeight},
             {"sliderKnobWidth", ui::sliderKnobWidth}, {"sliderKnobHeight", ui::sliderKnobHeight}, {"sliderTrackHeight", ui::sliderTrackHeight},
             {"tabHeight", ui::tabHeight}, {"tabPad", ui::tabPad}, {"rowButtonHeight", ui::rowButtonHeight}, {"tipPad", ui::tipPad}}},

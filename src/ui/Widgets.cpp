@@ -248,7 +248,7 @@ float plateLabelWidth(MinecraftUIRenderContext& context, std::vector<PlateLine> 
     return wide;
 }
 void plateBox(MinecraftUIRenderContext& context, float x, float y, float width, float height) {
-    fill(context, x, y, width, height, palette::shade, .5f);
+    fill(context, x, y, width, height, palette::shade, opacity::plate);
 }
 void plateLabel(MinecraftUIRenderContext& context, float left, float top, float width, std::vector<PlateLine> const& lines, float scale) {
     if (lines.empty()) return;
