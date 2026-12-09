@@ -157,7 +157,7 @@ from the file); never restate them here.
    translation and row files: L-466 names, L-467 help, L-468 rows, L-471
    held keys, L-469 number rows, then L-465 badges and defaults. L-464's
    look checks at any time; L-470 the panels' opacity waits for its
-   mockup.
+   mockup, L-472 keys on value rows for the maintainer's choice.
 5. **Other small and medium work** (before large features, maintainer
    2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
    transfer extensions and L-173 quick shapes wait for the maintainer to
@@ -209,6 +209,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-469](backlog/L-469.md) Number rows: every one a slider, even steps and words at the ends (Ready): Open, not started (from L-416, decided 2026-12-09); after L-471
 - [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
 - [L-471](backlog/L-471.md) Keys held on a value's row: one shape for Waypoints and Radar (Ready): Open, not started (from L-416 rule 9, decided 2026-12-09); after L-468
+- [L-472](backlog/L-472.md) Keys on value rows: which rows can take one (Design): Open (2026-12-09, from L-471): the maintainer leans to "every switch row can take a key"; choices, the Hotkeys list and how it is built to choose
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-12 land with L-465 to L-469; look checks 6 and 8 agreed, not built; 7 dropped
