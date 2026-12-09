@@ -370,6 +370,12 @@ inline RowPause rowPause(std::string_view feature, std::string_view option, Sett
     }
     return RowPause::NeededRow;
 }
+// Dimming says "the row above is off": the main switch, or the one row this row is under. A row that
+// leans on more than one row is a child of none and stays lit; the footer and the toast still say why (L-476).
+inline bool rowDims(std::string_view feature, std::string_view option, Settings const& value) {
+    auto const pause = rowPause(feature, option, value);
+    return pause == RowPause::MainSwitch || (pause == RowPause::NeededRow && rowUnder(option)->also.empty());
+}
 
 // MapCache: the world map's saved data for this world, with a delete button.
 // SavedData: which saved data the joined server uses, linking to General > Saved data (L-343).

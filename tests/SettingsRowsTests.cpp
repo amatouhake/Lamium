@@ -448,7 +448,11 @@ void settingsRowsTests() {
         lines.information.biome = true;
         check(ui::rowPause("infoHud", "information.biomeDisplay", lines) == ui::RowPause::None, "one of two needed rows is enough");
         lines.information.biome = false;
-        check(ui::rowPause("infoHud", "information.biomeDisplay", lines) == ui::RowPause::NeededRow, "both needed rows off dim the row");
+        check(ui::rowPause("infoHud", "information.biomeDisplay", lines) == ui::RowPause::NeededRow, "both needed rows off: the row does nothing");
+        check(!ui::rowDims("infoHud", "information.biomeDisplay", lines), "a row that leans on two rows is not dimmed by them");
+        lines.information.hud = false;
+        check(ui::rowDims("infoHud", "information.biomeDisplay", lines), "the main switch dims it like any row");
+        lines.information.hud = true;
         check(ui::rowNeedNote(*ui::rowNeed("inventory.toolSwitchSlot"), false, english) == "\"Fetch from inventory\" is off"
               && ui::rowNeedNote(*ui::rowNeed("information.biomeDisplay"), false, japanese) == "「ディメンション」と「バイオーム」がオフ"
               && ui::rowNeedNote(*ui::rowNeed("information.realTimeDisplay"), true, japanese)
@@ -491,13 +495,16 @@ void settingsRowsTests() {
                   "Radar's two player rows pause while Players is off; the outline row does not (the held key draws faces)");
             Settings previews;
             previews.inspection.shulkerPreviews = previews.inspection.bundlePreviews = false;
-            bool const both = ui::rowPause("previews", "inspection.emptyPreviews", previews) == ui::RowPause::NeededRow;
+            bool const both = ui::rowPause("previews", "inspection.emptyPreviews", previews) == ui::RowPause::NeededRow
+                && !ui::rowDims("previews", "inspection.emptyPreviews", previews);
             previews.inspection.shulkerPreviews = true;
             check(both && ui::rowPause("previews", "inspection.emptyPreviews", previews) == ui::RowPause::None,
                   "Show empty ones pauses only while both previews are off");
             Settings plain;
             plain.map.seedLink = false;
             plain.interaction.breaking = false;
+            check(ui::rowDims("worldMap", "map.seedSite", plain) && ui::rowDims("restrictions", "interaction.breakingMode", plain)
+                  && !ui::rowDims("worldMap", "map.seedLink", plain), "a row under one row dims while that row is off");
             check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow
                   && ui::rowPause("restrictions", "interaction.breakingMode", plain) == ui::RowPause::NeededRow
                   && ui::rowPause("restrictions", "interaction.breakingBand", plain) == ui::RowPause::NeededRow,

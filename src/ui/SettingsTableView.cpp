@@ -1318,7 +1318,7 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
         bool const paused = entry.kind == RowKind::Fixed
             ? fixedOff(input::fixedPresses[static_cast<size_t>(entry.press)], preferences)
             : dimsWhenPaused(entry.kind) && entry.feature
-                && rowPause(entry.feature->id,entry.option ? entry.option->id : std::string_view{},preferences) != RowPause::None;
+                && rowDims(entry.feature->id,entry.option ? entry.option->id : std::string_view{},preferences);
         DrawOpacity dim{paused ? pausedRowOpacity : 1.f};
         auto buttons = captureButtons();
         float buttonsX = t.captureButtonX(0, static_cast<int>(buttons.size()));
