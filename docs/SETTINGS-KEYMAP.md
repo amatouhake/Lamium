@@ -54,7 +54,12 @@ append-only action ids and default keys in `src/input/Binding.h`.
   that table (a row's dependents follow it in the table's order, wherever
   they stand in `Options.h`), and the step in, the dimming, the footer,
   the toast and a search hit's upper row read the same table. One level:
-  a row under a row has none under it.
+  a row under a row has none under it. The upper row is one that switches
+  the thing on or off, or picks its kind (none declared so today); two
+  attributes of one thing are peers even where an end value of one leaves
+  the other idle (the ghost outline's width and range), and a row that
+  another row overrides is no child. What was left undeclared and why:
+  [L-476](backlog/done/L-476.md).
 - (Decided 2026-12-09, L-474) A key that acts on one row only sits right
   under that row, the exception to
   "commands last": the held flip of Waypoints' "Show in the world" and of
