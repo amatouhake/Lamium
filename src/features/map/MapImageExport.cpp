@@ -114,7 +114,7 @@ void stop() {
     std::lock_guard lock(mutex);
     result.reset();
 }
-bool begin(MapLayer layer, std::optional<int> focus, area_image::Area area, int dimension) {
+bool begin(MapLayer layer, std::optional<int> focus, area_image::Area area, int dimension, std::string const& world) {
     {
         std::lock_guard lock(mutex);
         if (job || !area_image::fits(area)) return false;
@@ -125,7 +125,7 @@ bool begin(MapLayer layer, std::optional<int> focus, area_image::Area area, int 
     localtime_s(&local, &time);
     if (!store::composeArea(layer, focus, area)) return false;
     std::lock_guard lock(mutex);
-    job = Job{area, area_image::fileName(dimension, area, local)};
+    job = Job{area, area_image::fileName(world, dimension, area, local)};
     result.reset();
     return true;
 }

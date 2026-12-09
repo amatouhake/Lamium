@@ -23,11 +23,25 @@ void limit() {
 void name() {
     std::tm t{};
     t.tm_year = 2026 - 1900; t.tm_mon = 11; t.tm_mday = 8; t.tm_hour = 21; t.tm_min = 4; t.tm_sec = 5;
-    check(fileName(0, {-900, 1150, -500, 1420}, t) == "overworld_-900_1150_20261208-210405.png",
-          "the file is named by dimension, north-west corner and local date and time");
-    check(fileName(1, {0, 0, 1, 1}, t).starts_with("nether_0_0_") && fileName(2, {}, t).starts_with("end_")
-              && fileName(7, {}, t).starts_with("dimension7_"),
+    check(fileName("My World", 0, {-900, 1150, -500, 1420}, t) == "My World_overworld_-900_1150_20261208-210405.png",
+          "the file is named by world, dimension, north-west corner and local date and time");
+    check(fileName("", 0, {-900, 1150, -500, 1420}, t) == "overworld_-900_1150_20261208-210405.png",
+          "without a world name the file starts with the dimension");
+    check(fileName("", 1, {0, 0, 1, 1}, t).starts_with("nether_0_0_") && fileName("", 2, {}, t).starts_with("end_")
+              && fileName("", 7, {}, t).starts_with("dimension7_"),
           "the Nether, the End and a custom dimension by number");
+    check(worldWord("a<b>c:d\"e/f\\g|h?i*j") == "a_b_c_d_e_f_g_h_i_j", "characters a file name cannot hold become _");
+    check(worldWord("tab\there\x7f") == "tab_here_", "control characters become _");
+    check(worldWord("  Spaced World. . ") == "Spaced World", "no spaces at the edges and no trailing dots");
+    check(worldWord("\xC2\xA7" "aGreen \xC2\xA7lBold\xC2\xA7r") == "Green Bold", "formatting codes are dropped");
+    check(worldWord("server.example:19132") == "server.example_19132", "a server shown as host:port");
+    check(worldWord(std::string(60, 'w')).size() == worldBytes, "a long name is cut");
+    std::string japanese;
+    for (int i = 0; i < 20; ++i) japanese += "\xE3\x81\x82"; // 60 bytes of three-byte characters
+    auto cut = worldWord(japanese);
+    check(cut.size() == 39, "a long name is cut between whole characters");
+    check(worldWord("").empty() && worldWord(" . ").empty() && worldWord("???").empty() && worldWord("\xC2\xA7" "a").empty(),
+          "nothing usable leaves no world part");
     std::set<std::string> taken{"a.png", "a_2.png"};
     auto exists = [&](std::string const& n) { return taken.contains(n); };
     check(uniqueName("b.png", exists) == "b.png" && uniqueName("a.png", exists) == "a_3.png", "a name in use gets the next number");

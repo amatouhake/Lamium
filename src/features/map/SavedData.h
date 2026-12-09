@@ -50,6 +50,9 @@ bool removeData(SavedData const&);
 int setDataAnyPort(std::string const& key, bool on);
 // The data the joined server uses, as shown; empty when there is none to choose (a local world, no world).
 std::string dataName();
+// The world's name for a saved map image (L-462): a local world's or a friend's world's name, a server as dataName
+// shows it; empty with no world joined.
+std::string imageWorldName();
 // The notice on the tool screens: other data that may be the joined server's and holds more of one kind than
 // the data in use. Worked out at a join and after a change, so asking every frame is cheap.
 enum class DataKind { Waypoints, Placements, Map, Shapes };

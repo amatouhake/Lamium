@@ -178,14 +178,15 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
 - Area image ([L-462](backlog/done/L-462.md)): Shift + left drag draws a box on whole blocks; a plate ("W x H blocks,
-  W x H px [Save as image]" on the names' translucent plate, at its lower left or inside along its bottom edge; the
-  button greyed until release) stays, and its marks become the list's selection. The button is the only way to save
-  (right-click inside gives the ground or mark menu, the area kept); Esc or a click outside clears it. One pixel per
-  block of the terrain shown (`shadeRegion`), no marks, unrecorded parts transparent; at most 8192 x 8192 px (beyond,
-  or while one saves, the button is greyed and the plate says why). Composed a region a worker turn, progress in the
-  notice box; a writer thread writes `mods/Lamium/map-images/<dimension>_<x>_<z>_<date-time>.png`, then the notice
-  offers "Open folder" (a toast if the map closed). World exit, a clear or the player's dimension change drops it; a
-  drop while the PNG is encoded waits for stb (about 4 s at the limit) and writes nothing.
+  W x H px [Save as image]", the names' plate, at its lower left or inside its bottom edge; button greyed until
+  release) stays and its marks become the list's selection. Only the button saves (right-click inside gives the ground
+  or mark menu, the area kept); Esc or a click outside clears it. One pixel per block of the terrain shown
+  (`shadeRegion`), no marks, unrecorded parts transparent; at most 8192 x 8192 px (beyond, or while one saves, the
+  button is greyed, the plate says why). Composed a region a worker turn, progress in the notice box; a writer thread
+  writes `mods/Lamium/map-images/<world>_<dimension>_<x>_<z>_<date-time>.png` (world: a local or friend's world's
+  name, a server as the saved-data list shows it; file-safe, 40 bytes; left out when unknown), then the notice offers
+  "Open folder" (a toast if the map closed). World exit, a clear or a dimension change drops it; a drop during
+  encoding waits for stb (~4 s at the limit) and writes nothing.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,
@@ -327,10 +328,9 @@ Under `src/features/map/` unless stated; pure parts tested in
   `underlay`, LMR1, file names), `MapRegionFormat.h` (LMR2 codec),
   `MapRegionFiles.h` (`readRegion`, migration, guarded save), `MapSave.h`
   (failure classes, backoff), `MapSessionFiles.h`.
-- `WorldMap.cpp`, `WorldMapView.h`: screen, tiles, uploads, zoom.
-  `MapAreaImage.h` (area from a drag, limit, file name, region pieces, marks inside; L-462),
-  `MapImageExport.cpp` (the PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order), `MapLayers.cpp`
-  (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.h`.
+- `WorldMap.cpp`, `WorldMapView.h`: screen, tiles, uploads, zoom. `MapAreaImage.h` (drag, limit, file name, pieces,
+  marks inside; L-462), `MapImageExport.cpp` (PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order),
+  `MapLayers.cpp` (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.h`.
 - `WaypointStore.cpp`, `WaypointSession.cpp` (`resolve`), `ServerIdentity.h`,
   `WaypointMarkers.cpp`, `Waypoints.h`, `src/features/map/WaypointsView.cpp`.
 - zstd is an xmake package (THIRD_PARTY_NOTICES.md, PROVENANCE), linked into

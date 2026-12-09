@@ -5,6 +5,7 @@
 #include "features/map/RadarFaces.h"
 #include "features/map/Minimap.h"
 #include "features/map/MinimapLayout.h"
+#include "features/map/SavedData.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/DimensionSession.h"
 #include "app/SessionIds.h"
@@ -822,7 +823,7 @@ std::optional<std::string> areaRefusal() {
 }
 void saveArea() {
     if (!state.area || areaRefusal()) return;
-    if (!image_export::begin(shownLayer(), focusHeight(), state.area->blocks(), state.dimension))
+    if (!image_export::begin(shownLayer(), focusHeight(), state.area->blocks(), state.dimension, waypoints::imageWorldName()))
         say(ui::translated("worldMap.imageFailed"), true);
     else state.notice.clear(); // The last saved notice would hide the progress.
 }

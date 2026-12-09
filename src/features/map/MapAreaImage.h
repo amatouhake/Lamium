@@ -8,6 +8,7 @@
 #include <format>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Saving an area of the world map as an image (BACKLOG L-462): Shift + left
@@ -79,9 +80,39 @@ inline std::string dimensionWord(int dimension) {
     default: return std::format("dimension{}", dimension);
     }
 }
-inline std::string fileName(int dimension, Area a, std::tm const& local) {
-    return std::format("{}_{}_{}_{:04}{:02}{:02}-{:02}{:02}{:02}.png", dimensionWord(dimension), a.x0, a.z0, local.tm_year + 1900,
-                       local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec);
+// The world's name as the start of a Windows file name: formatting codes
+// dropped, what a file name cannot hold replaced with "_", no edge spaces or
+// trailing dots, at most worldBytes bytes of whole characters. Empty when
+// nothing is left.
+inline constexpr size_t worldBytes = 40;
+inline std::string worldWord(std::string_view name) {
+    std::string out;
+    for (size_t i = 0; i < name.size(); ++i) {
+        auto c = static_cast<unsigned char>(name[i]);
+        if (name.substr(i, 2) == "\xC2\xA7") { // a formatting code: the section sign and the character after it
+            i += 2;
+            while (i + 1 < name.size() && (static_cast<unsigned char>(name[i + 1]) & 0xC0) == 0x80) ++i;
+            continue;
+        }
+        bool const bad = c < 0x20 || c == 0x7F || std::string_view("<>:\"/\\|?*").find(static_cast<char>(c)) != std::string_view::npos;
+        out += bad ? '_' : static_cast<char>(c);
+    }
+    if (out.size() > worldBytes) {
+        size_t cut = worldBytes;
+        while (cut > 0 && (static_cast<unsigned char>(out[cut]) & 0xC0) == 0x80) --cut;
+        out.resize(cut);
+    }
+    auto first = out.find_first_not_of(' ');
+    if (first == std::string::npos) return {};
+    out.erase(0, first);
+    while (!out.empty() && (out.back() == ' ' || out.back() == '.')) out.pop_back();
+    if (out.find_first_not_of('_') == std::string::npos) return {};
+    return out;
+}
+inline std::string fileName(std::string_view world, int dimension, Area a, std::tm const& local) {
+    auto const lead = worldWord(world);
+    return std::format("{}{}_{}_{}_{:04}{:02}{:02}-{:02}{:02}{:02}.png", lead.empty() ? "" : lead + "_", dimensionWord(dimension), a.x0, a.z0,
+                       local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec);
 }
 // A name no file has yet: "_2", "_3"... before the extension.
 template <class Exists>

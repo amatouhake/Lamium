@@ -15,7 +15,7 @@ void start();
 void stop();
 // Starts saving `area` of the layer shown (its cave focus, if any). False
 // when one is being saved, the area is too large, or no world is joined.
-bool begin(MapLayer layer, std::optional<int> focus, area_image::Area area, int dimension);
+bool begin(MapLayer layer, std::optional<int> focus, area_image::Area area, int dimension, std::string const& world);
 bool busy();
 // Each frame with the player's dimension: a change drops what is being
 // saved; a composed image goes to the writer.

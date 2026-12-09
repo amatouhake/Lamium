@@ -978,4 +978,10 @@ std::string dataName() {
     if (!identity.byAddress()) return identity.levelName;
     return servers::shownName(identity.base.empty() ? *identity.key : identity.base);
 }
+std::string imageWorldName() {
+    std::lock_guard lock(mutex);
+    if (!joined.active) return {};
+    if (identity.local || !identity.key || !identity.byAddress()) return identity.levelName;
+    return servers::shownName(identity.base.empty() ? *identity.key : identity.base);
+}
 }
