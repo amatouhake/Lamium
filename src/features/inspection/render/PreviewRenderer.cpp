@@ -168,6 +168,7 @@ void PreviewRenderer::renderBundleBox(MinecraftUIRenderContext& context, preview
     ui::images(context, "textures/ui/empty_stack_progress_bar", {whole});
     std::string const& onBar = view.full ? view.fullText : stacks == 0 ? view.emptyText : std::string{};
     if (!onBar.empty()) ui::label(context, whole.x, whole.y + (whole.h - 9) / 2, whole.w, onBar, ui::palette::text, ui::Align::Center);
+    context.flushText(0.0f, std::nullopt);
 }
 
 void PreviewRenderer::drawCells(MinecraftUIRenderContext& context, std::vector<CellAt> const& cells, std::optional<Rect> chosen) {

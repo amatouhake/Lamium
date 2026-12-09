@@ -145,6 +145,7 @@ void testBundleBox() {
           && !box::chosenStack(2, 3, 4, 8, 5));
     CHECK(box::chosenStack(1, 3, 4, 10, 9) == 0 && box::chosenStack(10, 3, 4, 10, 9) == 9);
     CHECK(box::chosenStack(0, 3, 4, 12, 0) == 0 && box::chosenStack(11, 3, 4, 12, 0) == 11 && !box::chosenStack(1, 0, 4, 0, 0));
+    CHECK(box::chosenStack(3, 1, 4, 1, 0) == 0 && box::chosenStack(0, 1, 4, 1, 0) == 0 && !box::chosenStack(1, 1, 4, 1, 0));
     CHECK((box::shapeFor(0) == box::Shape{4, 0}) && (box::shapeFor(3) == box::Shape{4, 1}) && (box::shapeFor(13) == box::Shape{4, 4})
           && (box::shapeFor(19) == box::Shape{5, 4}) && (box::shapeFor(64) == box::Shape{8, 8}));
     // 12 stacks: the panel's 90x103 at the pointer + (10, 10), cells 20 apart from (6, 19), the bar at (7, 84).

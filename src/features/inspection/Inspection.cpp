@@ -483,9 +483,11 @@ decltype(auto) stored(T const& v) {
 std::string gameString(char const* key) { return getI18n().get(key, getI18n().getCurrentLanguage()); }
 std::optional<render::BundleBoxView> bundleBoxFor(ScreenView& view, UIControl const& panel) {
     if ((static_cast<int>(panel.mVisible) & 1) == 0) return std::nullopt;
-    auto const settings = Runtime::instance().snapshot();
+    auto& runtime = Runtime::instance();
+    auto const settings = runtime.snapshot();
     auto const& preferences = settings->inspection;
-    if (!preferences.containerPreviews || !preferences.bundlePreviews || !versionSensitiveAllowed(capabilities::Id::BundlePanel))
+    if (!runtime.enabled() || !preferences.containerPreviews || !preferences.bundlePreviews
+        || !versionSensitiveAllowed(capabilities::Id::BundlePanel))
         return std::nullopt;
     auto& screen = static_cast<ContainerScreenController&>(*view.mController);
     auto const* contents = cache.resolve(screen);
@@ -498,10 +500,13 @@ std::optional<render::BundleBoxView> bundleBoxFor(ScreenView& view, UIControl co
     box.bundleName = bundle->getHoverName();
     box.reachable = std::min(stacks, 10);
     std::optional<int> const selected = stored(active.mSelectedCollectionIndex);
+    std::string grid = "none";
     if (auto const& layout = stored(active.mCachedBundleTooltipLayoutData)) {
-        int const rows = stored(layout->numRows), columns = stored(layout->numCols), shown = stored(layout->numShownItemStacks);
+        int const rows = stored(layout->numRows), columns = stored(layout->numCols), shown = stored(layout->numShownItemStacks),
+                  hidden = stored(layout->numHiddenItemStacks);
         box.reachable = std::min(stacks, shown);
-        if (selected) box.chosen = render::bundle_box::chosenStack(*selected, rows, columns, shown, stored(layout->numHiddenItemStacks));
+        if (selected) box.chosen = render::bundle_box::chosenStack(*selected, rows, columns, shown, hidden);
+        grid = std::format("{}x{} shown {} hidden {}", rows, columns, shown, hidden);
     }
     int weight = 0;
     for (int i = 0; i < stacks; ++i) weight += StorageItemUtility::getItemWeightInStorageItem(contents->slots[static_cast<size_t>(i)], std::nullopt);
@@ -515,12 +520,14 @@ std::optional<render::BundleBoxView> bundleBoxFor(ScreenView& view, UIControl co
     // Bundle previews row off shows it).
     static std::string told;
     static int lines = 0;
-    std::string line = std::format("{} stacks, selected {}, stack {}, reach {}, weight {}, name '{}', chosen '{}'", stacks,
-        selected ? std::to_string(*selected) : "none", box.chosen ? std::to_string(*box.chosen) : "none", box.reachable, weight,
-        box.bundleName, box.chosenName);
-    if (line != told && lines < 40) {
-        told = line, ++lines;
-        Runtime::instance().self().getLogger().info("Bundle box: {}", line);
+    if (lines < 40) {
+        std::string line = std::format("{} stacks, game grid {}, selected {}, stack {}, reach {}, weight {}, name '{}', chosen '{}'",
+            stacks, grid, selected ? std::to_string(*selected) : "none", box.chosen ? std::to_string(*box.chosen) : "none",
+            box.reachable, weight, box.bundleName, box.chosenName);
+        if (line != told) {
+            told = std::move(line), ++lines;
+            runtime.self().getLogger().info("Bundle box: {}", told);
+        }
     }
     return box;
 }

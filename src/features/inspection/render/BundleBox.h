@@ -31,12 +31,14 @@ struct Shape {
 
 // Which stack, newest first, the game's chosen index names. The index counts the cells of the game's own grid
 // (rows x columns, from its layout data), which it fills from the end with a "+n" cell last when stacks are hidden:
-// with 13 stacks and 8 shown the wheel went 3 to 10, with 19 and 10 shown 1 to 10 (probe 2026-12-08/09).
+// with 13 stacks and 8 shown the wheel went 3 to 10, with 19 and 10 shown 1 to 10 (probe 2026-12-08/09). A part-filled
+// row with nothing hidden was not seen: an index only counting from the start is read that way.
 [[nodiscard]] constexpr std::optional<int> chosenStack(int selected, int rows, int columns, int shown, int hidden) {
     if (rows <= 0 || columns <= 0 || shown <= 0) return std::nullopt;
     int const at = selected - (rows * columns - shown - (hidden > 0 ? 1 : 0));
-    if (at < 0 || at >= shown) return std::nullopt;
-    return at;
+    if (at >= 0 && at < shown) return at;
+    if (hidden == 0 && selected >= 0 && selected < shown) return selected;
+    return std::nullopt;
 }
 
 struct Layout {
