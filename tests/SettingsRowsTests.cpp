@@ -629,9 +629,13 @@ void settingsRowsTests() {
                 } else
                     check(row.lastChild == !later && !row.guidePasses, "a feature's guide ends at its last row that is not under another");
             }
-            check(marked == needCount + keyCount,
+            int twoRows = 0;
+            for (auto const& entry : ui::rowsUnder) twoRows += !entry.also.empty();
+            check(twoRows == 2 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1,
+                  "a row that needs one of two rows stands after them as a plain row");
+            check(marked == needCount + keyCount - twoRows,
                   "every row that needs a row and every key under a row is drawn one step in");
-            check(at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
+            check(!at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
                   && at("inventory.enchantOrderAnvilChoose")->under && at("inventory.enchantOrderAnvilMarks")->under
                   && !at("inventory.enchantOrderAnvilChoose")->lastChild && at("inventory.enchantOrderAnvilMarks")->lastChild
                   && key(input::Action::HideWaypoints)->under && key(input::Action::HideWaypoints)->lastChild
@@ -666,9 +670,9 @@ void settingsRowsTests() {
             check(temporary != death.end() && temporary->under && (temporary - 1)->option->id == "map.waypointsDeath"
                   && optionAt(death, "map.waypointMeasure") == death.end(), "a search for a row that needs a row lists that row, not its other siblings");
             auto named = search("name display", false);
-            check(optionAt(named, "information.biomeDisplay") != named.end() && optionAt(named, "information.biomeDisplay")->under
-                  && optionAt(named, "information.dimension") != named.end() && optionAt(named, "information.biome") != named.end(),
-                  "a row that needs one of two rows brings both");
+            check(optionAt(named, "information.biomeDisplay") != named.end() && !optionAt(named, "information.biomeDisplay")->under
+                  && optionAt(named, "information.dimension") == named.end() && optionAt(named, "information.biome") == named.end(),
+                  "a row that needs one of two rows is found alone, as a plain row");
             auto zoomKey = search("zoom the minimap in", true);
             auto zoomIn = std::find_if(zoomKey.begin(), zoomKey.end(), [](auto const& row) { return row.action == input::Action::MinimapZoomIn; });
             check(zoomIn != zoomKey.end() && !zoomIn->under && optionAt(zoomKey, "map.zoom") == zoomKey.end(),

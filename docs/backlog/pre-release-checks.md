@@ -36,14 +36,10 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
-- Rows that need a sibling switch (L-476, `xmake` tests only, not seen
-  in game): Radar's "Always show names" and "Pull players off the minimap
-  to its edge" are one step in under "Players" and dim while it is off,
-  the footer naming it; the same for World map's "Seed map" under the
-  seed link row, Container previews' "Show empty ones" (lit while one of
-  the two previews is on) and Block restrictions' "Breaking mode" and
-  "Height band" under "Breaking restriction"; the rows declared before
-  stand and dim as they did.
+- Rows that need one of two rows (L-476; the other declared rows seen
+  2026-12-09, `71c75dff`), not seen: Info HUD's "Name display" and
+  Container previews' "Show empty ones" stand after their two rows without
+  a step in, dim while both are off, and a search lists them alone.
 - Row order (L-474; the orders and the keys under their row seen
   2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
   ("Waypoints > Flip the world display while held").

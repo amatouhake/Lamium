@@ -23,6 +23,22 @@ it was not a full re-run of every entry.
   mark and a right click take out the marked stack.
 - OK: nothing else changed.
 
+## Rows that need a sibling switch (L-476, 2026-12-09)
+
+`71c75dff` on main (DLL SHA-256
+`636befbece66a6aa4197f2692eb2271b49e770e80ddc8ec00185201d87570447`),
+1.26.60.05 Dev, by the maintainer.
+- L-476 OK: Radar's "Always show names" and "Pull players off the minimap
+  to its edge" are one step in under "Players", dim while it is off and
+  the footer names it; World map's "Seed map" is under the seed link row;
+  Container previews' "Show empty ones" is under Bundle previews and lit
+  while one of the two previews is on; Block restrictions' "Breaking
+  mode" and "Height band" are under "Breaking restriction" and dim while
+  it is off; the rows stepped in before stand and look as they did.
+- The maintainer's remark: "Show empty ones" drawn as a child reads
+  wrong; a setting with more than one parent should not be treated as a
+  child but stay the feature's own row.
+
 ## A search hit brings its upper row; the guide's corner (L-475, 2026-12-09)
 
 `26d37b0e` on main (DLL SHA-256

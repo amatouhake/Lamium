@@ -616,10 +616,9 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 for (size_t i = 0; i < children.size(); ++i) {
                     if (!hit[i]) continue;
                     auto const* entry = rowUnder(declaredId(children[i]));
-                    if (!entry) continue;
+                    if (!entry || !entry->also.empty()) continue; // one of two rows: a plain row, found alone
                     for (size_t j = 0; j < i; ++j)
-                        if (children[j].kind == RowKind::Option && (children[j].option->id == entry->under || children[j].option->id == entry->also))
-                            hit[j] = true;
+                        if (children[j].kind == RowKind::Option && children[j].option->id == entry->under) hit[j] = true;
                 }
                 std::vector<SettingsRow> matching;
                 for (size_t i = 0; i < children.size(); ++i)
@@ -733,9 +732,11 @@ inline bool settingsBeforeCommands(std::vector<SettingsRow> const& rows) {
     return true;
 }
 // A row that belongs to the row above it (L-475): drawn one step in with a guide of its own. The list
-// stays flat, so a view that has no such row above shows the row as a plain one.
+// stays flat, so a view that has no such row above shows the row as a plain one. A row that needs one
+// of two rows is no child of either: it stands after them as a plain row and only dims (L-476).
 inline bool belongsToRowAbove(std::vector<SettingsRow> const& rows, size_t index) {
-    return rowUnder(declaredId(rows[index])) && underItsRow(rows, index);
+    auto const* entry = rowUnder(declaredId(rows[index]));
+    return entry && entry->also.empty() && underItsRow(rows, index);
 }
 // Marks them, and ends each guide where its level ends: a feature's guide at its last row that is not
 // under another, a row's own guide at the last row under it.
