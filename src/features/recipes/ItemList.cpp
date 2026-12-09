@@ -3,6 +3,7 @@
 #include "features/recipes/ItemList.h"
 #include "features/recipes/StackKey.h"
 #include <cmath>
+#include "app/ClientTasks.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "features/inspection/Inspection.h"
@@ -818,7 +819,7 @@ void routeInput(Frame& f) {
     bool const leftPress = pressed && input.clicks.front();
     // While the panels are arranged every press is the editor's, and nothing under it acts; but the layout's own
     // button ends arranging again, as Done does (L-382).
-    item_input::RowShown const rowShown{recipesOn, windowButton, layoutButton, editing};
+    item_input::RowShown const rowShown{recipesOn, windowButton, layoutButton, editing, recipesOn || planOn};
     bool const layoutAgain = item_input::endsArranging(rowShown, leftPress, row, px, py);
     if (layoutAgain) bandEditor::stop();
     bool const editPress = editing && leftPress && !layoutAgain;
@@ -841,6 +842,14 @@ void routeInput(Frame& f) {
         bandEditor::start(planOn ? band::Page::Plan : band::Page::Items);
         editScreen = screenName;
     } else if (rowTook == item_input::RowControl::Field) searchFocus = caretPress = true;
+    else if (rowTook == item_input::RowControl::Keys && leftPress) {
+        // L-477 (trial): the key settings over this screen, at the feature whose keys the tip lists. Lamium's screen
+        // is pushed on the client thread's next turn, not from inside this screen's drawing.
+        releaseKeyboard();
+        clientTasks::post([feature = std::string(recipesOn ? "recipes" : "plan"), over = screenName] {
+            if (auto client = ll::service::getClientInstance()) ui::openFeatureKeys(*client, feature, over);
+        });
+    }
     f.field = field, f.row = row, f.windowBox = windowBox, f.layoutBox = layoutBox, f.fieldArea = fieldArea;
     f.windowButton = windowButton, f.layoutButton = layoutButton, f.leftPress = leftPress, f.editPress = editPress;
 }
@@ -1175,6 +1184,7 @@ void drawKeysAndHints(Frame& f) {
     if (keysOver && late.tip.empty()) {
         auto& rows = late.tipTable;
         late.tip = translated("recipes.keys");
+        late.tipFoot = translated("recipes.keys.settings");
         // The press, and the key that does the same over any item (ShowRecipes, ShowUses), where bound.
         auto both = [&](char const* press, std::string const& key) { return translated(press) + (key.empty() ? "" : " / " + key); };
         using item_input::KeyRow;
@@ -1381,7 +1391,8 @@ void drawTip(Frame& f) {
         for (auto const& [left, right] : late.tipTable) tableLeft = std::max(tableLeft, textWidth(context, left));
         if (!late.tipTable.empty()) tableLeft += 8;
         for (auto const& [left, right] : late.tipTable) w = std::max(w, tableLeft + textWidth(context, right));
-        int const lines = 1 + static_cast<int>(late.tipLines.size() + more.size() + late.tipTable.size());
+        if (!late.tipFoot.empty()) w = std::max(w, textWidth(context, late.tipFoot));
+        int const lines = 1 + static_cast<int>(late.tipLines.size() + more.size() + late.tipTable.size()) + (late.tipFoot.empty() ? 0 : 1);
         // A group's members under the lines as slots' icons, full size, eight to a row, each with what is held and
         // the one its slot shows framed (L-369).
         constexpr size_t perRow = 8;
@@ -1410,6 +1421,7 @@ void drawTip(Frame& f) {
             label(context, x + inset + tableLeft, line, w - 2 * inset - tableLeft, right, palette::dim);
             line += 10;
         }
+        if (!late.tipFoot.empty()) label(context, x + inset, line, w - 2 * inset, late.tipFoot, palette::faint), line += 10;
         // The game's lines with their codes, colored by the game's font; a line without a color is white.
         float foodAt = 0;
         int blanks = 0;

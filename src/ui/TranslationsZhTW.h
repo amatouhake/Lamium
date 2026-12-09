@@ -1141,6 +1141,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"recipes.keys.takeStack", "取出 1 組"},
     {"recipes.keys.intoInventory", "一組放入物品欄"},
     {"recipes.keys.placeMany", "盡量多地放入"},
+    {"recipes.keys.settings", "點擊：開啟按鍵設定"},
     {"recipes.take.notHere", "只能在物品欄或工作台中取出"},
     {"recipes.take.gameSearch", "被遊戲本身的搜尋篩掉，無法取出"},
     {"recipes.take.notListed", "創造模式物品欄中沒有此物品，無法取出"},

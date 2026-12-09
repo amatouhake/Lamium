@@ -200,7 +200,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
-- [L-477](backlog/L-477.md) The key help button opens the key settings (Ready): Decided (2026-12-10), not built
+- [L-477](backlog/L-477.md) The key help button opens the key settings (Ready): The trial is built (2026-12-10), not seen in game
 - [L-478](backlog/L-478.md) Panel layout editor: a switched-off feature's page says where it went (Ready): The chips are built (2026-12-10), not seen in game; the press on one waits for L-477's trial
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Rechecked in code 2026-12-08: all five stand; "make" works with Recipes off (seen in game); three are the maintainer's choice
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.

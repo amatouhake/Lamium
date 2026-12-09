@@ -50,13 +50,15 @@ struct RowShown {
     bool windowButton = false; // open the Recipes window
     bool layoutButton = false; // arrange the panels
     bool editing = false;      // the panels are being arranged
+    bool keysButton = false;   // the key help, which opens the key settings (L-477)
 };
-enum class RowControl { None, Highlight, Window, Layout, Field };
+enum class RowControl { None, Highlight, Window, Layout, Field, Keys };
 // Which of the row's controls takes a press (either button), the first that has the point: the highlight switch,
 // the window and layout buttons (not while arranging, where every press is the editor's), then the field with a
 // few units around it.
 inline RowControl rowControl(RowShown const& s, ListBox field, ListBox row, float x, float y) {
     if (s.recipesOn && searchHighlightAt(field).has(x, y)) return RowControl::Highlight;
+    if (s.keysButton && !s.editing && keysButtonAt(field).has(x, y)) return RowControl::Keys;
     if (s.windowButton && !s.editing && windowButtonAt(row).has(x, y)) return RowControl::Window;
     if (s.layoutButton && !s.editing && layoutButtonAt(row).has(x, y)) return RowControl::Layout;
     if (s.recipesOn && searchFieldHit(field).has(x, y)) return RowControl::Field;

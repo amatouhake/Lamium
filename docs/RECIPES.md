@@ -142,7 +142,11 @@ after using the first build. What is still open is in the L-item.
   two-column table, as the search field's syntax, of click and the recipe
   key (recipes), right click and the uses key (uses), Shift + click (what it does in this mode), the
   favorite and wanted keys, Backspace while a recipe is open, the take
-  keys in creative; by their bindings, unbound ones left out.
+  keys in creative; by their bindings, unbound ones left out. A press on
+  the button opens Lamium's settings at Recipes' rows (Plan's with
+  Recipes off) over the item screen, where a key is bound, and Esc
+  returns; the tip's last line says so (L-477, a trial: `ui::open` admits
+  the one screen the press came from).
 - What the thing under the pointer does (L-369) stands right above the
   search row, small and faint, wrapped; nothing moves for it: closed,
   where the game's window leaves room; under an open window too, and on a

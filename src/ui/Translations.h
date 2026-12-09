@@ -1150,6 +1150,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"recipes.keys.takeStack", "Take a stack", "1スタック取り出す"},
     {"recipes.keys.intoInventory", "A stack into the inventory", "インベントリに1スタック"},
     {"recipes.keys.placeMany", "Place as many as divide", "割り切れるだけ配置"},
+    {"recipes.keys.settings", "Click: open the key settings", "クリック: キー設定を開く"},
     {"recipes.take.notHere", "Items are taken out at the inventory or a crafting table", "取り出しはインベントリか作業台でできます"},
     {"recipes.take.gameSearch", "Hidden by the game's own search: clear it to take this", "ゲーム側の検索で隠れているため取り出せません"},
     {"recipes.take.notListed", "Not in the creative inventory", "クリエイティブ一覧にないため取り出せません"},

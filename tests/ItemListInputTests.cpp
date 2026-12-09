@@ -49,6 +49,12 @@ void itemListInputTests() {
               && rowControl({false, true, true, false}, field, row, fx, fy) == RowControl::None,
           "without Recipes neither the field nor its highlight switch takes a press");
     check(rowControl({true, false, false, false}, field, row, wx, wy) == RowControl::None, "a button not shown takes nothing");
+    // L-477: the key help takes a press where it is shown, and none while arranging.
+    auto const [kx, ky] = centre(keysButtonAt(field));
+    check(rowControl({true, true, true, false, true}, field, row, kx, ky) == RowControl::Keys && rowControl(all, field, row, kx, ky) == RowControl::None
+              && rowControl({true, true, true, true, true}, field, row, kx, ky) == RowControl::None
+              && rowControl({true, true, true, false, true}, field, row, hx, hy) == RowControl::Highlight,
+          "the key help button takes a press on it, not while arranging, and no other control's");
     RowShown const arranging{true, true, true, true};
     check(rowControl(arranging, field, row, wx, wy) == RowControl::None && rowControl(arranging, field, row, lx, ly) == RowControl::None,
           "while arranging, the window and layout buttons take no press from the editor");

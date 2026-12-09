@@ -2149,6 +2149,7 @@ window.LAMIUM_DATA = {
  "recipes.keys.takeStack": ["Take a stack","1スタック取り出す","取出 1 组","取出 1 組"],
  "recipes.keys.intoInventory": ["A stack into the inventory","インベントリに1スタック","一组放入物品栏","一組放入物品欄"],
  "recipes.keys.placeMany": ["Place as many as divide","割り切れるだけ配置","尽量多地放入","盡量多地放入"],
+ "recipes.keys.settings": ["Click: open the key settings","クリック: キー設定を開く","点击：打开按键设置","點擊：開啟按鍵設定"],
  "recipes.take.notHere": ["Items are taken out at the inventory or a crafting table","取り出しはインベントリか作業台でできます","只能在物品栏或工作台中取出","只能在物品欄或工作台中取出"],
  "recipes.take.gameSearch": ["Hidden by the game's own search: clear it to take this","ゲーム側の検索で隠れているため取り出せません","被游戏自身的搜索筛掉，无法取出","被遊戲本身的搜尋篩掉，無法取出"],
  "recipes.take.notListed": ["Not in the creative inventory","クリエイティブ一覧にないため取り出せません","创造模式物品栏中没有此物品，无法取出","創造模式物品欄中沒有此物品，無法取出"],

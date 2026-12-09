@@ -1512,12 +1512,16 @@ void showSavedData() {
 // Set while the enchantment order opens from the anvil list: the one case where the scene goes over a
 // container screen (L-170 trial; whether the anvil is still there afterwards is checked in game).
 bool overAnvilScreen = false;
+// Set while the key settings open from an item screen's key help button (L-477 trial): the scene goes over
+// that one screen, the one the press came from, in a world.
+std::string overItemScreen;
 void open(IClientInstance& current) {
     std::lock_guard lock(mutex);
     ScreenToasts screenToasts;
     if (scene || !(gameplayScreen(current.getScreenName())
         || outsideWorldMenu(current.getScreenName(), current.getLocalPlayer() != nullptr)
         || (overAnvilScreen && current.getScreenName() == "anvil_screen")
+        || (!overItemScreen.empty() && current.getScreenName() == overItemScreen && current.getLocalPlayer() != nullptr)
 #ifdef LAMIUM_ITEM_SCREEN_PROBE
         // L-359 probe: over any game screen, to see whether its window stays undrawn and its items stay put.
         || current.getLocalPlayer() != nullptr
@@ -1604,6 +1608,15 @@ void openSchematicKeys(IClientInstance& current) {
     if (!scene) return;
     if (openedNow) seedOpener(input::Action::OpenSchematicKeys);
     if (!prompt && !savePrompt) screen::showFeatureKeys("schematic");
+}
+void openFeatureKeys(IClientInstance& current, std::string_view feature, std::string const& overScreen) {
+    std::lock_guard lock(mutex);
+    ScreenToasts screenToasts;
+    if (scene) return;
+    overItemScreen = overScreen;
+    open(current);
+    overItemScreen.clear();
+    if (scene && !prompt && !savePrompt) screen::showFeatureKeys(feature);
 }
 void openSchematicSave(IClientInstance& current) {
     std::lock_guard lock(mutex);

@@ -1198,6 +1198,6 @@ void draw(MinecraftUIRenderContext& context, view::Input const& input, view::Lat
     else if (tab == Tab::Gather) lists.gatherTab();
     else if (tab == Tab::Make) lists.makeTab();
     else lists.howToTab();
-    if (!lists.countTip.empty()) late.tip = lists.countTip, late.tipLines.clear(), late.tipItems.clear(), late.tipTable.clear();
+    if (!lists.countTip.empty()) late.tip = lists.countTip, late.tipLines.clear(), late.tipItems.clear(), late.tipTable.clear(), late.tipFoot.clear();
 }
 }
