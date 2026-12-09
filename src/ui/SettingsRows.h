@@ -329,6 +329,10 @@ inline constexpr auto rowsUnder = std::to_array<RowUnder>({
     {"inventory.enchantOrderAnvilChoose", "inventory.enchantOrderAnvil"},
     {"inventory.enchantOrderAnvilMarks", "inventory.enchantOrderAnvil"},
     {"radarfaces", "map.radarFaces"},
+    {"map.radarNames", "map.radarPlayers"}, {"map.radarEdge", "map.radarPlayers"},
+    {"map.seedSite", "map.seedLink"},
+    {"inspection.emptyPreviews", "inspection.bundlePreviews", "inspection.shulkerPreviews"},
+    {"interaction.breakingMode", "interaction.breaking"}, {"interaction.breakingBand", "interaction.breaking"},
     {"minimapzoomin", "map.zoom"}, {"minimapzoomout", "map.zoom"},
     {"freecameraspeedup", "camera.freeCameraSpeed"}, {"freecameraspeeddown", "camera.freeCameraSpeed"},
 });

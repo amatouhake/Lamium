@@ -477,6 +477,34 @@ void settingsRowsTests() {
                       what("needs a switch of its own feature").c_str());
             }
         }
+        // L-476 A: the rows found leaning on a sibling switch.
+        {
+            Settings off;
+            off.map.radar = off.map.radarPlayers = false;
+            Settings players = off;
+            players.map.radar = true;
+            check(ui::rowPause("radar", "map.radarNames", players) == ui::RowPause::NeededRow
+                  && ui::rowPause("radar", "map.radarEdge", players) == ui::RowPause::NeededRow
+                  && ui::rowPause("radar", "map.radarNames", off) == ui::RowPause::MainSwitch
+                  && ui::rowPause("radar", "map.radarHostile", players) == ui::RowPause::None
+                  && ui::rowPause("radar", "map.radarKindOutline", players) == ui::RowPause::None,
+                  "Radar's two player rows pause while Players is off; the outline row does not (the held key draws faces)");
+            Settings previews;
+            previews.inspection.shulkerPreviews = previews.inspection.bundlePreviews = false;
+            bool const both = ui::rowPause("previews", "inspection.emptyPreviews", previews) == ui::RowPause::NeededRow;
+            previews.inspection.shulkerPreviews = true;
+            check(both && ui::rowPause("previews", "inspection.emptyPreviews", previews) == ui::RowPause::None,
+                  "Show empty ones pauses only while both previews are off");
+            Settings plain;
+            plain.map.seedLink = false;
+            plain.interaction.breaking = false;
+            check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow
+                  && ui::rowPause("restrictions", "interaction.breakingMode", plain) == ui::RowPause::NeededRow
+                  && ui::rowPause("restrictions", "interaction.breakingBand", plain) == ui::RowPause::NeededRow,
+                  "Seed map pauses without the seed link, Breaking mode and Height band without Breaking restriction");
+            check(ui::rowNeedNote(*ui::rowNeed("inspection.emptyPreviews"), false, english) == "\"Shulker box previews\" and \"Bundle previews\" are off",
+                  "the note names the two rows in the screen's order");
+        }
         for (auto const& option : settings::options) check(option.id.find('.') != std::string_view::npos, "an option's id has a dot");
         for (auto const& action : input::actions) check(action.id.find('.') == std::string_view::npos, "an action's id has none");
         // L-471: a key that acts only while held has a row of its own; it sits right under the row it flips (L-474).
