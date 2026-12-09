@@ -104,11 +104,15 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         if (input.held) slideTo(px);
         else sliding = false;
     }
+    // `saved` is this frame's copy of the settings: on the frame of a drop it is still the layout from before,
+    // while the panels were placed by the preview. The layout just saved stands in for it, or the tray shows a
+    // dropped page's chip for a frame.
+    std::optional<band::Layout> dropped;
     if (dragging) {
         if (input.held)
             dragging->aim = band::editor::aim(dragging->startPlaced, dragging->regions, dragging->start, dragging->drag, px, py, dragging->tray);
         else {
-            if (dragging->aim.preview) save(*dragging->aim.preview);
+            if (dragging->aim.preview) save(*dragging->aim.preview), dropped = dragging->aim.preview;
             dragging.reset();
         }
     }
@@ -117,7 +121,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         float const at = band::across(region) ? px : py;
         if (input.held) sizing->now = band::editor::resize(sizing->start, region, sizing->first, sizing->startShare, at - sizing->startAt, sizing->length, sizing->second);
         else {
-            save(sizing->now);
+            save(sizing->now), dropped = sizing->now;
             sizing.reset();
         }
     }
@@ -147,7 +151,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
                     if (panel.shownIn == panel.region && panel.box.has(px, py)) { beginDrag({panel.page, panel.region, panel.index}); break; }
         }
     }
-    band::Layout const shown = layout(saved);
+    band::Layout const shown = dropped ? *dropped : layout(saved);
 
     // The game's window under it is not what is being arranged.
     fill(context, window.x, window.y, window.w, window.h, palette::shade, .45f);
