@@ -199,7 +199,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-416](backlog/L-416.md) Settings rows: names and placement made consistent (Research): Survey done 2026-12-08: 60 findings and 8 proposed rules await the maintainer's decisions (from L-342)
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Design): Checks 1 and 4 built (2026-12-09); three map layers start on, waiting for the maintainer; 2, 3, 5 go with L-416, 6-8 not picked
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Design): Checks 1 and 4 built (2026-12-09); three map layers' defaults decided with L-416; 2, 3, 5 go with L-416, 6-8 not picked
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
