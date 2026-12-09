@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## World map bars at the side panels' opacity (2026-12-09)
+
+`9b3209af` on main (DLL SHA-256
+`e41cb7d94c9c754385a995f0319a2d70b3f63864c3ef5fb5ef782347f8fd4ec1`),
+1.26.60.05 Dev, local world, by the maintainer.
+- World map OK: the top and bottom bars and the side panels look one
+  opacity, no step where they meet, the bars not lighter on bright terrain.
+- Others unchanged.
+
 ## Unseen checks on 767f7540: map edges, backdrop steps, shulker edges (2026-12-09)
 
 `767f7540` on main (DLL SHA-256
