@@ -41,6 +41,12 @@ append-only action ids and default keys in `src/input/Binding.h`.
 | 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row: a switch's key toggles it, a choice's steps to its next value, wrapping (L-472); one that acts only while held is row 4 |
 | 6. Heading only | Block restrictions | none | none |
 
+- (Decided 2026-12-09, L-473) Which control: a switch for a thing that is
+  on or off, also when it is drawn as "this instead of that" and the row
+  is named for one side (Faces instead of dots); a stepper for named
+  alternatives, two of equal weight included (Hold / Toggle, Player /
+  World), and for names that happen to be numbers (a hotbar slot); a
+  slider for an amount, with a word at an end that means none or no limit.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has
