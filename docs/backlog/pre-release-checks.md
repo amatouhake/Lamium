@@ -43,16 +43,9 @@ release. Look at an entry when its feature misbehaves or is changed.
   with a guide line from the row above, the feature's line passing them;
   a search that lists one without its upper row draws it as a plain row;
   dimming and the footer are as before.
-- Row order (L-474, `xmake` tests only, not seen in game): Waypoints
-  reads Show in the world, "Flip while held", Distance, Show up to, Remove
-  temporary ones within, the converted display, the two death point rows,
-  then Add and Open; Radar has "Swap while held" under "Faces instead of
-  dots" and "Include invisible ones" after the kinds; the minimap's two
-  zoom keys sit under "Width shown"; FreeCamera, Debug view, Zoom, Hand
-  restock and Light overlay read in the order of
-  [L-474](done/L-474.md); Hotkeys lists the same order, and a conflict tip
-  names the held key whole ("Waypoints > Flip the world display while
-  held").
+- Row order (L-474; the orders and the keys under their row seen
+  2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
+  ("Waypoints > Flip the world display while held").
 - Row keys (L-472; binding, toasts, conflicts, Hotkeys and restart seen
   2026-12-09): Hotkeys' "Reset all keys" removes a row's key; Item
   transfer's gesture rows and the number rows offer no key; a key on Night

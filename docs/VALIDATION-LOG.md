@@ -12,6 +12,29 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Row order: each feature read through, keys under their row (L-474, 2026-12-09)
+
+`daf44ae2` on main (DLL SHA-256
+`f32ae92441b867ec8ca03c0a67bb7652b16b019662002e22421d3a17a747496f`),
+1.26.60.05 Dev, by the maintainer.
+- L-474 OK: Waypoints reads Show in the world, "Flip while held", the
+  three distances, the converted display, the two death point rows, then
+  Add and Open, and the held key works as before; the minimap's zoom keys
+  are under "Width shown", FreeCamera's speed keys under "Flight speed",
+  Radar's "Swap while held" under "Faces instead of dots"; FreeCamera,
+  Debug view, Zoom, Hand restock, Light overlay and Radar read well; a
+  search that lists a held key alone names it whole, and Hotkeys has the
+  same order.
+- Not seen: a conflict tip naming a held key.
+- The maintainer's remarks, open: "Flip while held" and "Swap while held"
+  are names that lean on the row above (drawn nested, or a name that
+  stands alone?), and a second translation for one key is doubtful; the
+  two rows under Radar's "Show players" may belong under it too, and
+  rows that lean on a sibling are more than the declared on/off ones
+  (does a change of looks alone hold up, or should two real levels be
+  allowed?); should FreeCamera's "Position
+  reference" start at World, and is a choice the right control for it.
+
 ## Value rows: switches, the underground view's off, two sliders (L-473, 2026-12-09)
 
 `faaf28e5` on main (DLL SHA-256
