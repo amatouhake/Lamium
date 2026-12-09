@@ -21,7 +21,7 @@ Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Active while t
 | Setting | Default | Description |
 |---|---|---|
 | Activation | Hold | Hold: zooms while the key is held. Toggle: each press turns Zoom on or off. |
-| Magnification | 3x | Zoom in; use the wheel to adjust. Hold or toggle, see Activation. Range: 2 to 50 |
+| Magnification | 3x | The magnification Zoom starts at; the wheel changes it while zooming. Range: 2 to 50 |
 | Wide-angle view | Off | Allow the zoom wheel to go below 1x for a wider view. |
 | Reset on release | On | On: every press starts from the set magnification. Off: the wheel's magnification is kept for the next press. |
 | Show magnification | On | Show the current magnification while zooming; place it in the HUD layout. |
@@ -77,7 +77,7 @@ Brighten the view locally; no status effect.
 
 | Setting | Default | Description |
 |---|---|---|
-| Even brightness | On | On: Night vision lights everything as if the game's Brightness were at 100%, so the area around light sources no longer turns darker at low Brightness. Your Brightness setting is not changed. Off: the vanilla Night vision look. |
+| Even brightness | On | On: Night vision lights everything as if the game's Brightness were at 100%, so the area around light sources no longer turns darker at low Brightness. Your Brightness setting is not changed. Off: the game's Night vision look. |
 
 #### Hide offhand item
 
@@ -106,7 +106,7 @@ Hide the selected visual effects. Turning the main switch off restores all drawi
 
 State: Off
 
-Glass, panes, bookshelves and sandstone next to the same block draw as one surface, without borders or seams. Stained glass joins only its own color.
+Blocks next to the same block draw as one surface: glass and panes lose the border between them, bookshelves side by side the divider, stacked sandstone the band. Stained glass joins only its own color.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -142,12 +142,12 @@ Lets HUD layout move, resize and hide the game's chat, paper doll, scoreboard an
 
 | Setting | Default | Description |
 |---|---|---|
-| Chat | Game's own | Placed: moves ordinary chat messages; with the default layout they go to the bottom left. Hidden: the HUD shows no chat messages. Text, backgrounds and fading stay vanilla; the chat input screen stays as it is. |
-| Scoreboard | Moved | Placed: moves the scoreboard that some worlds and servers show at the right of the screen. Hidden: it is not drawn. Its text and background stay vanilla. |
-| Paper doll | Moved | Placed: moves the game's paper doll, the small player model on the HUD. Hidden: it is not drawn. Its look and when it shows stay vanilla. |
-| Boss bars | Moved | Placed: moves the boss bars shown at the top of the screen; more bars stack from the side the layout anchors them to. Hidden: the bars and names are not drawn; the boss state is unchanged. Their look stays vanilla. |
-| Hide the game's position line | Off | The game's own position line (Show Coordinates) is not drawn, also where the world turns it on. The world's options are not changed; the Info HUD can show the position where you want. |
-| Hide the game's days played line | Off | The game's own days played line (Show Days Played) is not drawn, also where the world turns it on. The world's options are not changed. |
+| Chat | Game's own | Moved: moves ordinary chat messages; with the default layout they go to the bottom left. Hidden: the HUD shows no chat messages. Text, backgrounds and fading stay the game's; the chat input screen stays as it is. |
+| Scoreboard | Moved | Moved: moves the scoreboard that some worlds and servers show at the right of the screen. Hidden: it is not drawn. Its text and background stay the game's. |
+| Paper doll | Moved | Moved: moves the game's paper doll, the small player model on the HUD. Hidden: it is not drawn. Its look and when it shows stay the game's. |
+| Boss bars | Moved | Moved: moves the boss bars shown at the top of the screen; more bars stack from the side the layout anchors them to. Hidden: the bars and names are not drawn; the boss state is unchanged. Their look stays the game's. |
+| Hide the game's position line | Off | The game's own position line (Show Coordinates) is not drawn, also where the world turns it on. The world's options are not changed; the Info HUD can show the position where you want. Works while Game HUD is on. |
+| Hide the game's days played line | Off | The game's own days played line (Show Days Played) is not drawn, also where the world turns it on. The world's options are not changed. Works while Game HUD is on. |
 
 #### Paper doll always shown
 
@@ -173,7 +173,7 @@ Choose information lines. Order and position: HUD layout.
 |---|---|---|
 | Exact position | On | Your exact position (your feet) to one decimal place. During FreeCamera, the camera's position. |
 | Position | Off | The block you stand in, in whole numbers: your position rounded down, the same line the game shows with Show Coordinates. During FreeCamera, the camera's block. |
-| Target block | Off | The coordinates of the block under the crosshair, without turning on Target info. It looks as far as Target info's Range setting; with nothing aimed at, the line is hidden. |
+| Target block | Off | The coordinates of the block under the crosshair, without turning on Target info. It looks as far as Target info's "Look up to" setting; with nothing aimed at, the line is hidden. |
 | Scaled coordinates | Off | Your position on the other side of a Nether portal: X and Z divided by 8 in the Overworld, multiplied by 8 in the Nether; Y is unchanged. Not available in the End. |
 | Chunk | Off | The chunk you are in (chunk X, Z) and your place inside it (0 to 15). |
 | Slime chunk | Off | Whether the chunk you are in is a slime chunk (Overworld only; the camera's chunk during FreeCamera). Slimes spawn there below Y 40 at any light level. |
@@ -213,9 +213,9 @@ Show the targeted block or mob: icon, name, health, growth and more, with whethe
 | Target water and lava | Off | Show the water or lava under the crosshair, source or flow, instead of looking through it. Real liquid in front of a ghost is then shown over the ghost. |
 | Icon | On | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
 | Identifier | On | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
-| Health | Hearts | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
-| Armor | Icons | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
-| Growth | Bar | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
+| Health | Hearts | Hearts: one heart per 2 health, as the game draws them. Bar: one bar. Number: the health as a number. |
+| Armor | Icons | Icons: the armor points as the game's armor icons. Bar: one bar. Number: the armor points as a number. |
+| Growth | Bar | How growth is shown, a crop's stage for example: as a bar or as a number. |
 | States and details | Off | Off leaves the schematic rows, health, growth and the position. On adds the block's own states and a mob's further details, such as whether it is in love. |
 | Block entity data | On | What the block entity stores: a sign's text, a note block's pitch, a lectern's page, a banner's patterns. A container's contents are never shown. |
 | Position | Off | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
@@ -232,7 +232,7 @@ While the key is held, list the server's players with platform, dimension and di
 | Platform | On | While the key is held, list the server's players with platform, dimension and distance. |
 | Dimension | On | While the key is held, list the server's players with platform, dimension and distance. |
 | Distance | On | While the key is held, list the server's players with platform, dimension and distance. |
-| Member marks | Off | While the key is held, list the server's players with platform, dimension and distance. |
+| Member marks | Off | Also mark ordinary members with the game's star. Off: only visitors, operators and custom permissions get their mark. |
 
 #### Debug view
 
@@ -242,13 +242,13 @@ A Java-F3-like panel: player and world on the left, client settings and PC on th
 
 | Setting | Default | Description |
 |---|---|---|
-| Row name style | Game standard | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Row name style | Game standard | Game standard names each row in the game's language. Java F3 style uses the short names of Java Edition's F3 screen. FPS and Ping read the same in both. |
 | Hide Info HUD while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Hide Target info while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Background | Per line | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Entity breakdown | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Entities by type | Top 5 | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Entity breakdown | On | Adds a line that splits the entity count into players, items, hostile, passive and other. |
+| Entities by type | Top 5 | Lists the entity types with the most entities, the top 5 or 10; the rest is summed in one line. |
 
 ### Hand and status
 
@@ -275,7 +275,7 @@ Show the inventory as a grid during play, with stack counts and durability.
 
 | Setting | Default | Description |
 |---|---|---|
-| Include the hotbar | Off | Show the inventory as a grid during play, with stack counts and durability. |
+| Include the hotbar | Off | Off (default): the grid shows the 27 inventory slots and leaves out the hotbar, which the game already shows. On: the hotbar is added as a row. |
 
 #### Used slots HUD
 
@@ -285,7 +285,7 @@ Show how many inventory slots are in use, such as 13/36. Works without the inven
 
 | Setting | Default | Description |
 |---|---|---|
-| Include the hotbar | On | Show how many inventory slots are in use, such as 13/36. Works without the inventory HUD. |
+| Include the hotbar | On | On (default): the count takes all 36 slots, the hotbar included. Off: only the 27 inventory slots are counted. |
 
 #### Offhand slot
 
@@ -337,13 +337,13 @@ Show nearby client-known entity bounds in this dimension. Each press turns it on
 
 | Setting | Default | Description |
 |---|---|---|
-| Show up to | 64 blocks | Show nearby client-known entity bounds in this dimension. Range: 8 to 128 |
+| Show up to | 64 blocks | Hitboxes farther than this are not drawn. Range: 8 to 128 |
 
 #### Light level overlay
 
 State: Off
 
-Light level on nearby solid floors, turned toward you. Red: monsters can spawn at any time. Yellow: only at night. Based on stored light; blocks such as slabs are not judged.
+Light level on nearby solid floors, turned toward you. Red: monsters can spawn at any time. Yellow: only at night. Based on stored light and a solid floor only; whether the block's kind, a slab for example, lets monsters spawn is not judged.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -410,8 +410,8 @@ A small map of the terrain around you, built from the chunks your game has loade
 |---|---|---|
 | Width shown | 96 blocks | How many blocks the map shows across. The zoom keys change it too. |
 | Turn with view | Off | Keep the direction you face at the top. Off: north stays at the top and the arrow turns. |
-| Round | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
-| Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until changed. The world map opens in it too. |
+| Round | Off | Draws the minimap as a circle. Off: a square. |
+| Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until the key or this row changes it. Outside the Nether the world map opens in it too. |
 | Nether view | Same as others | The view used in the Nether. Same as others: the Cave view row applies there too. This row has its own key; the Cave view row's key does not change it. |
 | Hide the minimap while Debug view is open | On | While Lamium's Debug view is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
 | Zoom the minimap in | — | Runs once per press. |
@@ -434,25 +434,25 @@ The text shown on the minimap: compass letters, the lines below it and player na
 
 State: On
 
-Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged.
+Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. What shows in the world is unchanged.
 
 | Setting | Default | Description |
 |---|---|---|
-| Waypoint marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged. |
-| Schematic marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged. |
-| Shape marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. The world is unchanged. |
+| Waypoint marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. What shows in the world is unchanged. |
+| Schematic marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. What shows in the world is unchanged. |
+| Shape marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. What shows in the world is unchanged. |
 | Shown on | Both | Which maps show the marks: the minimap, the world map, or both. |
 
 #### Radar *Exp.*
 
 State: On
 
-Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat this as unfair.
+Show nearby players and mobs as dots on the maps: players light blue, hostile mobs red, others white, items yellow. Some servers may treat seeing them through walls as unfair.
 
 | Setting | Default | Description |
 |---|---|---|
 | Shown on | Both | Which maps show the radar: the minimap, the world map, or both. On the world map, mobs and dropped items show only when zoomed in far enough; players show at any zoom. |
-| Faces instead of dots | On | Draw mobs as their faces, from your game's textures, and players as their skin's head. Dots stay where no face is usable. The row's key flips faces and dots while held. |
+| Faces instead of dots | On | Draw mobs as their faces and players as their skin's head. Mob faces come from your game's textures, resource packs included. Mobs and skins with no usable face, and dropped items, stay dots. The row's key flips faces and dots while held. |
 | Mark size | 100% | How large faces and dots are on the minimap and the world map. At 100% a usual face is 16 pixels on a screen 1080 pixels high, small faces a little less and large ones a little more. It grows with the screen, not with the minimap. Range: 50 to 200 |
 | Outline in the kind's color | Off | Draw each face's outline in its dot's color instead of black: red for hostile mobs, white for other mobs, blue for players. Useful when added or retextured mobs are hard to tell apart. |
 | Include invisible ones | Off | Also show players and mobs that are invisible, for example from a Potion of Invisibility. |
@@ -484,7 +484,7 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 | Show in the world | Always | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. Always: the key hides them while held. While the key is held: they show only then. Off: the key does nothing. |
 | Distance | 3D | How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance. |
 | Show up to | 0 blocks | World markers farther than this are hidden. 0 shows them at any distance. Range: 0 to 10000 |
-| Record the death point | On | Mark places and see them on the maps and in the world. The key adds one where you stand; dying adds one where you died. Saved per world or server. |
+| Record the death point | On | Dying adds a waypoint where you died, with the date and time in its name. |
 | Temporary death point | On | The kind of waypoint a death adds. On: temporary, removed when you reach it. Off: normal, kept until you delete it. Its own Temporary switch in the Waypoints screen changes it afterwards. |
 | Show Nether and Overworld ones converted | Off | In the Nether, also show Overworld waypoints at 1/8 of their coordinates; in the Overworld, Nether ones at 8 times. |
 | Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. 0 keeps it until you delete it. Range: 0 to 32 |
@@ -499,7 +499,7 @@ A full-screen map of the places you have been, saved per world or server; drag, 
 
 | Setting | Default | Description |
 |---|---|---|
-| Record | Off | A full-screen map of the places you have been, saved per world or server; drag, zoom with the wheel, right-click for waypoints. Record adds the terrain around you. |
+| Record | Off | Records the terrain around you for the world map, also while the minimap is hidden. Off only stops recording: the map still opens and keeps what it has. |
 | Always show names | Off | On: the world map always shows the names of waypoints, placed schematics and shapes. Off: a name shows while the pointer is over its mark, and for the selected one. |
 | Seed map link and seed copy | On | Adds to the world map's right-click menu: open an outside seed map at that place (chosen below), or copy the seed. Some servers may treat using the seed as unfair. |
 | Seed map | ChunkBase | The outside seed map the menu opens. ChunkBase keeps the seed and the place in your browser. WKD World Explorer shows block terrain and a 3D view, and sends the seed and the place to its site. |
@@ -553,7 +553,7 @@ What the check counts as a mistake and how mistakes show in the world.
 | Setting | Default | Description |
 |---|---|---|
 | Show mistake marks | On | Red and yellow boxes on wrong, extra and wrong-state blocks in the world. Off hides them; the Check list, the HUD counts and the materials stay the same. |
-| Lit and inverted forms as a wrong state | Off | A lit, powered or inverted block in the other form than the schematic counts as a wrong state (yellow), not a wrong block (red): lamps, repeaters, comparators, torches, furnaces, redstone ore, daylight detectors. |
+| Lit and inverted forms as a wrong state | Off | A lit, powered or inverted block in the other form than the schematic counts as a wrong state (yellow), not a wrong block (red): redstone lamps, repeaters, comparators, redstone torches, furnaces, blast furnaces, smokers, redstone ore (deepslate too), daylight detectors. |
 | Ignore redstone signal | Off | Signal strength and powered, pressed or triggered states that the circuit sets are not compared, so a circuit that is on or off still counts as correct. |
 | Ignore plant growth | Off | How far crops, saplings, sugar cane, cactus, bamboo, kelp, vines and similar plants have grown is not compared. |
 | Ignore block entities | Off | Do not compare block entity data (a sign's text, a note block's note, a banner and the like); block states are still compared. A container's contents are never compared. |
@@ -636,8 +636,8 @@ Choose an area with two corner blocks and save it as a schematic in mods/Lamium/
 
 | Setting | Default | Description |
 |---|---|---|
-| Set corner 1 at the block you look at | — | Makes the block in the crosshair the first corner of the area to save. In Freelook or FreeCamera, the camera's block. Runs once per press. |
-| Set corner 2 at the block you look at | — | Makes the block in the crosshair the second corner of the area to save. In Freelook or FreeCamera, the camera's block. Runs once per press. |
+| Set corner 1 at the block you look at | — | Makes the block in the crosshair the first corner of the area to save. In Freelook or FreeCamera, the block the camera looks at. Runs once per press. |
+| Set corner 2 at the block you look at | — | Makes the block in the crosshair the second corner of the area to save. In Freelook or FreeCamera, the block the camera looks at. Runs once per press. |
 | Save the area as a schematic | — | Opens the save prompt for the chosen area. The area stays after saving; "Clear area" there removes it. Runs once per press. |
 | Clear the area | — | Removes both corners of the save area. Runs once per press. |
 
@@ -666,7 +666,7 @@ Inspect shulker box or bundle contents on hover.
 | Setting | Default | Description |
 |---|---|---|
 | Shulker box previews | On | Show a shulker box's contents inside its tooltip, in place of the game's list. |
-| Bundle previews | On | Show Bundle contents when container previews are enabled. |
+| Bundle previews | On | Show a bundle's contents inside its tooltip, in place of the game's own box. |
 | Show empty ones | On | Show the empty cells of an empty shulker box or Bundle too. |
 
 #### Item details
@@ -701,7 +701,7 @@ Merge and sort inventory or container slots.
 | Setting | Default | Description |
 |---|---|---|
 | Sort now | — | Runs once per press. |
-| Sort storage containers | On | Merge and sort inventory or container slots. |
+| Sort storage containers | On | Also sort ordinary storage such as chests, barrels and shulker boxes while their screen is open. Off: only your inventory is sorted. |
 
 #### Inventory transfer *Exp.*
 
@@ -821,19 +821,19 @@ Hold its key over an item to craft its recipe again and again on the inventory o
 
 #### Block restrictions
 
-Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet.
+Breaking: the first block you mine sets the region, which lasts until you release the button.
 
 | Setting | Default | Description |
 |---|---|---|
-| Breaking restriction | Off | Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet. |
-| Breaking mode | Plane (face normal) | Breaking: the first block you mine sets the region, which lasts until you release the button. Placement modes do nothing yet. |
+| Breaking restriction | Off | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Breaking mode picks the shape. |
+| Breaking mode | Plane (face normal) | The region's shape. Plane and Line follow the face you hit first; Column is vertical, Layer horizontal; Height band is the rows from your feet up. |
 | Height band | 2 blocks | Height band mode: the rows from your feet up, fixed when you press the button. 2 digs a walking tunnel. Range: 1 to 16 |
 
 #### Permanent sneak
 
 State: Off
 
-Toggle sneak with a hotkey. It pauses while a menu is open; death, dimension changes and leaving the world stop it.
+Toggle sneak with a key. It pauses while a menu is open; death, dimension changes and leaving the world stop it.
 
 #### Permanent sprint
 
@@ -849,18 +849,18 @@ Stop at block edges like sneaking, without slowing down or crouching; drops up t
 
 | Setting | Default | Description |
 |---|---|---|
-| Stop inside the edge by | 0.10 blocks | Stop at block edges like sneaking, without slowing down or crouching; drops up to half a block stay walkable. Heavy lag or a tiny margin can still let you fall. Range: 0.02 to 0.3 |
+| Stop inside the edge by | 0.10 blocks | How far inside the block's edge you stop. A larger margin is safer under lag; a very small one can let you fall. Range: 0.02 to 0.3 |
 
 #### Sneak placement
 
 State: Off
 
-While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay.
+While on, a held item used on a chest, door, lever or other interactive block is placed or used as if you sneaked, instead of opening it. The server is told you sneak, which adds a slight delay.
 
 | Setting | Default | Description |
 |---|---|---|
-| Open while sneaking | Off | While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay. |
-| Method | Send only (recommended) | While on, a held item used on a chest, door or other interactive block is placed or used as if you sneaked. The server is told you sneak, which adds a slight delay. |
+| Open while sneaking | Off | On: turned around. Without sneaking the held item is placed or used; while you sneak, the block opens. |
+| Method | Send only (recommended) | Send only (recommended): tells the server you sneak just before the use, about a twentieth of a second. Crouch briefly: really crouches for a moment, for servers that pull you back or object. |
 
 #### Auto attack
 
@@ -1009,7 +1009,7 @@ What Lamium keeps for each world and server: waypoints, schematic placements, th
 
 State: Off
 
-On a server, accept its resource packs but do not show them: the world looks vanilla, and server-made blocks or menus may look wrong. Applies from the next join.
+On a server, accept its resource packs but do not show them: the world keeps the game's own look, and server-made blocks or menus may look wrong. Applies from the next join.
 
 #### Calculator
 

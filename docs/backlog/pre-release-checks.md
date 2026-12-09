@@ -36,6 +36,11 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Settings help (L-467, `xmake` tests only, not seen in game): in Japanese,
+  the footer under Debug view's "Row name style", Target info's "Health"
+  and Sneak placement's "Method" shows the row's own help and fits its two
+  lines; Game HUD's "Chat" help says 移動 and ゲームのまま; Auto attack's
+  mode help reads in です・ます with ティック.
 - Settings names (L-466, `xmake` tests only, not seen in game): the
   renamed rows read right in Japanese and in one Chinese (Game HUD and
   its values, Used slots HUD, Death layout restore, the Map marks rows,

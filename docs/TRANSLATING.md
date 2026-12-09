@@ -45,6 +45,16 @@ Words Lamium keeps to (decided 2026-12-09, L-416):
   background has 不透明度; 濃さ is a strength.
 - Distances: a radius around the player is "Range" (範囲), a cut-off "Show
   up to" (表示する距離). A number and its unit are apart by a space.
+- Japanese sentences (L-467): フリーカメラ, フリールック and 情報 HUD, not
+  the English names; オン／オフ; カーソル for the mouse; 収納 for storage
+  (チェストなど only as an example); 計画の画面; 枠線 (not 縁, 輪郭);
+  ワールド (not 世界); 照準先の (not 狙った, 見ている); 表示 (not 出す);
+  メインハンド; 対象のスロット; 本体 for the player's body; 耐久値; 湧く;
+  敵対モブ. Help is written in です・ます, with 「」 around a row's name.
+- A row's own help (`help.<option id>`) is one or two sentences: a choice
+  says what each value means, a number what it measures. A row without one
+  shows its feature's help; the tests count those rows and the count only
+  goes down.
 
 If you would rather not open a pull request, open an issue with the
 language, where the text appears, the current text and your wording

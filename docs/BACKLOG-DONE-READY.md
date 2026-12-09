@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-467](backlog/done/L-467.md) Settings help: a row's own help and one word per thing
 - [L-466](backlog/done/L-466.md) Settings names: the agreed feature, row and value names
 - [L-448](backlog/done/L-448.md) One box for a bundle's contents
 - [L-454](backlog/done/L-454.md) Recipes side panels without the dimmed backdrop

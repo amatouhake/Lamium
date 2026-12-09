@@ -251,6 +251,36 @@ void settingsRowsTests() {
             check(sentenceCase(translate(feature.name)),
                   std::format("feature {}'s English name capitalizes only its first word", feature.id).c_str());
     }
+    // L-464 check 3: a row without its own help shows its feature's help, so the gap
+    // is not seen. Counted but for a feature's own switch, whose help that is; the
+    // count only goes down (lower it here when a row gets its help).
+    {
+        constexpr int rowsWithoutHelp = 65;
+        auto ownHelp = [](std::string_view id) {
+            return !ui::translations::find("help." + std::string(id), "en_US").empty();
+        };
+        check(ownHelp("map.round") && !ownHelp("map.noSuchRow"), "the help check tells a row with its own help from one without");
+        int missing = 0;
+        for (auto const& option : settings::options) {
+            bool featureSwitch = std::ranges::any_of(ui::features, [&](auto const& feature) { return feature.toggle == option.id; });
+            if (!featureSwitch && !ownHelp(option.id)) ++missing;
+        }
+        check(missing == rowsWithoutHelp, std::format("{} rows have no help of their own, not {}", missing, rowsWithoutHelp).c_str());
+    }
+    // L-464 check 10: the game's own parts are "the game's" in every language (L-416 rule 8).
+    {
+        auto borrowed = [](std::string_view text) {
+            for (std::string_view word : {"vanilla", "Vanilla", "バニラ", "原版"})
+                if (text.find(word) != std::string_view::npos) return true;
+            return false;
+        };
+        check(borrowed("stays vanilla") && borrowed("バニラの動作") && borrowed("保持原版行为") && !borrowed("stays the game's"),
+              "the word check finds vanilla in each language");
+        for (std::size_t i = 0; i < ui::translations::entries.size(); ++i)
+            for (auto locale : ui::translations::locales)
+                check(!borrowed(ui::translations::text(i, locale)),
+                      std::format("{} says vanilla instead of the game's", ui::translations::entries[i].key).c_str());
+    }
     // Every name the UI resolves from the catalogs exists in every language
     // (L-158): checked from the catalogs, not the tables.
     for (auto locale : {"en_US", "ja_JP", "zh_CN", "zh_TW"}) {

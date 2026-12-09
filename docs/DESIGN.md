@@ -354,7 +354,7 @@ dark look. No control plays a sound.
 - English, Japanese, Simplified Chinese (`zh_CN`) and Traditional Chinese
   (`zh_TW`) for every user-facing key; other game languages show English.
   `zh_TW` is translated from English, not converted. Game terms follow the
-  game's own text. Notes: [TRANSLATING.md](TRANSLATING.md).
+  game's own text; Lamium's own words: [TRANSLATING.md](TRANSLATING.md).
 - A label with a value is one string with `{}` and an ASCII ": "
   ("Radius: {}"); the table splits there.
 - Draw text only through `ui::label` / `ui::paragraph` / `labelScaled`,
