@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## One name for the panel editor (2026-12-10)
+
+`7c89b2ca` on main (DLL SHA-256
+`50d37ec61abfd4a9427037aa44c5c22ce17d8d623ebbc9abffc3003fc6be1ce2`),
+1.26.60.05 Dev, by the maintainer.
+- OK: the tip of the button left of the search field reads "Panel layout
+  and look".
+- OK: the editor it opens has that as its title.
+- OK: nothing else changed.
+
 ## The panel editor's switched-off pages (L-478, 2026-12-10)
 
 `4dcda983` on main (DLL SHA-256
