@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Map image: the area plate's look and place (L-462, 2026-12-09)
+
+`0617ed70` on main (DLL SHA-256
+`688685fb338ab8ba3286273db21291ee0dfbb5ca07b32d7467c91df385dcc5cd`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-462 OK: the plate has the map names' translucent background at the
+  area's lower left, the grey Save as image button is there from the
+  drag's start, and nothing moves on release.
+- Remark: the world map's backgrounds may not share one color; any
+  difference without a reason (overlap) is to be found (surveyed under
+  L-464). The run's bundle items (L-448) are in their own entry.
+
 ## Shulker grid with the frame (L-463, 2026-12-09)
 
 `86526a5a` on main (DLL SHA-256
