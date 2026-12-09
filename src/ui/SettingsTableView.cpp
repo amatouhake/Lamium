@@ -312,6 +312,7 @@ void setExpanded(int row, bool open) {
     first = SettingsTable::clampFirst(first, static_cast<int>(rows.size()), displayed.visible);
 }
 void beginNumber(settings::Option const& option) {
+    if (!typesNumber(option)) return;
     editingNumber_ = &option;
     screen::number().begin(std::get<float>(option.read(Runtime::instance().preferences())));
     screen::clearMessage();
@@ -892,7 +893,7 @@ std::string baseDescription() {
         auto helpKey = "help." + std::string(entry.option->id);
         auto help = translated(helpKey);
         auto text = help != helpKey ? help : translated(entry.feature->description);
-        if (entry.option->numeric) {
+        if (typesNumber(*entry.option)) {
             auto const& range = *entry.option->numeric;
             text += "\n" + translated("numberRangeLine", range.smallest(), range.maximum);
         }
@@ -1503,7 +1504,7 @@ void drawTableFooter(MinecraftUIRenderContext& context, SettingsTable const& t, 
         && optionWarning(rows[selected].option->id,preferences).has_value();
     std::string hint = !screen::message().empty() ? screen::message()
         : translated(keyQuery && hotkeysView() ? "keyFind.hint" : searchFocused_() ? "searchHint" : editingNumber_ ? "numberHint"
-            : valid(selected) && rows[selected].option && rows[selected].option->numeric ? "numberControl" : hotkeysView() ? "hotkeysHint" : "tableHint");
+            : valid(selected) && rows[selected].option && rows[selected].option->numeric ? (typesNumber(*rows[selected].option) ? "numberControl" : "namedSliderControl") : hotkeysView() ? "hotkeysHint" : "tableHint");
     if (findingKey) {
         float x = t.footerButtonX(0), y = t.footerButtonY();
         bool over = hover.zone == Zone::Footer && t.footerButton(hover.x, hover.y) == 0;

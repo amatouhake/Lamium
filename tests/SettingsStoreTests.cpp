@@ -5,6 +5,7 @@
 #include "features/inventory/FakeOffhandPlan.h"
 #include "features/visuals/EffectVisibility.h"
 #include "input/ToggleAction.h"
+#include "ui/SettingsRows.h"
 #include "ui/Translations.h"
 #include <unordered_set>
 #include <chrono>
@@ -369,9 +370,16 @@ void settingsStoreTests() {
               "biome display can show only the registry id");
         auto* clock = settings::find("information.realTimeDisplay");
         clock->adjust(value, 1);
-        check(value.information.realTimeDate
-              && std::get<settings::ChoiceValue>(clock->read(value)).label == "realTimeDisplay.dateAndTime",
+        check(value.information.realTimeDate && std::get<bool>(clock->read(value)),
               "real-time display can include the date");
+        // L-473: None / Per line is on or off, a switch over the saved 0 and 1.
+        auto* lines = settings::find("information.debugBackground");
+        check(value.information.debugBackground == 1 && std::get<bool>(lines->read(value)), "Debug view's line background starts on, saved as 1");
+        lines->adjust(value, 1);
+        check(value.information.debugBackground == 0 && !std::get<bool>(lines->read(value)), "its switch off saves 0");
+        lines->adjust(value, 1);
+        check(value.information.debugBackground == 1
+              && decodeSettings(R"({"information":{"debugBackground":0}})").information.debugBackground == 0, "on saves 1 again, and a saved 0 loads");
     }
     auto old = decodeSettings(R"({"version":1,"camera":{"zoom":true,"magnification":3.5,"wheelStep":0.5}})");
     check(old.inventory.repeatTrades, "repeated trading defaults on in existing settings");
@@ -393,8 +401,38 @@ void settingsStoreTests() {
           "map marks on, marks and radar on both maps, slime chunks on the world map only (L-297)");
     check(old.camera.freeCameraUndergroundHold == 2
               && decodeSettings(R"({"camera":{"freeCameraUndergroundHold":6}})").camera.freeCameraUndergroundHold == 6
-              && decodeSettings(R"({"camera":{"freeCameraUndergroundHold":9}})").camera.freeCameraUndergroundHold == 6,
-          "the underground hold defaults to 3 s, keeps a saved choice and clamps unknown ones");
+              && decodeSettings(R"({"camera":{"freeCameraUndergroundHold":9}})").camera.freeCameraUndergroundHold == 6
+              && decodeSettings(R"({"camera":{"freeCameraUndergroundHold":0}})").camera.freeCameraUndergroundHold == 0
+              && decodeSettings(R"({"camera":{"freeCameraUndergroundHold":-1}})").camera.freeCameraUndergroundHold == -1
+              && decodeSettings(R"({"camera":{"freeCameraUndergroundHold":-7}})").camera.freeCameraUndergroundHold == -1,
+          "the underground hold defaults to 3 s, keeps a saved choice (0 is still 0 s, -1 no underground view) and clamps unknown ones");
+    {
+        // L-473: the two lists of amounts are sliders; the saved values keep their meaning.
+        auto translate = [](std::string_view key) { return std::string(ui::translations::find(key, "en_US")); };
+        auto text = [&](settings::Option const& option, Settings const& value) { return ui::optionValueText(option, option.read(value), translate); };
+        auto* hold = settings::find("camera.freeCameraUndergroundHold");
+        Settings value;
+        check(hold->numeric && hold->numeric->names && text(*hold, value) == "3 s", "the underground hold is a slider of named steps, 3 s by default");
+        for (int i = 0; i < 9; ++i) hold->adjust(value, -1);
+        check(value.camera.freeCameraUndergroundHold == -1 && text(*hold, value) == "No underground view", "its left end is no underground view");
+        hold->adjust(value, 1);
+        check(value.camera.freeCameraUndergroundHold == 0 && text(*hold, value) == "0 s", "the next step is 0 s");
+        for (int i = 0; i < 9; ++i) hold->adjust(value, 1);
+        check(value.camera.freeCameraUndergroundHold == 6 && text(*hold, value) == "Always", "its right end is Always");
+        hold->numeric->write(value, -1);
+        check(value.camera.freeCameraUndergroundHold == -1, "the slider writes the left end");
+        auto* width = settings::find("map.zoom");
+        Settings map;
+        check(width->numeric && !width->numeric->names && text(*width, map) == "96 blocks", "the minimap's width is a slider in blocks, 96 by default");
+        width->adjust(map, 1);
+        check(map::blocksAcross(map.map.zoom) == 128, "+ shows more blocks");
+        width->numeric->write(map, 100);
+        check(map::blocksAcross(map.map.zoom) == 96, "a typed width goes to the nearest step");
+        for (int i = 0; i < 20; ++i) width->adjust(map, -1);
+        check(map::blocksAcross(map.map.zoom) == 16 && text(*width, map) == "16 blocks", "its left end is 16 blocks");
+        for (int i = 0; i < 20; ++i) width->adjust(map, 1);
+        check(map::blocksAcross(map.map.zoom) == 512 && settings::stepCount(width->numeric->steps()) == 11, "its right end is 512 blocks, 11 positions");
+    }
     check(old.camera.freeCameraHide == 1 && decodeSettings(R"({"camera":{"freeCameraHide":3}})").camera.freeCameraHide == 3
               && decodeSettings(R"({"camera":{"freeCameraHide":8}})").camera.freeCameraHide == 3,
           "FreeCamera hides the hand by default; the setting loads and is clamped (L-191)");

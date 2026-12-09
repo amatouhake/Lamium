@@ -237,7 +237,7 @@ std::string pageText(Language const& language) {
                 else if (auto press = ui::fixedPressOf(o.id)) c.key = fixedKeys(*press, page);
                 auto help = page.tr("help." + std::string(o.id));
                 if (help.empty()) help = page.tr(r.feature->description);
-                if (o.numeric && !o.numeric->names) {
+                if (ui::typesNumber(o)) {
                     auto pattern = page.tr("numberRangeLine");
                     float const smallest = o.numeric->smallest();
                     help = page.join(help, std::vformat(pattern, std::make_format_args(smallest, o.numeric->maximum)));

@@ -15,9 +15,10 @@ Activation and starting view (first, rear third default, front third);
 FreeCamera with Activation (Toggle default), flight speed (5-100 blocks/s,
 default 20), Position reference (Player default, World), Hide while flying
 (nothing, hand default, hand and hotbar, whole HUD), Leave on hit (off: any
-hit, even without damage, ends FreeCamera; L-126), Underground hold (how
-long the spectator culler stays after the eye leaves terrain: 0, 1, 3
-default, 5, 10, 30 s or always; L-214). Keys: one per feature,
+hit, even without damage, ends FreeCamera; L-126), Underground hold (a
+slider: no underground view, or how long the spectator culler stays after
+the eye leaves terrain: 0, 1, 3 default, 5, 10, 30 s or always; L-214,
+L-473). Keys: one per feature,
 plus two unbound FreeCamera speed actions.
 
 ## Behavior
@@ -185,8 +186,11 @@ player's game mode, abilities, body and server movement. The spectator
 culler is used while the camera eye is inside terrain (its block is not
 air; an unloaded column or out-of-range height reads as no) and for the
 Underground hold time after it leaves (`SpectatorHold`); open space keeps
-the normal culler, which is cheaper. An unsupported path keeps vanilla
-visibility; the rest of FreeCamera works without it.
+the normal culler, which is cheaper. "No underground view" (L-473, saved
+as -1 below the seconds) never selects it: nothing rebuilds, far caves are
+not drawn and only some near the camera are (seen by the maintainer). An
+unsupported path keeps vanilla visibility; the rest of FreeCamera works
+without it.
 
 ## Code
 

@@ -44,6 +44,14 @@ void freeCameraCullingTests() {
     check(always.wanted(true, false, 0, undergroundHoldAlways) && always.wanted(true, false, 1000, undergroundHoldAlways)
               && !always.wanted(false, false, 1001, undergroundHoldAlways),
           "always keeps the spectator culler for the whole session, as before L-207");
+    // L-473: below the seconds the spectator culler is never selected, inside terrain or just out of it.
+    using lamium::camera::undergroundHoldOff;
+    lamium::camera::SpectatorHold off;
+    check(!off.wanted(true, true, 0, undergroundHoldOff) && !off.wanted(true, false, 0.01, undergroundHoldOff)
+              && !off.wanted(true, true, 50, undergroundHoldOff),
+          "no underground view never asks for the spectator culler");
+    check(off.wanted(true, true, 60, 2) && !off.wanted(true, false, 61, undergroundHoldOff) && !off.wanted(true, false, 61.5, 2),
+          "switching it off drops a running hold at once");
     lamium::camera::CullerCheck culler;
     bool transient = false;
     for (int i = 0; i < 5; ++i) transient = transient || culler.failed(false);

@@ -228,7 +228,7 @@ void settingsRowsTests() {
         check(same(std::get<float>(option.read(value)), settings::stepValue(steps, count - 2)),
               std::format("option {}'s - comes back from the right end", option.id).c_str());
     }
-    check(numbers == 47, "47 number rows, every one a slider");
+    check(numbers == 49, "49 number rows, every one a slider");
     // L-469: positions over a stop list and back, and where a typed value between two stops goes.
     {
         using namespace settings;
@@ -288,6 +288,25 @@ void settingsRowsTests() {
             "interaction.elytraReturnSeconds", "camera.flightSmoothness", "camera.zoomSmoothness", "camera.smoothness",
             "camera.smoothCameraZoom", "inventory.recipesBackdrop", "inventory.massCraftDelay"};
         constexpr std::array<std::string_view, 3> moreQuantity{"interface.hudBackgroundOpacity", "schematic.ghostTint", "schematic.ghostLineWidth"};
+        // L-473: the control fits the value. Two values with one of them "not" are a switch; lists of amounts are sliders
+        // and so take no key; named alternatives of equal weight stay steppers with a key.
+        {
+            auto kind = [](std::string_view id) {
+                auto const& option = *settings::find(id);
+                return option.numeric ? 2 : std::holds_alternative<bool>(option.read(Settings{})) ? 0 : 1;
+            };
+            check(kind("information.debugBackground") == 0 && kind("information.realTimeDisplay") == 0,
+                  "Debug view's line background and the Info HUD's date are switches");
+            check(kind("camera.freeCameraUndergroundHold") == 2 && kind("map.zoom") == 2
+                  && !ui::takesRowKey(*settings::find("camera.freeCameraUndergroundHold")) && !ui::takesRowKey(*settings::find("map.zoom")),
+                  "the underground hold and the minimap's width are sliders without a key");
+            check(ui::typesNumber(*settings::find("map.zoom")) && !ui::typesNumber(*settings::find("camera.freeCameraUndergroundHold"))
+                  && !ui::typesNumber(*settings::find("schematic.ghostLineWidth")) && !ui::typesNumber(*settings::find("camera.freecameraActivation")),
+                  "a width in blocks is typed; a slider of words and a stepper are not");
+            check(kind("camera.freecameraActivation") == 1 && kind("camera.freeCameraWorldFixed") == 1 && kind("inventory.toolSwitchSlot") == 1
+                  && ui::takesRowKey(*settings::find("information.debugBackground")) && ui::takesRowKey(*settings::find("information.realTimeDisplay")),
+                  "two named alternatives and a slot's name stay steppers; the new switches keep their key");
+        }
         auto listed = [&](std::string_view id) {
             return std::ranges::find(quantity, id) != quantity.end() || std::ranges::find(moreQuantity, id) != moreQuantity.end();
         };
@@ -1013,7 +1032,7 @@ void settingsRowsTests() {
         std::printf("row keys: %d switch rows and %d choice rows of their own, %d with an action's key, %d gestures, %d numbers\n",
                     ownSwitch, ownChoice, actionKeyed, gesture, numbers);
         // The exception is the 15 gestures and nothing else (maintainer 2026-12-09); the other counts grow with the rows.
-        check(gesture == 15 && ownSwitch > 100 && ownChoice > 30 && numbers > 30, "only Item transfer's 15 gesture rows keep a fixed press");
+        check(gesture == 15 && ownSwitch > 100 && ownChoice > 20 && numbers > 30, "only Item transfer's 15 gesture rows keep a fixed press");
         // Hotkeys lists every key, bound or not: the rows' own beside the actions'.
         int listedOwn = 0, listed = 0;
         for (auto const& row : hotkeyRows) {

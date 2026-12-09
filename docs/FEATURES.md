@@ -51,7 +51,9 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 - Underground, the view keeps the cave drawing for a while after the camera
   leaves terrain: switching redraws the view, slower at a large render
   distance, while keeping it costs frame rate in open space. 0 s switches at
-  once (lightest); Always keeps it for the whole flight.
+  once; Always keeps it for the whole flight. "No underground view" never
+  switches: the lightest, but underground only some caves near the camera
+  are drawn.
 - Other players still see your body where it stands. Moving only the camera
   does not make the game load new terrain.
 

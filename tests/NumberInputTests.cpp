@@ -46,6 +46,8 @@ void numberInputTests() {
         float middle = (range.minimum+range.maximum)/2;
         if (range.minimum == std::floor(range.minimum) && range.maximum == std::floor(range.maximum)) middle = std::floor(middle);
         if (option.id == "camera.freeCameraSpeed") middle = lamium::camera::normalizeFlightSpeed(middle);
+        // The minimap shows only its zoom steps: a typed width snaps to the nearest (L-473).
+        if (option.id == "map.zoom") middle = static_cast<float>(lamium::map::blocksAcross(lamium::map::zoomIndexFor(static_cast<int>(middle))));
         if (option.id == "camera.smoothness" || option.id == "camera.zoomSmoothness" || option.id == "camera.smoothCameraZoom"
             || option.id == "camera.flightSmoothness")
             middle = static_cast<float>(lamium::camera::smooth::snapSmoothness(static_cast<int>(middle)));

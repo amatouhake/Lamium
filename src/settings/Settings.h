@@ -465,7 +465,7 @@ struct Settings {
         information.debugLabels = std::clamp(information.debugLabels, 0, 1);
         schematic.menuBackground = std::clamp(schematic.menuBackground, 0, 2);
         camera.freeCameraHide = std::clamp(camera.freeCameraHide, 0, 3);
-        camera.freeCameraUndergroundHold = std::clamp(camera.freeCameraUndergroundHold, 0, 6);
+        camera.freeCameraUndergroundHold = std::clamp(camera.freeCameraUndergroundHold, -1, 6); // -1: no underground view
         schematic.ghostTint = std::clamp(schematic.ghostTint, 0, 100);
         schematic.ghostLineWidth = std::clamp(schematic.ghostLineWidth, 0, 5);
         schematic.ghostSize = std::clamp(schematic.ghostSize, 50, 100);

@@ -23,8 +23,11 @@ inline constexpr bool spectatorTerrainWanted(bool freeCamera, bool insideTerrain
 // costs more at a larger render distance, a longer hold more frame rate in
 // open space. The last choice keeps the spectator culler for the whole
 // session, as before L-207. Ending the FreeCamera session drops it at once.
+// Below the seconds is "no underground view" (L-473): the spectator culler is
+// never selected, so nothing rebuilds; far caves are then not drawn.
 inline constexpr std::array<double, 6> undergroundHoldSeconds{0, 1, 3, 5, 10, 30};
 inline constexpr int undergroundHoldAlways = static_cast<int>(undergroundHoldSeconds.size());
+inline constexpr int undergroundHoldOff = -1;
 inline constexpr int undergroundHoldDefault = 2; // 3 s
 struct SpectatorHold {
     double lastInside = -1e300;
@@ -33,12 +36,16 @@ struct SpectatorHold {
             lastInside = -1e300;
             return false;
         }
+        if (choice <= undergroundHoldOff) {
+            lastInside = -1e300;
+            return false;
+        }
         if (choice >= undergroundHoldAlways) return true;
         if (insideTerrain) {
             lastInside = now;
             return true;
         }
-        auto seconds = undergroundHoldSeconds[static_cast<size_t>(choice < 0 ? 0 : choice)];
+        auto seconds = undergroundHoldSeconds[static_cast<size_t>(choice)];
         return now - lastInside < seconds;
     }
 };

@@ -136,15 +136,16 @@ inline constexpr std::array<std::string_view,3> debugEntityTypeLabels{"debugEnti
 inline constexpr std::array<std::string_view,3> animationLabels{"animations.follow","animations.on","animations.off"};
 inline constexpr std::array<std::string_view,3> biomeDisplayLabels{
     "biomeDisplay.name", "biomeDisplay.nameAndId", "biomeDisplay.id"};
-inline constexpr std::array<std::string_view,2> realTimeDisplayLabels{
-    "realTimeDisplay.time", "realTimeDisplay.dateAndTime"};
 inline constexpr auto anchorLabels = std::to_array<std::string_view>(
     {"anchor.topLeft", "anchor.topCenter", "anchor.topRight", "anchor.middleLeft", "anchor.center",
      "anchor.middleRight", "anchor.bottomLeft", "anchor.bottomCenter", "anchor.bottomRight"});
-inline constexpr std::array<std::string_view,11> mapZoomLabels{
-    "mapZoom.16", "mapZoom.24", "mapZoom.32", "mapZoom.48", "mapZoom.64", "mapZoom.96", "mapZoom.128",
-    "mapZoom.192", "mapZoom.256", "mapZoom.384", "mapZoom.512"};
-static_assert(mapZoomLabels.size() == map::zoomSteps.size());
+// The minimap's width in blocks is an amount: a slider on the zoom steps (L-473).
+inline constexpr auto mapWidthStops = [] {
+    std::array<float, map::zoomSteps.size()> out{};
+    for (size_t i = 0; i < out.size(); ++i) out[i] = static_cast<float>(map::zoomSteps[i]);
+    return out;
+}();
+inline constexpr NumberSteps mapWidthSteps{mapWidthStops.front(), mapWidthStops.back(), 1, mapWidthStops};
 inline constexpr std::array<std::string_view,2> waypointMeasureLabels{
     "waypointMeasure.3d", "waypointMeasure.horizontal"};
 // L-460: Settings::Map::seedSite.
@@ -162,11 +163,11 @@ inline constexpr auto elementBackgroundLabels = std::to_array<std::string_view>(
 // Info, Status, the player list and Durability also offer a background behind each line (L-98, L-128).
 inline constexpr auto lineBackgroundLabels = std::to_array<std::string_view>(
     {"hudBackgroundNone", "hudBackgroundCard", "hudBackgroundLine"});
-inline constexpr std::array<std::string_view,2> debugBackgroundLabels{"hudBackgroundNone","hudBackgroundLine"};
 inline constexpr std::array<std::string_view,3> menuBackgroundLabels{"menuBackground.none", "menuBackground.light", "menuBackground.dark"};
 inline constexpr std::array<std::string_view,4> freeCameraHideLabels{"freeCameraHide.nothing", "freeCameraHide.hand", "freeCameraHide.hotbar", "freeCameraHide.hud"};
-inline constexpr std::array<std::string_view,7> undergroundHoldLabels{"undergroundHold.0", "undergroundHold.1", "undergroundHold.3",
-    "undergroundHold.5", "undergroundHold.10", "undergroundHold.30", "undergroundHold.always"};
+// From -1 (camera::undergroundHoldOff): the saved 0 stays 0 s (L-473).
+inline constexpr std::array<std::string_view,8> undergroundHoldLabels{"undergroundHold.off", "undergroundHold.0", "undergroundHold.1",
+    "undergroundHold.3", "undergroundHold.5", "undergroundHold.10", "undergroundHold.30", "undergroundHold.always"};
 inline constexpr std::array<std::string_view,6> ghostLineWidthLabels{"ghostLineWidth.none", "ghostLineWidth.pixel", "ghostLineWidth.bar1",
                                                                      "ghostLineWidth.bar2", "ghostLineWidth.bar3", "ghostLineWidth.bar4"};
 // L-318: Tool Switch's drop priority, in inventory::DropPriority order.
@@ -348,7 +349,10 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::information, &Settings::Information::debugHideTarget>("information.debugHideTarget", "debugView", "debugHideTarget"),
     toggle<&Settings::map, &Settings::Map::debugHide>("map.debugHide", "debugView", "mapDebugHide"),
     toggle<&Settings::information, &Settings::Information::debugShadow>("information.debugShadow", "debugView", "hudShadow"),
-    choice<&Settings::information, &Settings::Information::debugBackground, debugBackgroundLabels>("information.debugBackground", "debugView", "hudBackground"),
+    // None or a background per line: on or off, so a switch over the saved 0/1 (L-473).
+    {"information.debugBackground", "debugView", "debugLineBackground",
+        [](Settings const& s) -> OptionValue { return s.information.debugBackground != 0; },
+        [](Settings& s, int) { s.information.debugBackground = s.information.debugBackground ? 0 : 1; }},
     toggle<&Settings::information, &Settings::Information::debugEntityKinds>("information.debugEntityKinds", "debugView", "debugEntityKinds"),
     choice<&Settings::information, &Settings::Information::debugEntityTypes, debugEntityTypeLabels>("information.debugEntityTypes", "debugView", "debugEntityTypes"),
     toggle<&Settings::information, &Settings::Information::target>("information.target", "targetInfo", "targetInfo"),
@@ -455,8 +459,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::information, &Settings::Information::frameTime>("information.frameTime", "infoHud", "hudFrameTime"),
     toggle<&Settings::information, &Settings::Information::ping>("information.ping", "infoHud", "hudPing"),
     toggle<&Settings::information, &Settings::Information::realTime>("information.realTime", "infoHud", "hudRealTime"),
-    choice<&Settings::information, &Settings::Information::realTimeDate, realTimeDisplayLabels>(
-        "information.realTimeDisplay", "infoHud", "hudRealTimeDisplay"),
+    toggle<&Settings::information, &Settings::Information::realTimeDate>("information.realTimeDisplay", "infoHud", "hudRealTimeDisplay"),
     toggle<&Settings::inventory, &Settings::Inventory::toolSwitch>("inventory.toolSwitch", "toolSwitch", "toolSwitch"),
     toggle<&Settings::inventory, &Settings::Inventory::toolSwitchInventory>("inventory.toolSwitchInventory", "toolSwitch", "toolSwitchInventory"),
     choice<&Settings::inventory, &Settings::Inventory::toolSwitchSlot, fetchSlotLabels>("inventory.toolSwitchSlot", "toolSwitch", "fetchSlot"),
@@ -557,7 +560,11 @@ inline constexpr auto options = std::to_array<Option>({
     choice<&Settings::camera, &Settings::Camera::freeCameraWorldFixed, cameraReferenceLabels>("camera.freeCameraWorldFixed", "freecamera", "freeCameraReference"),
     toggle<&Settings::camera, &Settings::Camera::freeCameraLeaveOnHit>("camera.freeCameraLeaveOnHit", "freecamera", "freeCameraLeaveOnHit"),
     choice<&Settings::camera, &Settings::Camera::freeCameraHide, freeCameraHideLabels>("camera.freeCameraHide", "freecamera", "freeCameraHide"),
-    choice<&Settings::camera, &Settings::Camera::freeCameraUndergroundHold, undergroundHoldLabels>("camera.freeCameraUndergroundHold", "freecamera", "undergroundHold"),
+    {"camera.freeCameraUndergroundHold", "freecamera", "undergroundHold",
+        [](Settings const& s) -> OptionValue { return static_cast<float>(s.camera.freeCameraUndergroundHold); },
+        [](Settings& s, int direction) { s.camera.freeCameraUndergroundHold += direction; s.normalize(); },
+        NumericOption{-1, 6, [](Settings& s, float v) { s.camera.freeCameraUndergroundHold = static_cast<int>(std::lround(v)); }, 1, 0,
+                      undergroundHoldLabels.data()}},
     {"camera.freeCameraSpeed", "freecamera", "freeCameraSpeed",
         [](Settings const& s) -> OptionValue { return s.camera.freeCameraSpeed; },
         [](Settings& s, int direction) { s.camera.freeCameraSpeed = camera::adjustFlightSpeed(s.camera.freeCameraSpeed, direction); },
@@ -683,7 +690,10 @@ inline constexpr auto options = std::to_array<Option>({
     hudToggle<ui::HudElementId::Durability, &ui::HudElement::shadow>("hud.durability.shadow", "durabilityHud", "hudShadow"),
     hudToggle<ui::HudElementId::Durability, &ui::HudElement::standardText>("hud.durability.standardText", "durabilityHud", "hudStandardText"),
     toggle<&Settings::map, &Settings::Map::minimap>("map.minimap", "minimap", "minimap"),
-    choice<&Settings::map, &Settings::Map::zoom, mapZoomLabels>("map.zoom", "minimap", "mapZoom"),
+    {"map.zoom", "minimap", "mapZoom",
+        [](Settings const& s) -> OptionValue { return static_cast<float>(map::blocksAcross(s.map.zoom)); },
+        [](Settings& s, int direction) { s.map.zoom = map::clampZoomIndex(map::clampZoomIndex(s.map.zoom) + (direction < 0 ? -1 : 1)); },
+        stepped(mapWidthSteps, [](Settings& s, float v) { s.map.zoom = map::zoomIndexFor(static_cast<int>(std::lround(v))); })},
     toggle<&Settings::map, &Settings::Map::rotate>("map.rotate", "minimap", "mapRotate"),
     toggle<&Settings::map, &Settings::Map::round>("map.round", "minimap", "mapRound"),
     choice<&Settings::map, &Settings::Map::caveView, caveViewLabels>("map.caveView", "minimap", "mapCaveView"),

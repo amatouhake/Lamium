@@ -269,6 +269,9 @@ using input::fixedPressOf;
 // A row with a key of its own (L-472): every switch and choice row whose key column is free. A feature's
 // main switch has the feature's toggle key, a keyed option its action's key, and a gesture's switch shows
 // its fixed press; a number row takes none, and the layout editor's options are not rows.
+// A number row whose value is typed: one whose positions are amounts. A slider of words (the underground
+// hold, the ghost's line width) has positions, not amounts, so nothing is typed and no range is shown (L-473).
+inline bool typesNumber(settings::Option const& option) { return option.numeric && !option.numeric->names; }
 inline bool takesRowKey(settings::Option const& option) {
     if (option.numeric || option.id.starts_with("hud.") || optionAction(option.id) || fixedPressOf(option.id)) return false;
     return std::any_of(features.begin(), features.end(), [&](FeatureInfo const& feature) {

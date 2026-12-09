@@ -50,7 +50,7 @@ Fly the view freely while the player stays in place. Toggle keeps its position t
 | Position reference | Player | Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position. |
 | Leave when the body is hit | Off | Ends FreeCamera and returns to the body's view whenever the body is hit, even by a snowball that does no damage. Ongoing damage such as fire, poison or hunger ends it too. |
 | Hide while flying | Hand | What FreeCamera hides while it flies. The body cannot act meanwhile, so the hand and HUD only get in the way. Whole HUD hides everything F1 hides, Lamium's HUD included. |
-| Keep underground view | 3 s | How long the underground view stays after the camera leaves terrain. 0 s is lightest; Always never redraws. |
+| Keep underground view | 3 s | How long the underground view stays after the camera leaves terrain. 0 s is the lightest of these; Always never redraws. "No underground view" never switches to it: lighter still, but far caves are not drawn and only some near the camera are. |
 | Flight speed | 20 blocks/s | Base flight speed. Sprint while moving forward for twice the horizontal speed. Range: 5 to 100 |
 | Increase speed | — | Runs once per press. |
 | Decrease speed | — | Runs once per press. |
@@ -196,8 +196,8 @@ Choose information lines. Order and position: HUD layout.
 | Client FPS | On | How many frames per second the game draws. |
 | Frame interval | Off | The time between frames in milliseconds. A steady value means smooth play; jumps show stutter. |
 | Ping | Off | The round-trip time to the server in milliseconds, as the connection reports it. |
-| Real time | Off | Your computer's clock. Real-time display can add the date. |
-| Real-time display | Time only | The time alone, or the date and time (YYYY-MM-DD HH:MM). |
+| Real time | Off | Your computer's clock. "Also show the date" adds the date. |
+| Also show the date | Off | Adds the date before the time (YYYY-MM-DD HH:MM). |
 
 #### Target info
 
@@ -247,7 +247,7 @@ A Java-F3-like panel: player and world on the left, client settings and PC on th
 | Hide Target info while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Hide the minimap while open | On | While Lamium's Debug view is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
 | Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Background | Per line | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Background per line | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
 | Entity breakdown | On | Adds a line that splits the entity count into players, items, hostile, passive and other. |
 | Entities by type | Top 5 | Lists the entity types with the most entities, the top 5 or 10; the rest is summed in one line. |
 
@@ -409,7 +409,7 @@ A small map of the terrain around you, built from the chunks your game has loade
 
 | Setting | Default | Description |
 |---|---|---|
-| Width shown | 96 blocks | How many blocks the map shows across. The zoom keys change it too. |
+| Width shown | 96 blocks | How many blocks the map shows across. The zoom keys change it too. Range: 16 to 512 |
 | Turn with view | Off | Keep the direction you face at the top. Off: north stays at the top and the arrow turns. |
 | Round | Off | Draws the minimap as a circle. Off: a square. |
 | Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until the key or this row changes it. Outside the Nether the world map opens in it too. |

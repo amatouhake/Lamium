@@ -233,7 +233,7 @@ is fixed to the screen edges and is not an element.
 - **Line height and per-line backgrounds** (L-98): the Info HUD, Status and
   Debug view share one "HUD line height", 9-16 GUI units (default 12). Info,
   Status and the player list add "Per line" to their Background choice; the
-  Debug view has "Background: None / Per line". Each line gets a band of its
+  Debug view has the switch "Background per line". Each line gets a band of its
   text width plus 1 unit each side, rows touch, text centered in the band; on
   an element anchored to the right the bands and text line up on the right
   edge. Defaults: Info HUD per line, Status on a card, Debug view per line.

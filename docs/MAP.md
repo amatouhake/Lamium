@@ -54,7 +54,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Square, north up; heading up and round are settings. The player is a white
   arrow with a black edge, drawn by Lamium. About 96 blocks across by
   default; zoom steps 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512 blocks,
-  saved as the width.
+  saved as the width, a slider in the settings ("Width shown").
 - Unloaded chunks: a dark half-transparent fill in the card color. Known
   empty ground (no floor in caves, the End's void): an opaque dark color.
   Nothing is requested from a server.

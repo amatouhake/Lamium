@@ -36,6 +36,15 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Controls by kind of value (L-473, `xmake` tests only, not seen in game):
+  Debug view's "Background per line" and the Info HUD's "Also show the
+  date" are switches and act as their old two values did; FreeCamera's
+  "Keep underground view" is a slider from "No underground view" (inside
+  terrain the view does not switch, nothing redraws) through 0 s to
+  "Always", an old file's value reading the same; the minimap's "Width
+  shown" is a slider from 16 to 512 blocks, typing 100 gives 96, and the
+  zoom keys still move it; Enter on a slider of words (Keep underground
+  view, the ghost's line width) types nothing.
 - Row keys (L-472; binding, toasts, conflicts, Hotkeys and restart seen
   2026-12-09): Hotkeys' "Reset all keys" removes a row's key; Item
   transfer's gesture rows and the number rows offer no key; a key on Night
