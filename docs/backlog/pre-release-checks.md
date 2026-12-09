@@ -36,11 +36,12 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
-- World map area image (L-462, passed on `a0ba2a32` and `b1931db0` for the
-  rectangle, its plate, saves, Open folder and quitting mid-save): over the
-  limit the plate warns, its button and the menu item are greyed (record a
-  span of about 8-10k blocks, e.g. an elytra flight, so the map zooms out to
-  1/32, then Shift + drag across more than 8192 x 8192 blocks).
+- World map area image (L-462, passed on `a0ba2a32` to `86526a5a` for the
+  rectangle, its plate and Save button, saves, Open folder and quitting
+  mid-save): over the limit the plate warns, its button and the menu item
+  are greyed (record a span of about 8-10k blocks, e.g. an elytra flight,
+  so the map zooms out to 1/32, then Shift + drag across more than 8192 x
+  8192 blocks).
 - Smooth camera (L-435, passed on `66938118` for turning, flight, both
   Zoom smoothness rows and the body's view): turning in Freelook, servers.
 - Paper doll always shown (L-447, passed on `ace0b807`): other languages,
