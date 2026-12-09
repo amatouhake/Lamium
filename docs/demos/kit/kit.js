@@ -1868,6 +1868,12 @@
   //   the slider (BandEditor.h ownPanel, L-470), and its hint and the tray's line wrap where the window is
   //   narrow (L-478); onSlide(percent) makes its track clickable. For the record
   //   of that choice: look: false (the editor before it), {name, layout: 'line'} (the one-line proposal).
+  //   out: pages taken out of the layout, off: pages whose feature is off (neither has a panel; the tray shows
+  //   them as chips, BandEditor.h trayChips); dragging: a page being carried over the tray.
+  //   tidy: a proposed own panel (L-479): {hint, tray, trayDrag, offLine: 'link' | 'text', offLabel, link},
+  //   the tray holding only what can be dragged and the pages that are off named on a line under it.
+  //   textScale: how much wider the game's font is than the stage's for this language (Japanese about 1.2,
+  //   by a game screenshot of 2026-12-10), for where the panel's lines wrap and how wide its chips are.
   L.bandEditor = (stage, o = {}) => {
     const SW = stage.size.width, SH = stage.size.height;
     const ww = o.window || 176, wh = o.windowHeight || 166, backdrop = Math.min(100, Math.max(0, o.backdrop ?? 50));
@@ -1883,13 +1889,16 @@
       top: { x: coverLeft, y: 0, w: right - coverLeft, h: Math.max(0, win.y - 2) },
       bottom: { x: coverLeft, y: win.y + wh + 2, w: right - coverLeft, h: Math.max(0, lowest - win.y - wh - 2) },
     };
-    // BandLayout.h defaultLayout: favorites over the plan on the left, the item list on the right.
-    const half = Math.floor(regions.left.h / 2);
-    const placed = [
-      { page: 'favorites', region: 'left', first: true, box: { ...regions.left, h: half } },
-      { page: 'plan', region: 'left', first: false, box: { ...regions.left, y: half, h: regions.left.h - half } },
-      { page: 'items', region: 'right', first: true, box: { ...regions.right } },
-    ];
+    // BandLayout.h defaultLayout: favorites over the plan on the left, the item list on the right. A page taken
+    // out or whose feature is off has no panel, and its share goes to the others of its region (place()).
+    const PAGES = ['items', 'favorites', 'plan'], outPages = o.out || [], off = o.off || [];
+    const placed = [];
+    for (const [name, pages] of [['left', ['favorites', 'plan']], ['right', ['items']]]) {
+      const shown = pages.filter((page) => !outPages.includes(page) && !off.includes(page)), r = regions[name];
+      const each = Math.floor(r.h / (shown.length || 1));
+      shown.forEach((page, i) => placed.push({ page, region: name, first: i === 0,
+        box: { ...r, y: r.y + i * each, h: i + 1 === shown.length ? r.h - i * each : each } }));
+    }
     L.gameWindow(g, win.x, win.y, win.w, win.h);
     for (const { box: b, first } of placed) { // BandPages.cpp ground
       L.fill(g, b.x, b.y, b.w, b.h, 'panel', backdrop / 100);
@@ -1898,29 +1907,71 @@
     const out = { window: win, placed, regions, panel: null, track: null };
     if (!editing) return out;
     L.fill(g, win.x, win.y, win.w, win.h, 'shade', .45);
-    for (const name of ['top', 'bottom']) { // an empty region that can take a panel
-      const r = regions[name];
-      if (r.w < 2 * 18 + 4 || r.h < 14 + 18 + 3) continue;
+    for (const name of ['left', 'right', 'top', 'bottom']) { // a region no panel shows in, which can take one
+      const r = regions[name], across = name === 'top' || name === 'bottom';
+      if (placed.some((q) => q.region === name)) continue;
+      if (across ? r.w < 2 * 18 + 4 || r.h < 14 + 18 + 3 : r.h < 14 + 18 + 3 || r.w < 18 + 4) continue;
       L.dashedFrame(g, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 'white', .3);
       L.label(g, r.x, r.y + r.h / 2 - 4, r.w, L.t('band.empty'), { color: 'faint', align: 'center' });
     }
-    for (const { box: b } of placed) L.dashedFrame(g, b.x, b.y, b.w, b.h, 'white', .55);
-    const a = placed[0].box, b = placed[1].box; // the line between two panels of a region, which sizes them
-    L.fill(g, a.x + 2, b.y - 1, a.w - 4, 3, 'white', .35);
+    for (const { page, box: b } of placed) {
+      if (page !== o.dragging) { L.dashedFrame(g, b.x, b.y, b.w, b.h, 'white', .55); continue; }
+      L.frame(g, b.x, b.y, b.w, b.h, 'accent');
+      L.frame(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 'accent');
+    }
+    placed.forEach((q, i) => { // the line between two panels of a region, which sizes them
+      const next = placed[i + 1];
+      if (!o.dragging && next && next.region === q.region) L.fill(g, q.box.x + 2, next.box.y - 1, q.box.w - 4, 3, 'white', .35);
+    });
     // The editor's own panel over the game's window.
     const look = o.look === false ? null : o.look || {}, stacked = look && look.layout !== 'line', extra = look ? (stacked ? 24 : 14) : 0;
     const pattern = L.t('band.backdrop'), ownName = pattern.slice(0, pattern.lastIndexOf(': ', pattern.indexOf('{')));
     const w = Math.min(win.w - 8, 230), x = win.x + (win.w - w) / 2;
     // Today's editor wraps its two lines; the records of the looks before it keep them on one, cut as they were.
-    const today = !!look && stacked && !look.name;
-    const hint = today ? L.wrap(L.t('band.hint'), w - 6) : [L.t('band.hint')], trayLine = today ? L.wrap(L.t('band.tray'), w - 16) : [L.t('band.tray')];
-    const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, more = hintMore + trayMore, h = 74 + extra + more;
+    const tidy = o.tidy || null, today = !!look && stacked && !look.name, pageName = (page) => L.t('band.page.' + page);
+    const textScale = o.textScale || 1;
+    // The tray's chips (trayChips): the pages taken out, which a drag puts back, then the placed ones that are
+    // off, which cannot be dragged. The proposal keeps only the first kind and names what is off under the tray.
+    const chips = PAGES.filter((page) => outPages.includes(page))
+      .map((page) => ({ text: off.includes(page) && !tidy ? L.t('band.pageOff', pageName(page)) : pageName(page), fixed: false }));
+    if (today && !tidy)
+      for (const page of PAGES) if (off.includes(page) && !outPages.includes(page)) chips.push({ text: L.t('band.pageOff', pageName(page)), fixed: true });
+    let chipRows = 1, at = 0;
+    for (const chip of chips) { // chipRows: a chip that does not fit beside the last starts the next row
+      chip.w = Math.ceil(L.textWidth(chip.text) * textScale) + 10;
+      if (at > 0 && at + chip.w > w - 16) { at = 0; chipRows++; }
+      chip.x = at; chip.row = chipRows - 1; at += chip.w + 3;
+    }
+    const hintText = tidy ? L.pick(tidy.hint) : L.t('band.hint');
+    const trayText = tidy ? L.pick(o.dragging && tidy.trayDrag ? tidy.trayDrag : tidy.tray) : L.t('band.tray');
+    const wraps = today || !!tidy;
+    const hint = wraps ? L.wrap(hintText, (w - 6) / textScale) : [hintText], trayLine = wraps ? L.wrap(trayText, (w - 16) / textScale) : [trayText];
+    const offLine = tidy && tidy.offLine && off.length ? (tidy.offLine === 'link' ? 14 : 11) : 0;
+    const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, chipMore = (chipRows - 1) * 13;
+    const more = hintMore + trayMore + chipMore + offLine, h = 74 + extra + more;
     const y = Math.max(win.y + 2, Math.min(win.y + Math.min(30, win.h / 4), win.y + win.h - h - 2));
+    const trayY = y + 25 + hintMore, trayH = 26 + trayMore + chipMore;
     L.panel(g, x, y, w, h, { floating: true, frame: true });
     L.label(g, x, y + 4, w, L.t('band.layoutLink'), { align: 'center' });
     hint.forEach((line, i) => L.label(g, x + 3, y + 14 + i * 10, w - 6, line, { color: 'faint', align: 'center' }));
-    L.frame(g, x + 5, y + 25 + hintMore, w - 10, 26 + trayMore, 'white', .2);
-    trayLine.forEach((line, i) => L.label(g, x + 8, y + 27 + hintMore + i * 10, w - 16, line, { color: 'faint' }));
+    L.frame(g, x + 5, trayY, w - 10, trayH, o.dragging ? 'warning' : 'white', o.dragging ? 1 : .2);
+    trayLine.forEach((line, i) => L.label(g, x + 8, trayY + 2 + i * 10, w - 16, line, { color: 'faint' }));
+    for (const chip of chips) L.button(g, x + 8 + chip.x, trayY + 13 + trayMore + chip.row * 13, chip.w, 11, chip.text, { disabled: chip.fixed });
+    if (offLine) { // the pages whose feature is off, and with 'link' a button to the settings where their switches are
+      const oy = trayY + trayH + 3;
+      let right = x + w - 5;
+      if (tidy.offLine === 'link') {
+        const text = L.pick(tidy.link), bw = L.textWidth(text) + 10;
+        L.button(g, right - bw, oy, bw, 12, text);
+        right -= bw + 4;
+      }
+      L.label(g, x + 5, oy + (tidy.offLine === 'link' ? 2 : 0), right - x - 5, L.pick(tidy.offLabel).replace('{}', off.map(pageName).join(L.pick(tidy.joiner || ', '))), { color: 'dim' });
+    }
+    if (o.dragging) { // what is dragged follows the pointer, here over the tray
+      const text = pageName(o.dragging), tw = L.textWidth(text) + 8, px = x + w / 2 - 24, py = trayY + 4;
+      L.fill(g, px + 6, py + 6, tw, 11, 'accentDeep', .95);
+      L.label(g, px + 10, py + 7, tw - 8, text);
+    }
     if (look) { // a settings row's slider with its value (SettingsTable::sliderValueFor), in the panel's width
       const name = look.name ? L.pick(look.name) : ownName, value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55 + more;
       const nameW = stacked ? inner : Math.min(L.textWidth(name) + 1, inner - 4 - T.sliderTrackMin - 4 - vw);
@@ -1943,7 +1994,7 @@
     const bx = x + (w - resetW - 4 - doneW) / 2, by = y + 57 + extra + more;
     L.button(g, bx, by, resetW, 12, reset, { kind: 'danger' });
     L.button(g, bx + resetW + 4, by, doneW, 12, done, { kind: 'primary' });
-    out.panel = { x, y, w, h };
+    out.panel = { x, y, w, h, wrapped: hint.length > 1 || trayLine.length > 1 };
     return out;
   };
 
