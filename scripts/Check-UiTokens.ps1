@@ -7,6 +7,10 @@
 # A color in another spelling counts too (L-400): `packColor(242, 204, 61)`, an opaque hex
 # `0xff5a64ffu`, the game's `mce::Color{.25f, ...}`. A palette color goes into a pixel buffer as
 # `ui::packed(palette::token)`; the map picture's own colors stay in the map's headers, counted.
+# Two choices that need judgment are counted the same way (L-464): a primary (green) button, of
+# which a screen has one at most and none where green reads as "on"; and an opacity written as a
+# number after a palette color (`palette::shade, .85f * opacity`) in place of a named level in
+# `ui::opacity`. A new one fails until it is removed or the commit says why it is right.
 param(
     [switch]$Update,
     [string]$Baseline = (Join-Path $PSScriptRoot 'UiTokenBaseline.txt')
@@ -22,6 +26,9 @@ $patterns = [ordered]@{
     # All ones and ff000000 are skipped: mostly masks and "unchanged" (MapImage.h's
     # opaque white arrow default is the one color among them, left uncounted).
     packed = '\bpackColor\(\s*\d|\bmce::Color(\s+\w+)?\s*[{(]\s*[-.\d]|\b0x[fF]{2}(?![fF]{6}|0{6})[0-9a-fA-F]{6}u?\b'
+    # Two choices that need judgment, counted the same way (L-464).
+    primary = '\bButtonKind::Primary\b'
+    opacity = '\bpalette::\w+,\s*\d*\.\d+f\b'
 }
 $counts = [ordered]@{}
 foreach ($folder in 'src/ui', 'src/features', 'src/overlay') {
@@ -54,6 +61,8 @@ foreach ($key in $counts.Keys) {
     if ($counts[$key] -gt $limit) {
         $what = if ($key.StartsWith('color')) { 'color literal(s): add a palette token in Widgets.h' }
             elseif ($key.StartsWith('packed')) { 'packed color literal(s): use ui::packed(palette::token), or keep a map color in the map headers' }
+            elseif ($key.StartsWith('primary')) { 'primary button(s): one per screen at most, none where green reads as "on"; a look question goes to the maintainer' }
+            elseif ($key.StartsWith('opacity')) { 'opacity number(s) after a palette color: use a named level in ui::opacity (Widgets.h)' }
             else { 'hand-drawn button fill(s): use the shared button in Widgets.h' }
         $problems += "$key has $($counts[$key]) (allowed $limit) $what"
     }

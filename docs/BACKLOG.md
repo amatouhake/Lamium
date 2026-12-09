@@ -212,7 +212,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-472](backlog/L-472.md) Keys on value rows: every switch and choice row can take one (Ready): Open, not started (decided 2026-12-09, from L-471); after L-469
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-13 land with L-465 to L-469 and L-472; look checks 6 and 8 agreed, not built; 7 dropped
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1, 4 and the look checks 6 and 8 built (2026-12-09); 2, 3, 5, 9-13 land with L-465 to L-469 and L-472; 7 dropped
 - [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-472
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
