@@ -181,6 +181,8 @@ struct PlateLine { std::string text; Rgb color = palette::text; };
 inline constexpr float plateSide = 2, plateEdge = 1;
 float plateLabelWidth(MinecraftUIRenderContext&, std::vector<PlateLine> const& lines, float scale);
 void plateLabel(MinecraftUIRenderContext&, float left, float top, float width, std::vector<PlateLine> const& lines, float scale);
+// The names' translucent plate alone, for other text over a map (the area plate, L-462).
+void plateBox(MinecraftUIRenderContext&, float x, float y, float width, float height);
 void fill(MinecraftUIRenderContext&, float x, float y, float width, float height, Rgb color, float opacity = 1);
 void frame(MinecraftUIRenderContext&, float x, float y, float width, float height, Rgb color, float opacity = 1);
 void panel(MinecraftUIRenderContext&, float left, float top, float width, float height, float opacity = .8f);

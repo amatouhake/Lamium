@@ -178,14 +178,14 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   -> "Sky Islands", else "Dimension N"); no seed link; caves as the Overworld's, within their
   own heights.
 - Area image ([L-462](backlog/done/L-462.md)): Shift + left drag draws a box on whole blocks (the wheel still zooms);
-  released, it stays with a plate ("W x H blocks, W x H px [Save as image]") and its marks (a point inside, a
-  footprint wholly inside; the listed layer's, else the first layer's that has some) become the list's selection.
-  The right-click menu inside has "Save as image" too; Esc or a click outside clears it. One pixel per block of the
-  terrain shown (`shadeRegion` with layer and focus), no marks, unrecorded parts transparent; at most 8192 x 8192 px
-  in all (beyond, or while one saves, both are greyed and the plate says why). The worker composes it a region a turn,
-  progress in the notice box; a writer thread writes `mods/Lamium/map-images/<dimension>_<x>_<z>_<date-time>.png`,
-  then the notice offers "Open folder" (a toast if the map closed). World exit, a clear or the player's dimension
-  change drops it; a drop while the PNG is encoded waits for stb (about 4 s at the limit) and writes nothing.
+  a plate ("W x H blocks, W x H px [Save as image]" on the names' translucent plate, at its lower left or inside along
+  its bottom edge; the button greyed until release) stays, and its marks (L-462 has which) become the list's
+  selection. The right-click menu inside has "Save as image" too; Esc or a click outside clears it. One pixel per
+  block of the terrain shown (`shadeRegion`), no marks, unrecorded parts transparent; at most 8192 x 8192 px (beyond,
+  or while one saves, both are greyed and the plate says why). The worker composes it a region a turn, progress in the
+  notice box; a writer thread writes `mods/Lamium/map-images/<dimension>_<x>_<z>_<date-time>.png`, then the notice
+  offers "Open folder" (a toast if the map closed). World exit, a clear or the player's dimension change drops it; a
+  drop while the PNG is encoded waits for stb (about 4 s at the limit) and writes nothing.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,

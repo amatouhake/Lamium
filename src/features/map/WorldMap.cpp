@@ -2281,31 +2281,34 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
     bool const fits = area_image::fits(a), dragging = state.area->dragging;
     ui::fill(context, x0, y0, w, h, ui::palette::accent, .12f);
     ui::frame(context, x0, y0, w, h, fits ? ui::palette::accent : ui::palette::warning);
-    // The plate: the size, the Save as image button once the drag ends, and
-    // under them why it cannot be saved now (L-462).
+    // The plate: the size, the Save as image button (greyed while dragging, so
+    // nothing moves on release) and under them why it cannot be saved now
+    // (L-462). On the names' translucent plate, at the area's lower left.
     auto const sizeText = ui::translated("worldMap.areaPixels", a.width(), a.height(), a.width(), a.height());
     auto const saveText = ui::translated("worldMap.saveImage");
     auto const refusal = areaRefusal();
     constexpr float pad = ui::tipPad, rowHeight = 15, lineHeight = 10, buttonHeight = 11;
     // The measured width falls short of the drawn text (seen 2026-12-09).
     float const textW = ui::textWidth(context, sizeText) + 3, bw = ui::textWidth(context, saveText) + 8;
-    float pw = pad + textW + (dragging ? pad : 6 + bw + 2);
+    float pw = pad + textW + 6 + bw + 2;
     if (refusal) pw = std::max(pw, ui::textWidth(context, *refusal) + 3 + 2 * pad);
     float const ph = refusal ? rowHeight - 1 + lineHeight + pad : rowHeight;
     float const top = state.top + 2, bottom = size.y - bottomHeight - 2;
-    float px = std::clamp(x0, 2.f, std::max(2.f, size.x - state.panelWidth - pw - 2)), py = y0 + h + 3;
-    if (py + ph > bottom) py = y0 - 3 - ph;
-    if (py < top) py = std::clamp(y0 + 3, top, std::max(top, bottom - ph));
-    ui::drawTipBox(context, px, py, pw, ph, !fits);
+    float px = x0, py = y0 + h + 3;
+    if (py + ph > bottom) { // No room below: inside, along the bottom edge shown.
+        px = x0 + 2;
+        py = std::max(top, std::min(y0 + h, bottom) - 2 - ph);
+    }
+    px = std::clamp(px, 2.f, std::max(2.f, size.x - state.panelWidth - pw - 2));
+    ui::plateBox(context, px, py, pw, ph);
+    if (!fits) ui::frame(context, px, py, pw, ph, ui::palette::warning);
     state.hits.push_back({px, py, pw, ph, Target::AreaPlate});
     ui::label(context, px + pad, py + 2 + ui::boxTextInset(), textW, sizeText, ui::palette::text);
-    if (!dragging) {
-        float const bx = px + pw - bw - 2, by = py + 2;
-        bool const enabled = !refusal;
-        ui::drawButton(context, bx, by, bw, buttonHeight, saveText, enabled && hovering(bx, by, bw, buttonHeight),
-                       ui::ButtonKind::Plain, enabled);
-        if (enabled) state.hits.push_back({bx, by, bw, buttonHeight, Target::AreaSave});
-    }
+    float const bx = px + pw - bw - 2, by = py + 2;
+    bool const enabled = !dragging && !refusal;
+    ui::drawButton(context, bx, by, bw, buttonHeight, saveText, enabled && hovering(bx, by, bw, buttonHeight),
+                   ui::ButtonKind::Plain, enabled);
+    if (enabled) state.hits.push_back({bx, by, bw, buttonHeight, Target::AreaSave});
     if (refusal)
         ui::label(context, px + pad, py + rowHeight - 1 + ui::boxTextInset(), pw - 2 * pad, *refusal,
                   fits ? ui::palette::faint : ui::palette::warning);
