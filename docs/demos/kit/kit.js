@@ -1917,7 +1917,7 @@
     const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, more = hintMore + trayMore, h = 74 + extra + more;
     const y = Math.max(win.y + 2, Math.min(win.y + Math.min(30, win.h / 4), win.y + win.h - h - 2));
     L.panel(g, x, y, w, h, { floating: true, frame: true });
-    L.label(g, x, y + 4, w, L.t('band.title'), { align: 'center' });
+    L.label(g, x, y + 4, w, L.t('band.layoutLink'), { align: 'center' });
     hint.forEach((line, i) => L.label(g, x + 3, y + 14 + i * 10, w - 6, line, { color: 'faint', align: 'center' }));
     L.frame(g, x + 5, y + 25 + hintMore, w - 10, 26 + trayMore, 'white', .2);
     trayLine.forEach((line, i) => L.label(g, x + 8, y + 27 + hintMore + i * 10, w - 16, line, { color: 'faint' }));

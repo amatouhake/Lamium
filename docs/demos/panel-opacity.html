@@ -86,7 +86,7 @@ function draw() {
   const today = beforeRows(), proposal = proposalRows();
   let track = null;
   Lamium.page.compare(document.getElementById('view'), [
-    { kind: 'today', title: Lamium.t('band.title'), height: 360,
+    { kind: 'today', title: Lamium.t('band.layoutLink'), height: 360,
       note: '作る前の編集画面には見た目の設定がありませんでした。暗さを変えるには、設定画面のレシピの行まで戻っていました。',
       draw: (stage) => Lamium.bandEditor(stage, { ...editor, look: false }) },
     { kind: 'proposal', title: PLACES.find(([v]) => v === state.place)[1], height: 360,

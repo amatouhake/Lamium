@@ -1091,7 +1091,7 @@ void drawRow(Frame& f) {
     if (layoutButton) {
         bool const over = layoutBox.has(px, py);
         drawPictureButton(context, layoutBox.x, layoutBox.y, layoutBox.w, Picture::Layout, over, editing);
-        if (over) late.tip = translated("recipes.arrange");
+        if (over) late.tip = translated("band.layoutLink"); // one name for the row, the editor and this button
     }
     // The syntax as a table under the pointer over the field while it is not typed in (L-377): one there means
     // to search anyway.

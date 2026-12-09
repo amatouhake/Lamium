@@ -217,7 +217,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     float const x = own.box.x, y = own.box.y, w = own.box.w, h = own.box.h;
     panel(context, x, y, w, h, opacity::floating);
     frame(context, x, y, w, h, palette::white, .14f);
-    label(context, x, y + 4, w, translated("band.title"), palette::text, Align::Center);
+    label(context, x, y + 4, w, translated("band.layoutLink"), palette::text, Align::Center);
     for (size_t i = 0; i < hintLines.size(); ++i)
         label(context, x + be::hintInset, y + 14 + static_cast<float>(i) * be::linePitch, w - 2 * be::hintInset, std::move(hintLines[i]), palette::faint, Align::Center);
     trackBox = backdrop ? own.track : Box{};

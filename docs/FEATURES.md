@@ -527,8 +527,8 @@ own slots. A search field at the bottom narrows the list, as does "Can be
 made". Items that differ only in their data (a filled map) are one item in
 the lists, and the search field takes no pasted text. `A` keeps an item as a favorite, on the left. In creative the middle
 button takes one of the item under the pointer, Shift + it a stack. The panels' layout is
-arranged in an editor over the inventory ("Panel layout" in the
-settings). Details and what is still to come in [RECIPES.md](RECIPES.md).
+arranged in an editor over the inventory ("Panel layout and look" in the
+settings and on the button left of the search field). Details and what is still to come in [RECIPES.md](RECIPES.md).
 
 ### Plan
 
