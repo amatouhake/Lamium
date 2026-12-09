@@ -154,7 +154,7 @@ float CameraSessions::fov(IClientInstance const& renderedClient, float base) con
     return running && client.load() == &renderedClient ? state.fov(base) : base;
 }
 std::optional<float> CameraSessions::magnification(IClientInstance const& current) const {
-    if (!running || client.load() != &current || !state.held()) return {};
+    if (!running || client.load() != &current || !state.showing()) return {};
     return state.level();
 }
 camera::smooth::Turn CameraSessions::smoothTurn(LocalPlayer& player, float pitch, float yaw) {
