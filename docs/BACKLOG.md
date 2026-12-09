@@ -155,8 +155,8 @@ from the file); never restate them here.
 4. **Settings made consistent** (L-416's decisions, maintainer
    2026-12-09), one at a time in this order because they share the
    translation and row files (L-466 names, L-467 help, L-468 rows, L-471
-   held keys and L-469 number rows done): L-472 a key on every switch and
-   choice row, then L-465 badges and defaults. L-464's look checks at any time;
+   held keys and L-469 number rows done): L-465 badges and defaults; L-472
+   a key on every switch and choice row waits on one question (its file). L-464's look checks at any time;
    L-470 the panels' opacity waits for its mockup.
 5. **Other small and medium work** (before large features, maintainer
    2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
@@ -204,10 +204,10 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
-- [L-472](backlog/L-472.md) Keys on value rows: every switch and choice row can take one (Ready): Open, not started (decided 2026-12-09, from L-471); after L-469
+- [L-472](backlog/L-472.md) Keys on value rows: every switch and choice row can take one (Design): Stopped 2026-12-09 on one question (the 15 gesture rows), nothing built; L-469 is done
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 to 6 and 8 to 11 built (2026-12-09); 12 and 13 land with L-465 and L-472; 7 dropped
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 to 6 and 8 to 11 built (2026-12-09); 12 lands with L-465, 13 waits on L-472 (stopped on a question); 7 dropped
 - [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-472
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
