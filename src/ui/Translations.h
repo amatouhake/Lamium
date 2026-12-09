@@ -150,7 +150,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"stores", "Stores: {}", "保管場所: {}"},
     {"storeMarks", "Outline stores in the world: {}", "保管場所をワールドに枠で示す: {}"},
     {"help.inventory.storeMarks", "Draws an outline around the containers made stores, so they can be told from the others. Within 48 blocks.", "保管場所にした入れ物に枠を描いて、ほかの入れ物と見分けられるようにします。48 ブロック以内で表示します。"},
-    {"band.layoutLink", "Panel layout", "パネルの配置"},
+    {"band.layoutLink", "Panel layout and look", "パネルの配置と見た目"},
     {"band.layoutLinkValue", "Edit over the inventory >", "インベントリで編集 >"},
     {"help.band.layoutLink", "Closes the settings and opens the inventory to arrange the panels: drag a panel where it goes, drag the line between two panels to size them. The panels' background opacity is set there too. The button left of the search field does the same.", "設定を閉じ、インベントリを開いてパネルの配置を編集します。検索欄の左のボタンからも同じことができます。パネルを置きたい所へドラッグし、パネルの間の線をドラッグして大きさを変えます。パネルの背景の不透明度もそこで変えます。"},
     {"help.band.layoutLinkOutside", "Inside a world only: the panels are arranged over the inventory.", "ワールドの中でだけ使えます。パネルの配置はインベントリの上で編集します。"},

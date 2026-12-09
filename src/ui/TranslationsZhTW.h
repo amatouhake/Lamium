@@ -147,7 +147,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"stores", "儲存處: {}"},
     {"storeMarks", "在世界中以邊框標示儲存處: {}"},
     {"help.inventory.storeMarks", "在設為儲存處的容器周圍繪製邊框，以便與其他容器區分。在 48 格以內顯示。"},
-    {"band.layoutLink", "面板配置"},
+    {"band.layoutLink", "面板配置與外觀"},
     {"band.layoutLinkValue", "在物品欄中編輯 >"},
     {"help.band.layoutLink", "關閉設定並開啟物品欄來編輯面板配置（搜尋欄左側的按鈕也可以）：把面板拖到想放的位置，拖動兩個面板之間的線來調整大小。面板背景不透明度也在那裡設定。"},
     {"help.band.layoutLinkOutside", "僅在世界中可用：面板配置在物品欄上編輯。"},

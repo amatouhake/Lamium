@@ -312,7 +312,7 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   panel; the layout is kept in the settings (`inventory.bands`, today's
   look by default). `BandEditor.h` (pure, L-375): where a dragged panel
   goes and the layout after the drop; `BandEditorDraw.cpp` draws the
-  editor over the inventory, which the "Panel layout" link rows
+  editor over the inventory, which the "Panel layout and look" link rows
   (Recipes, Plan) open after closing the settings; its own panel
   (`ownPanel`) also holds the panels' background opacity. A page whose feature is off is
   left out; each panel keeps one row; a region too low for one row lends
