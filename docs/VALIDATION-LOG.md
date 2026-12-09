@@ -27,6 +27,16 @@ it was not a full re-run of every entry.
 - Not seen: Redstone overlay on a server (no BDS of this version at hand,
   L-414); the world map's size-limit warning (L-462).
 
+## Bundle box, chosen cell and bar edge (L-448, 2026-12-09)
+
+`9a4a9bad` on main (DLL SHA-256
+`e1cc8c6ac61e171f690919cdf8de6fcad4426f765802db3f1bd66e3ed3e008ac`),
+1.26.60.05 Dev, local world, by the maintainer.
+- L-448 OK: the chosen cell green to its edge, its white frame joined at
+  the corners; the fullness bar's edge one grey at its corners.
+- OK: nothing else changed (the HUD editor's dots, the shulker grid).
+- Not seen: a full bundle, controller or touch choosing.
+
 ## Bundle box, measured look (L-448, 2026-12-09)
 
 `767f7540` on main (DLL SHA-256

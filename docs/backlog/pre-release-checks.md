@@ -36,6 +36,11 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- One box for a bundle's contents (L-448, passed on `0617ed70`,
+  `767f7540` and `9a4a9bad` for choosing, taking out, the order and the
+  look against the game's panel): a full bundle (the full bar and its
+  text), an empty one with "Show empty ones" on, and choosing with a
+  controller or by touch.
 - Shulker box contents in the tooltip (L-463, passed on `1d2c9597`,
   `86526a5a` and `767f7540` for the grid, its step with the frame, empty
   boxes and a screen edge): a box name the game wraps gets no grid over

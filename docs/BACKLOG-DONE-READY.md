@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-448](backlog/done/L-448.md) One box for a bundle's contents
 - [L-454](backlog/done/L-454.md) Recipes side panels without the dimmed backdrop
 - [L-463](backlog/done/L-463.md) Shulker box contents inside the game's tooltip
 - [L-462](backlog/done/L-462.md) World map: save an area as an image

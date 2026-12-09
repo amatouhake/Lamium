@@ -145,9 +145,10 @@ from the file); never restate them here.
    movement, L-287 minimap arrow look) wait for their item's resume
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
-   two of L-448 bundle contents and L-414 redstone power (being built);
+   two of the asked-for items: L-414 redstone power (being built);
    L-436 target card ignore list is parked; L-435 smooth camera turning, L-447
-   paper doll always visible and L-449 entity highlight are done. Agree open choices before building.
+   paper doll always visible, L-449 entity highlight and L-448 bundle
+   contents are done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -226,7 +227,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-408](backlog/L-408.md) Recipes: find enchanted books by their enchantments in English (Design): Open; to start from a design conversation (maintainer 2026-11-25)
 - [L-181](backlog/L-181.md) FreeCamera draws the held trident the wrong way round (Bug / Research): Open, not reproduced; drawing only, harmless (maintainer 2026-10-15)
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
-- [L-448](backlog/L-448.md) One box for a bundle's contents (Ready): 2a built, chooses as the game in game (2026-12-09), its looks fixed and not checked; asked for on Discord (2026-12-03)
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 
