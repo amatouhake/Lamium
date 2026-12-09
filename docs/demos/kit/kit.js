@@ -1872,6 +1872,10 @@
   //   on a line under the tray with a button to the settings, BandEditor.h offPages, L-479); dragging: a page
   //   being carried over the tray. before: {hint, tray, pageOff}, the words of the panel before L-479, draws
   //   that one for the record: the off pages as dimmed chips in the tray, no line under it.
+  //   read: a proposal for the own panel's legibility (L-479), each field one change: {gap: units more
+  //   between its groups, rules: lines above the opacity and the buttons, emptyLine: the tray without chips
+  //   is its line only, align: 'left' for the title and the hint, ink: the token of the hint and the tray's
+  //   line instead of faint}.
   //   textScale: how much wider the game's font is than the stage's for this language (Japanese about 1.2,
   //   by a game screenshot of 2026-12-10), for where the panel's lines wrap and how wide its chips are.
   L.bandEditor = (stage, o = {}) => {
@@ -1952,14 +1956,19 @@
     const offText = tidy && off.length ? L.wrap(L.t('band.off', off.map(pageName).join(L.t('band.offJoin'))), (w - 10 - linkW - 4) / textScale, 2) : [];
     const offLine = offText.length ? 14 + (offText.length - 1) * 10 : 0;
     const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, chipMore = (chipRows - 1) * 13;
-    const more = hintMore + trayMore + chipMore + offLine, h = 74 + extra + more;
+    // A proposal's changes (`read`); without one every number below is the built panel's.
+    const read = o.read || {}, apart = read.gap || 0, ruled = read.rules ? 3 : 0, ink = read.ink || 'faint';
+    const trayShort = read.emptyLine && !chips.length ? 13 : 0;
+    const lookDown = apart - trayShort + apart + ruled, buttonsDown = lookDown + apart + ruled;
+    const more = hintMore + trayMore + chipMore + offLine, h = 74 + extra + more + buttonsDown;
     const y = Math.max(win.y + 2, Math.min(win.y + Math.min(30, win.h / 4), win.y + win.h - h - 2));
-    const trayY = y + 25 + hintMore, trayH = 26 + trayMore + chipMore;
+    const trayY = y + 25 + hintMore + apart, trayH = 26 + trayMore + chipMore - trayShort;
     L.panel(g, x, y, w, h, { floating: true, frame: true });
-    L.label(g, x, y + 4, w, L.t('band.layoutLink'), { align: 'center' });
-    hint.forEach((line, i) => L.label(g, x + 3, y + 14 + i * 10, w - 6, line, { color: 'faint', align: 'center' }));
+    const headAlign = read.align === 'left' ? 'left' : 'center', headX = read.align === 'left' ? x + 5 : x;
+    L.label(g, headX, y + 4, read.align === 'left' ? w - 10 : w, L.t('band.layoutLink'), { align: headAlign });
+    hint.forEach((line, i) => L.label(g, read.align === 'left' ? x + 5 : x + 3, y + 14 + i * 10, read.align === 'left' ? w - 10 : w - 6, line, { color: ink, align: headAlign }));
     L.frame(g, x + 5, trayY, w - 10, trayH, o.dragging ? 'warning' : 'white', o.dragging ? 1 : .2);
-    trayLine.forEach((line, i) => L.label(g, x + 8, trayY + 2 + i * 10, w - 16, line, { color: 'faint' }));
+    trayLine.forEach((line, i) => L.label(g, x + 8, trayY + 2 + i * 10, w - 16, line, { color: ink }));
     for (const chip of chips) L.button(g, x + 8 + chip.x, trayY + 13 + trayMore + chip.row * 13, chip.w, 11, chip.text, { disabled: chip.fixed });
     if (offLine) {
       const oy = trayY + trayH + 3;
@@ -1972,7 +1981,8 @@
       L.label(g, px + 10, py + 7, tw - 8, text);
     }
     if (look) { // a settings row's slider with its value (SettingsTable::sliderValueFor), in the panel's width
-      const name = look.name ? L.pick(look.name) : ownName, value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55 + more;
+      const name = look.name ? L.pick(look.name) : ownName, value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55 + more + lookDown;
+      if (ruled) L.rule(g, x + 5, ly - 3, w - 10);
       const nameW = stacked ? inner : Math.min(L.textWidth(name) + 1, inner - 4 - T.sliderTrackMin - 4 - vw);
       const sx = stacked ? x + 5 : x + 5 + nameW + 4, sy = stacked ? ly + 11 : ly, sw = x + w - 5 - vw - 4 - sx;
       L.label(g, x + 5, ly + 1, nameW, name);
@@ -1990,7 +2000,8 @@
     }
     const reset = L.t('hudEditor.resetAll'), done = L.t('hudEditor.done');
     const resetW = Math.max(L.textWidth(reset), L.textWidth(L.t('confirm.resetLayout'))) + 10, doneW = L.textWidth(done) + 10;
-    const bx = x + (w - resetW - 4 - doneW) / 2, by = y + 57 + extra + more;
+    const bx = x + (w - resetW - 4 - doneW) / 2, by = y + 57 + extra + more + buttonsDown;
+    if (ruled) L.rule(g, x + 5, by - 4, w - 10);
     L.button(g, bx, by, resetW, 12, reset, { kind: 'danger' });
     L.button(g, bx + resetW + 4, by, doneW, 12, done, { kind: 'primary' });
     out.panel = { x, y, w, h, wrapped: hint.length > 1 || trayLine.length > 1 };
