@@ -162,6 +162,8 @@ json row(ui::SettingsRow const& r, Settings const& value) {
         if (auto linked = ui::optionAction(o.id)) out["keys"] = chord(input::defaultChord(*linked));
         // A fixed gesture's keys beside its switch, read-only (L-372, SettingsTableView).
         else if (auto press = ui::fixedPressOf(o.id)) { out["keys"] = fixedCaps(*press); out["keyTone"] = "fixed"; }
+        // A switch or choice row's own key, unbound until the player binds it (L-472).
+        else if (ui::takesRowKey(o)) out["keys"] = chord({});
         break;
     }
     case ui::RowKind::Action:

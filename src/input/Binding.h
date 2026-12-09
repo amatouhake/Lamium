@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <compare>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string_view>
@@ -216,9 +217,25 @@ static_assert(actions.size() == static_cast<size_t>(Action::Count));
 // Kept for its saved id but no longer shown or dispatched.
 constexpr bool retired(Action action) { return actions[static_cast<size_t>(action)].feature.empty(); }
 using Chord = std::vector<Token>;
+// A settings row's own key (L-472): bound to the row's option and kept by the option's id as
+// settings::options spells it (static storage, so the views outlive any copy of the bindings). Only
+// bound rows are kept: a row key has no default.
+using RowKeys = std::map<std::string_view, Chord>;
 // Absent means Lamium's default; an empty chord explicitly unbinds the
 // action. Reset removes the override, restoring the default.
-using Bindings = std::array<std::optional<Chord>, static_cast<size_t>(Action::Count)>;
+struct Bindings : std::array<std::optional<Chord>, static_cast<size_t>(Action::Count)> {
+    RowKeys rows;
+    bool operator==(Bindings const&) const = default;
+};
+// What a binding acts on: an action, or a settings row by its option's id.
+struct Target {
+    Action action = Action::Count;
+    std::string_view row;
+    constexpr Target(Action action) : action(action) {}
+    constexpr explicit Target(std::string_view row) : row(row) {}
+    constexpr bool isRow() const { return action == Action::Count; }
+    constexpr bool operator==(Target const&) const = default;
+};
 
 inline Chord defaultChord(Action action) {
     if (action == Action::MovePlacementForward) return Chord{{Device::Key, 0x12}, {Device::Wheel, 1}};
@@ -237,6 +254,18 @@ inline Chord effectiveChord(Bindings const& bindings, Action action) {
     auto const& override = bindings[static_cast<size_t>(action)];
     if (override) return *override;
     return defaultChord(action);
+}
+inline Chord effectiveChord(Bindings const& bindings, Target target) {
+    if (!target.isRow()) return effectiveChord(bindings, target.action);
+    auto const found = bindings.rows.find(target.row);
+    return found == bindings.rows.end() ? Chord{} : found->second;
+}
+// Stores an edited binding: an action's override (absent restores its default), or a row's chord (absent or
+// empty unbinds it).
+inline void setBinding(Bindings& bindings, Target target, std::optional<Chord> chord) {
+    if (!target.isRow()) { bindings[static_cast<size_t>(target.action)] = std::move(chord); return; }
+    if (chord && !chord->empty()) bindings.rows[target.row] = std::move(*chord);
+    else bindings.rows.erase(target.row);
 }
 // Find by key: a binding uses every pressed input, in any order (Z finds Z
 // and Ctrl+Z; Ctrl+Z finds only bindings with both).
@@ -359,6 +388,8 @@ constexpr Where whereActs(Action action) {
     default: return {layer::gameplay};
     }
 }
+// A row's key acts where the toggle keys act: in play.
+constexpr Where whereActs(Target target) { return target.isRow() ? Where{layer::gameplay} : whereActs(target.action); }
 // The layers in force. An open window hides the item screen under it.
 constexpr unsigned currentLayers(bool gameplay, bool itemScreen, bool windowOpen, bool outsideWorld) {
     if (windowOpen) return itemScreen ? layer::window : 0;
@@ -508,30 +539,69 @@ inline std::optional<size_t> gameKeyIndex(std::string_view name) {
     return std::nullopt;
 }
 
-using ChordSet = std::array<Chord, actions.size()>;
+// The chords to match, a slot each: every action by its index, then the bound row keys (L-472). Never
+// fewer slots than actions, so an index below actions.size() is always an action's.
+struct ChordSet : std::vector<Chord> {
+    ChordSet() : std::vector<Chord>(actions.size()) {}
+    bool operator==(ChordSet const&) const = default;
+};
+// A row key is an ordinary press in play: the row decides whether it toggles or steps.
+constexpr Matching slotMatching(size_t slot) { return slot < actions.size() ? actions[slot].matching : Matching::Ordinary; }
+constexpr Behavior slotBehavior(size_t slot) { return slot < actions.size() ? actions[slot].behavior : Behavior::Press; }
+constexpr unsigned slotLayers(size_t slot) {
+    return slot < actions.size() ? whereActs(static_cast<Action>(slot)).layers : layer::gameplay;
+}
+// The slots with what each acts on. Only bound rows have a slot, so matching one input costs the actions
+// and the row keys the player made, not every row.
+struct Slots {
+    ChordSet chords;
+    std::vector<std::string_view> rows;
+    Target target(size_t slot) const {
+        return slot < actions.size() ? Target(static_cast<Action>(slot)) : Target(rows[slot - actions.size()]);
+    }
+    std::optional<size_t> slot(Target target) const {
+        if (!target.isRow()) return static_cast<size_t>(target.action);
+        auto const found = std::find(rows.begin(), rows.end(), target.row);
+        if (found == rows.end()) return std::nullopt;
+        return actions.size() + static_cast<size_t>(found - rows.begin());
+    }
+    bool operator==(Slots const&) const = default;
+};
+inline Slots slotsOf(Bindings const& bindings) {
+    Slots result;
+    for (size_t i = 0; i < actions.size(); ++i) result.chords[i] = effectiveChord(bindings, static_cast<Action>(i));
+    for (auto const& [row, chord] : bindings.rows) {
+        if (chord.empty()) continue;
+        result.rows.push_back(row);
+        result.chords.push_back(chord);
+    }
+    return result;
+}
 // Like Java's F3: a Press/Toggle action whose chord begins a longer bound
 // chord waits for its release and fires then, unless the longer chord was used
 // meanwhile. Hold actions cannot wait; they act while held.
 inline std::optional<size_t> releaseLeader(ChordSet const& chords, size_t index) {
     auto const& chord = chords[index];
-    auto const& info = actions[index];
-    if (chord.empty() || chord.back().device == Device::Wheel || info.matching != Matching::Ordinary
-        || info.behavior == Behavior::Hold) return {};
+    if (chord.empty() || chord.back().device == Device::Wheel || slotMatching(index) != Matching::Ordinary
+        || slotBehavior(index) == Behavior::Hold) return {};
     for (size_t j = 0; j < chords.size(); ++j) {
-        bool extends = actions[j].matching == Matching::Modifier ? moreSpecific(chords[j], chord) : startsWith(chords[j], chord);
+        bool extends = slotMatching(j) == Matching::Modifier ? moreSpecific(chords[j], chord) : startsWith(chords[j], chord);
         if (j != index && extends) return j;
     }
     return {};
 }
-// The action whose longer chord makes this one fire on release, for the
+// The binding whose longer chord makes this one fire on release, for the
 // Hotkeys description.
-inline std::optional<Action> firesOnRelease(Bindings const& bindings, Action action) {
-    ChordSet chords;
-    for (size_t i = 0; i < chords.size(); ++i)
-        if (sharedLayers(action, static_cast<Action>(i))) chords[i] = effectiveChord(bindings, static_cast<Action>(i));
-    auto leader = releaseLeader(chords, static_cast<size_t>(action));
+inline std::optional<Target> firesOnRelease(Bindings const& bindings, Target target) {
+    auto slots = slotsOf(bindings);
+    auto const self = slots.slot(target);
+    if (!self) return {};
+    auto const layers = whereActs(target).layers;
+    for (size_t i = 0; i < slots.chords.size(); ++i)
+        if (!(slotLayers(i) & layers)) slots.chords[i].clear();
+    auto leader = releaseLeader(slots.chords, *self);
     if (!leader) return {};
-    return static_cast<Action>(*leader);
+    return slots.target(*leader);
 }
 
 class HeldInputs {
@@ -561,7 +631,7 @@ public:
 };
 
 struct Transition {
-    size_t action;
+    size_t action; // a slot of the ChordSet: an action's index, or a row key's slot after them
     bool pressed;
     bool operator==(Transition const&) const = default;
 };
@@ -579,7 +649,8 @@ struct Dispatch {
 // never fires.
 class ChordDispatch {
     enum class Phase { Idle, Active, Pending, Latched };
-    std::array<Phase, actions.size()> phases{};
+    std::vector<Phase> phases = std::vector<Phase>(actions.size(), Phase::Idle);
+    Phase phase(size_t slot) const { return slot < phases.size() ? phases[slot] : Phase::Idle; }
     static bool pulsed(Chord const& chord) { return !chord.empty() && chord.back().device == Device::Wheel; }
     static bool heldPart(Chord const& chord, Chord const& held) {
         return std::all_of(chord.begin(), chord.end(), [&](Token t) { return t.device == Device::Wheel || contains(held, t); });
@@ -602,13 +673,14 @@ class ChordDispatch {
         return chord.back() == press && inOrder(chord, held);
     }
 public:
-    bool isActive(Action action) const { return phases[static_cast<size_t>(action)] == Phase::Active; }
-    bool idle(size_t index) const { return phases[index] == Phase::Idle; }
+    bool isActive(Action action) const { return active(static_cast<size_t>(action)); }
+    bool active(size_t slot) const { return phase(slot) == Phase::Active; }
+    bool idle(size_t index) const { return phase(index) == Phase::Idle; }
     // A chord of several inputs that fired or waits for its release owns each of them; an input bound alone
     // does not (a mouse button alone stays the game's click). Ask before reset().
     bool takes(ChordSet const& chords, Token token) const {
         for (size_t i = 0; i < chords.size(); ++i)
-            if ((phases[i] == Phase::Active || phases[i] == Phase::Pending) && chords[i].size() > 1
+            if ((phase(i) == Phase::Active || phase(i) == Phase::Pending) && chords[i].size() > 1
                 && contains(chords[i], token)) return true;
         return false;
     }
@@ -616,8 +688,11 @@ public:
     // down is a key/button press (repeats included) or a wheel impulse; fresh
     // says it newly entered the held set. Pass nothing for a release or for an
     // event another consumer cancelled: only releases are reported then.
+    // The slots after the actions are the host's row keys: it resets before they change, so a phase is
+    // never read for another row than it was set for.
     Dispatch update(ChordSet const& chords, Chord const& held, std::optional<Token> down = {}, bool fresh = false) {
         Dispatch result;
+        phases.resize(chords.size(), Phase::Idle);
         for (size_t i = 0; i < chords.size(); ++i) {
             if (phases[i] == Phase::Idle) continue;
             if (!chords[i].empty() && heldPart(chords[i], held)) continue;
@@ -629,7 +704,7 @@ public:
         std::vector<size_t> candidates, firing;
         if (fresh)
             for (size_t i = 0; i < chords.size(); ++i)
-                if (phases[i] == Phase::Idle && completes(chords[i], actions[i].matching, held, *down)) candidates.push_back(i);
+                if (phases[i] == Phase::Idle && completes(chords[i], slotMatching(i), held, *down)) candidates.push_back(i);
         for (auto i : candidates) {
             bool yields = std::any_of(candidates.begin(), candidates.end(), [&](size_t j) { return moreSpecific(chords[j], chords[i]); });
             if (!yields) firing.push_back(i);
@@ -638,7 +713,7 @@ public:
         // A longer chord starting on top of an ordinary held or pending action
         // takes over; the shorter one does not resume or fire on release.
         for (size_t i = 0; i < chords.size(); ++i) {
-            bool active = phases[i] == Phase::Active && actions[i].matching == Matching::Ordinary;
+            bool active = phases[i] == Phase::Active && slotMatching(i) == Matching::Ordinary;
             if (!active && phases[i] != Phase::Pending) continue;
             if (std::any_of(firing.begin(), firing.end(), [&](size_t j) { return moreSpecific(chords[j], chords[i]); })) {
                 if (active) result.transitions.push_back({i, false});
@@ -681,7 +756,7 @@ inline bool gameKeepsDirection(Token press, ChordSet const& allowed, GameKeyCode
             direction = true;
     if (!direction) return false;
     for (size_t i = 0; i < allowed.size(); ++i)
-        if (contains(allowed[i], press) && (whereActs(static_cast<Action>(i)).layers & layer::gameplay)) return false;
+        if (contains(allowed[i], press) && (slotLayers(i) & layer::gameplay)) return false;
     return true;
 }
 // The game's own modifier chords pass (L-412): on the press of the key of one

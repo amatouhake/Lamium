@@ -12,6 +12,8 @@ inline bool outsideWorldMenu(std::string_view name, bool hasPlayer) {
 }
 void executeAction(IClientInstance& client, input::Action action);
 void releaseAction(input::Action action);
+// A settings row's own key (L-472), by its option's id: one step of the row, as a press on its control.
+void pressRowKey(IClientInstance& client, std::string_view option);
 std::string actionBindingName(IClientInstance& client, input::Action action);
 std::string bindingChordName(IClientInstance& client, input::Chord const& chord);
 // A keyboard key as the key column names it: the game's name, Windows' where the game has none.

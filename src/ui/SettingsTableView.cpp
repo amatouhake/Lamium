@@ -95,6 +95,7 @@
 #include "mc/deps/input/MouseAction.h"
 #include "mc/world/phys/HitResult.h"
 #include <array>
+#include <map>
 #include <mutex>
 #include <stdexcept>
 #include <unordered_map>
@@ -158,14 +159,15 @@ bool mapCacheArmed = false;
 // The delete button as last drawn: only a click on it deletes.
 float mapCacheButtonX = 0, mapCacheButtonWidth = 0;
 bool onMapCacheButton(float x) { return mapCacheButtonWidth > 0 && x >= mapCacheButtonX && x < mapCacheButtonX + mapCacheButtonWidth; }
-std::optional<input::Action> capturing_;
+std::optional<input::Target> capturing_;
 int captureRow = -1; // The edited row: its buttons replace its switch or stepper.
 // Set when a row is chosen before the table was laid out (from the schematic
 // menu): scrolled into view on the next draw, with its partner row if any.
 bool revealPending = false;
 int revealAlso = -1;
 input::BindingCapture capture;
-struct BindingEdit { input::Action action; std::optional<input::Chord> binding; };
+input::Behavior targetBehavior(input::Target target);
+struct BindingEdit { input::Target target; std::optional<input::Chord> binding; };
 std::optional<BindingEdit> bindingEdit;
 // The game-key note a binding left in the footer, and the page and row it belongs to: it goes on leaving them.
 struct FooterNote { int nav, row; std::string text; };
@@ -224,7 +226,7 @@ void captureInput_(input::Token token, bool down) {
     }
     if (!capturing_ || bindingEdit) return;
     try {
-        auto value = capture.observe(token, down, input::actions[static_cast<size_t>(*capturing_)].behavior);
+        auto value = capture.observe(token, down, targetBehavior(*capturing_));
         if (value) bindingEdit = BindingEdit{*capturing_, std::move(value)};
     } catch (std::exception const&) { screen::setMessage(translated("invalidBinding")); }
 }
@@ -233,14 +235,14 @@ void cancelCapture_() {
     capturing_.reset(); capture.clear(); bindingEdit.reset(); screen::clearMessage();
     findingKey = false; foundKey.reset();
 }
-void startCapture(input::Action action) {
-    capturing_ = action; capture.begin(screen::heldKeys()); screen::clearMessage();
+void startCapture(input::Target target) {
+    capturing_ = target; capture.begin(screen::heldKeys()); screen::clearMessage();
     captureRow = selected;
     first = SettingsTable::reveal(first, captureRow, displayed.visible);
 }
 // Clear is absent where unbinding would lock the screen shut.
 std::vector<std::string_view> captureButtons() {
-    if (capturing_ && !input::canClear(*capturing_)) return {"resetShort", "cancelShort"};
+    if (capturing_ && !capturing_->isRow() && !input::canClear(capturing_->action)) return {"resetShort", "cancelShort"};
     return {"clearShort", "resetShort", "cancelShort"};
 }
 int captureButtonAt(float x, float y) {
@@ -367,7 +369,7 @@ void activateRow(int row, bool space) {
         return;
     case RowKind::Option:
         if (hotkeysView()) {
-            if (auto linked = optionAction(entry.option->id)) startCapture(*linked);
+            if (auto target = rowTarget(entry)) startCapture(*target);
             return;
         }
         if (entry.option->numeric) beginNumber(*entry.option);
@@ -459,8 +461,8 @@ void handleClick(SettingsTable::Hit const& hit, bool right) {
     }
     // Hotkeys has no state column: a press edits the key in the key column, nothing else changes a setting.
     if (hotkeysView() && (entry.kind == RowKind::Feature || entry.kind == RowKind::Option)) {
-        auto action = entry.kind == RowKind::Feature ? primaryAction(*entry.feature) : optionAction(entry.option->id);
-        if (hit.column == Column::Key && action) startCapture(*action);
+        auto const target = rowTarget(entry);
+        if (hit.column == Column::Key && target) startCapture(*target);
         else if (entry.kind == RowKind::Feature && !entry.expanded) setExpanded(hit.index, true);
         return;
     }
@@ -476,8 +478,8 @@ void handleClick(SettingsTable::Hit const& hit, bool right) {
         } else if (entry.children) setExpanded(hit.index, !entry.expanded);
         return;
     case RowKind::Option: {
-        auto linked = optionAction(entry.option->id);
-        if (linked && hit.column == Column::Key) { startCapture(*linked); return; }
+        // A press on the key cell edits the row's key, its action's or its own (L-472).
+        if (auto target = rowTarget(entry); target && hit.column == Column::Key) { startCapture(*target); return; }
         auto value = entry.option->read(Runtime::instance().preferences());
         if (std::holds_alternative<bool>(value)) {
             // A gesture's key caps are read-only: a press on them does nothing (SETTINGS-KEYMAP.md).
@@ -578,28 +580,42 @@ std::string actionLabel(input::Action action, bool child = false) {
 std::string actionTitle(input::Action action) {
     return ui::actionTitle(action, [](std::string_view key) { return translated(key); });
 }
-std::string behaviorText(input::Action action) {
-    auto behavior = input::actions[static_cast<size_t>(action)].behavior;
+// An action or a row's own key named alone.
+std::string targetTitle(input::Target target) {
+    return ui::targetTitle(target, [](std::string_view key) { return translated(key); });
+}
+input::Behavior targetBehavior(input::Target target) {
+    if (!target.isRow()) return input::actions[static_cast<size_t>(target.action)].behavior;
+    auto const* option = settings::find(target.row);
+    return option ? rowKeyBehavior(*option) : input::Behavior::Press;
+}
+std::string behaviorText(input::Target target) {
+    auto behavior = targetBehavior(target);
     // Freelook is the one action whose activation is a named feature setting.
-    if (action == input::Action::Freelook && Runtime::instance().preferences().camera.freelookToggle)
+    if (target == input::Action::Freelook && Runtime::instance().preferences().camera.freelookToggle)
         behavior = input::Behavior::Toggle;
     return translated(behavior == input::Behavior::Hold ? "behavior.hold"
         : behavior == input::Behavior::Toggle ? "behavior.toggle" : "behavior.press");
 }
 // What the capture accepts, where the binding is edited (L-231): wheel turns
 // are valid only for actions that fire once per input.
-std::string captureText(input::Action action) {
-    return translated(input::actions[static_cast<size_t>(action)].behavior == input::Behavior::Hold
+std::string captureText(input::Target target) {
+    return translated(targetBehavior(target) == input::Behavior::Hold
         ? "captureInlineHold" : "captureInline");
 }
 std::string optionValueText(settings::Option const& option, settings::OptionValue const& value) {
     return ui::optionValueText(option, value, [](std::string_view key) { return translated(key); });
 }
-std::vector<std::string> bindingKeys(IClientInstance& current, input::Action action) {
-    // preferences() returns a copy: keep it alive while its bindings are read.
-    auto const preferences = Runtime::instance().preferences();
-    auto const& binding = preferences.bindings[static_cast<size_t>(action)];
+std::vector<std::string> bindingKeys(IClientInstance& current, input::Target target) {
+    // The snapshot is shared, not copied as preferences() would: keep it alive while its bindings are read.
+    auto const published = Runtime::instance().snapshot();
     std::vector<std::string> keys;
+    if (target.isRow()) {
+        for (auto token : input::effectiveChord(published->bindings, target)) keys.push_back(bindingChordName(current, input::Chord{token}));
+        return keys;
+    }
+    auto const action = target.action;
+    auto const& binding = published->bindings[static_cast<size_t>(action)];
     if (binding) {
         for (auto token : *binding) keys.push_back(bindingChordName(current, input::Chord{token}));
         return keys;
@@ -629,28 +645,36 @@ input::GameKeyCodes const& currentGameKeys() {
 }
 // Everything the chord meets where it works (input::overlaps), for every display. The snapshot is shared, not
 // copied as preferences() would.
-std::vector<input::Overlap> overlapsOf(input::Action action, input::Chord const& chord) {
+std::vector<input::Overlap> overlapsOf(input::Target target, input::Chord const& chord) {
     auto const published = Runtime::instance().snapshot();
-    return input::overlaps(input::whereActs(action).layers, chord, published->bindings, currentGameKeys(), action);
+    return input::overlaps(input::whereActs(target).layers, chord, published->bindings, currentGameKeys(), target);
 }
-std::vector<input::Overlap> overlapsOf(input::Action action) {
+std::vector<input::Overlap> overlapsOf(input::Target target) {
     auto const published = Runtime::instance().snapshot();
-    return input::overlaps(published->bindings, action, currentGameKeys());
+    return input::overlaps(published->bindings, target, currentGameKeys());
 }
 // The key cells' tones, worked out again only when the bindings or the game's keys change (DESIGN rule 9).
-KeyTone keyCellTone(input::Action action) {
+KeyTone keyCellTone(input::Target target) {
     static std::shared_ptr<Settings const> settings;
     static input::GameKeyCodes game;
     static std::array<std::optional<KeyTone>, input::actions.size()> tones;
+    static std::map<std::string_view, KeyTone> rowTones; // by option id, as the bindings keep them
     auto published = Runtime::instance().snapshot();
     auto const& codes = currentGameKeys();
     if (published != settings || codes != game) {
         settings = std::move(published);
         game = codes;
         tones.fill(std::nullopt);
+        rowTones.clear();
     }
-    auto& tone = tones[static_cast<size_t>(action)];
-    if (!tone) tone = conflictTone(input::strongest(input::overlaps(settings->bindings, action, game)));
+    auto const work = [&] { return conflictTone(input::strongest(input::overlaps(settings->bindings, target, game))); };
+    if (target.isRow()) {
+        auto found = rowTones.find(target.row);
+        if (found == rowTones.end()) found = rowTones.emplace(target.row, work()).first;
+        return found->second;
+    }
+    auto& tone = tones[static_cast<size_t>(target.action)];
+    if (!tone) tone = work();
     return *tone;
 }
 std::string fixedName(input::FixedPress const& press);
@@ -684,7 +708,7 @@ std::string gameLine(input::Overlap const& entry) {
 }
 // What a listed binding or fixed press is called alone: "Feature > child" for a fixed press.
 std::string overlapName(input::Overlap const& entry) {
-    if (entry.source == input::OverlapSource::Binding) return actionTitle(entry.action);
+    if (entry.source == input::OverlapSource::Binding) return targetTitle(entry.target());
     auto const& press = input::fixedPresses[entry.index];
     return translated(featureNameKey(press.feature)) + " > " + fixedName(press);
 }
@@ -711,7 +735,7 @@ void drawOpenButton(MinecraftUIRenderContext& context, SettingsTable const& t, f
     fill(context,x+1,cy+capHeight-2,openButtonWidth-2,1,palette::shade,.5f);
     labelScaled(context,x,cy+boxTextInset(),openButtonWidth,translated("open"),1.f,palette::text,Align::Center,true);
 }
-void drawKeyCell(MinecraftUIRenderContext& context, IClientInstance& current, float y, input::Action action) {
+void drawKeyCell(MinecraftUIRenderContext& context, IClientInstance& current, float y, input::Target action) {
     // Cap text sits at the cap top in Japanese; start the cap low enough that
     // its text lines up with the row name at y + 3.
     float x = displayed.keyX, width = displayed.keyWidth, cy = y + 2;
@@ -837,7 +861,7 @@ float placeColumnWidth(MinecraftUIRenderContext& context, SettingsTable const& t
 }
 float placeX(SettingsTable const& t) { return t.keyX - SettingsTable::gap - placeWidth; }
 std::string baseDescription() {
-    if (capturing_) return actionTitle(*capturing_) + " - " + behaviorText(*capturing_);
+    if (capturing_) return targetTitle(*capturing_) + " - " + behaviorText(*capturing_);
     // A category's reset waits for its second press: say what it resets (L-340).
     if (resetArmed && resetScope() == ResetScope::Section) {
         std::string names;
@@ -881,8 +905,8 @@ std::string baseDescription() {
         case RowPause::None: break;
         }
         // Where its key works (Hotkeys) or where its fixed gesture does (L-372).
-        if (auto linked = optionAction(entry.option->id); linked && hotkeysView()) {
-            auto const where = input::whereActs(*linked);
+        if (auto target = rowTarget(entry); target && hotkeysView()) {
+            auto const where = input::whereActs(*target);
             text += "\n" + placeLine(where.layers, where.condition, input::FixedTarget::None);
         } else if (auto press = fixedPressOf(entry.option->id)) {
             text += "\n" + translated("fixed.sentences", translated("fixed.help"),
@@ -935,15 +959,10 @@ std::string description() {
 }
 // The action whose key cell gets the conflict tooltip: the hovered key cell,
 // else the keyboard-selected row.
-std::optional<std::pair<int, input::Action>> tipTarget(SettingsTable const& t, SettingsTable::Hit const& hover) {
-    auto actionAt = [&](int row) -> std::optional<std::pair<int, input::Action>> {
+std::optional<std::pair<int, input::Target>> tipTarget(SettingsTable const& t, SettingsTable::Hit const& hover) {
+    auto actionAt = [&](int row) -> std::optional<std::pair<int, input::Target>> {
         if (!valid(row) || row < t.first || row >= t.first + t.visible) return {};
-        auto const& entry = rows[row];
-        if (entry.kind == RowKind::Action) return std::pair{row, *entry.action};
-        if (entry.kind == RowKind::Option)
-            if (auto linked = optionAction(entry.option->id)) return std::pair{row, *linked};
-        if (entry.kind == RowKind::Feature)
-            if (auto primary = primaryAction(*entry.feature)) return std::pair{row, *primary};
+        if (auto target = rowTarget(rows[row])) return std::pair{row, *target};
         return {};
     };
     if (hover.zone == Zone::Row && hover.column == Column::Key)
@@ -964,7 +983,7 @@ std::string linkTitle(input::Link link) {
 // bindings grouped by how they relate and fixed presses, below the key cell (above it when there is more
 // room there).
 bool drawConflictTip(MinecraftUIRenderContext& context, IClientInstance& current, SettingsTable const& t, int row,
-                     input::Action action, bool hoveredKey) {
+                     input::Target action, bool hoveredKey) {
     auto const preferences = Runtime::instance().preferences();
     auto const chord = input::effectiveChord(preferences.bindings, action);
     if (chord.empty()) return false;
@@ -978,7 +997,7 @@ bool drawConflictTip(MinecraftUIRenderContext& context, IClientInstance& current
         if (auto lines = gameLines(entry); !lines.empty()) { notes.insert(notes.end(), lines.begin(), lines.end()); continue; }
         if (auto line = gameLine(entry); !line.empty()) { notes.push_back(std::move(line)); continue; }
         if (entry.source == input::OverlapSource::Binding) {
-            items.push_back({chordKeys(current, input::effectiveChord(preferences.bindings, entry.action)), overlapName(entry),
+            items.push_back({chordKeys(current, input::effectiveChord(preferences.bindings, entry.target())), overlapName(entry),
                 whereText(entry.where), translated(linkTitle(entry.link)), translated(linkTitle(entry.link) + "Note"), linkTone(entry.link)});
         } else {
             items.push_back({fixedKeys(current, input::fixedPresses[entry.index]), overlapName(entry), whereText(entry.where),
@@ -1017,7 +1036,7 @@ bool drawConflictTip(MinecraftUIRenderContext& context, IClientInstance& current
     bool leads = std::any_of(met.begin(), met.end(), [](auto const& e) {
         return e.source == input::OverlapSource::Binding && e.link == input::Link::StartsWithThis; });
     if (input::firesOnRelease(preferences.bindings, action)) notes.push_back(translated("tip.release"));
-    else if (leads && input::actions[static_cast<size_t>(action)].behavior == input::Behavior::Hold)
+    else if (leads && targetBehavior(action) == input::Behavior::Hold)
         notes.push_back(translated("tip.holdLeads"));
     // As many lines as the note wraps to (a Japanese note can take three), not a guessed two.
     auto lines = [&](std::string const& text) { return paragraphLines(context, inner, text, 4); };
@@ -1145,9 +1164,9 @@ int drawFixedTip(MinecraftUIRenderContext& context, IClientInstance& current, Se
             paragraph(context,x+pad,cursor+3+lineHeight,inner,note,static_cast<size_t>(lines(note)),palette::faint);
             cursor += titleHeight + lines(note) * lineHeight;
         }
-        float used = keycaps(context,x+pad,cursor+1,inner*.45f,chordKeys(current, input::effectiveChord(bindings, taker.action)),
+        float used = keycaps(context,x+pad,cursor+1,inner*.45f,chordKeys(current, input::effectiveChord(bindings, taker.target())),
             taker.both ? KeyTone::Outline : linkTone(taker.link));
-        auto name = actionTitle(taker.action);
+        auto name = targetTitle(taker.target());
         float const nameX = x + pad + used + 5, room = inner - used - 5;
         label(context,nameX,cursor+1+boxTextInset(),room,name);
         if (float const nameW = textWidth(context, name) + 6; nameW < room)
@@ -1336,13 +1355,13 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             auto name = splitLabel(translated(entry.option->label)).name;
             if (hotkeysView()) {
                 float const place = placeX(t);
-                auto linked = optionAction(entry.option->id);
+                auto const target = rowTarget(entry);
                 label(context,t.nameX+12,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-t.nameX-12,
                     std::move(name),palette::dim);
-                if (linked) {
+                if (target) {
                     if (!editingRow || buttonsX > place + placeWidth)
-                        label(context,place,y+3,placeWidth,placeNames(input::whereActs(*linked).layers, true),palette::dim);
-                    drawKeyCell(context,current,y,*linked);
+                        label(context,place,y+3,placeWidth,placeNames(input::whereActs(*target).layers, true),palette::dim);
+                    drawKeyCell(context,current,y,*target);
                 }
                 break;
             }
@@ -1374,7 +1393,7 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
                         optionWarning(entry.option->id,preferences).has_value());
                 }
             }
-            if (auto linked = optionAction(entry.option->id)) drawKeyCell(context,current,y,*linked);
+            if (auto target = rowTarget(entry)) drawKeyCell(context,current,y,*target);
             else if (auto press = fixedPressOf(entry.option->id)) keycaps(context,t.keyX,y+2,t.keyWidth,fixedKeys(current, *press),KeyTone::Fixed);
             break;
         }
@@ -1654,10 +1673,10 @@ void applyBinding() {
     }
     if (!bindingEdit) return;
     auto value = Runtime::instance().preferences();
-    value.bindings[static_cast<size_t>(bindingEdit->action)] = bindingEdit->binding;
+    input::setBinding(value.bindings, bindingEdit->target, bindingEdit->binding);
     bool saved = Runtime::instance().save(value);
     // What the new binding meets keeps being said in the footer after the button is let go (L-412).
-    auto note = saved ? overlapSummary(overlapsOf(bindingEdit->action)) : std::string{};
+    auto note = saved ? overlapSummary(overlapsOf(bindingEdit->target)) : std::string{};
     cancelCapture_();
     screen::setMessage(saved ? note : translated("saveError"));
     if (saved && !note.empty()) footerNote = FooterNote{screen::currentNav(), selected, std::move(note)};

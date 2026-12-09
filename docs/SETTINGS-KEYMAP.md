@@ -38,7 +38,7 @@ append-only action ids and default keys in `src/input/Binding.h`.
 | 2. Session feature (no saved state) | Zoom, Freelook, FreeCamera, permanent sneak | Starts/stops it (hold or toggle, per its Activation) | Commands such as speed |
 | 3. Named command without a switch | Settings screen, Schematic menu | Runs that command | none |
 | 4. Command inside a feature | Sort now, Add here, open its screen, hold-to-do (Enlarge the minimap, Flip the world display, Swap faces and dots while held) | never on the parent | one row per command |
-| 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row, only a key that changes the saved value (L-416 rule 9); one that acts only while held is row 4 |
+| 5. Child switch or choice | Hide rain and snow, Breaking restriction, Show in the world, Cave view | none | on the same row: a switch's key toggles it, a choice's steps to its next value, wrapping (L-472); one that acts only while held is row 4 |
 | 6. Heading only | Block restrictions | none | none |
 
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
@@ -53,8 +53,19 @@ append-only action ids and default keys in `src/input/Binding.h`.
   (row 4). Screens owned by no feature (Hotkeys, HUD layout) stay under
   General > Settings screen. The sidebar's pinned items open every screen
   with the mouse.
-- A toggle key shows the toggle toast.
-- Hotkeys lists every action, unbound commands included.
+- (Decided 2026-12-09, L-472) Every switch and choice row takes a key,
+  unbound by default; the player decides which to bind. A number row takes
+  none, and a row whose key column shows a fixed press (Item transfer's 15
+  gestures) keeps that one meaning and takes none either. About 40 rows
+  keep the action their key had (ids and bindings stay); the others' key is
+  bound to the row's option (`ui::takesRowKey`), saved under the option's
+  id beside the actions' bindings. A press does what a press on the row's
+  control does and acts in play; a dimmed row still changes, and its toast
+  says what is off. On a switch row a press on the key cell edits the key;
+  the state column toggles.
+- A toggle key shows the toggle toast; a choice's key names the new value.
+- Hotkeys lists every key, unbound ones included: the actions' and the
+  rows' own.
 - Moving an action to another row changes only presentation; ids and
   existing bindings stay.
 - (Decided 2026-11-15, L-349) Steppers have one width on every row and end
@@ -230,8 +241,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
   presses are read-only child rows of Recipes.
 - (Decided 2026-11-23) Hotkeys draws the settings tree, always open and
   without chevrons: the feature row carries its toggle key, its children
-  are child actions, keyed options (by the option's name) and fixed
-  presses. A search or key hit on a child shows it under its parent
+  are child actions, keyed options and rows with a key of their own (by
+  the option's name) and fixed presses. A search or key hit on a child shows it under its parent
   without its siblings; a feature-name hit shows all its children, and
   pressing a parent while searching shows them too. Hotkeys changes keys
   only, never a setting's value.
@@ -251,10 +262,10 @@ append-only action ids and default keys in `src/input/Binding.h`.
   column grows with the table, 28 % of it between 88 and 150 units (70
   below a 380-unit table).
 - An action named alone (the conflict tip's list, the capture line) is
-  composed from the tree like a toggle toast (`ui::actionTitle`): the
-  feature for its toggle key, "Feature > option" for a keyed option,
-  "Feature > child" for a child action. Toggle keys and keyed options
-  have no name of their own in the translations.
+  composed from the tree like a toggle toast (`ui::targetTitle`): the
+  feature for its toggle key, "Feature > option" for a keyed option or a
+  row's own key, "Feature > child" for a child action. Toggle keys, keyed
+  options and rows' keys have no name of their own in the translations.
 - The mark and note that a lone mouse button is also the game's attack,
   use or pick block show only for actions that work in play; on an item
   screen that button is a slot's.
@@ -285,7 +296,9 @@ append-only action ids and default keys in `src/input/Binding.h`.
 
 ## Code
 
-- `src/input/Binding.h` (actions, defaults, matching kind),
+- `src/input/Binding.h` (actions, defaults, matching kind; `Target`, an
+  action or a row's option, and `Slots`, the bound row keys after the
+  actions),
   `src/input/ToggleAction.h`, `src/input/Actions.cpp`,
   `src/input/CustomInput.cpp` (queues actions to the client thread).
 - `src/ui/SettingsRows.h`, `src/settings/Options.h`,

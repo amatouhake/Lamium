@@ -41,10 +41,12 @@ namespace {
 // (seen 2026-11-26, L-353). Game state (inventories in particular) must not
 // change there, so actions are queued in order and run in the tick.
 std::mutex queueLock;
-std::vector<std::pair<Action, bool>> queued;
+// A row's key is queued by its option's id (the catalog's own, so it outlives the settings it was read
+// from), never by its slot: the slots renumber when a key is bound before the tick.
+std::vector<std::pair<Target, bool>> queued;
 bool flushScheduled = false;
 void flush() {
-    std::vector<std::pair<Action, bool>> work;
+    std::vector<std::pair<Target, bool>> work;
     {
         std::scoped_lock lock(queueLock);
         work.swap(queued);
@@ -52,27 +54,32 @@ void flush() {
     }
     // Keys bound alike arrive together: their toggles share one toast.
     ui::beginToastGroup();
-    for (auto [action, press] : work) {
-        if (!press) { releaseAction(action); continue; }
-        if (auto client = ll::service::getClientInstance()) executeAction(*client, action);
+    for (auto [target, press] : work) {
+        if (target.isRow()) {
+            if (auto client = ll::service::getClientInstance(); client && press) pressRowKey(*client, target.row);
+            continue;
+        }
+        if (!press) { releaseAction(target.action); continue; }
+        if (auto client = ll::service::getClientInstance()) executeAction(*client, target.action);
     }
     ui::endToastGroup();
 }
-void post(Action action, bool press) {
+void post(Target target, bool press) {
     std::scoped_lock lock(queueLock);
-    queued.emplace_back(action, press);
+    queued.emplace_back(target, press);
     if (flushScheduled) return;
     flushScheduled = true;
     clientTasks::post(flush);
 }
 HeldInputs held;
-ChordSet previous;
+Slots previous;
 ChordDispatch dispatch;
 std::array<ll::event::ListenerPtr, 4> listeners;
 std::string screen;
 bool installed = false;
 void releaseStates() {
-    for (auto transition : dispatch.reset()) post(static_cast<Action>(transition.action), false);
+    for (auto transition : dispatch.reset())
+        if (transition.action < previous.chords.size()) post(previous.target(transition.action), false);
 }
 void invalidate() {
     inventory::repeatTrades::cancel();
@@ -94,15 +101,15 @@ LL_TYPE_INSTANCE_HOOK(CustomInputFocusLost, ll::memory::HookPriority::Normal, Mi
 void sync(IClientInstance& client) {
     auto name = client.getScreenName();
     auto const published = Runtime::instance().snapshot();
-    auto const& overrides = published->bindings;
-    ChordSet chords;
-    for (size_t i = 0; i < actions.size(); ++i) chords[i] = effectiveChord(overrides, static_cast<Action>(i));
-    if (screen != name || previous != chords) {
+    // Every action's chord, then the row keys the player bound (L-472).
+    auto slots = slotsOf(published->bindings);
+    if (screen != name || previous != slots) {
         for (size_t i = 0; i < actions.size(); ++i)
-            if (previous[i] != chords[i]) post(static_cast<Action>(i), false);
+            if (previous.chords[i] != slots.chords[i]) post(static_cast<Action>(i), false);
+        // Releases what is held by the old slots before they are replaced.
         invalidate();
         screen = name;
-        previous = std::move(chords);
+        previous = std::move(slots);
     }
 }
 // `windowOpen`: a Lamium window over the item screen (the recipe view, the plan window, the bands' editor),
@@ -125,8 +132,12 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
     auto const& inventoryPrefs = published->inventory;
     InputState const state{currentLayers(gameplay, container, windowOpen, outside),
         CameraSessions::instance().blocksPerspective(), inventoryPrefs.recipes, inventoryPrefs.plan};
-    for (size_t i = 0; i < allowed.size(); ++i)
-        if (actionAllowed(static_cast<Action>(i), state)) allowed[i] = previous[i];
+    allowed.resize(previous.chords.size());
+    for (size_t i = 0; i < actions.size(); ++i)
+        if (actionAllowed(static_cast<Action>(i), state)) allowed[i] = previous.chords[i];
+    // A row's key acts in play, as the toggle keys do.
+    if (state.layers & layer::gameplay)
+        for (size_t i = actions.size(); i < allowed.size(); ++i) allowed[i] = previous.chords[i];
     // The game's Ctrl + Alt and Alt keys (coordinate copies, macros) reach the game in play (L-412).
     if ((state.layers & layer::gameplay) && down && !cancelled)
         passGameChords(allowed, dispatch, held.value(), token, gameKeyCodes(*current));
@@ -135,8 +146,9 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
     auto result = dispatch.update(allowed, held.value(), down && !cancelled ? std::optional<Token>(token) : std::nullopt, fresh);
     bool menu = false;
     for (auto [index, pressed] : result.transitions) {
-        post(static_cast<Action>(index), pressed);
-        menu = menu || (pressed && opensMenu(static_cast<Action>(index)));
+        auto const target = previous.target(index);
+        post(target, pressed);
+        menu = menu || (pressed && !target.isRow() && opensMenu(target.action));
     }
     // A mouse button bound alone keeps the game's own click (attack, use, pick block): the action runs and the
     // game gets the click too. A chord with a modifier (Alt + left click) still takes it, also while it waits
@@ -153,9 +165,9 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
     inventory::fakeOffhand::rightChord(rightChord);
     bool nativeUse = rightChord && token == Token{Device::Mouse, 2};
     if (nativeUse)
-        for (size_t i = 0; i < actions.size(); ++i)
+        for (size_t i = 0; i < allowed.size(); ++i)
             if (i != static_cast<size_t>(Action::FakeOffhandUse)
-                && dispatch.isActive(static_cast<Action>(i)) && contains(allowed[i], token)) nativeUse = false;
+                && dispatch.active(i) && contains(allowed[i], token)) nativeUse = false;
     // A direction key used only off play (W as the wanted key on an item screen) reaches the game too.
     bool const direction = down && result.consumed && gameKeepsDirection(token, allowed, gameKeyCodes(*current));
     return result.consumed && !nativeUse && !gameKeeps && !direction;

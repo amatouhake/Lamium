@@ -3,6 +3,7 @@
 #include "features/map/MinimapLayout.h"
 #include "features/map/Waypoints.h"
 #include "settings/SettingsValue.h"
+#include "ui/SettingsRows.h"
 #include "nlohmann/json.hpp"
 #include <array>
 #include <cmath>
@@ -103,15 +104,27 @@ void decodeHudElement(Json const& data, ui::HudElement& element, ui::HudElement 
 }
 Json encode(Settings const& settings) {
     Json bindings = Json::object();
+    auto const chordJson = [](input::Chord const& chord, input::Behavior behavior) {
+        Json result = Json::array();
+        for (auto token : input::canonicalChord(chord, behavior)) {
+            auto device = token.device == input::Device::Key ? "key" : token.device == input::Device::Mouse ? "mouse" : "wheel";
+            result.push_back({{"device", device}, {"code", token.code}});
+        }
+        return result;
+    };
     for (size_t i = 0; i < input::actions.size(); ++i) {
         auto const& binding = settings.bindings[i];
         auto const id = std::string(input::actions[i].id);
         if (!binding) { bindings[id] = nullptr; continue; }
-        bindings[id] = Json::array();
-        for (auto token : input::canonicalChord(*binding, input::actions[i].behavior)) {
-            auto device = token.device == input::Device::Key ? "key" : token.device == input::Device::Mouse ? "mouse" : "wheel";
-            bindings[id].push_back({{"device", device}, {"code", token.code}});
-        }
+        bindings[id] = chordJson(*binding, input::actions[i].behavior);
+    }
+    // A row's own key (L-472), under its option's id beside the actions' (an option's id has a dot, an
+    // action's none). A row has no default: null takes an unbound one out of the file.
+    for (auto const& option : settings::options) {
+        if (!ui::takesRowKey(option)) continue;
+        auto const found = settings.bindings.rows.find(option.id);
+        if (found == settings.bindings.rows.end() || found->second.empty()) bindings[std::string(option.id)] = nullptr;
+        else bindings[std::string(option.id)] = chordJson(found->second, input::Behavior::Press);
     }
     return Json{
         {"version", settings.version},
@@ -622,27 +635,37 @@ Settings decodeSettings(std::string_view text) {
         auto const& bindings = data.at("bindings");
         // Older files stored chords sorted by code; press order was lost.
         bool const ordered = settingsValue(data, "orderedBindings", false);
-        for (size_t i = 0; i < input::actions.size(); ++i) {
-            auto found = bindings.find(std::string(input::actions[i].id));
-            if (found == bindings.end() || found->is_null()) continue;
-            if (!found->is_array() || found->size() > 8) continue;
+        // A stored chord, or nothing for an absent, null or invalid entry.
+        auto const storedChord = [&](std::string_view id, input::Behavior behavior) -> std::optional<input::Chord> {
+            auto found = bindings.find(std::string(id));
+            if (found == bindings.end() || found->is_null()) return std::nullopt;
+            if (!found->is_array() || found->size() > 8) return std::nullopt;
             input::Chord chord;
-            bool valid = true;
             int wheels = 0;
             for (auto const& item : *found) {
-                if (!item.is_object()) { valid = false; break; }
+                if (!item.is_object()) return std::nullopt;
                 auto device = settingsValue(item, "device", std::string{});
                 int code = settingsValue(item, "code", 0);
                 input::Device kind;
                 if (device == "key" && code >= 1 && code <= 255) kind = input::Device::Key;
                 else if (device == "mouse" && code >= 1 && code <= 5) kind = input::Device::Mouse;
                 else if (device == "wheel" && (code == -1 || code == 1)) { kind = input::Device::Wheel; ++wheels; }
-                else { valid = false; break; }
+                else return std::nullopt;
                 chord.push_back({kind, code});
             }
-            if (!valid || wheels > 1 || (wheels && input::actions[i].behavior == input::Behavior::Hold)) continue;
+            if (wheels > 1 || (wheels && behavior == input::Behavior::Hold)) return std::nullopt;
             if (!ordered) chord = input::legacyChordOrder(std::move(chord));
-            auto stored = input::canonicalChord(std::move(chord), input::actions[i].behavior);
+            return input::canonicalChord(std::move(chord), behavior);
+        };
+        // A row's own key (L-472): only a row that takes one keeps it, and only a bound one is kept.
+        for (auto const& option : settings::options)
+            if (ui::takesRowKey(option))
+                if (auto stored = storedChord(option.id, input::Behavior::Press); stored && !stored->empty())
+                    value.bindings.rows[option.id] = std::move(*stored);
+        for (size_t i = 0; i < input::actions.size(); ++i) {
+            auto found = storedChord(input::actions[i].id, input::actions[i].behavior);
+            if (!found) continue;
+            auto stored = std::move(*found);
             // An empty settings binding would lock the screen shut; treat it
             // as absent so the default key applies.
             if (stored.empty() && i == static_cast<size_t>(input::Action::Settings)) continue;

@@ -872,7 +872,8 @@ void settingsRowsTests() {
     size_t actionRows = 0;
     for (auto const& row : rows) {
         check(row.kind == RowKind::Section || row.kind == RowKind::Feature || (row.kind == RowKind::Action && row.action)
-              || (row.kind == RowKind::Option && ui::optionAction(row.option->id)) || (row.kind == RowKind::Fixed && row.press >= 0),
+              || (row.kind == RowKind::Option && (ui::optionAction(row.option->id) || ui::takesRowKey(*row.option)))
+              || (row.kind == RowKind::Fixed && row.press >= 0),
               "Hotkeys contains only features, bindings and fixed presses");
         if (auto action = ui::rowAction(row); action && !input::retired(*action)) ++actionRows;
     }
@@ -910,9 +911,12 @@ void settingsRowsTests() {
         size_t section = hotkeys.size();
         for (size_t i = 0; i < hotkeys.size(); ++i)
             if (hotkeys[i].kind == RowKind::Section && hotkeys[i].group == "section.interface") section = i;
+        // The feature's rows with a key of their own come first (L-472), then its openers.
+        std::vector<input::Action> openers;
+        for (size_t i = section + 2; i < hotkeys.size() && hotkeys[i].child(); ++i)
+            if (hotkeys[i].action) openers.push_back(*hotkeys[i].action);
         check(section + 3 < hotkeys.size() && ui::rowAction(hotkeys[section+1]) == input::Action::Settings
-            && hotkeys[section+2].action == input::Action::OpenHotkeys
-            && hotkeys[section+3].action == input::Action::OpenHudLayout,
+            && openers == std::vector{input::Action::OpenHotkeys, input::Action::OpenHudLayout},
             "Hotkeys lists General's openers in sidebar order");
     }
     {
@@ -974,5 +978,84 @@ void settingsRowsTests() {
                     found = found && std::ranges::any_of(rows, [&](auto const& row) { return ui::rowAction(row) == action; });
                 }
         check(found, "every schematic menu key has a row in its feature's settings (L-423)");
+    }
+    {
+        // L-464 check 13 (L-472): every switch and choice row has a key or a fixed press; no number row has
+        // either. Read from the rows the screen builds, every feature open.
+        std::set<std::string_view> open;
+        for (auto const& feature : ui::features) open.insert(feature.id);
+        auto const settingsRows = ui::buildSettingsRows(false, {}, {}, open, translate);
+        auto const hotkeyRows = ui::buildSettingsRows(true, {}, {}, {}, translate);
+        // What a row offers in its key column: 1 a key (an action's or its own), 2 a fixed press, 0 nothing.
+        auto keyColumn = [](ui::SettingsRow const& row) {
+            return ui::rowTarget(row) ? 1 : row.option && ui::fixedPressOf(row.option->id) ? 2 : 0;
+        };
+        auto wrong = [](bool number, int column) { return number ? column != 0 : column == 0; };
+        std::string bad;
+        int ownSwitch = 0, ownChoice = 0, actionKeyed = 0, gesture = 0, numbers = 0;
+        for (auto const& row : settingsRows) {
+            if (row.kind != RowKind::Option) continue;
+            int const column = keyColumn(row);
+            if (wrong(row.option->numeric.has_value(), column)) bad += std::string(row.option->id) + " ";
+            auto const target = ui::rowTarget(row);
+            if (row.option->numeric) ++numbers;
+            else if (column == 2) ++gesture;
+            else if (target && !target->isRow()) ++actionKeyed;
+            else if (ui::rowKeyBehavior(*row.option) == input::Behavior::Toggle) ++ownSwitch;
+            else ++ownChoice;
+            // A row's own key names its option by the catalog's id, the one the bindings are kept by.
+            if (target && target->isRow())
+                check(target->row.data() == row.option->id.data() && ui::takesRowKey(*row.option), "a row's own key is its option's");
+        }
+        check(bad.empty(), ("rows against check 13 (a switch or choice without a key, a number with one): " + bad).c_str());
+        check(wrong(false, 0) && wrong(true, 1) && wrong(true, 2) && !wrong(false, 1) && !wrong(false, 2) && !wrong(true, 0),
+              "check 13 names a switch without a key and a number row with a key or a fixed press");
+        std::printf("row keys: %d switch rows and %d choice rows of their own, %d with an action's key, %d gestures, %d numbers\n",
+                    ownSwitch, ownChoice, actionKeyed, gesture, numbers);
+        // The exception is the 15 gestures and nothing else (maintainer 2026-12-09); the other counts grow with the rows.
+        check(gesture == 15 && ownSwitch > 100 && ownChoice > 30 && numbers > 30, "only Item transfer's 15 gesture rows keep a fixed press");
+        // Hotkeys lists every key, bound or not: the rows' own beside the actions'.
+        int listedOwn = 0, listed = 0;
+        for (auto const& row : hotkeyRows) {
+            auto const target = ui::rowTarget(row);
+            listed += target.has_value();
+            listedOwn += target && target->isRow();
+        }
+        check(listedOwn == ownSwitch + ownChoice, "Hotkeys lists every row that has a key of its own");
+        std::printf("Hotkeys lists %d keys, %d of them rows' own\n", listed, listedOwn);
+
+        auto option = [](std::string_view id) -> settings::Option const& { return *settings::find(id); };
+        check(ui::takesRowKey(option("map.waypointsWorld")) && ui::takesRowKey(option("map.radarFaces"))
+              && ui::takesRowKey(option("interaction.sneakPlacementPacket")),
+              "Show in the world, Faces instead of dots and a choice row take a key (L-471, L-472)");
+        check(!ui::takesRowKey(option("inventory.transferWheelOne")) && !ui::takesRowKey(option("visuals.hideWeather"))
+              && !ui::takesRowKey(option("interaction.attackTicks")) && !ui::takesRowKey(option("map.waypoints"))
+              && !ui::takesRowKey(option("hud.info.shadow")),
+              "a gesture's switch, a row with an action's key, a number row, a feature's switch and a layout option take none");
+        check(ui::rowKeyBehavior(option("map.waypointsWorld")) == input::Behavior::Toggle
+              && ui::rowKeyBehavior(option("interaction.sneakPlacementPacket")) == input::Behavior::Press,
+              "a switch row's key toggles and a choice row's steps");
+        check(ui::targetTitle(input::Target("map.waypointsWorld"), translate) == "Waypoints > Show in the world"
+              && ui::targetTitle(input::Action::ToggleWaypoints, translate) == "Waypoints",
+              "a row's own key is named as a keyed option's: the feature, then the row");
+        // The key steps as a press on the row does: a switch back in two, a choice through every value and around.
+        std::string stuck;
+        for (auto const& candidate : settings::options) {
+            if (!ui::takesRowKey(candidate)) continue;
+            Settings value{};
+            auto const start = candidate.read(value);
+            int steps = 0;
+            do { candidate.adjust(value, 1); ++steps; } while (candidate.read(value) != start && steps < 64);
+            bool const toggles = std::holds_alternative<bool>(start);
+            if (candidate.read(value) != start || steps < 2 || (toggles && steps != 2)) stuck += std::string(candidate.id) + " ";
+        }
+        check(stuck.empty(), ("a row key steps around to where it began: " + stuck).c_str());
+        // Find by key finds a row by its own key.
+        ui::KeyFilter filter{input::Chord{{input::Device::Key, 'K'}}, {}};
+        input::setBinding(filter.bindings, input::Target("map.radarFaces"), input::Chord{{input::Device::Key, 0xA2}, {input::Device::Key, 'K'}});
+        auto const found = ui::buildSettingsRows(true, {}, {}, {}, translate, {}, &filter);
+        check(std::ranges::count_if(found, [](auto const& row) { return row.kind == RowKind::Option; }) == 1
+              && std::ranges::any_of(found, [](auto const& row) { return row.option && row.option->id == "map.radarFaces"; }),
+              "Find by key finds the row whose own key uses the input");
     }
 }

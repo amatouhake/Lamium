@@ -36,6 +36,22 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Row keys (L-472, `xmake` tests only, not seen in game; the dispatch of
+  every hotkey changed, so try the old keys first): a default key (C zoom,
+  F3 + G) and a rebound one still act; a switch row without a key before
+  (Zoom's "Wide-angle view") takes one from its key cell, toggles in play with a
+  toast "Zoom > ...: On", and the state column still toggles by click; a
+  choice row's key steps and wraps, its toast naming the value; the same
+  key on a row and an action colors both cells and each tip lists the
+  other; Hotkeys lists the rows, finds one by search and by key; restart
+  keeps the keys, Hotkeys' reset removes them; Item transfer's gesture rows
+  and number rows offer no key.
+- Row keys to weigh (L-472, the maintainer's call before the release):
+  every switch and choice row takes a key, none excepted. Decide whether
+  any of the rows listed in [L-472](done/L-472.md) "Keys left in" (Never
+  let it break, the slot choices, Also restore the inventory, Record the
+  death point, Toggle toasts) should take none or warn; and see in game
+  whether a key on Night vision's "Even brightness" shows at once.
 - Badges (L-465, `xmake` tests only, not seen in game): Minimap, Map
   marks, Radar, Waypoints, World map, Inventory transfer and Enchantment order
   show no purple Experimental badge in the settings; the

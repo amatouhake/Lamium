@@ -757,6 +757,48 @@ void settingsStoreTests() {
         check(placed.interaction.breakingMode == interaction::RestrictionMode::Line && rewritten.find("placementMode") == std::string::npos
               && rewritten.find("\"breakingMode\"") != std::string::npos,
               "saving removes interaction.placementMode and keeps the breaking mode");
+        {
+            // L-472: a row's own key is saved under its option's id beside the actions' and leaves the file when unbound.
+            for (auto const& action : input::actions)
+                check(!settings::find(action.id), "no action id is an option id: both name a key in the file's bindings");
+            auto fileText = [&] {
+                std::ifstream in(path);
+                return std::string{std::istreambuf_iterator<char>(in), {}};
+            };
+            auto const zoom = static_cast<size_t>(input::Action::Zoom);
+            input::Chord const z{{input::Device::Key, 'Z'}}, k{{input::Device::Key, 'K'}}, ctrlWheel{{input::Device::Key, 0xA2}, {input::Device::Wheel, 1}};
+            { std::ofstream old(path, std::ios::trunc); old << R"({"orderedBindings":true,"bindings":{"zoom":[{"device":"key","code":90}]}})"; }
+            auto keyed = readSettings(path);
+            writeSettings(path, keyed);
+            check(keyed.bindings.rows.empty() && keyed.bindings[zoom] == z && fileText().find("null") == std::string::npos
+                  && fileText().find("\"map.") == std::string::npos && fileText().find("\"inventory.") == std::string::npos,
+                  "an old file has no row keys, and saving it adds none");
+            input::setBinding(keyed.bindings, input::Target("map.waypointsWorld"), k);
+            input::setBinding(keyed.bindings, input::Target("interaction.sneakPlacementPacket"), ctrlWheel);
+            writeSettings(path, keyed);
+            auto again = readSettings(path);
+            check(again.bindings.rows == input::RowKeys{{"interaction.sneakPlacementPacket", ctrlWheel}, {"map.waypointsWorld", k}}
+                  && again.bindings[zoom] == z && fileText().find("\"map.waypointsWorld\"") != std::string::npos,
+                  "a switch row's and a choice row's key survive a restart, the action's key beside them");
+            input::setBinding(again.bindings, input::Target("map.waypointsWorld"), std::nullopt);
+            writeSettings(path, again);
+            check(readSettings(path).bindings.rows == input::RowKeys{{"interaction.sneakPlacementPacket", ctrlWheel}}
+                  && fileText().find("\"map.waypointsWorld\"") == std::string::npos && fileText().find("null") == std::string::npos,
+                  "an unbound row's key leaves the file");
+            again.bindings = {}; // Hotkeys' reset
+            writeSettings(path, again);
+            auto const reset = readSettings(path);
+            check(reset.bindings.rows.empty() && !reset.bindings[zoom] && fileText().find("sneakPlacementPacket\":[") == std::string::npos,
+                  "Hotkeys' reset takes the row keys out with the action overrides");
+            auto const stored = decodeSettings(R"({"orderedBindings":true,"bindings":{
+                "interaction.attackTicks":[{"device":"key","code":75}],"inventory.transferWheelOne":[{"device":"key","code":75}],
+                "visuals.hideWeather":[{"device":"key","code":75}],"map.waypoints":[{"device":"key","code":75}],
+                "hud.info.shadow":[{"device":"key","code":75}],"no.such":[{"device":"key","code":75}],
+                "map.waypointsWorld":[],"interaction.sneakPlacementInvert":[{"device":"key","code":999}],"map.radarFaces":[{"device":"key","code":75}]}})");
+            check(stored.bindings.rows == input::RowKeys{{"map.radarFaces", k}},
+                  "a number row, a gesture's switch, a row with an action's key, a feature's switch, a layout option, an unknown id, "
+                  "an empty and an invalid chord keep no row key");
+        }
         { std::ofstream back(path, std::ios::trunc); back << R"({"hud":{"minimap":{"scale":135}},"map":{"side":288}})"; }
         check(readSettings(path).hud.minimap.scale == 135, "a converted file does not convert again");
         // L-457: the side at 100 % went from a fifth of the screen's height to 288 px at 1080p, 96 blocks by default.

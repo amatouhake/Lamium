@@ -16,7 +16,9 @@ struct Overlap {
     Relation relation; // GameKey: Shared for its whole chord (the game's action stops), else Overlap; GameClick: Overlap
     Link link = Link::Same;
     unsigned where = 0; // the layers both work in
-    Action action = Action::Count; // Binding
+    Action action = Action::Count; // Binding: an action's
+    std::string_view row{}; // Binding: a row's own key (L-472), by its option's id
+    Target target() const { return row.empty() ? Target(action) : Target(row); }
     size_t index = 0; // Fixed: into fixedPresses; GameKey: into gameKeys
     GameClick click = GameClick::None; // GameClick: in play; None for an item screen's click
     bool both = false; // Fixed, and a binding in fixedOverlaps: a lone mouse button is not taken, so the press happens too
@@ -51,19 +53,27 @@ inline Chord unordered(Chord chord) {
 inline bool loneClick(Chord const& chord) {
     return chord.size() == 1 && chord[0].device == Device::Mouse && chord[0].code <= 3;
 }
-// `self`: the action whose binding this is, left out of the list.
+// `self`: the action or row whose binding this is, left out of the list.
 inline std::vector<Overlap> overlaps(unsigned layers, Chord const& chord, Bindings const& bindings, GameKeyCodes const& game,
-                                     std::optional<Action> self = {}) {
+                                     std::optional<Target> self = {}) {
     std::vector<Overlap> result;
     if (chord.empty() || !layers) return result;
     for (size_t i = 0; i < actions.size(); ++i) {
         auto const other = static_cast<Action>(i);
         auto const where = layers & whereActs(other).layers;
-        if (other == self || retired(other) || !where) continue;
+        if (self == Target(other) || retired(other) || !where) continue;
         auto const otherChord = effectiveChord(bindings, other);
         auto const relation = bindingRelation(chord, otherChord);
         if (relation != Relation::None) result.push_back({OverlapSource::Binding, relation, linkOf(chord, otherChord, relation), where, other});
     }
+    if (auto const where = layers & layer::gameplay)
+        for (auto const& [row, otherChord] : bindings.rows) {
+            auto const relation = self == Target(row) ? Relation::None : bindingRelation(chord, otherChord);
+            if (relation == Relation::None) continue;
+            Overlap entry{OverlapSource::Binding, relation, linkOf(chord, otherChord, relation), where};
+            entry.row = row;
+            result.push_back(entry);
+        }
     auto const mine = unordered(chord);
     for (size_t i = 0; i < fixedPresses.size(); ++i) {
         auto const where = layers & fixedPresses[i].where;
@@ -107,9 +117,9 @@ inline std::vector<Overlap> overlaps(unsigned layers, Chord const& chord, Bindin
     });
     return result;
 }
-inline std::vector<Overlap> overlaps(Bindings const& bindings, Action action, GameKeyCodes const& game) {
-    if (retired(action)) return {};
-    return overlaps(whereActs(action).layers, effectiveChord(bindings, action), bindings, game, action);
+inline std::vector<Overlap> overlaps(Bindings const& bindings, Target target, GameKeyCodes const& game) {
+    if (!target.isRow() && retired(target.action)) return {};
+    return overlaps(whereActs(target).layers, effectiveChord(bindings, target), bindings, game, target);
 }
 // The strongest: a shared chord, a fixed press taken whole or a game key stops
 // something; an overlap or the game's click only shares it.
@@ -137,6 +147,17 @@ inline std::vector<Overlap> fixedOverlaps(size_t press, Bindings const& bindings
         entry.both = loneClick(effectiveChord(bindings, other)); // as overlaps(): the press happens too
         result.push_back(entry);
     }
+    if (auto const where = fixedPresses[press].where & layer::gameplay)
+        for (auto const& [row, rowChord] : bindings.rows) {
+            auto const theirs = unordered(rowChord);
+            auto const relation = bindingRelation(mine, theirs) == Relation::None ? Relation::None
+                : mine == theirs ? Relation::Shared : Relation::Overlap;
+            if (relation == Relation::None) continue;
+            Overlap entry{OverlapSource::Binding, relation, linkOf(mine, theirs, relation), where};
+            entry.row = row;
+            entry.both = loneClick(rowChord);
+            result.push_back(entry);
+        }
     std::stable_sort(result.begin(), result.end(), [](Overlap const& a, Overlap const& b) { return a.link < b.link; });
     return result;
 }

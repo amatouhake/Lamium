@@ -31,6 +31,11 @@ settings. Bindings are edited under each feature or in the Hotkeys view.
 - Clear unbinds an action and Reset restores its default.
 - The Settings action cannot be cleared, so the UI cannot be locked out.
 - New actions start unbound.
+- Every switch and every choice in the settings has a key cell of its own,
+  unbound until you bind it: in play the key toggles the switch or steps
+  the choice to its next value, and a toast names the row and its new
+  state. Number rows take no key; Item transfer's gestures show the press
+  that does them instead.
 - Hotkeys warns where a binding takes one of the game's own keys there; the
   game's Ctrl + Alt and Alt keys (copy coordinates, command macros) still
   reach the game.

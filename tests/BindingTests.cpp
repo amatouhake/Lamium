@@ -675,4 +675,106 @@ void bindingTests() {
           "the long Ctrl name is shortened for the generic and both side codes");
     check(lamium::ui::keyLabel(0x10, "SHIFT") == "SHIFT" && lamium::ui::keyLabel(0x52, "R") == "R",
           "short names and ordinary keys keep the game's name");
+    {
+        // L-472: a settings row's own key is bound to the row's option and matched in the slots after the actions.
+        constexpr std::string_view world = "map.waypointsWorld", faces = "map.radarFaces";
+        Token const k{Device::Key, 'K'}, g{Device::Key, 'G'}, f3{Device::Key, 0x72}, ctrl{Device::Key, 0xA2};
+        auto const night = static_cast<size_t>(Action::NightVision);
+        Bindings bindings{};
+        check(effectiveChord(bindings, Target(world)).empty() && slotsOf(bindings).chords.size() == actions.size()
+              && ChordSet{}.size() == actions.size() && !slotsOf(bindings).slot(Target(world)),
+              "a row has no key until one is bound, and no slot; a chord set never has fewer slots than actions");
+        setBinding(bindings, Target(world), Chord{k});
+        setBinding(bindings, Action::NightVision, Chord{k});
+        auto const slots = slotsOf(bindings);
+        auto const slot = slots.slot(Target(world));
+        check(effectiveChord(bindings, Target(world)) == Chord{k} && bindings[night] == Chord{k} && slot == actions.size()
+              && slots.target(*slot) == Target(world) && slots.target(night) == Action::NightVision && !slots.slot(Target(faces))
+              && slotLayers(*slot) == layer::gameplay && slotMatching(*slot) == Matching::Ordinary
+              && whereActs(Target(world)).layers == layer::gameplay,
+              "a bound row gets the slot after the actions and acts in play");
+        struct RowKeysHarness {
+            HeldInputs held;
+            ChordDispatch dispatch;
+            Dispatch press(ChordSet const& chords, Token token) {
+                bool const fresh = held.observe(token, true, true);
+                return dispatch.update(chords, held.value(), token, fresh);
+            }
+            Dispatch release(ChordSet const& chords, Token token) {
+                held.observe(token, false, false);
+                return dispatch.update(chords, held.value());
+            }
+        };
+        auto has = [](Dispatch const& result, size_t index, bool pressed) {
+            return std::ranges::count(result.transitions, Transition{index, pressed}) == 1;
+        };
+        {
+            RowKeysHarness keys;
+            auto const pressed = keys.press(slots.chords, k);
+            check(has(pressed, *slot, true) && has(pressed, night, true) && pressed.consumed && keys.dispatch.active(*slot),
+                  "a key bound to a row and to an action fires both");
+            auto const released = keys.release(slots.chords, k);
+            check(has(released, *slot, false) && keys.dispatch.idle(*slot), "its release ends the row's press");
+        }
+        {
+            Bindings specific{};
+            setBinding(specific, Action::NightVision, Chord{k});
+            setBinding(specific, Target(world), Chord{ctrl, k});
+            auto const chords = slotsOf(specific).chords;
+            RowKeysHarness keys;
+            keys.press(chords, ctrl);
+            auto const pressed = keys.press(chords, k);
+            check(has(pressed, actions.size(), true) && !has(pressed, night, true),
+                  "a row's longer chord wins over an action's shorter one, as between two actions");
+            // The row key goes: the set shrinks under a dispatcher the host has reset.
+            keys.dispatch.reset();
+            setBinding(specific, Target(world), std::nullopt);
+            RowKeysHarness after;
+            after.dispatch = keys.dispatch;
+            check(specific.rows.empty() && has(after.press(slotsOf(specific).chords, k), night, true),
+                  "an unbound row leaves no slot behind");
+        }
+        // What a chord meets covers both kinds, in both directions.
+        GameKeyCodes const noGame{};
+        auto const fromAction = overlaps(bindings, Action::NightVision, noGame);
+        auto const fromRow = overlaps(bindings, Target(world), noGame);
+        check(std::ranges::any_of(fromAction, [&](Overlap const& o) {
+                  return o.source == OverlapSource::Binding && o.row == world && o.relation == Relation::Shared && o.target() == Target(world); })
+              && std::ranges::any_of(fromRow, [](Overlap const& o) {
+                  return o.source == OverlapSource::Binding && o.action == Action::NightVision && o.row.empty() && o.target() == Action::NightVision; })
+              && std::ranges::none_of(fromRow, [&](Overlap const& o) { return o.row == world; })
+              && strongest(fromRow) == Relation::Shared,
+              "an action's key lists the row that shares it, the row's key lists the action, and neither lists itself");
+        setBinding(bindings, Target(faces), Chord{k, g});
+        check(std::ranges::any_of(overlaps(bindings, Target(world), noGame), [&](Overlap const& o) {
+                  return o.row == faces && o.link == Link::StartsWithThis; }),
+              "two rows' keys meet each other too");
+        Bindings sortOnK{};
+        setBinding(sortOnK, Target(world), Chord{k});
+        sortOnK[static_cast<size_t>(Action::Sort)] = Chord{k};
+        check(std::ranges::none_of(overlaps(sortOnK, Action::Sort, noGame), [](Overlap const& o) { return !o.row.empty(); })
+              && std::ranges::none_of(overlaps(sortOnK, Target(world), noGame), [](Overlap const& o) { return o.action == Action::Sort; }),
+              "a row's key acts in play, so it never meets a key of the item screens");
+        // Waiting for the release (Java's F3): rows lead and are led like actions.
+        Bindings leading{};
+        setBinding(leading, Target(world), Chord{f3});
+        setBinding(leading, Action::NightVision, Chord{k});
+        setBinding(leading, Target(faces), Chord{k, g});
+        check(firesOnRelease(leading, Target(world)) == Action::ChunkBorders && firesOnRelease(leading, Action::NightVision) == Target(faces)
+              && !firesOnRelease(leading, Target(faces)) && !firesOnRelease(Bindings{}, Target(world)),
+              "a row on F3 waits for its release under F3 + G; an action under a row's longer chord waits too");
+        {
+            auto const chords = slotsOf(leading).chords;
+            auto const facesSlot = *slotsOf(leading).slot(Target(faces));
+            RowKeysHarness keys;
+            auto const down = keys.press(chords, k);
+            check(down.transitions.empty() && down.consumed, "the led action does not fire on the press");
+            auto const longer = keys.press(chords, g);
+            check(has(longer, facesSlot, true) && !has(longer, night, true), "the row's longer chord fires alone");
+        }
+        setBinding(bindings, Target(world), Chord{});
+        setBinding(bindings, Target(faces), std::nullopt);
+        check(bindings.rows.empty() && bindings[night] == Chord{k}, "Clear and Reset both unbind a row; the actions keep theirs");
+        check(Bindings{} == Bindings{} && !(bindings == Bindings{}), "bindings compare with their row keys");
+    }
 }

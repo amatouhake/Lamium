@@ -461,6 +461,28 @@ void executeAction(IClientInstance& client, input::Action action) {
             inventory::fakeOffhand::release();
     }
 }
+// A row's own key (L-472) does what a press on the row's control does: one step, saved, then the toast, named
+// as a child key's is. A dimmed row still changes and its toast says why nothing shows yet.
+void pressRowKey(IClientInstance& client, std::string_view id) {
+    auto& runtime = Runtime::instance();
+    if (!runtime.enabled() || ui::ownsInput() || !gameplayScreen(client.getScreenName())) return;
+    auto const* option = settings::find(id);
+    if (!option || !ui::takesRowKey(*option)) return;
+    auto value = runtime.preferences();
+    option->adjust(value, 1);
+    if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save row setting: {}", id); return; }
+    auto const translate = [](std::string_view key) { return ui::translated(key); };
+    auto const current = option->read(value);
+    auto const state = std::get_if<bool>(&current);
+    std::string name = ui::translated(ui::featureNameKey(option->feature)) + " > "
+        + (state ? ui::splitLabel(ui::translated(option->label)).name
+                 : ui::translated(std::string(option->label), ui::optionValueText(*option, current, translate)));
+    auto const pause = ui::rowPause(option->feature, option->id, value);
+    if (pause == ui::RowPause::MainSwitch) name += " (" + ui::translated("effectsPaused") + ")";
+    if (pause == ui::RowPause::NeededRow) name += " (" + ui::rowNeedNote(*ui::rowNeed(option->id), false, translate) + ")";
+    if (state) ui::showToggleToast(name, *state);
+    else ui::showMessageToast(name);
+}
 void releaseAction(input::Action action) {
     if (action == input::Action::Zoom && CameraSessions::instance().release())
         if (auto client = ll::service::getClientInstance()) emitToggleToast(*client, action, Runtime::instance().preferences());

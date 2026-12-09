@@ -266,6 +266,19 @@ inline std::optional<input::Action> optionAction(std::string_view option) {
     return {};
 }
 using input::fixedPressOf;
+// A row with a key of its own (L-472): every switch and choice row whose key column is free. A feature's
+// main switch has the feature's toggle key, a keyed option its action's key, and a gesture's switch shows
+// its fixed press; a number row takes none, and the layout editor's options are not rows.
+inline bool takesRowKey(settings::Option const& option) {
+    if (option.numeric || option.id.starts_with("hud.") || optionAction(option.id) || fixedPressOf(option.id)) return false;
+    return std::any_of(features.begin(), features.end(), [&](FeatureInfo const& feature) {
+        return feature.id == option.feature && feature.toggle != option.id;
+    });
+}
+// What a row's own key does: a switch toggles, a choice steps to its next value.
+inline input::Behavior rowKeyBehavior(settings::Option const& option) {
+    return std::holds_alternative<bool>(option.read(Settings{})) ? input::Behavior::Toggle : input::Behavior::Press;
+}
 inline bool shownOnOption(input::Action action) {
     return std::any_of(settings::options.begin(), settings::options.end(),
         [&](settings::Option const& option) { return optionAction(option.id) == action; });
@@ -439,6 +452,12 @@ inline std::optional<input::Action> rowAction(SettingsRow const& row) {
     if (row.kind == RowKind::Feature && row.feature) return primaryAction(*row.feature);
     return std::nullopt;
 }
+// What a row's key cell binds: its action's key, or the row's own (L-472).
+inline std::optional<input::Target> rowTarget(SettingsRow const& row) {
+    if (auto action = rowAction(row)) return input::Target(*action);
+    if (row.kind == RowKind::Option && row.option && takesRowKey(*row.option)) return input::Target(row.option->id);
+    return std::nullopt;
+}
 // The feature whose rows carry an action's key: a keyed option's feature
 // when the key sits on that option's row (L-423).
 inline std::string_view keyFeature(input::Action action) {
@@ -487,7 +506,7 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 if (option.feature != feature.id || option.id == feature.toggle) continue;
                 if (option.id.starts_with("hud.")) continue; // Edited in the layout editor.
                 // Hotkeys lists the options that carry a key; a gesture's switch is its fixed row there.
-                if (hotkeys && !optionAction(option.id)) continue;
+                if (hotkeys && !optionAction(option.id) && !takesRowKey(option)) continue;
                 children.push_back({RowKind::Option, &feature, &option, {}, section});
             }
             for (size_t i : actionOrder) {
@@ -536,8 +555,8 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 if (!hasPrimary && children.empty()) continue;
                 auto uses = [&](SettingsRow const& row) {
                     if (row.kind == RowKind::Fixed) return input::fixedUses(input::fixedPresses[static_cast<size_t>(row.press)], keys->pressed, {keys->dropKeys, keys->inventoryKeys});
-                    auto action = row.option ? optionAction(row.option->id) : row.action;
-                    return action && input::chordUses(input::effectiveChord(keys->bindings, *action), keys->pressed);
+                    auto const target = rowTarget(row);
+                    return target && input::chordUses(input::effectiveChord(keys->bindings, *target), keys->pressed);
                 };
                 bool const self = keys ? hasPrimary && input::chordUses(input::effectiveChord(keys->bindings, *primary), keys->pressed)
                                        : query.matches(scope);
@@ -672,6 +691,16 @@ std::string actionTitle(input::Action action, Translate translate) {
     for (auto const& option : settings::options)
         if (optionAction(option.id) == action) return feature + " > " + splitLabel(translate(option.label)).name;
     return feature + " > " + actionName(std::string(translate(actionTranslationKey(action, true))));
+}
+// A row's own key is named as a keyed option's: "Feature > option".
+template<class Translate>
+std::string targetTitle(input::Target target, Translate translate) {
+    if (!target.isRow()) return actionTitle(target.action, translate);
+    auto const* option = settings::find(target.row);
+    if (!option) return std::string(target.row);
+    auto const nameKey = featureNameKey(option->feature);
+    return (nameKey.empty() ? std::string(option->feature) : std::string(translate(nameKey))) + " > "
+        + splitLabel(translate(option->label)).name;
 }
 // Reset a settings category: every option owned by its features and the HUD
 // placement of their elements. Key bindings stay; Hotkeys has its own reset.
