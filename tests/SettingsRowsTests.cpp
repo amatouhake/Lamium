@@ -572,6 +572,40 @@ void settingsRowsTests() {
                   && (translate(ui::actionRowNameKey(found, static_cast<size_t>(hit - found.begin()))) == "Flip while held")
                          == ui::keyUnderItsRow(found, static_cast<size_t>(hit - found.begin())),
                   "a search that lists the held key without its row names it whole");
+            // L-475: a row that belongs to the row above is drawn one step in; the list stays flat.
+            int marked = 0;
+            for (size_t i = 0; i < table.size(); ++i) {
+                auto const& row = table[i];
+                if (!row.child()) { check(!row.under && !row.guidePasses, "only a feature's rows are under a row"); continue; }
+                bool later = false, nextUnder = i + 1 < table.size() && table[i + 1].child() && table[i + 1].under;
+                for (size_t j = i + 1; j < table.size() && table[j].child(); ++j) later = later || !table[j].under;
+                if (row.under) {
+                    ++marked;
+                    check(i > 0 && table[i - 1].child() && row.guidePasses == later && row.lastChild == !nextUnder,
+                          "a row under a row follows a row of its feature; its guide ends with the rows under that one");
+                } else
+                    check(row.lastChild == !later && !row.guidePasses, "a feature's guide ends at its last row that is not under another");
+            }
+            check(marked == static_cast<int>(ui::rowNeeds.size() + ui::keysUnderRows.size()),
+                  "every row that needs a row and every key under a row is drawn one step in");
+            check(at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
+                  && at("inventory.enchantOrderAnvilChoose")->under && at("inventory.enchantOrderAnvilMarks")->under
+                  && !at("inventory.enchantOrderAnvilChoose")->lastChild && at("inventory.enchantOrderAnvilMarks")->lastChild
+                  && key(input::Action::HideWaypoints)->under && key(input::Action::HideWaypoints)->lastChild
+                  && key(input::Action::HideWaypoints)->guidePasses && !key(input::Action::AddWaypoint)->under
+                  && key(input::Action::MinimapZoomIn)->under && !key(input::Action::MinimapZoomIn)->lastChild
+                  && key(input::Action::MinimapZoomOut)->lastChild,
+                  "the row under two rows, two rows under one, a key under its row, two keys under one");
+            std::vector<ui::SettingsRow> last{*at("map.waypointMeasure"), *at("map.waypointsDeath"), *at("map.waypointsDeathTemporary")};
+            for (auto& row : last) row.lastChild = row.under = row.guidePasses = false;
+            ui::markRowsUnder(last);
+            check(!last[0].lastChild && last[1].lastChild && last[2].under && last[2].lastChild && !last[2].guidePasses,
+                  "a feature that ends in a row under a row ends its own guide at the row above");
+            std::vector<ui::SettingsRow> without{*at("map.waypointMeasure"), *at("map.waypointsDeathTemporary"), *key(input::Action::HideWaypoints)};
+            ui::markRowsUnder(without);
+            check(!without[1].under && !without[2].under && without[2].lastChild && !without[1].lastChild,
+                  "a row listed without the row it belongs to is a plain row");
+            check(hit->under == ui::keyUnderItsRow(found, static_cast<size_t>(hit - found.begin())), "a search hit too");
         }
         // Where the moved rows are (L-416 rules 2 and 3).
         check(at("map.compass")->feature->id == "minimap" && at("map.biome")->feature->id == "minimap"
@@ -761,7 +795,13 @@ void settingsRowsTests() {
             continue;
         }
         check(row.child() && row.feature == parent, "children stay under their feature");
-        bool last = i + 1 == rows.size() || !rows[i+1].child() || rows[i+1].feature != parent;
+        // The last child of its level: rows under a row (L-475) have a guide of their own.
+        auto inFeature = [&](size_t j) { return j < rows.size() && rows[j].child() && rows[j].feature == parent; };
+        bool last = !inFeature(i + 1) || (row.under && !rows[i+1].under);
+        if (!row.under && !last) {
+            last = true;
+            for (size_t j = i + 1; inFeature(j); ++j) last = last && rows[j].under;
+        }
         check(row.lastChild == last, "the last child ends the tree guide");
         if (row.option) check(options.insert(row.option->id).second, "option appears exactly once");
         if (row.layout) check(layouts.insert(*row.layout).second, "each HUD element has one layout link");

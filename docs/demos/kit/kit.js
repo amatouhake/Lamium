@@ -280,7 +280,9 @@
     if (selected) { L.fill(p, x, y, w, h, 'accent', .16); L.frame(p, x, y, w, h, 'accent', .9); }
     else if (hovered) L.fill(p, x, y, w, h, 'white', .07);
   };
-  L.guide = (p, x, y, last) => {
+  // A row under a row (`under`, L-475) has its own guide one step in; the feature's passes it (`passes`).
+  L.guide = (p, x, y, last, under, passes) => {
+    if (under) { if (passes) L.fill(p, x, y, 1, T.rowHeight, 'white', .18); x += T.childIndent; }
     L.fill(p, x, y, 1, last ? T.rowHeight / 2 : T.rowHeight, 'white', .18);
     L.fill(p, x + 1, y + T.rowHeight / 2, 5, 1, 'white', .18);
   };
@@ -835,32 +837,33 @@
         if (r.open && !hotkeys) L.button(row, stateX - (38 - T.stateWidth), y + 2, 38, W.capHeight, L.t('open'));
         continue;
       }
-      L.guide(row, T.nameX + 3, y, r.last);
+      L.guide(row, T.nameX + 3, y, r.last, r.under, r.passes);
+      const childX = T.nameX + T.childIndent * (r.under ? 2 : 1);
       const name = L.pick(r.name), nameColor = 'dim';
       const c = r.control;
       if (r.kind === 'option' && c && !hotkeys) {
         if (c.type === 'switch') {
-          L.label(row, T.nameX + 12, y + 3, stateX - T.gap - T.nameX - 12, name, { color: nameColor });
+          L.label(row, childX, y + 3, stateX - T.gap - childX, name, { color: nameColor });
           L.switch(row, stateX + (T.stateWidth - W.switchWidth) / 2, y + (T.rowHeight - W.switchHeight) / 2, c.on);
         } else if (c.type === 'slider') {
           // The value takes what the row's widest text needs, out of the track (SettingsTable::sliderValueFor).
           const control = T.sliderWidth + 4 + T.sliderValueWidth;
           const widest = Math.max(L.textWidth(L.pick(c.value)), ...(c.wide || []).map((t) => L.textWidth(L.pick(t)))) + 2;
           const vw = Math.min(Math.max(widest, T.sliderValueWidth), Math.max(T.sliderValueWidth, control - 4 - T.sliderTrackMin));
-          L.label(row, T.nameX + 12, y + 3, sliderX - T.gap - T.nameX - 12, name, { color: nameColor });
+          L.label(row, childX, y + 3, sliderX - T.gap - childX, name, { color: nameColor });
           L.slider(row, sliderX, y + 2, control - vw - 4, c.position);
           L.label(row, sliderX + control - vw, y + 3, vw, L.pick(c.value), { align: 'right' });
         } else {
-          L.label(row, T.nameX + 12, y + 3, stepperX - T.gap - T.nameX - 12, name, { color: nameColor });
+          L.label(row, childX, y + 3, stepperX - T.gap - childX, name, { color: nameColor });
           L.stepper(row, stepperX, y + 1, T.stepperWidth, T.rowHeight - 2, L.pick(c.value), { warn: c.warn });
         }
       } else if (r.kind === 'link') {
         const link = L.pick(r.link), right = keyX + T.keyWidth, lx = Math.max(stateX, Math.min(keyX, right - L.textWidth(link)));
-        L.label(row, T.nameX + 12, y + 3, lx - T.gap - T.nameX - 12, name, { color: nameColor });
+        L.label(row, childX, y + 3, lx - T.gap - childX, name, { color: nameColor });
         L.label(row, lx, y + 3, right - lx, link, { color: 'accent' });
       } else {
         const end = r.open ? stateX - T.gap - 14 : (r.keys || r.kind === 'fixed' ? keyX : stateX) - T.gap;
-        L.label(row, T.nameX + 12, y + 3, end - T.nameX - 12, name, { color: nameColor });
+        L.label(row, childX, y + 3, end - childX, name, { color: nameColor });
         if (r.open) L.button(row, stateX - (38 - T.stateWidth), y + 2, 38, W.capHeight, L.t('open'));
       }
       keyCell();

@@ -36,6 +36,13 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Rows under a row (L-475, `xmake` tests and the mockup kit only, not
+  seen in game): Waypoints' "Flip while held" and "Temporary death point",
+  Info HUD's "Name display" (under Biome) and "Also show the date", the
+  anvil's two rows and the minimap's two zoom keys are drawn one step in
+  with a guide line from the row above, the feature's line passing them;
+  a search that lists one without its upper row draws it as a plain row;
+  dimming and the footer are as before.
 - Row order (L-474, `xmake` tests only, not seen in game): Waypoints
   reads Show in the world, "Flip while held", Distance, Show up to, Remove
   temporary ones within, the converted display, the two death point rows,

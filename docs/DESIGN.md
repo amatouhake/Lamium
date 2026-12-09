@@ -310,7 +310,7 @@ dark look. No control plays a sound.
   While a feature's switch is off, its child setting rows are dimmed (names
   unchanged, still editable), the footer says "Main switch off" above the
   help, and a child key's toast says it too; a row that needs a sibling row sits right under
-  it and dims the same way, naming that row. Command rows (run an action or open a screen: Open
+  it, drawn one step in (L-475), and dims the same way, naming that row. Command rows (run an action or open a screen: Open
   buttons, do-now actions, the HUD layout link) are not dimmed and come last in a feature, but a key acting on one row sits under that row.
   Switching a feature off stops everything it does, without exception.
 - **A row that opens a page** has the shared Open button; Enter or Space on

@@ -442,6 +442,8 @@ struct KeyFilter {
     input::Bindings bindings;
     std::vector<int> dropKeys, inventoryKeys; // the game's drop and inventory keys, for the fixed presses that use them
 };
+struct SettingsRow;
+inline void markRowsUnder(std::vector<SettingsRow>& rows);
 struct SettingsRow {
     RowKind kind;
     FeatureInfo const* feature = nullptr;
@@ -452,7 +454,9 @@ struct SettingsRow {
     std::optional<recipes::band::Page> bandPage; // BandLayout rows: the page the bands' editor opens with
     int children = 0;       // Feature rows: expandable content
     bool expanded = false;  // Feature rows
-    bool lastChild = false; // Child rows: end of the tree guide
+    bool lastChild = false; // Child rows: end of the tree guide at its level
+    bool under = false;     // Child rows: belongs to the row above, drawn one step in (L-475)
+    bool guidePasses = false; // Rows under a row: the feature's guide goes on to a later row
     std::string_view group; // Section rows: the group they head
     int press = -1; // Fixed rows: the index in input::fixedPresses
     bool heading() const { return kind == RowKind::Feature; }
@@ -625,6 +629,7 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
             }
         }
     }
+    markRowsUnder(rows);
     return rows;
 }
 
@@ -691,6 +696,32 @@ inline bool keyUnderItsRow(std::vector<SettingsRow> const& rows, size_t index) {
         if (rows[above].kind != RowKind::Action || !rows[above].action || rowOfKey(*rows[above].action) != option) return false;
     }
     return false;
+}
+// A row that belongs to the row above it (L-475): one that needs it, or a key that acts on it. It is
+// drawn one step in with a guide of its own; the list stays flat, so a search that leaves the row out
+// shows its dependents as plain rows.
+inline bool belongsToRowAbove(std::vector<SettingsRow> const& rows, size_t index) {
+    auto const& row = rows[index];
+    if (row.kind == RowKind::Option && row.option && rowNeed(row.option->id)) return underNeededRow(rows, index);
+    if (row.kind == RowKind::Action && row.action && !rowOfKey(*row.action).empty()) return keyUnderItsRow(rows, index);
+    return false;
+}
+// Marks them, and ends each guide where its level ends: a feature's guide at its last row that is not
+// under another, a row's own guide at the last row under it.
+inline void markRowsUnder(std::vector<SettingsRow>& rows) {
+    for (size_t i = 0; i < rows.size(); ++i) rows[i].under = rows[i].child() && belongsToRowAbove(rows, i);
+    bool later = false; // a row of the feature's own level comes after this one
+    for (size_t i = rows.size(); i-- > 0;) {
+        auto& row = rows[i];
+        if (!row.child()) { later = false; continue; }
+        if (row.under) {
+            row.guidePasses = later;
+            row.lastChild = i + 1 == rows.size() || !rows[i + 1].under;
+        } else {
+            row.lastChild = !later;
+            later = true;
+        }
+    }
 }
 // The name an action's row shows. A held key is short only while its row is right above: a search or
 // Hotkeys' pressed-key filter can list the key without it.

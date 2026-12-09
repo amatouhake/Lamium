@@ -13,6 +13,7 @@ struct SettingsTable {
     static constexpr float headerHeight = 20, theadHeight = 12, rowHeight = 14, footerHeight = 44;
     static constexpr float navItemHeight = 14, sidebarWidth = 112, pad = 6, gap = 6;
     static constexpr float stateWidth = 24, closeWidth = 58;
+    static constexpr float childIndent = 12; // a feature's row from its name; a row under a row, once more (L-475)
     static constexpr float descriptionLineHeight = 12;
     static constexpr int descriptionLines = 2; // the footer's; longer text scrolls
     enum class Zone { None, Search, Close, Nav, Row, Footer, Version };

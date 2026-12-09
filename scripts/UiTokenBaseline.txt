@@ -13,7 +13,7 @@ primary src/ui/SettingsScreen.cpp 2
 opacity src/ui/SettingsScreen.cpp 6
 button src/ui/SettingsTableView.cpp 1
 primary src/ui/SettingsTableView.cpp 1
-opacity src/ui/SettingsTableView.cpp 19
+opacity src/ui/SettingsTableView.cpp 18
 primary src/ui/ShapesView.cpp 2
 opacity src/ui/ShapesView.cpp 11
 opacity src/features/information/ChatPosition.cpp 1

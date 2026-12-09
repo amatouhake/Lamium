@@ -784,10 +784,17 @@ float linkX(MinecraftUIRenderContext& context, SettingsTable const& t, std::stri
     float const right = t.stateX + t.controlWidth();
     return std::max(t.stateX, std::min(t.keyX, right - textWidth(context, text)));
 }
-void drawGuide(MinecraftUIRenderContext& context, float y, bool last) {
+// The tree guide of a child row. A row under a row (L-475) has its own, one step in; the feature's
+// passes it while a later row still hangs on it.
+void drawGuide(MinecraftUIRenderContext& context, float y, SettingsRow const& row) {
+    auto line = [&](float left, float top, float width, float height) { fill(context,left,top,width,height,palette::white,.18f); };
     float x = displayed.nameX + 3;
-    fill(context,x,y,1,last ? SettingsTable::rowHeight / 2 : SettingsTable::rowHeight,palette::white,.18f);
-    fill(context,x+1,y+SettingsTable::rowHeight/2,5,1,palette::white,.18f);
+    if (row.under) {
+        if (row.guidePasses) line(x,y,1,SettingsTable::rowHeight);
+        x += SettingsTable::childIndent;
+    }
+    line(x,y,1,row.lastChild ? SettingsTable::rowHeight / 2 : SettingsTable::rowHeight);
+    line(x+1,y+SettingsTable::rowHeight/2,5,1);
 }
 std::string navLabel(int index) {
     if (index == 0) return translated("nav.all");
@@ -1294,6 +1301,7 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
     for (int i = t.first; i < t.first + t.visible && valid(i); ++i) {
         float y = t.rowY(i), rowLeft = t.tableLeft + 1, rowWidth = t.rowWidth();
         auto const& entry = rows[i];
+        float const childX = t.nameX + SettingsTable::childIndent * (entry.under ? 2 : 1);
         if (entry.kind == RowKind::Section) {
             label(context,t.nameX,y+4,t.tableWidth-2*SettingsTable::pad,translated(entry.group),palette::accent);
             fill(context,rowLeft,y+SettingsTable::rowHeight-1,rowWidth,1,palette::accent,.3f);
@@ -1351,13 +1359,13 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             break;
         }
         case RowKind::Option: {
-            drawGuide(context,y,entry.lastChild);
+            drawGuide(context,y,entry);
             auto value = entry.option->read(preferences);
             auto name = splitLabel(translated(entry.option->label)).name;
             if (hotkeysView()) {
                 float const place = placeX(t);
                 auto const target = rowTarget(entry);
-                label(context,t.nameX+12,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-t.nameX-12,
+                label(context,childX,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-childX,
                     std::move(name),palette::dim);
                 if (target) {
                     if (!editingRow || buttonsX > place + placeWidth)
@@ -1368,14 +1376,14 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             }
             // Dimmed by `dim` above, the name as it is: the footer says why.
             if (editingRow) {
-                label(context,t.nameX+12,y+3,nameRight-t.nameX-12,std::move(name),palette::dim);
+                label(context,childX,y+3,nameRight-childX,std::move(name),palette::dim);
             } else if (auto flag = std::get_if<bool>(&value)) {
-                label(context,t.nameX+12,y+3,nameRight-t.nameX-12,std::move(name),palette::dim);
+                label(context,childX,y+3,nameRight-childX,std::move(name),palette::dim);
                 toggleSwitch(context,t.stateX+(SettingsTable::stateWidth-switchWidth)/2,y+(SettingsTable::rowHeight-switchHeight)/2,*flag);
             } else {
                 bool asSlider = entry.option->numeric && editingNumber_ != entry.option;
                 float nameEnd = asSlider ? t.sliderX() : entry.option->numeric ? t.numberEditX() : t.stepperX();
-                label(context,t.nameX+12,y+3,nameEnd-SettingsTable::gap-t.nameX-12,std::move(name),palette::dim);
+                label(context,childX,y+3,nameEnd-SettingsTable::gap-childX,std::move(name),palette::dim);
                 if (asSlider) {
                     auto const steps = entry.option->numeric->steps();
                     auto shown = optionValueText(*entry.option,value);
@@ -1403,15 +1411,15 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             if (hotkeysView()) {
                 // A child of its feature, named as on the settings screen; the place column (L-372) gives way to
                 // the edited row's buttons.
-                drawGuide(context,y,entry.lastChild);
+                drawGuide(context,y,entry);
                 float const place = placeX(t);
-                label(context,t.nameX+12,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-t.nameX-12,
+                label(context,childX,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-childX,
                     actionName(translated(ui::actionRowNameKey(rows, static_cast<size_t>(i)))),palette::dim);
                 if (!editingRow || buttonsX > place + placeWidth)
                     label(context,place,y+3,placeWidth,placeNames(input::whereActs(*entry.action).layers, true),palette::dim);
             } else {
-                drawGuide(context,y,entry.lastChild);
-                label(context,t.nameX+12,y+3,(open ? nameRight - 14 : nameRight)-t.nameX-12,actionName(translated(ui::actionRowNameKey(rows, static_cast<size_t>(i)))),palette::dim);
+                drawGuide(context,y,entry);
+                label(context,childX,y+3,(open ? nameRight - 14 : nameRight)-childX,actionName(translated(ui::actionRowNameKey(rows, static_cast<size_t>(i)))),palette::dim);
             }
             drawKeyCell(context,current,y,*entry.action);
             if (open) drawOpenButton(context,t,y,openButtonHovered(t,hover,i));
@@ -1419,16 +1427,16 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
         }
         case RowKind::Fixed: {
             auto const& press = input::fixedPresses[static_cast<size_t>(entry.press)];
-            drawGuide(context,y,entry.lastChild);
+            drawGuide(context,y,entry);
             float const nameEnd = hotkeysView() ? placeX(t) - SettingsTable::gap : t.keyX - SettingsTable::gap;
-            label(context,t.nameX+12,y+3,nameEnd-t.nameX-12,fixedName(press),palette::dim);
+            label(context,childX,y+3,nameEnd-childX,fixedName(press),palette::dim);
             if (hotkeysView()) label(context,placeX(t),y+3,placeWidth,placeNames(press.where, true),palette::dim);
             keycaps(context,t.keyX,y+2,t.keyWidth,fixedKeys(current, press),KeyTone::Fixed);
             break;
         }
         case RowKind::Layout: {
-            drawGuide(context,y,entry.lastChild);
-            label(context,t.nameX+12,y+3,nameRight-t.nameX-12,translated(layoutLinkLabel(*entry.layout)),palette::dim);
+            drawGuide(context,y,entry);
+            label(context,childX,y+3,nameRight-childX,translated(layoutLinkLabel(*entry.layout)),palette::dim);
             auto link = translated("layoutLinkValue");
             float const x = linkX(context, t, link);
             label(context,x,y+3,t.stateX + t.controlWidth() - x,std::move(link),palette::accent);
@@ -1437,8 +1445,8 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
         case RowKind::BandLayout: {
             // Like the HUD's link; outside a world there is no inventory to edit over.
             bool const can = game_language::inWorld();
-            drawGuide(context,y,entry.lastChild);
-            label(context,t.nameX+12,y+3,nameRight-t.nameX-12,translated("band.layoutLink"),can ? palette::dim : palette::faint);
+            drawGuide(context,y,entry);
+            label(context,childX,y+3,nameRight-childX,translated("band.layoutLink"),can ? palette::dim : palette::faint);
             auto link = translated("band.layoutLinkValue");
             float const x = linkX(context, t, link);
             label(context,x,y+3,t.stateX + t.controlWidth() - x,std::move(link),can ? palette::accent : palette::faint);
@@ -1446,25 +1454,25 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
         }
         case RowKind::SavedData: {
             // Like the layout link: what is in use, and the way to the page that chooses it.
-            drawGuide(context,y,entry.lastChild);
+            drawGuide(context,y,entry);
             auto name = saved_data_view::currentName();
             auto link = translated(name.empty() ? "savedData.rowOpen" : "savedData.rowChoose");
             float const linkLeft = linkX(context, t, link);
             auto title = translated(entry.feature->id == "savedData" ? "savedData.rowServer" : "savedData.row");
             // The name takes the row's free width, not only the value column: an address is long.
-            float nameLeft = t.nameX + 12 + textWidth(context,title) + 2 * SettingsTable::gap;
+            float nameLeft = childX + textWidth(context,title) + 2 * SettingsTable::gap;
             float nameEnd = linkLeft - SettingsTable::gap;
-            label(context,t.nameX+12,y+3,nameRight-t.nameX-12,std::move(title),palette::dim);
+            label(context,childX,y+3,nameRight-childX,std::move(title),palette::dim);
             if (nameEnd > nameLeft) label(context,nameLeft,y+3,nameEnd-nameLeft,std::move(name),palette::text,Align::Right);
             label(context,linkLeft,y+3,t.stateX + t.controlWidth() - linkLeft,std::move(link),palette::accent);
             break;
         }
         case RowKind::MapCache: {
-            drawGuide(context,y,entry.lastChild);
+            drawGuide(context,y,entry);
             auto bytes = map::store::usage();
             mapCacheButtonWidth = 0;
             auto name = translated("mapCache") + "  " + (bytes ? std::format("{:.1f} MB", *bytes / 1048576.0) : translated("mapCacheNone"));
-            label(context,t.nameX+12,y+3,nameRight-t.nameX-12,std::move(name),palette::dim);
+            label(context,childX,y+3,nameRight-childX,std::move(name),palette::dim);
             if (bytes) {
                 // Delete holds both its labels, so arming moves nothing.
                 float w = armedWidth(context,translated("mapCacheClear"),confirmDelete(),8), bx = t.stateX + t.controlWidth() - w;

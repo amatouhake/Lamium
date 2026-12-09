@@ -87,7 +87,7 @@ json sizes() {
             {"tabHeight", ui::tabHeight}, {"tabPad", ui::tabPad}, {"rowButtonHeight", ui::rowButtonHeight}, {"tipPad", ui::tipPad}}},
         {"settings", {{"width", t.width}, {"height", t.height}, {"headerHeight", T::headerHeight}, {"theadHeight", T::theadHeight},
             {"rowHeight", T::rowHeight}, {"footerHeight", T::footerHeight}, {"navItemHeight", T::navItemHeight},
-            {"sidebarWidth", T::sidebarWidth}, {"pad", T::pad}, {"gap", T::gap}, {"stateWidth", T::stateWidth},
+            {"sidebarWidth", T::sidebarWidth}, {"pad", T::pad}, {"gap", T::gap}, {"stateWidth", T::stateWidth}, {"childIndent", T::childIndent},
             {"closeWidth", T::closeWidth}, {"descriptionLineHeight", T::descriptionLineHeight}, {"descriptionLines", T::descriptionLines},
             {"searchX", rel(t.searchX)}, {"searchWidth", t.searchWidth}, {"closeX", rel(t.closeX)}, {"nameX", rel(t.nameX)},
             {"stateX", rel(t.stateX)}, {"keyX", rel(t.keyX)}, {"keyWidth", t.keyWidth}, {"stepperX", rel(t.stepperX())},
@@ -200,6 +200,8 @@ json row(ui::SettingsRow const& r, Settings const& value) {
     if (!out.contains("id") && r.feature) out["id"] = std::string(out["kind"].get<std::string>()) + "." + std::string(r.feature->id);
     out["child"] = true;
     if (r.lastChild) out["last"] = true;
+    if (r.under) out["under"] = true;
+    if (r.guidePasses) out["passes"] = true;
     return out;
 }
 // Every category with every feature open: a mockup folds what it does not show.
