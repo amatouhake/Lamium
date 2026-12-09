@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Bundle box filled from the top left (L-448, 2026-12-09)
+
+`f33ff16f` on main (DLL SHA-256
+`3a526e548a50909d89accfa960afa6054167c1e88e37b62ff22492f00feb2e49`),
+1.26.60.05 Dev, by the maintainer.
+- L-448 OK: a bundle with many stacks fills from the first row's left,
+  the empty cells on the last row's right; the stacks the wheel reaches
+  together in the upper rows, the dimmed ones under them; the wheel's
+  mark and a right click take out the marked stack.
+- OK: nothing else changed.
+
 ## A search hit brings its upper row; the guide's corner (L-475, 2026-12-09)
 
 `26d37b0e` on main (DLL SHA-256
