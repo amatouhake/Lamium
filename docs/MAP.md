@@ -5,12 +5,12 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 A client-side map built only from terrain the client has received (DESIGN
 "Product"): a minimap HUD element with a radar, waypoints on the maps and in
 the world, and a full-screen world map backed by recorded region files.
-Experimental, default off. Agreed mockups: [minimap](demos/minimap.html),
-[waypoints](demos/waypoints.html), [world map](demos/worldmap.html),
-[world map review](demos/worldmap-review.html),
-[cave controls](demos/cave-map-simple.html). Specified here and written
-independently; other map mods are reference-only ([PROVENANCE.md](PROVENANCE.md)
-group 3).
+The minimap starts off; its layers Map marks and Radar start on, and so does
+Waypoints, against DESIGN's criterion: it marks the world after a death,
+unasked, and a death point is wanted more often than not. Agreed mockups:
+[minimap](demos/minimap.html), [waypoints](demos/waypoints.html), [world map](demos/worldmap.html),
+[world map review](demos/worldmap-review.html), [cave controls](demos/cave-map-simple.html). Specified here and
+written independently; other map mods are reference-only ([PROVENANCE.md](PROVENANCE.md) group 3).
 
 Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range,
 heading up, round, Cave view, Nether view, zoom/enlarge keys, layout link; its
@@ -392,8 +392,8 @@ Under `src/features/map/` unless stated; pure parts tested in
 - Only client-received terrain. Stacked spaces within one 16-block band and
   upper passages a few blocks above the selected floor are not told apart;
   per-band footprints differ with coverage and render distance.
-- Unchecked in game: [VALIDATION.md](VALIDATION.md) rows "Minimap,
-  experimental", "World map, experimental", "Waypoints, experimental" and the
+- Unchecked in game: [VALIDATION.md](VALIDATION.md) rows "Minimap",
+  "World map", "Waypoints" and the
   map layer rows; [pre-release checks](backlog/pre-release-checks.md).
 - Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md);
   [L-249 Show the chunks within simulation distance](backlog/L-249.md).

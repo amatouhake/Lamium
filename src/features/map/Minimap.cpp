@@ -160,7 +160,7 @@ struct Diagnostics {
     int composes = 0, uploads = 0, chunks = 0;
     double composeSeconds = 0, uploadSeconds = 0, scanSeconds = 0;
     void log(std::string const& text) {
-        // Bounded: the log is for the first runs of an experimental feature.
+        // Bounded: the log is for the first runs of the map.
         if (lines >= 120) return;
         ++lines;
         try { Runtime::instance().self().getLogger().info("Minimap: {}", text); } catch (...) {}

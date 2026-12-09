@@ -347,16 +347,41 @@ void settingsRowsTests() {
               && ui::translations::find("hotbarSlot.9", "ja_JP") == "ホットバーの 9",
               "Fake offhand's slot is named as a hotbar slot, not a bare number");
     }
-    // L-464: an Experimental feature is off until the player turns it on (DESIGN.md).
-    // The map layers below start on and show nothing until a map is open or a
-    // waypoint is made; whether they stay so is the maintainer's call (L-464).
-    std::set<std::string_view> const onUntilDecided{"radar", "waypoints", "mapMarks"};
-    for (auto const& feature : ui::features) {
-        if (!feature.experimental || feature.toggle.empty() || onUntilDecided.contains(feature.id)) continue;
-        auto found = std::find_if(settings::options.begin(), settings::options.end(),
-                                  [&](settings::Option const& option) { return option.id == feature.toggle; });
-        check(found != settings::options.end() && std::get<bool>(found->read(Settings{})) == false,
-              std::format("Experimental {} is off by default", feature.id).c_str());
+    // L-464 check 4: an Experimental feature is off until the player turns it on (DESIGN.md).
+    // Check 12 (L-465): the features that start on are named here, so a new one that starts on
+    // fails until it is added, a choice made knowingly (DESIGN.md "Product" has the criterion).
+    {
+        // Eleven the criterion gives, the map layers Map marks and Radar (their feature's content) and
+        // the two kept against it: Waypoints and Tool protection.
+        std::set<std::string_view> const startOn{"previews", "itemDetails", "lockedTrades", "repeatTrades", "englishSearch",
+            "sorting", "offhandSwap", "toolGuard", "saturation", "shapes", "mapMarks", "radar", "waypoints",
+            "automationStatus", "bookPaste"};
+        auto differs = [](std::set<std::string_view> const& listed, bool wantUnlisted) {
+            std::string names;
+            for (auto const& feature : ui::features) {
+                if (feature.toggle.empty()) continue;
+                auto found = settings::find(feature.toggle);
+                bool const on = found && std::get<bool>(found->read(Settings{}));
+                if (on != listed.contains(feature.id) && on == wantUnlisted) names += std::string(feature.id) + " ";
+            }
+            return names;
+        };
+        for (auto const& feature : ui::features) {
+            if (feature.toggle.empty()) continue;
+            auto found = settings::find(feature.toggle);
+            check(found && !(feature.experimental && std::get<bool>(found->read(Settings{}))),
+                  std::format("Experimental {} is off by default", feature.id).c_str());
+        }
+        check(differs(startOn, true).empty(), ("features that start on without being listed (L-464 check 12): " + differs(startOn, true)).c_str());
+        check(differs(startOn, false).empty(), ("listed as starting on but off: " + differs(startOn, false)).c_str());
+        auto without = startOn, extra = startOn;
+        without.erase("saturation");
+        extra.insert("edgeGuard");
+        check(differs(without, true) == "saturation " && differs(extra, false) == "edgeGuard ",
+              "check 12 names a feature that starts on unlisted, and one listed that starts off");
+        for (auto id : startOn)
+            check(std::ranges::any_of(ui::features, [&](auto const& feature) { return feature.id == id; }),
+                  std::format("{} in the start-on list is a feature", id).c_str());
     }
     // L-464 check 11: an English feature name capitalizes its first word only, but for
     // proper names and abbreviations (L-416 rule 8).

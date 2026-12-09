@@ -122,12 +122,13 @@ published for whoever wants it. There is no "first release" gate.
 Experimental badge, as it stands (the `experimental` flag in
 `SettingsRows.h` is the source):
 
-- Carry it: Inventory transfer (L-299; off for new installs, a saved on
-  stays on), Death layout restore (L-240, L-338), Enchantment order, the
-  Map features (minimap, map marks, Radar, Waypoints, world map),
-  Schematics (open bugs), and Recipes, Plan, Stores and Mass craft (first
-  released in 0.8.0, off by default).
-- Settled without it: everything else. Remaining limits stay in the
+- Carry it: Death layout restore (L-240), Schematics, Schematic HUD and
+  Placement assist (open bugs; the look is open), Recipes, Plan, Stores and
+  Mass craft (first released in 0.8.0, still changing) and Entity highlight
+  (in no release yet); each off by default.
+- Settled without it: everything else. The five Map features, Inventory
+  transfer (still off for new installs) and Enchantment order lost it on
+  2026-12-09 (L-465). Remaining limits stay in the
   README's known issues (Edge guard: rare drops under heavy lag or a very
   small margin). Block highlight lost it on 2026-11-16 (maintainer, ahead of
   its second release).
@@ -155,7 +156,7 @@ from the file); never restate them here.
 4. **Settings made consistent** (L-416's decisions, maintainer
    2026-12-09), one at a time in this order because they share the
    translation and row files (L-466 names, L-467 help, L-468 rows, L-471
-   held keys and L-469 number rows done): L-465 badges and defaults; L-472
+   held keys, L-469 number rows and L-465 badges and defaults done): L-472
    a key on every switch and choice row waits on one question (its file). L-464's look checks at any time;
    L-470 the panels' opacity waits for its mockup.
 5. **Other small and medium work** (before large features, maintainer
@@ -207,8 +208,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-472](backlog/L-472.md) Keys on value rows: every switch and choice row can take one (Design): Stopped 2026-12-09 on one question (the 15 gesture rows), nothing built; L-469 is done
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
-- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 to 6 and 8 to 11 built (2026-12-09); 12 lands with L-465, 13 waits on L-472 (stopped on a question); 7 dropped
-- [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-472
+- [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 to 6 and 8 to 12 built (2026-12-09); 13 waits on L-472 (stopped on a question); 7 dropped
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release

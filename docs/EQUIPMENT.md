@@ -30,6 +30,9 @@ hit.
 
 ## Tool protection
 
+- Starts on against DESIGN's criterion (L-465): it stops an input unasked,
+  as a guard against a loss that cannot be undone, and pressing again
+  overrides it.
 - A held damageable item that wears down to 1 durability while held (or is
   used to mine at 1) is swapped with the same item: main inventory first,
   then other hotbar slots; closest enchantments, then most durability, then

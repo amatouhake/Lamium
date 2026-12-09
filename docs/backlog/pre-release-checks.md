@@ -36,6 +36,11 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
+- Badges (L-465, `xmake` tests only, not seen in game): Minimap, Map
+  marks, Radar, Waypoints, World map, Inventory transfer and Enchantment order
+  show no purple Experimental badge in the settings; the
+  nine that keep it still do (Recipes, Schematics ...); no feature's
+  switch changed on a fresh settings file.
 - Number rows (L-469, `xmake` tests only, not seen in game): Auto
   attack's "Periodic interval" is a slider whose whole value shows (its
   track is short in Japanese: is it usable?), drags over 1 to 20, by 5 to

@@ -2,10 +2,11 @@
 
 Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs/ITEM-TRANSFER.md`.
 
-**Inventory transfer** (Experimental) moves items between the player
+**Inventory transfer** moves items between the player
 inventory and the other side of an item screen with the mouse wheel and
 modified clicks and drags. One saved switch `inventory.transfer`, off for
-new installs since 0.3.0 (a saved on stays on), with an unbound toggle
+new installs since 0.3.0 (a saved on stays on; some gestures take a click
+the game also reads), with an unbound toggle
 action (`transfer`, "Toggle Inventory Transfer") usable in gameplay or an
 item screen. Each gesture has its own saved child switch, all default on,
 named by its effect with the gesture's keys read-only beside it (L-372);

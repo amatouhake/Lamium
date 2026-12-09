@@ -4,10 +4,10 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 
 Plans the order of anvil steps that joins an item and the wanted books for
 the fewest levels (or least prior work) and guides the player through it
-beside the anvil screen (L-170, Experimental). Player's description:
+beside the anvil screen (L-170). Player's description:
 [FEATURES.md](FEATURES.md); game members: [GAME-UPDATES.md](GAME-UPDATES.md).
 
-Settings, under Items > Item screens > "Enchantment order" (Experimental; the row has
+Settings, under Items > Item screens > "Enchantment order" (the row has
 an Open button and no switch of its own, the planner only opens on request):
 
 | Row | Key | Default |

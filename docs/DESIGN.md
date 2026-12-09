@@ -14,34 +14,34 @@ stop and ask the maintainer (AGENTS.md "When to stop").
 
 - Client-side only; never require a server mod. Never invent information the
   client does not have; show "unavailable" instead.
-- One mod, many tools, one settings screen: every feature is found, switched,
-  bound and explained there. Tools with their own state (Shapes, Waypoints,
-  Schematics) get a dedicated view built from the same parts.
+- One mod, many tools, one settings screen: every feature is found, switched, bound and explained there. Tools with their own state (Shapes,
+  Waypoints, Schematics) get a dedicated view built from the same parts.
 - Settings apply and save at once. Esc and Close only close. Only a failed
   save is reported.
 - A feature's switch, keys and options sit together. No "Advanced" bucket;
   an option's name says what it does.
-- Each independent feature has one switch, and its row always offers a key
-  that toggles it (unbound unless the maintainer picks one). Commands of a
-  feature (do now, open its screen, cycle) are its child rows. A named
-  command ("Open settings") may have a key without a switch. A switch stops
-  what runs or shows unasked; a screen that opens only on request (the
-  world map, the enchantment order planner) has none, unbinding its key is
-  enough, and a part of it that runs by itself has its own (the map's
-  Record, the anvil panels) (maintainer 2026-11-22, L-340). Related settings
-  may share a keyless group heading. Zoom, Freelook and FreeCamera offer
-  "Activation: Hold / Toggle" (Hold lights the switch while the key is
-  held); other actions decide Press/Hold/Toggle themselves. Details: [SETTINGS-KEYMAP.md](SETTINGS-KEYMAP.md).
+- Each independent feature has one switch, and its row always offers a key that toggles it (unbound unless the maintainer picks one).
+  Commands of a feature (do now, open its screen, cycle) are its child rows. A named command ("Open settings") may have a key without a
+  switch. A switch stops what runs or shows unasked; a screen that opens only on request (the world map, the enchantment order planner) has
+  none, unbinding its key is enough, and a part of it that runs by itself has its own (the map's Record, the anvil panels) (maintainer
+  2026-11-22, L-340). Related settings may share a keyless group heading. Zoom, Freelook and FreeCamera offer "Activation: Hold / Toggle"
+  (Hold lights the switch while the key is held); other actions decide Press/Hold/Toggle themselves. Details:
+  [SETTINGS-KEYMAP.md](SETTINGS-KEYMAP.md).
 - New actions ship unbound unless the maintainer picks a key.
 - Large or uncertain features grow on main default-off with the Experimental
   badge and never hold back a release (BACKLOG "Release policy").
-- Every feature restores vanilla behavior when switched off, on world exit
-  and dimension change. A feature that holds input or changes game state
-  also does on focus loss, so no key or state stays stuck. Draw-only changes
-  (HUD placement and hiding) are decided per draw and are kept while the
-  window is unfocused, as is a lock the player switched on (Permanent sneak
-  and Sprint, Auto attack/use: what they asked for, not a stuck key), and an
-  automatic item move that holds no input ends by itself (2026-11-26).
+- Which settled features start on (maintainer 2026-12-09, L-465): one that acts by itself starts on when both hold, and off otherwise. It
+  acts only where the player asked: on a deliberate act (a key, a click, a paste, a thing the player made) or inside what the game already
+  shows in that place (a tooltip, the trade screen, the hunger bar). And being on cannot surprise: it does not change how the world or the
+  game's HUD looks, put a new element on the screen, move items or hold input by itself, replace what a game input does (adding to it is not
+  replacing), or do what a server may call unfair. A layer shown only inside another Lamium feature (Radar, Map marks, Slime chunks) is that
+  feature's content, chosen with it. An Experimental feature starts off whatever the two say. The maintainer may choose otherwise, the
+  reason in the feature's document (Waypoints, Tool protection). The features that start on are listed in `tests/SettingsRowsTests.cpp`, so
+  a new one is a choice made knowingly.
+- Every feature restores vanilla behavior when switched off, on world exit and dimension change. A feature that holds input or changes game
+  state also does on focus loss, so no key or state stays stuck. Draw-only changes (HUD placement and hiding) are decided per draw and are
+  kept while the window is unfocused, as is a lock the player switched on (Permanent sneak and Sprint, Auto attack/use: what they asked for,
+  not a stuck key), and an automatic item move that holds no input ends by itself (2026-11-26).
 - The map draws only what the client has seen; nothing predicted from the
   seed (it would need a generator per game version and look as real as
   recorded terrain).

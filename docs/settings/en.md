@@ -401,7 +401,7 @@ Draw a box around the entities of the types you pick, up to the render distance,
 
 ### Map
 
-#### Minimap *Exp.*
+#### Minimap
 
 State: Off
 
@@ -423,7 +423,7 @@ A small map of the terrain around you, built from the chunks your game has loade
 | Zoom the minimap out | — | Runs once per press. |
 | Enlarge the minimap while held | — | Active while the key is held. |
 
-#### Map marks *Exp.*
+#### Map marks
 
 State: On
 
@@ -436,7 +436,7 @@ Waypoints, schematic placements and shapes on the minimap and the world map, eac
 | Shape marks | On | Waypoints, schematic placements and shapes on the minimap and the world map, each with its own switch; Shown on picks the maps. What shows in the world is unchanged. |
 | Shown on | Both | Which maps show the marks: the minimap, the world map, or both. |
 
-#### Radar *Exp.*
+#### Radar
 
 State: On
 
@@ -467,7 +467,7 @@ Shade slime chunks green on the maps, in the Overworld. They depend only on the 
 |---|---|---|
 | Shown on | World map | Which maps show slime chunks: the minimap, the world map, or both. The world map at first: a wash always on the minimap is busy. |
 
-#### Waypoints *Exp.*
+#### Waypoints
 
 State: On
 
@@ -486,7 +486,7 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 | Open the Waypoints screen | — | Runs once per press. |
 | Flip the world display while held | — | While held, the waypoints' markers in the world hide if "Show in the world" is on and show if it is off. Nothing is saved. Active while the key is held. |
 
-#### World map *Exp.*
+#### World map
 
 Key: `M`
 
@@ -698,7 +698,7 @@ Merge and sort inventory or container slots.
 | Sort storage containers | On | Also sort ordinary storage such as chests, barrels and shulker boxes while their screen is open. Off: only your inventory is sorted. |
 | Sort now | — | Runs once per press. |
 
-#### Inventory transfer *Exp.*
+#### Inventory transfer
 
 State: Off
 
@@ -734,7 +734,7 @@ State: On
 
 Shift + right-click a trade row to repeat it until sold out, inputs run out or the output no longer fits. Left click and plain right click keep their usual behavior. Closing the screen or losing focus stops it.
 
-#### Enchantment order *Exp.*
+#### Enchantment order
 
 Plan the cheapest order of anvil uses for the enchantments you want on an item: choose the item and enchantments to see the steps and their level costs.
 

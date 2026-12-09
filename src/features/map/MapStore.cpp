@@ -129,7 +129,7 @@ constexpr double rebuildDelay = 1.5, forgetAfter = 20;
 constexpr int keepRegions = 2; // Around the player: the minimap reads them.
 
 void log(std::string const& text) {
-    // Bounded: the log is for the first runs of an experimental feature.
+    // Bounded: the log is for the first runs of the map.
     if (logged.fetch_add(1, std::memory_order_relaxed) >= 30) return;
     try { Runtime::instance().self().getLogger().info("World map: {}", text); } catch (...) {}
 }
