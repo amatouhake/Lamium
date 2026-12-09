@@ -156,7 +156,8 @@ from the file); never restate them here.
    2026-12-09), one at a time in this order because they share the
    translation and row files: L-466 names, L-467 help, L-468 rows, L-469
    number rows, then L-465 badges and defaults. L-464's look checks at any
-   time; L-470 the panels' opacity waits for its mockup.
+   time; L-470 the panels' opacity waits for its mockup and L-471 keys
+   held on a value's row for the maintainer's choice.
 5. **Other small and medium work** (before large features, maintainer
    2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
    transfer extensions and L-173 quick shapes wait for the maintainer to
@@ -207,10 +208,11 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-468](backlog/L-468.md) Settings rows: placement, order and rows that need a sibling (Ready): Open, not started (from L-416, decided 2026-12-09); after L-467
 - [L-469](backlog/L-469.md) Number rows: every one a slider, even steps and words at the ends (Ready): Open, not started (from L-416, decided 2026-12-09); after L-468
 - [L-470](backlog/L-470.md) The panels' background opacity in the Panel layout editor (Design): Open, not started (from L-416, decided 2026-12-09): where the control sits in the editor needs a mockup
+- [L-471](backlog/L-471.md) Keys held on a value's row: one shape for Waypoints and Radar (Design): Open (from L-416 rule 9, 2026-12-09): two shapes proposed, the maintainer chooses
 - [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-464](backlog/L-464.md) Look and settings choices checked by machine, not by memory (Ready): Checks 1 and 4 built (2026-12-09); 2, 3, 5, 9-12 land with L-465 to L-469; look checks 6 and 8 agreed, not built; 7 dropped
-- [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-468
+- [L-465](backlog/L-465.md) Which features start on: one written criterion (Ready): Decided 2026-12-09, not built: the criterion, the pinned list and seven badges taken off are built here, after L-469
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
