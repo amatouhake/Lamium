@@ -1123,6 +1123,9 @@ void recipeIndexTests() {
                   && hit(placed, regions, layout, plan, 300, 130, tray).kind == editor::Kind::Tray
                   && hit(placed, regions, layout, plan, 300, 200, tray).kind == editor::Kind::None,
               "an empty region takes it whole, the tray takes it out, the game's window takes nothing");
+        check(!refused(plan, aim(placed, regions, layout, plan, 50, 300, tray)) && refused(plan, aim(placed, regions, layout, plan, 300, 200, tray))
+                  && !refused(Drag{Page::Plan}, aim(placed, regions, layout, Drag{Page::Plan}, 300, 130, tray)),
+              "a press on a panel is over its own place, no refusal; the game's window refuses; a tray page over the tray does not");
         auto swapped = apply(layout, plan, {editor::Kind::Swap, Left, 0});
         check(swapped && swapped->regions[Left][0].page == Page::Plan && swapped->regions[Left][1].page == Page::Favorites,
               "a swap trades the two panels' places");

@@ -85,6 +85,21 @@ inline std::optional<Layout> apply(Layout const& layout, Drag const& drag, Targe
     }
     return normalized(out);
 }
+// A drag as it stands: where a drop goes now and the layout it gives. Taken on the press as well as on every
+// frame after it, so the press's own frame does not call the panel's own place a refusal.
+struct Aim {
+    Target target;
+    std::optional<Layout> preview;
+};
+inline Aim aim(std::vector<Placed> const& placed, Regions const& regions, Layout const& layout, Drag const& drag, float px, float py,
+               Box tray) {
+    Target const target = hit(placed, regions, layout, drag, px, py, tray);
+    return {target, apply(layout, drag, target)};
+}
+// The label at the pointer says a drop here takes nothing: not over the panel's own place, nor a tray page over the tray.
+inline bool refused(Drag const& drag, Aim const& aim) {
+    return !aim.preview && aim.target.kind != Kind::Self && !(aim.target.kind == Kind::Tray && drag.fromTray());
+}
 // The line between panels `first` and `first + 1` of a region moved `delta` units along a region `length`
 // long: shares in steps of 5, neither under one row.
 inline Layout resize(Layout layout, int region, int first, float startShare, float delta, float length) {

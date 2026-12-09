@@ -19,8 +19,7 @@ struct Dragging {
     std::vector<band::Placed> startPlaced; // hits are taken on these, so the preview does not move the targets
     band::Regions regions;
     Box tray;
-    band::editor::Target target;
-    std::optional<band::Layout> preview;
+    band::editor::Aim aim;
 };
 std::optional<Dragging> dragging;
 struct Sizing {
@@ -56,7 +55,7 @@ void stop() {
     dragging.reset(), sizing.reset();
 }
 band::Layout layout(band::Layout const& saved) {
-    if (dragging && dragging->preview) return *dragging->preview;
+    if (dragging && dragging->aim.preview) return *dragging->aim.preview;
     if (sizing) return sizing->now;
     return saved;
 }
@@ -71,11 +70,10 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         else { stop(); return; }
     }
     if (dragging) {
-        if (input.held) {
-            dragging->target = band::editor::hit(dragging->startPlaced, dragging->regions, dragging->start, dragging->drag, px, py, dragging->tray);
-            dragging->preview = band::editor::apply(dragging->start, dragging->drag, dragging->target);
-        } else {
-            if (dragging->preview) save(*dragging->preview);
+        if (input.held)
+            dragging->aim = band::editor::aim(dragging->startPlaced, dragging->regions, dragging->start, dragging->drag, px, py, dragging->tray);
+        else {
+            if (dragging->aim.preview) save(*dragging->aim.preview);
             dragging.reset();
         }
     }
@@ -97,7 +95,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         } else {
             armed = false;
             auto beginDrag = [&](band::editor::Drag drag) {
-                dragging = Dragging{drag, saved, placed, regions, trayBox, {}, std::nullopt};
+                dragging = Dragging{drag, saved, placed, regions, trayBox, band::editor::aim(placed, regions, saved, drag, px, py, trayBox)};
             };
             auto chip = std::find_if(chips.begin(), chips.end(), [&](auto const& c) { return c.second.has(px, py); });
             auto line = std::find_if(lines.begin(), lines.end(), [&](Line const& l) { return l.box.has(px, py); });
@@ -159,7 +157,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     label(context, x, y + 4, w, translated("band.title"), palette::text, Align::Center);
     label(context, x, y + 14, w, translated("band.hint"), palette::faint, Align::Center);
     trayBox = {x + 5, y + 25, w - 10, 26};
-    bool const trayLit = dragging && dragging->target.kind == band::editor::Kind::Tray && dragging->preview;
+    bool const trayLit = dragging && dragging->aim.target.kind == band::editor::Kind::Tray && dragging->aim.preview;
     frame(context, trayBox.x, trayBox.y, trayBox.w, trayBox.h, trayLit ? palette::warning : palette::white, trayLit ? 1.f : .2f);
     label(context, trayBox.x + 3, trayBox.y + 2, trayBox.w - 6, translated("band.tray"), palette::faint);
     chips.clear();
@@ -183,8 +181,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     drawButton(context, doneBox.x, doneBox.y, doneBox.w, doneBox.h, std::move(done), doneBox.has(px, py), ButtonKind::Primary);
     // What is dragged follows the pointer; where a drop takes nothing it says so (nothing over its own place).
     if (dragging) {
-        auto const kind = dragging->target.kind;
-        bool const warn = !dragging->preview && kind != band::editor::Kind::Self && !(kind == band::editor::Kind::Tray && dragging->drag.fromTray());
+        bool const warn = band::editor::refused(dragging->drag, dragging->aim);
         std::string text = pageName(dragging->drag.page);
         if (warn) text = translated("band.cannot", text);
         float const tw = textWidth(context, text) + 8;
