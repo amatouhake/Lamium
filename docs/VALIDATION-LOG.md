@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Rows that lean on more than one row stay lit (L-476, 2026-12-09)
+
+`f518e7ce` on main (DLL SHA-256
+`c09d272966f1aa7660296dfb6d23b59b6ea6a55dde6f462f84d707696dc17995`),
+1.26.60.05 Dev, by the maintainer.
+- L-476 OK: with both previews off Container previews' "Show empty ones"
+  stays lit and the footer names both rows, Info HUD's "Name display" the
+  same; the feature's switch off dims both like any child; a row under
+  one row (Radar's "Always show names", "Seed map", "Breaking mode")
+  dims while that row is off; a search lists "Name display" and "Show
+  empty ones" alone ("this shape is fine").
+
 ## Rows that lean on more than one row (L-476, 2026-12-09)
 
 `0d2a4b90` on main (DLL SHA-256

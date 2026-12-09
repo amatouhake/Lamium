@@ -36,11 +36,6 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Left from work after 0.10.4
 
-- Rows that lean on two rows (L-476; their place seen 2026-12-09,
-  `0d2a4b90`), not seen: Info HUD's "Name display" and Container
-  previews' "Show empty ones" stay lit while both their rows are off, the
-  footer naming both, and dim with the main switch; a search lists them
-  alone.
 - Row order (L-474; the orders and the keys under their row seen
   2026-12-09, `daf44ae2`), not seen: a conflict tip names a held key whole
   ("Waypoints > Flip the world display while held").

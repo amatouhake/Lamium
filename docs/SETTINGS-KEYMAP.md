@@ -74,8 +74,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
   than one row (Container previews' "Show empty ones") is a child of
   none: it stands after them, not stepped in and not dimmed by them
   (dimming says "the row above is off", `rowDims`); while all are off the
-  footer and a keyed row's toast name them. Info HUD's "Name display" the
-  same way. Chosen in the build, not yet seen: a search lists it alone.
+  footer and a keyed row's toast name them, and a search lists it alone.
+  Info HUD's "Name display" is the other such row.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has
