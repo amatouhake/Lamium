@@ -1156,6 +1156,48 @@ void recipeIndexTests() {
         check(ownPanel({232, 97, 176, 166}, 20, 2).box.h == own.box.h + 13 && ownPanel({232, 97, 176, 166}, 20, 2).tray.h == own.tray.h + 13
                   && ownPanel({232, 97, 176, 166}, 20, 2).buttonsY == own.buttonsY + 13,
               "a second row of chips makes the tray and the panel taller by a row");
+        {
+            // A region whose pages are all switched off is drawn empty and takes a drop; the off page keeps its place.
+            Layout only;
+            only.regions[Left] = {{Page::Favorites, 100}};
+            only.regions[Top] = {{Page::Plan, 100}};
+            only.regions[Right] = {{Page::Items, 100}};
+            std::array<bool, pageCount> const noFavorites{true, false, true};
+            auto const shown = place(only, regions, noFavorites);
+            Drag const fromTop{Page::Plan, Top, 0};
+            auto const drop = aim(shown, regions, only, fromTop, 50, 300, tray);
+            check(drop.target == Target{editor::Kind::Fill, Left} && drop.preview && !refused(fromTop, drop)
+                      && drop.preview->regions[Left] == std::vector<Panel>{{Page::Favorites, 50}, {Page::Plan, 50}} && drop.preview->regions[Top].empty(),
+                  "a region of switched-off pages takes a drop, and the page that is off keeps its place beside it");
+            check(hit(place(only, regions, all), regions, only, fromTop, 50, 300, tray) == Target{editor::Kind::After, Left, 0},
+                  "with the page on, the drop goes beside its panel as before");
+            // A side region showing only a panel lent by a region too low still takes a drop whole.
+            auto const low = regionsAround(640, 360, 210, 430, 10, 263, 330);
+            auto const lent = place(only, low, noFavorites);
+            check(find(lent, Page::Plan)->shownIn == Left && hit(lent, low, only, Drag{Page::Items, Right, 0}, 50, 300, tray) == Target{editor::Kind::Fill, Left},
+                  "a side region that shows only a lent panel takes a drop whole");
+            // The line between two panels with a switched-off page between them in the layout.
+            Layout three;
+            three.regions[Left] = {{Page::Items, 25}, {Page::Favorites, 50}, {Page::Plan, 25}};
+            float const length = shareLength(three, Left, {0, 2}, 360);
+            auto const sized = resize(three, Left, 0, 25, 36, length, 2);
+            check(length == 720 && sized.regions[Left][0].share == 30 && sized.regions[Left][1].share == 50 && sized.regions[Left][2].share == 20
+                      && shareLength(layout, Left, {0, 1}, 360) == 360,
+                  "the line sizes the two panels it lies between, by the length their shares show at");
+        }
+        {
+            Box const inventory{232, 97, 176, 166};
+            auto const wrapped = ownPanel(inventory, 20, 1, 2, 2), tall = ownPanel(inventory, 20, 2, 3, 3);
+            check(wrapped.box.h == own.box.h + 20 && wrapped.tray.y == own.tray.y + 10 && wrapped.tray.h == own.tray.h + 10
+                      && wrapped.chipsY == own.chipsY + 20 && own.chipsY == own.tray.y + 13 && wrapped.buttonsY == own.buttonsY + 20
+                      && wrapped.box.y == own.box.y,
+                  "a second line of the hint and of the tray's line each move what is under them down by a line");
+            check(tall.box.y >= inventory.y + 2 && tall.box.y < own.box.y && tall.box.y + tall.box.h <= inventory.y + inventory.h - 2,
+                  "grown tall, the panel moves up to stay on the game's window");
+        }
+        check(switchOf(Page::Plan, true) == Switch{"plan", {}} && switchOf(Page::Items, false) == Switch{"recipes", {}}
+                  && switchOf(Page::Favorites, true) == Switch{"recipes", "inventory.recipesFavorites"} && switchOf(Page::Favorites, false) == Switch{"recipes", {}},
+              "an off chip leads to its feature's switch; Favorites to its own option while Recipes is on");
         auto swapped = apply(layout, plan, {editor::Kind::Swap, Left, 0});
         check(swapped && swapped->regions[Left][0].page == Page::Plan && swapped->regions[Left][1].page == Page::Favorites,
               "a swap trades the two panels' places");

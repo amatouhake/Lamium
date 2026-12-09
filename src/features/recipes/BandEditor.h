@@ -1,5 +1,6 @@
 #pragma once
 #include "features/recipes/BandLayout.h"
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <vector>
@@ -21,7 +22,8 @@ struct Target {
     bool operator==(Target const&) const = default;
 };
 // Where a drop at a point goes. Hits are taken on the panels as they were when the drag began, so the preview
-// does not move the targets. A lent panel takes nothing.
+// does not move the targets. A lent panel takes nothing. A region none of whose own panels shows takes the
+// drop whole: an empty one, and one whose pages are all switched off (it is drawn as empty, L-478).
 inline Target hit(std::vector<Placed> const& placed, Regions const& regions, Layout const& layout, Drag const& drag, float px,
                   float py, Box tray) {
     if (tray.has(px, py)) return {Kind::Tray};
@@ -32,9 +34,11 @@ inline Target hit(std::vector<Placed> const& placed, Regions const& regions, Lay
         bool const first = across(panel.region) ? px < panel.box.x + panel.box.w / 2 : py < panel.box.y + panel.box.h / 2;
         return {first ? Kind::Before : Kind::After, panel.region, panel.index};
     }
-    for (int r = 0; r < regionCount; ++r)
-        if (layout.regions[static_cast<size_t>(r)].empty() && regions.usable(r) && regions.boxes[static_cast<size_t>(r)].has(px, py))
-            return {Kind::Fill, r};
+    (void)layout;
+    for (int r = 0; r < regionCount; ++r) {
+        bool const shows = std::any_of(placed.begin(), placed.end(), [&](Placed const& p) { return p.region == r; });
+        if (!shows && regions.usable(r) && regions.boxes[static_cast<size_t>(r)].has(px, py)) return {Kind::Fill, r};
+    }
     return {};
 }
 inline bool placedPage(Layout const& layout, Page page) {
@@ -52,6 +56,12 @@ inline std::optional<Layout> apply(Layout const& layout, Drag const& drag, Targe
     auto const validIndex = [&](int region, int index) {
         return region >= 0 && region < regionCount && index >= 0 && index < static_cast<int>(layout.regions[static_cast<size_t>(region)].size());
     };
+    // The dropped page beside `at`, taking half of its share.
+    auto split = [&](std::vector<Panel>& list, std::vector<Panel>::iterator at, bool before) {
+        int const half = std::max(10, static_cast<int>(std::lround(at->share / 2.0 / 5)) * 5);
+        at->share = std::max(5, at->share - half);
+        list.insert(before ? at : at + 1, Panel{drag.page, half});
+    };
     switch (target.kind) {
     case Kind::Tray:
         if (!placedPage(layout, drag.page)) return std::nullopt;
@@ -60,7 +70,9 @@ inline std::optional<Layout> apply(Layout const& layout, Drag const& drag, Targe
     case Kind::Fill:
         if (target.region < 0 || target.region >= regionCount) return std::nullopt;
         takeOut();
-        out.regions[static_cast<size_t>(target.region)] = {{drag.page, 100}};
+        // Pages of the region that are switched off keep their place (L-478): the dropped one goes after them.
+        if (auto& list = out.regions[static_cast<size_t>(target.region)]; list.empty()) list = {{drag.page, 100}};
+        else split(list, list.end() - 1, false);
         break;
     case Kind::Swap: {
         if (!validIndex(target.region, target.index) || !validIndex(drag.region, drag.index) || target.region != drag.region) return std::nullopt;
@@ -75,10 +87,7 @@ inline std::optional<Layout> apply(Layout const& layout, Drag const& drag, Targe
         if (at == drag.page) return std::nullopt;
         takeOut();
         auto& list = out.regions[static_cast<size_t>(target.region)];
-        auto it = std::find_if(list.begin(), list.end(), [&](Panel const& p) { return p.page == at; });
-        int const half = std::max(10, static_cast<int>(std::lround(it->share / 2.0 / 5)) * 5);
-        it->share = std::max(5, it->share - half);
-        list.insert(target.kind == Kind::Before ? it : it + 1, Panel{drag.page, half});
+        split(list, std::find_if(list.begin(), list.end(), [&](Panel const& p) { return p.page == at; }), target.kind == Kind::Before);
         break;
     }
     default: return std::nullopt;
@@ -100,13 +109,15 @@ inline Aim aim(std::vector<Placed> const& placed, Regions const& regions, Layout
 inline bool refused(Drag const& drag, Aim const& aim) {
     return !aim.preview && aim.target.kind != Kind::Self && !(aim.target.kind == Kind::Tray && drag.fromTray());
 }
-// The line between panels `first` and `first + 1` of a region moved `delta` units along a region `length`
-// long: shares in steps of 5, neither under one row.
-inline Layout resize(Layout layout, int region, int first, float startShare, float delta, float length) {
+// The line between panels `first` and `second` of a region moved `delta` units along a region `length`
+// long: shares in steps of 5, neither under one row. `second` is the next panel shown, `first + 1` unless
+// switched-off pages lie between; with pages off, `length` is what 100 shares would be long (`shareLength`).
+inline Layout resize(Layout layout, int region, int first, float startShare, float delta, float length, int second = -1) {
     auto& list = layout.regions[static_cast<size_t>(region)];
-    if (first < 0 || first + 1 >= static_cast<int>(list.size()) || !(length > 0)) return layout;
+    if (second < 0) second = first + 1;
+    if (first < 0 || second <= first || second >= static_cast<int>(list.size()) || !(length > 0)) return layout;
     auto& a = list[static_cast<size_t>(first)];
-    auto& b = list[static_cast<size_t>(first + 1)];
+    auto& b = list[static_cast<size_t>(second)];
     int const sum = a.share + b.share;
     int const least = std::min(sum / 2, static_cast<int>(std::ceil(minLength(region) / length * 100 / 5)) * 5);
     int const moved = static_cast<int>(std::lround((startShare + delta / length * 100) / 5)) * 5;
@@ -114,20 +125,33 @@ inline Layout resize(Layout layout, int region, int first, float startShare, flo
     b.share = sum - a.share;
     return layout;
 }
+// How long 100 shares of a region `length` long are while only the panels in `shown` (indices of its list) show:
+// the shares of pages switched off go to the others (place()).
+inline float shareLength(Layout const& layout, int region, std::vector<int> const& shown, float length) {
+    int total = 0;
+    auto const& list = layout.regions[static_cast<size_t>(region)];
+    for (int index : shown) if (index >= 0 && index < static_cast<int>(list.size())) total += list[static_cast<size_t>(index)].share;
+    return total > 0 ? length * 100 / static_cast<float>(total) : length;
+}
 // The editor's own panel over the game's window: the title and the hint, the tray, the panels' background
 // opacity (its name on a line, the slider with its value under it: the name does not fit beside a slider on
 // the inventory's window, L-470), then Reset layout and Done at `buttonsY`.
 struct OwnPanel {
     Box box, tray, name, track, value;
-    float buttonsY = 0;
+    float buttonsY = 0, chipsY = 0;
 };
-// The tray grows by a row of chips for each row past the first (`chipRows`), and what is under it moves down.
-inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3;
-inline OwnPanel ownPanel(Box window, float valueWidth, int chipRows = 1) {
-    float const w = std::min(window.w - 8, 230.f), x = window.x + (window.w - w) / 2, y = window.y + std::min(30.f, window.h / 4);
-    float const left = x + 5, valueX = x + w - 5 - valueWidth, more = static_cast<float>(std::max(chipRows, 1) - 1) * chipPitch;
-    return {{x, y, w, 98 + more}, {left, y + 25, w - 10, 26 + more}, {left, y + 56 + more, w - 10, 9},
-            {left, y + 66 + more, valueX - 4 - left, 10}, {valueX, y + 67 + more, valueWidth, 9}, y + 81 + more};
+// The hint and the tray's line wrap where the game's window is narrow (the inventory's, in every language), and
+// the tray grows by a row of chips for each row past the first (`chipRows`): what is under them moves down, and
+// the panel stays on the game's window while it fits.
+inline constexpr float chipHeight = 11, chipPitch = 13, chipGap = 3, linePitch = 10, hintInset = 3, trayInset = 3;
+inline OwnPanel ownPanel(Box window, float valueWidth, int chipRows = 1, int hintLines = 1, int trayLines = 1) {
+    auto const past = [](int count, float pitch) { return static_cast<float>(std::max(count, 1) - 1) * pitch; };
+    float const hintMore = past(hintLines, linePitch), trayMore = past(trayLines, linePitch), chipMore = past(chipRows, chipPitch);
+    float const w = std::min(window.w - 8, 230.f), h = 98 + hintMore + trayMore + chipMore, x = window.x + (window.w - w) / 2;
+    float const y = std::max(window.y + 2, std::min(window.y + std::min(30.f, window.h / 4), window.y + window.h - h - 2));
+    float const left = x + 5, valueX = x + w - 5 - valueWidth, trayY = y + 25 + hintMore, under = trayY + 26 + trayMore + chipMore;
+    return {{x, y, w, h}, {left, trayY, w - 10, under - trayY}, {left, under + 5, w - 10, 9}, {left, under + 15, valueX - 4 - left, 10},
+            {valueX, under + 16, valueWidth, 9}, under + 30, trayY + 13 + trayMore};
 }
 // The pages the layout does not place: the tray.
 inline std::vector<Page> unplaced(Layout const& layout) {
@@ -136,7 +160,7 @@ inline std::vector<Page> unplaced(Layout const& layout) {
     return out;
 }
 // The tray's chips (L-478): the pages not placed, which a drag puts back, then the placed pages whose feature is
-// off. No panel shows those, so the tray says where they went; their place is kept and they cannot be dragged.
+// off. No panel shows those, so the tray says where they went; their place is kept and they cannot be dragged; a press on one opens the settings at its switch (`switchOf`).
 struct Chip {
     Page page = Page::Items;
     bool off = false;   // its feature is off: the chip says so
@@ -149,6 +173,17 @@ inline std::vector<Chip> trayChips(Layout const& layout, std::array<bool, pageCo
     for (int i = 0; i < pageCount; ++i)
         if (auto const page = static_cast<Page>(i); placedPage(layout, page) && !on[static_cast<size_t>(i)]) out.push_back({page, true, true});
     return out;
+}
+// The switch a page's "(off)" chip leads to in the settings (L-478): its feature's heading row, or, for Favorites
+// while Recipes is on, that feature's option.
+struct Switch {
+    std::string_view feature, option;
+    bool operator==(Switch const&) const = default;
+};
+inline Switch switchOf(Page page, bool recipesOn) {
+    if (page == Page::Plan) return {"plan", {}};
+    if (page == Page::Favorites && recipesOn) return {"recipes", "inventory.recipesFavorites"};
+    return {"recipes", {}};
 }
 // Where the chips stand in a tray whose first row starts at `x`, `y` and is `width` wide: one after another, a
 // chip that does not fit beside the last starting the next row (two "(off)" chips do not fit the inventory's window).

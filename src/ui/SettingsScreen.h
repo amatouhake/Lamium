@@ -18,7 +18,8 @@ void openSchematics(IClientInstance& client, int tab);
 // The settings page with the schematic keys.
 void openSchematicKeys(IClientInstance& client);
 // The settings at a feature's rows, opened over the item screen `overScreen` (the key help button, L-477 trial).
-void openFeatureKeys(IClientInstance& client, std::string_view feature, std::string const& overScreen);
+// With `option`, that option's row of the feature is selected (a page's switch, L-478).
+void openFeatureKeys(IClientInstance& client, std::string_view feature, std::string const& overScreen, std::string_view option = {});
 // The save prompt for the area chosen with the corner keys (L-93).
 void openSchematicSave(IClientInstance& client);
 // The schematic menu over the world (L-93).

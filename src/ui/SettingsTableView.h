@@ -76,6 +76,7 @@ int selectedRow();
 // after, so the row is there and in view.
 void expand(std::string_view featureId);
 void selectFeature(std::string_view featureId);
+void selectOption(std::string_view optionId);
 // Selects the row carrying an action's key, and with `capture` starts its
 // capture (L-423); `also` is a row kept in view with it (a stepper's other
 // key). False when the shown rows have none.

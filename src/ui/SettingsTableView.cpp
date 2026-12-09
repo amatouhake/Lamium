@@ -1726,6 +1726,11 @@ void selectFeature(std::string_view featureId) {
         if (rows[i].heading() && rows[i].feature->id == featureId) { selected = static_cast<int>(i); break; }
     first = SettingsTable::reveal(first, selected, displayed.visible);
 }
+void selectOption(std::string_view optionId) {
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (rows[i].kind == RowKind::Option && rows[i].option && rows[i].option->id == optionId) { selected = static_cast<int>(i); break; }
+    first = SettingsTable::reveal(first, selected, displayed.visible);
+}
 bool selectAction(input::Action action, bool capture, std::optional<input::Action> also) {
     for (size_t i = 0; i < rows.size(); ++i) {
         if (rowAction(rows[i]) != action) continue;

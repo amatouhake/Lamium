@@ -145,7 +145,7 @@ after using the first build. What is still open is in the L-item.
   keys in creative; by their bindings, unbound ones left out. A press on
   the button opens Lamium's settings at Recipes' rows (Plan's with
   Recipes off) over the item screen, where a key is bound, and Esc
-  returns; the tip's last line says so (L-477, a trial: `ui::open` admits
+  returns; the tip's last line says so (L-477: `ui::open` admits
   the one screen the press came from).
 - What the thing under the pointer does (L-369) stands right above the
   search row, small and faint, wrapped; nothing moves for it: closed,
@@ -319,7 +319,9 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   editor over the inventory, which the "Panel layout and look" link rows
   (Recipes, Plan) open after closing the settings; its own panel
   (`ownPanel`) also holds the panels' background opacity. A page whose feature is off has
-  no panel and stands in the editor's tray as a dimmed chip named "(off)" (L-478); each panel keeps one row; a region too low for one row lends
+  no panel and stands in the editor's tray as a dimmed chip named "(off)"; a press on it opens the settings at
+  its switch and arranging goes on after them, and a region with only such pages is drawn empty and takes a
+  drop beside them (L-478). The hint and the tray's line wrap on a narrow window. Each panel keeps one row; a region too low for one row lends
   its panels to a side on that screen. `BandPages.cpp` draws the
   favorites, the plan's list and the open container's line, which lies
   in the left region's last panel.

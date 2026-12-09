@@ -163,6 +163,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"band.page.favorites", "收藏"},
     {"band.page.plan", "计划"},
     {"band.pageOff", "{}（关）"},
+    {"band.offTip", "点击：在设置中打开它的开关"},
     {"recipes.plan.schematic", "包含蓝图尚需的材料"},
     {"recipes.plan.noChecked", "没有正在核对的放置"},
     {"feature.massCraft", "批量合成"},

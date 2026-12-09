@@ -5,9 +5,11 @@
 #include "ui/ListViewWidgets.h"
 #include "ui/Localization.h"
 #include "ui/SettingsRows.h"
+#include "ui/TextFit.h"
 #include "ui/Widgets.h"
 #include <algorithm>
 #include <string>
+#include <utility>
 
 namespace lamium::recipes::bandEditor {
 namespace {
@@ -24,7 +26,7 @@ struct Dragging {
 };
 std::optional<Dragging> dragging;
 struct Sizing {
-    int region = 0, first = 0;
+    int region = 0, first = 0, second = 0;
     float startShare = 0, startAt = 0, length = 0;
     band::Layout start, now;
 };
@@ -33,7 +35,9 @@ bool sliding = false; // the opacity's slider is held
 // The last frame's controls, for this frame's press.
 Box trayBox, resetBox, doneBox, trackBox;
 std::vector<std::pair<band::Page, Box>> chips; // the tray's chips that can be dragged
-struct Line { int region, first; Box box; float length; };
+std::vector<std::pair<band::Page, Box>> offChips; // those of placed pages whose feature is off: a press asks for the switch
+std::optional<band::Page> switchAsked;
+struct Line { int region, first, second; Box box; float length; };
 std::vector<Line> lines;
 
 std::string pageName(band::Page page) { return ui::translated("band.page." + std::string(band::pageNames[static_cast<size_t>(page)])); }
@@ -73,12 +77,13 @@ void dashed(MinecraftUIRenderContext& context, Box box, ui::Rgb color, float opa
 bool active() { return on; }
 void start(band::Page) {
     on = true, armed = false, sliding = false;
-    dragging.reset(), sizing.reset();
+    dragging.reset(), sizing.reset(), switchAsked.reset();
 }
 void stop() {
     on = false, armed = false, sliding = false;
-    dragging.reset(), sizing.reset();
+    dragging.reset(), sizing.reset(), switchAsked.reset();
 }
+std::optional<band::Page> takeSwitchAsked() { return std::exchange(switchAsked, std::nullopt); }
 band::Layout layout(band::Layout const& saved) {
     if (dragging && dragging->aim.preview) return *dragging->aim.preview;
     if (sizing) return sizing->now;
@@ -109,7 +114,7 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     if (sizing) {
         auto const region = sizing->region;
         float const at = band::across(region) ? px : py;
-        if (input.held) sizing->now = band::editor::resize(sizing->start, region, sizing->first, sizing->startShare, at - sizing->startAt, sizing->length);
+        if (input.held) sizing->now = band::editor::resize(sizing->start, region, sizing->first, sizing->startShare, at - sizing->startAt, sizing->length, sizing->second);
         else {
             save(sizing->now);
             sizing.reset();
@@ -130,11 +135,13 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
                 dragging = Dragging{drag, saved, placed, regions, trayBox, band::editor::aim(placed, regions, saved, drag, px, py, trayBox)};
             };
             auto chip = std::find_if(chips.begin(), chips.end(), [&](auto const& c) { return c.second.has(px, py); });
+            auto off = std::find_if(offChips.begin(), offChips.end(), [&](auto const& c) { return c.second.has(px, py); });
             auto line = std::find_if(lines.begin(), lines.end(), [&](Line const& l) { return l.box.has(px, py); });
-            if (chip != chips.end()) beginDrag({chip->first});
+            if (off != offChips.end()) switchAsked = off->first;
+            else if (chip != chips.end()) beginDrag({chip->first});
             else if (line != lines.end()) {
                 float const share = static_cast<float>(saved.regions[static_cast<size_t>(line->region)][static_cast<size_t>(line->first)].share);
-                sizing = Sizing{line->region, line->first, share, band::across(line->region) ? px : py, line->length, saved, saved};
+                sizing = Sizing{line->region, line->first, line->second, share, band::across(line->region) ? px : py, line->length, saved, saved};
             } else
                 for (auto const& panel : placed)
                     if (panel.shownIn == panel.region && panel.box.has(px, py)) { beginDrag({panel.page, panel.region, panel.index}); break; }
@@ -173,11 +180,14 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         for (size_t i = 0; i + 1 < placed.size(); ++i) {
             auto const& a = placed[i];
             auto const& b = placed[i + 1];
-            if (a.shownIn != b.shownIn || a.region != a.shownIn || b.region != b.shownIn || b.index != a.index + 1) continue;
+            // The next panel shown: pages switched off may lie between the two in the layout (L-478).
+            if (a.shownIn != b.shownIn || a.region != a.shownIn || b.region != b.shownIn || b.index <= a.index) continue;
             bool const side = band::across(a.region);
             Box const box = side ? Box{b.box.x - 1, a.box.y + 2, 3, a.box.h - 4} : Box{a.box.x + 2, b.box.y - 1, a.box.w - 4, 3};
             Box const area = regions.boxes[static_cast<size_t>(a.region)];
-            lines.push_back({a.region, a.index, box, side ? area.w : area.h});
+            std::vector<int> showing;
+            for (auto const& p : placed) if (p.region == a.region && p.shownIn == a.region) showing.push_back(p.index);
+            lines.push_back({a.region, a.index, b.index, box, band::editor::shareLength(shown, a.region, showing, side ? area.w : area.h)});
             bool const lit = box.has(px, py) || (sizing && sizing->region == a.region && sizing->first == a.index);
             fill(context, box.x, box.y, box.w, box.h, lit ? palette::accent : palette::white, lit ? 1.f : .35f);
         }
@@ -195,14 +205,21 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         chipNames.push_back(chip.off ? translated("band.pageOff", pageName(chip.page)) : pageName(chip.page));
         chipWidths.push_back(textWidth(context, chipNames.back()) + 10);
     }
-    float const panelWidth = band::editor::ownPanel(window, valueWidth).tray.w;
-    auto const chipRows = band::editor::chipRows(chipWidths, 0, 0, panelWidth - 6);
-    auto const own = band::editor::ownPanel(window, valueWidth, chipRows.rows);
+    // The hint and the tray's line on as many lines as they need: neither fits the inventory's window on one.
+    namespace be = band::editor;
+    auto const narrow = be::ownPanel(window, valueWidth);
+    auto wrapped = [&](std::string_view key, float width) {
+        return wrapLabel(translated(key), width, 3, [&](std::string_view part) { return textWidth(context, part); });
+    };
+    auto hintLines = wrapped("band.hint", narrow.box.w - 2 * be::hintInset), trayLines = wrapped("band.tray", narrow.tray.w - 2 * be::trayInset);
+    auto const chipRows = be::chipRows(chipWidths, 0, 0, narrow.tray.w - 2 * be::trayInset);
+    auto const own = be::ownPanel(window, valueWidth, chipRows.rows, static_cast<int>(hintLines.size()), static_cast<int>(trayLines.size()));
     float const x = own.box.x, y = own.box.y, w = own.box.w, h = own.box.h;
     panel(context, x, y, w, h, opacity::floating);
     frame(context, x, y, w, h, palette::white, .14f);
     label(context, x, y + 4, w, translated("band.title"), palette::text, Align::Center);
-    label(context, x, y + 14, w, translated("band.hint"), palette::faint, Align::Center);
+    for (size_t i = 0; i < hintLines.size(); ++i)
+        label(context, x + be::hintInset, y + 14 + static_cast<float>(i) * be::linePitch, w - 2 * be::hintInset, std::move(hintLines[i]), palette::faint, Align::Center);
     trackBox = backdrop ? own.track : Box{};
     if (backdrop) {
         float const value = std::get<float>(backdrop->read(*Runtime::instance().snapshot()));
@@ -213,13 +230,16 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     trayBox = own.tray;
     bool const trayLit = dragging && dragging->aim.target.kind == band::editor::Kind::Tray && dragging->aim.preview;
     frame(context, trayBox.x, trayBox.y, trayBox.w, trayBox.h, trayLit ? palette::warning : palette::white, trayLit ? 1.f : .2f);
-    label(context, trayBox.x + 3, trayBox.y + 2, trayBox.w - 6, translated("band.tray"), palette::faint);
-    chips.clear();
+    for (size_t i = 0; i < trayLines.size(); ++i)
+        label(context, trayBox.x + be::trayInset, trayBox.y + 2 + static_cast<float>(i) * be::linePitch, trayBox.w - 2 * be::trayInset, std::move(trayLines[i]), palette::faint);
+    chips.clear(), offChips.clear();
+    bool overOff = false;
     for (size_t i = 0; i < trayChips.size(); ++i) {
-        Box const chip{trayBox.x + 3 + chipRows.boxes[i].x, trayBox.y + 13 + chipRows.boxes[i].y, chipRows.boxes[i].w, chipRows.boxes[i].h};
+        Box const chip{trayBox.x + be::trayInset + chipRows.boxes[i].x, own.chipsY + chipRows.boxes[i].y, chipRows.boxes[i].w, chipRows.boxes[i].h};
         bool const fixed = trayChips[i].fixed;
         drawButton(context, chip.x, chip.y, chip.w, chip.h, std::move(chipNames[i]), !fixed && chip.has(px, py), ButtonKind::Plain, !fixed);
         if (!fixed) chips.push_back({trayChips[i].page, chip});
+        else offChips.push_back({trayChips[i].page, chip}), overOff = overOff || chip.has(px, py);
     }
     std::string const resetLabel = translated("hudEditor.resetAll"), resetConfirm = translated("confirm.resetLayout");
     std::string done = translated("hudEditor.done");
@@ -241,5 +261,8 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
         labelScaled(context, px + 10, py + 7, tw - 8, std::move(text), 1.f, warn ? palette::panel : palette::text, Align::Left, !warn);
     }
     late.tip.clear(), late.tipLines.clear();
+    // A chip that cannot be dragged says what a press on it does.
+    if (overOff && !dragging && !sizing && !sliding)
+        late.tip = translated("band.offTip"), late.tipTable.clear(), late.tipFoot.clear(), late.tipItems.clear(), late.tipGroup = false;
 }
 }

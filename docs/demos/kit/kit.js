@@ -68,6 +68,25 @@
     return Math.ceil(canvas.measureText(String(text)).width);
   };
 
+  // Lines of at most `width` units, at most `max` (TextFit.h wrapLabel): a break after a space, or beside a
+  // character that is not Latin.
+  L.wrap = (text, width, max = 3) => {
+    const lines = [];
+    let rest = String(text);
+    while (rest && lines.length < max) {
+      if (L.textWidth(rest) <= width || lines.length + 1 === max) { lines.push(rest); break; }
+      let fits = 0, at = 0;
+      for (let i = 1; i <= rest.length && L.textWidth(rest.slice(0, i)) <= width; i++) {
+        fits = i;
+        if (rest[i - 1] === ' ' || /[^\x00-\x7f]/.test(rest[i - 1]) || (rest[i] && /[^\x00-\x7f]/.test(rest[i]))) at = i;
+      }
+      const end = at || fits || 1;
+      lines.push(rest.slice(0, end).trimEnd());
+      rest = rest.slice(end).trimStart();
+    }
+    return lines;
+  };
+
   // ---- Primitives: each adds an absolutely placed element to `p` (a stage or a group) ----
   function box(p, x, y, w, h) {
     const e = document.createElement('div');
@@ -1846,7 +1865,8 @@
   //   window: the game window's width (the inventory's 176; 326 with its recipe book open, RecipeView.h
   //   planWindowWidth); backdrop: the panels' background opacity in percent; editing: false draws the item
   //   screen without the editor. The editor's own panel holds the panels' background opacity, its name over
-  //   the slider (BandEditor.h ownPanel, L-470); onSlide(percent) makes its track clickable. For the record
+  //   the slider (BandEditor.h ownPanel, L-470), and its hint and the tray's line wrap where the window is
+  //   narrow (L-478); onSlide(percent) makes its track clickable. For the record
   //   of that choice: look: false (the editor before it), {name, layout: 'line'} (the one-line proposal).
   L.bandEditor = (stage, o = {}) => {
     const SW = stage.size.width, SH = stage.size.height;
@@ -1890,14 +1910,19 @@
     // The editor's own panel over the game's window.
     const look = o.look === false ? null : o.look || {}, stacked = look && look.layout !== 'line', extra = look ? (stacked ? 24 : 14) : 0;
     const pattern = L.t('band.backdrop'), ownName = pattern.slice(0, pattern.lastIndexOf(': ', pattern.indexOf('{')));
-    const w = Math.min(win.w - 8, 230), x = win.x + (win.w - w) / 2, y = win.y + Math.min(30, win.h / 4), h = 74 + extra;
+    const w = Math.min(win.w - 8, 230), x = win.x + (win.w - w) / 2;
+    // Today's editor wraps its two lines; the records of the looks before it keep them on one, cut as they were.
+    const today = !!look && stacked && !look.name;
+    const hint = today ? L.wrap(L.t('band.hint'), w - 6) : [L.t('band.hint')], trayLine = today ? L.wrap(L.t('band.tray'), w - 16) : [L.t('band.tray')];
+    const hintMore = (hint.length - 1) * 10, trayMore = (trayLine.length - 1) * 10, more = hintMore + trayMore, h = 74 + extra + more;
+    const y = Math.max(win.y + 2, Math.min(win.y + Math.min(30, win.h / 4), win.y + win.h - h - 2));
     L.panel(g, x, y, w, h, { floating: true, frame: true });
     L.label(g, x, y + 4, w, L.t('band.title'), { align: 'center' });
-    L.label(g, x, y + 14, w, L.t('band.hint'), { color: 'faint', align: 'center' });
-    L.frame(g, x + 5, y + 25, w - 10, 26, 'white', .2);
-    L.label(g, x + 8, y + 27, w - 16, L.t('band.tray'), { color: 'faint' });
+    hint.forEach((line, i) => L.label(g, x + 3, y + 14 + i * 10, w - 6, line, { color: 'faint', align: 'center' }));
+    L.frame(g, x + 5, y + 25 + hintMore, w - 10, 26 + trayMore, 'white', .2);
+    trayLine.forEach((line, i) => L.label(g, x + 8, y + 27 + hintMore + i * 10, w - 16, line, { color: 'faint' }));
     if (look) { // a settings row's slider with its value (SettingsTable::sliderValueFor), in the panel's width
-      const name = look.name ? L.pick(look.name) : ownName, value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55;
+      const name = look.name ? L.pick(look.name) : ownName, value = backdrop + '%', vw = L.textWidth('100%') + 2, inner = w - 10, ly = y + 55 + more;
       const nameW = stacked ? inner : Math.min(L.textWidth(name) + 1, inner - 4 - T.sliderTrackMin - 4 - vw);
       const sx = stacked ? x + 5 : x + 5 + nameW + 4, sy = stacked ? ly + 11 : ly, sw = x + w - 5 - vw - 4 - sx;
       L.label(g, x + 5, ly + 1, nameW, name);
@@ -1915,7 +1940,7 @@
     }
     const reset = L.t('hudEditor.resetAll'), done = L.t('hudEditor.done');
     const resetW = Math.max(L.textWidth(reset), L.textWidth(L.t('confirm.resetLayout'))) + 10, doneW = L.textWidth(done) + 10;
-    const bx = x + (w - resetW - 4 - doneW) / 2, by = y + 57 + extra;
+    const bx = x + (w - resetW - 4 - doneW) / 2, by = y + 57 + extra + more;
     L.button(g, bx, by, resetW, 12, reset, { kind: 'danger' });
     L.button(g, bx + resetW + 4, by, doneW, 12, done, { kind: 'primary' });
     out.panel = { x, y, w, h };

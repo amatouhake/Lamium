@@ -166,6 +166,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"band.page.favorites", "Favorites", "お気に入り"},
     {"band.page.plan", "Plan", "計画"},
     {"band.pageOff", "{} (off)", "{}（オフ）"},
+    {"band.offTip", "Click: open its switch in the settings", "クリック: 設定のスイッチを開く"},
     {"recipes.plan.schematic", "Include what the schematic still needs", "設計図の残りを含める"},
     {"recipes.plan.noChecked", "No placement checked", "照合中の配置なし"},
     {"feature.massCraft", "Mass craft", "まとめてクラフト"},

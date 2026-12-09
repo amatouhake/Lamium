@@ -10,6 +10,7 @@
 #include "features/inspection/hover/HoverTracker.h"
 #include "features/inspection/render/HeldItem.h"
 #include "features/inspection/render/ItemIcon.h"
+#include "features/recipes/BandEditor.h"
 #include "features/recipes/BandEditorDraw.h"
 #include "features/recipes/BandPages.h"
 #include "features/recipes/CountEdit.h"
@@ -469,6 +470,8 @@ bool windowOf(ScreenView& view, glm::vec2& at, glm::vec2& size, float& left) {
 }
 // The bands' editor asked for from the settings (L-375): the page, and when the inventory was asked for.
 std::optional<band::Page> pendingEdit;
+// The editor's "(off)" chip opened the settings over this screen (L-478): arranging goes on when they close.
+std::string editAway;
 std::chrono::steady_clock::time_point editAsked{}, inventoryAsked{};
 // With the settings gone and the game's HUD in front, the inventory is opened once for the editor.
 void openInventoryForEdit(ScreenView& screenView) {
@@ -601,6 +604,8 @@ bool readScreen(Frame& f) {
     auto& screenView = f.screenView;
     auto& cost = f.cost;
     if (pendingEdit) openInventoryForEdit(screenView);
+    // Back in the game without the item screen (it was closed under the settings): nothing to go on with.
+    if (!editAway.empty() && screenView.mHasFocus && screenView.getScreenName() == "hud_screen" && !ui::ownsInput()) editAway.clear();
     // Several screens are drawn a frame (the HUD under a container); any but a focused item screen is not
     // this list's business and changes nothing here.
     std::string const screenName = screenView.mHasFocus && screenView.mController && screenView.mController->_isContainerScreen()
@@ -700,7 +705,10 @@ void placeParts(Frame& f) {
     auto const regions = band::regionsAround(screen.x, screen.y, coverLeft, right, at.y - tabs.above, at.y + size.y, viewLayout.hintY() - 1);
     // Asked for from the settings, the editor starts on the first item screen drawn.
     // A screen the game closed (a death, the server) and opened again: arranging ended with it.
-    if (bandEditor::active() && !fresh()) bandEditor::stop();
+    // Not the one the editor's own press put the settings over (`editAway`): there arranging goes on.
+    bool const back = bandEditor::active() && !fresh();
+    if (back && editAway != screenName) bandEditor::stop();
+    if (back || !bandEditor::active()) editAway.clear();
     if (pendingEdit) closeViews(), bandEditor::start(*pendingEdit), pendingEdit.reset(), editScreen = screenName;
     if (bandEditor::active() && screenName != editScreen) bandEditor::stop();
     bool const editing = bandEditor::active();
@@ -1028,6 +1036,14 @@ void drawBands(Frame& f) {
         bandEditor::draw(context, {px, py, editPress, leftHeld.load(), input.close}, prefs->inventory.bands, regions, pagesOn, placed,
                          {windowLeft, at.y, at.x + size.x - windowLeft, size.y}, late);
     if (editing) input.close = false;
+    // L-478: an "(off)" chip's press opens the settings at that page's switch, over this screen (as the key help does).
+    if (auto page = bandEditor::takeSwitchAsked()) {
+        auto const to = band::editor::switchOf(*page, f.recipesOn);
+        editAway = screenName;
+        clientTasks::post([feature = std::string(to.feature), option = std::string(to.option), over = screenName] {
+            if (auto client = ll::service::getClientInstance()) ui::openFeatureKeys(*client, feature, over, option);
+        });
+    }
     cost.at("bands");
     if (!pressed) input.clicks.clear();
 }

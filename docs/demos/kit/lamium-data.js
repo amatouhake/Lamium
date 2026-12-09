@@ -1171,6 +1171,7 @@ window.LAMIUM_DATA = {
  "band.page.favorites": ["Favorites","お気に入り","收藏","收藏"],
  "band.page.plan": ["Plan","計画","计划","計畫"],
  "band.pageOff": ["{} (off)","{}（オフ）","{}（关）","{}（關）"],
+ "band.offTip": ["Click: open its switch in the settings","クリック: 設定のスイッチを開く","点击：在设置中打开它的开关","點擊：在設定中開啟它的開關"],
  "recipes.plan.schematic": ["Include what the schematic still needs","設計図の残りを含める","包含蓝图尚需的材料","包含藍圖尚需的材料"],
  "recipes.plan.noChecked": ["No placement checked","照合中の配置なし","没有正在核对的放置","沒有正在核對的放置"],
  "feature.massCraft": ["Mass craft","まとめてクラフト","批量合成","批量合成"],

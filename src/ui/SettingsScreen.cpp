@@ -1609,14 +1609,16 @@ void openSchematicKeys(IClientInstance& current) {
     if (openedNow) seedOpener(input::Action::OpenSchematicKeys);
     if (!prompt && !savePrompt) screen::showFeatureKeys("schematic");
 }
-void openFeatureKeys(IClientInstance& current, std::string_view feature, std::string const& overScreen) {
+void openFeatureKeys(IClientInstance& current, std::string_view feature, std::string const& overScreen, std::string_view option) {
     std::lock_guard lock(mutex);
     ScreenToasts screenToasts;
     if (scene) return;
     overItemScreen = overScreen;
     open(current);
     overItemScreen.clear();
-    if (scene && !prompt && !savePrompt) screen::showFeatureKeys(feature);
+    if (!scene || prompt || savePrompt) return;
+    screen::showFeatureKeys(feature);
+    if (!option.empty()) table_view::selectOption(option);
 }
 void openSchematicSave(IClientInstance& current) {
     std::lock_guard lock(mutex);

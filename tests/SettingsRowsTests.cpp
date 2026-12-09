@@ -1,3 +1,4 @@
+#include "features/recipes/BandEditor.h"
 #include "app/PausedFeatures.h"
 #include "features/map/MapCave.h"
 #include "ui/SettingsRows.h"
@@ -897,6 +898,20 @@ void settingsRowsTests() {
     // Placement mode is saved but left out until something reads it (L-338).
     for (auto const& option : settings::options)
         if (!ui::editorOnly(option)) ++listed;
+    {
+        // L-478: every switch an "(off)" chip of the panel editor leads to is a row the settings can land on.
+        namespace be = lamium::recipes::band::editor;
+        using lamium::recipes::band::Page;
+        bool found = true;
+        for (auto const& to : {be::switchOf(Page::Items, false), be::switchOf(Page::Favorites, true), be::switchOf(Page::Favorites, false), be::switchOf(Page::Plan, true)}) {
+            found = found && std::any_of(ui::features.begin(), ui::features.end(), [&](ui::FeatureInfo const& feature) { return feature.id == to.feature; });
+            if (!to.option.empty()) {
+                auto const* option = settings::find(to.option);
+                found = found && option && option->feature == to.feature && !ui::editorOnly(*option);
+            }
+        }
+        check(found, "the panel editor's off chips lead to a feature's heading or to an option listed under it");
+    }
     check(ui::editorOnly(*settings::find("inventory.recipesBackdrop")) && ui::editorOnly(*settings::find("hud.info.background"))
               && !ui::editorOnly(*settings::find("interface.hudBackgroundOpacity")),
           "a HUD element's look and the panels' opacity are set in their editors, the HUD's opacity in the list (L-470)");
