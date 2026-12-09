@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## No "cannot go here" on the press that grabs a panel (2026-12-10)
+
+`0a41cccc` on main (DLL SHA-256
+`28a197ded6d1284419714d3a0fd07c0c6649d4cc7696cd1997fdae9956a83449`),
+1.26.60.05 Dev, by the maintainer.
+- OK: in the Panel layout editor a press on a panel, or on a page in the
+  tray, no longer shows the yellow "cannot go here" for a moment.
+- OK: a panel carried over the game's window still says so; dropping and
+  swapping as before.
+
+Not looked at: a panel lent to another side on this screen.
+
 ## Rows that lean on more than one row stay lit (L-476, 2026-12-09)
 
 `f518e7ce` on main (DLL SHA-256
