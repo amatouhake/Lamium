@@ -9,16 +9,14 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-0.11.0: main as of the version bump (maintainer 2026-12-10). The changes
-since 0.10.4 were reviewed and the review's fixes checked in game on
-`d553ea0d`, and the version bump's CI package passed the smoke with a
-0.10.4 settings file on `1a91038e` (VALIDATION-LOG 2026-12-10). Left: the
-tag on that commit, the release notes and publishing.
+Not decided yet (BACKLOG "Current execution order" 9).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
+Left from 0.11.0 (published 2026-12-10): the published ZIP itself, and
+levimc.org and LeviLauncher offering it.
 Left from 0.10.4 (published 2026-12-04): the published ZIP itself, and
 levimc.org and LeviLauncher offering it.
 Left from 0.10.3 (published 2026-12-03): the published ZIP itself, and
@@ -35,7 +33,7 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
-### Left from work after 0.10.4
+### Left from 0.11.0
 
 - The panels' opacity (L-470; the editor's slider, its reset and the row's
   removal seen 2026-12-10, `841a43cd`; the link's name `9f60a7ba`), not
