@@ -48,7 +48,7 @@ Fly the view freely while the player stays in place. Toggle keeps its position t
 |---|---|---|
 | Activation | Toggle | Hold: active while the key is held, ending on key release or input focus loss. Toggle: each press turns it on or off. A wheel binding always toggles. |
 | Leave when the body is hit | Off | Ends FreeCamera and returns to the body's view whenever the body is hit, even by a snowball that does no damage. Ongoing damage such as fire, poison or hunger ends it too. |
-| Position reference | Player | Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position. |
+| Position reference | World | Player follows the body's movement. World keeps the camera at its world position even when the player falls or is pushed. Changing this during flight keeps the current camera position. |
 | Flight speed | 20 blocks/s | Base flight speed. Sprint while moving forward for twice the horizontal speed. Range: 5 to 100 |
 | Increase speed | — | Runs once per press. |
 | Decrease speed | — | Runs once per press. |

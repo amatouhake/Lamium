@@ -13,7 +13,7 @@ Settings (Camera): Zoom with Activation (Hold default), magnification (2x-50x),
 Wide-angle view (off), Reset on release (on), magnification HUD element (on); Freelook with
 Activation and starting view (first, rear third default, front third);
 FreeCamera with Activation (Toggle default), flight speed (5-100 blocks/s,
-default 20), Position reference (Player default, World), Hide while flying
+default 20), Position reference (Player, World default), Hide while flying
 (nothing, hand default, hand and hotbar, whole HUD), Leave on hit (off: any
 hit, even without damage, ends FreeCamera; L-126), Underground hold (a
 slider: no underground view, or how long the spectator culler stays after

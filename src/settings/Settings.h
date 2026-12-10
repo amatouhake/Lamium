@@ -59,7 +59,7 @@ struct Settings {
         bool freelookToggle = false;
         int freelookStartPerspective = 1; // First person, rear third, front third.
         bool freeCameraToggle = true;
-        bool freeCameraWorldFixed = false;
+        bool freeCameraWorldFixed = true;
         bool freeCameraLeaveOnHit = false; // L-126: any hit, even without damage, ends FreeCamera.
         int freeCameraHide = 1; // L-191: hidden while flying: 0 nothing, 1 hand, 2 hand and hotbar, 3 whole HUD.
         // L-214: how long the underground view stays after leaving terrain:

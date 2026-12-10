@@ -237,19 +237,18 @@ void settingsStoreTests() {
     }
     {
         check(decodeSettings("{}").camera.freeCameraSpeed == 20, "older settings retain the original FreeCamera speed");
-        check(!decodeSettings("{}").camera.freeCameraWorldFixed,
-              "older settings keep player-relative FreeCamera motion");
+        check(!decodeSettings(R"({"camera":{"freeCameraWorldFixed":false}})").camera.freeCameraWorldFixed,
+              "a saved Player reference is kept");
         Settings reference;
         auto* option = settings::find("camera.freeCameraWorldFixed");
-        check(option && std::get<settings::ChoiceValue>(option->read(reference)).label == "cameraReference.player",
-              "the FreeCamera reference row defaults to Player");
-        option->adjust(reference, 1);
-        check(reference.camera.freeCameraWorldFixed
-              && std::get<settings::ChoiceValue>(option->read(reference)).label == "cameraReference.world"
-              && decodeSettings(R"({"camera":{"freeCameraWorldFixed":true}})").camera.freeCameraWorldFixed,
-              "the reference choice selects and loads world fixation");
+        check(option && std::get<settings::ChoiceValue>(option->read(reference)).label == "cameraReference.world",
+              "the FreeCamera reference row defaults to World");
         option->adjust(reference, -1);
-        check(!reference.camera.freeCameraWorldFixed, "the reference choice can return to Player");
+        check(!reference.camera.freeCameraWorldFixed
+              && std::get<settings::ChoiceValue>(option->read(reference)).label == "cameraReference.player",
+              "the reference choice selects Player");
+        option->adjust(reference, 1);
+        check(reference.camera.freeCameraWorldFixed, "the reference choice can return to World");
         check(decodeSettings(R"({"camera":{"freeCameraSpeed":999}})").camera.freeCameraSpeed == 100
               && decodeSettings(R"({"camera":{"freeCameraSpeed":1}})").camera.freeCameraSpeed == 5
               && decodeSettings(R"({"camera":{"freeCameraSpeed":23}})").camera.freeCameraSpeed == 25,
@@ -938,12 +937,12 @@ void settingsStoreTests() {
     }
     {
         Settings selected;
-        selected.camera.freeCameraWorldFixed = true;
+        selected.camera.freeCameraWorldFixed = false;
         selected.visuals.hideEffects = false;
         selected.visuals.hideWeather = selected.visuals.hideParticles = true;
         writeSettings(path,selected);
         auto restored = readSettings(path);
-        check(restored.camera.freeCameraWorldFixed, "world reference survives saving and restarting");
+        check(!restored.camera.freeCameraWorldFixed, "the Player reference survives saving and restarting");
         check(!restored.visuals.hideEffects && restored.visuals.hideWeather && restored.visuals.hideParticles,
               "saving a disabled master retains both selected effects across restart");
     }
