@@ -278,6 +278,7 @@ switch at the bottom of the map is the same setting. Saved per local world,
 or per server address and port.
 
 - Zooms out until everything explored fits on the screen.
+- A dimension an add-on adds gets a tab of its own once part of it is recorded.
 - A side panel lists waypoints, placed schematics and shapes.
 - Right-click a place or a waypoint to add a waypoint, teleport (where
   allowed) or copy its coordinates; on the ground also copy the seed or

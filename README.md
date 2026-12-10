@@ -23,7 +23,7 @@
 
 ## Status
 
-Lamium 0.10.4 is an early (0.x) release. The main settings, hotkey, HUD,
+Lamium 0.11.0 is an early (0.x) release. The main settings, hotkey, HUD,
 target card, camera and overlay flows have been exercised in Minecraft on a
 local single-player setup. Map features also have external BDS checks;
 server coverage for other features, controllers and broad resource-pack/graphics
@@ -153,8 +153,8 @@ requests are handled.
 
 **World**
 
-- Some servers may treat seeing mobs and players through walls (Radar, Block
-  highlight's "Through walls") as unfair.
+- Some servers may treat seeing mobs and players through walls (Radar, Entity
+  highlight, Block highlight's "Through walls") as unfair.
 - Map areas recorded before 0.7.0 keep their old colors for add-on blocks
   until they are scanned again.
 - Radar mob faces: a saved setting from before keeps dots; switch "Faces

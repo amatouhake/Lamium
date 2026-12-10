@@ -9,10 +9,13 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-Not decided yet (BACKLOG "Current execution order" 8).
-
-Release notes: player names on the maps are off by default from L-453;
-existing installs lose them until Radar's "Always show names" is switched on.
+0.11.0: main as of the version bump (maintainer 2026-12-10). The changes
+since 0.10.4 were reviewed and the review's fixes checked in game on
+`d553ea0d` (VALIDATION-LOG 2026-12-10). Left: the smoke of the version bump
+commit's CI package with a settings file from 0.10.4: it loads as 0.11.0,
+the file's minimap size (L-457) and "Show in the world" (L-471) arrive
+converted, the settings' names, help, rows, sliders and badges read right
+(L-465 to L-469), and a look at the new features.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
