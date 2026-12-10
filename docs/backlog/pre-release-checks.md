@@ -11,11 +11,9 @@ Do not infer game success from a build or unit-test result.
 
 0.11.0: main as of the version bump (maintainer 2026-12-10). The changes
 since 0.10.4 were reviewed and the review's fixes checked in game on
-`d553ea0d` (VALIDATION-LOG 2026-12-10). Left: the smoke of the version bump
-commit's CI package with a settings file from 0.10.4: it loads as 0.11.0,
-the file's minimap size (L-457) and "Show in the world" (L-471) arrive
-converted, the settings' names, help, rows, sliders and badges read right
-(L-465 to L-469), and a look at the new features.
+`d553ea0d`, and the version bump's CI package passed the smoke with a
+0.10.4 settings file on `1a91038e` (VALIDATION-LOG 2026-12-10). Left: the
+tag on that commit, the release notes and publishing.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
@@ -66,12 +64,12 @@ release. Look at an entry when its feature misbehaves or is changed.
   transfer's gesture rows and the number rows offer no key; a key on Night
   vision's "Even brightness" changes the light at once (not told from the
   code).
-- Badges (L-465, `xmake` tests only, not seen in game): Minimap, Map
+- Badges (L-465, the map features' badges seen gone on `1a91038e`): Minimap, Map
   marks, Radar, Waypoints, World map, Inventory transfer and Enchantment order
   show no purple Experimental badge in the settings; the
   nine that keep it still do (Recipes, Schematics ...); no feature's
   switch changed on a fresh settings file.
-- Number rows (L-469, `xmake` tests only, not seen in game): Auto
+- Number rows (L-469, looked through as a whole on `1a91038e`): Auto
   attack's "Periodic interval" is a slider whose whole value shows (its
   track is short in Japanese: is it usable?), drags over 1 to 20, by 5 to
   100, by 100 to 1200, and keeps a typed 37 (`+`
@@ -80,13 +78,13 @@ release. Look at an entry when its feature misbehaves or is changed.
   old file's 0 arrives there; "Remove temporary ones within" says "Never"
   at the left; Fake offhand's "Target slot" says "Hotbar 9"; a settings
   file loses `placementMode` on the next save.
-- Held keys (L-471, `xmake` tests only, not seen in game): a settings
+- Held keys (L-471, looked through as a whole on `1a91038e`): a settings
   file saved with "Show in the world" at Always arrives on, at the other
   two values off; the key bound before to that row now sits on the
   row "Flip while held" under it and hides the markers while the switch is
   on, shows them while it is off; Radar's "Swap while held" does what the
   row's key did.
-- Settings rows (L-468, `xmake` tests only, not seen in game): Tool
+- Settings rows (L-468, looked through as a whole on `1a91038e`): Tool
   switch's "Fetch into" dims while "Fetch from inventory" is off and its
   footer names that row; Info HUD's "Name display" stays lit while
   Dimension or Biome is on; Minimap lists the map's text rows and dims them
@@ -94,12 +92,12 @@ release. Look at an entry when its feature misbehaves or is changed.
   now", "Swap now" and "Fake offhand activation" are the last rows of
   their features; Game HUD's parts read chat, paper doll, scoreboard, boss
   bars.
-- Settings help (L-467, `xmake` tests only, not seen in game): in Japanese,
+- Settings help (L-467, looked through as a whole on `1a91038e`): in Japanese,
   the footer under Debug view's "Row name style", Target info's "Health"
   and Sneak placement's "Method" shows the row's own help and fits its two
   lines; Game HUD's "Chat" help says 移動 and ゲームのまま; Auto attack's
   mode help reads in です・ます with ティック.
-- Settings names (L-466, `xmake` tests only, not seen in game): the
+- Settings names (L-466, looked through as a whole on `1a91038e`): the
   renamed rows read right in Japanese and in one Chinese (Game HUD and
   its values, Used slots HUD, Death layout restore, the Map marks rows,
   Zoom's Smoothness, the distance rows); the Info HUD's day line reads

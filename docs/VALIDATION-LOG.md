@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## 0.11.0 release smoke (2026-12-10)
+
+The commit's CI package of `1a91038e` (run 48470037549, DLL SHA-256
+`2eaa05fb0b48373d792bc66e5027589d839deb46d02733dd8c025d696fed3941`,
+manifest 0.11.0), DLL, PDB and manifest copied into the 1.26.60.05 Dev
+instance with the everyday instance's 0.10.4 settings file, the
+maintainer, all five items of the checklist:
+- Seen: the game starts, a world loads, the settings open and show version
+  0.11.0 with the everyday instance's settings.
+- Seen: the minimap about the size it was and as wide (saved at 150 % and
+  128 blocks, read as 115 % and 128, L-457); "Show in the world", saved as
+  while the key is held, off, with the markers shown while the key is held
+  (L-471).
+- Seen: the settings' names, help and row order through every page, no
+  Experimental badge on the five map features, Auto attack's interval
+  slider usable (L-465 to L-469).
+- Seen: Smooth camera, Entity highlight, the redstone power overlay, a map
+  area saved as an image, a shulker box's and a bundle's contents.
+- Seen: a changed setting kept over a restart of the game.
+- The log (read by the agent): no error; one warning, the Recipes' slow
+  frame notice of 17 ms as the item list was first drawn. The saved file
+  differs from 0.10.4's only by the conversions, the new rows and what was
+  changed in play.
+Not seen: the tag's own build (a fresh build of the same commit), servers.
+
 ## Two code-review fixes since 0.10.4 (2026-12-10)
 
 `d553ea0d` on main (DLL SHA-256
