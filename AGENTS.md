@@ -51,7 +51,7 @@ xmake build LamiumNativeTests && xmake run LamiumNativeTests   # SDK-type tests
 - Run `LamiumTests` after every change; it must print no failures. Before
   every push run `pwsh -File scripts/Check-All.ps1`: every check CI runs
   that needs no build (game inventory, capabilities, backlog, docs, UI
-  tokens, includes, lifecycle, game reads, start pages, demos), all of them
+  tokens, includes, lifecycle, game reads, start pages, demos, test calls), all of them
   even when one fails; push only when it passes. A change to the README's Status or Install updates the start
   pages (`README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`) with it. A change to a
   color, size, settings row or string also regenerates the mockup data
@@ -101,13 +101,17 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
    lock the player switched on (Permanent sneak and sprint, Auto attack/use)
    stays on through focus loss, and an automatic item move that holds no
    input and ends by itself may finish. Each feature's answer is a line in
-   docs/LIFECYCLE.md.
+   docs/LIFECYCLE.md. A feature's `stop()` is idempotent and safe without a
+   `start()`: Runtime stops every row, also one skipped at start.
 4. **Settings**: field in `Settings.h`, entry in `Options.h`, load/save in
    `SettingsStore.cpp` (tolerate missing keys), row in `SettingsRows.h`,
    strings in all four languages. The tests catch most omissions.
 5. **Actions**: append to `enum Action` and `actions` in `Binding.h` (never
    reorder; ids are saved), toggles in `ToggleAction.h`, presses in
-   `Actions.cpp`. Press/Hold/Toggle is decided by the action.
+   `Actions.cpp`. Press/Hold/Toggle is decided by the action. An action that
+   does more than flip or step a setting calls a function of its feature;
+   `Actions.cpp` routes. Reactions to a settings change go in
+   `Runtime::save()`, per-frame play work in `app/PlayFrame.cpp`.
 6. **Translations**: English, Japanese, `zh_CN` and `zh_TW` for every key;
    the Chinese files keep `Translations.h`'s order (the build checks it).
    Keep `Name: {}` labels with an ASCII ": ". See docs/TRANSLATING.md.
@@ -133,8 +137,11 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
 - Terse, few comments, comments explain *why*. Match the surrounding style;
   UI controls still come from the shared widgets (rule 7).
 - C++20, no exceptions across hook boundaries (`noexcept` handlers catch).
+  A new `catch (...)` on a path that moves items, holds input or changes
+  game state logs a bounded number of times (a `TraceBudget`,
+  `app/TraceLog.h`) instead of being empty.
 - Tests use `check(bool, "what must hold")` in `tests/*Tests.cpp`, declared
-  and called from `main` in `tests/CameraTests.cpp`.
+  and called from `main` in `tests/CameraTests.cpp` (`Check-TestCalls.ps1`).
 - Never copy code, strings, assets or distinctive constants from other mods.
   [docs/PROVENANCE.md](docs/PROVENANCE.md) lists reference-only projects
   (do not open their source) and where another mod may be named at all.
