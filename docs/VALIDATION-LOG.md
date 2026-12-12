@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Borrowed effect icons (2026-12-12, L-482)
+
+`7acd1193` (DLL SHA-256
+`6b05a647e33422829409577cb4830b92010471117e9f54550a25540ce40ee28a`) and
+`cc6b300f` (`385db08b70c61b1d942cc0bd3c25b2fee65a9a06ca1889148e1a5a425af2366f`),
+1.26.60.05 Dev, local world, by the maintainer: Saturation shows the hunger
+drumstick in the three content choices and flashes under 10 seconds in icons
+only; Instant Health and Instant Damage given by command stay for minutes and
+show the heart and the heart outline. All are told apart from Hunger's icon,
+but at twice their 9 pixels they look larger and coarser than the effect icons
+beside them. Not seen: servers, other GUI scales.
+
 ## Icon flash with animations off (2026-12-12, L-481)
 
 `e008b942` (DLL SHA-256
