@@ -37,8 +37,8 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 - Icon-only status effects HUD (L-481; the content choices, compact icons,
   flashing, warning switch, beacon and infinite effects checked locally
-  2026-12-12, `4117109d`), not seen: servers, Pocket UI, other GUI scales
-  and languages.
+  2026-12-12, `4117109d`), not seen: the flash with animations off,
+  servers, Pocket UI, other GUI scales and languages.
 - The panels' opacity (L-470; the editor's slider, its reset and the row's
   removal seen 2026-12-10, `841a43cd`; the link's name `9f60a7ba`), not
   seen: the Items category's reset putting the opacity back to 50 %.
