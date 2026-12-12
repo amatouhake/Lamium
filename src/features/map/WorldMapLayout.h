@@ -1,0 +1,251 @@
+#pragma once
+#include "features/map/MapMarks.h"
+#include "features/map/WorldMapView.h"
+#include <algorithm>
+#include <array>
+#include <optional>
+#include <vector>
+
+namespace lamium::map::world_layout {
+// The world map controls' rectangles and hit list. Pure; WorldMap.cpp draws
+// from these rectangles and only adds hit entries in the order the layers are
+// drawn, since later entries take the cursor.
+
+struct Rect {
+    float x = 0, y = 0, w = 0, h = 0;
+};
+inline constexpr bool contains(Rect rect, float x, float y) {
+    return x >= rect.x && y >= rect.y && x < rect.x + rect.w && y < rect.y + rect.h;
+}
+inline constexpr Rect inflated(Rect rect, float by) {
+    return {rect.x - by, rect.y - by, rect.w + 2 * by, rect.h + 2 * by};
+}
+
+enum class Target {
+    None, Overworld, Nether, End,
+    OtherDimensions, OtherPanel, OtherDimension, // "+N", its panel, and a custom dimension's tab or row (L-445).
+    CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
+    Center, Recording, Waypoints, Close, Menu,
+    LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
+    InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
+    NoticeFolder, // The saved image notice's Open folder (L-462).
+    AreaPlate, AreaSave, // The chosen area's size plate and its Save as image button (L-462).
+    // The side panel: its background, header buttons, list and editor.
+    Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Temporary, Swatch, Delete, OpenScreen,
+    PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
+    Bulk // A button of the selection pane shown while several rows are selected (L-190).
+};
+struct Hit {
+    float x, y, w, h;
+    Target target;
+    int item = -1;
+    MarkKey mark{}; // List rows and their switches: the entry they stand for.
+};
+inline constexpr Hit hit(Rect rect, Target target, int item = -1, MarkKey mark = {}) {
+    return {rect.x, rect.y, rect.w, rect.h, target, item, mark};
+}
+inline Hit const* hitAt(std::vector<Hit> const& hits, float x, float y) {
+    // Later entries are drawn on top.
+    for (auto it = hits.rbegin(); it != hits.rend(); ++it)
+        if (contains({it->x, it->y, it->w, it->h}, x, y)) return &*it;
+    return nullptr;
+}
+
+// The top bar's adaptive form. 2: one row with named switches, 1: one row of
+// symbols, 0: switches on a second row, -1 when even that does not fit.
+inline int topBarShape(float screenW, float brandW, float dimensionsW, float extraW, float reserveW,
+                       float rightW, float namedW, float iconsW) {
+    auto fit = [&](float width) { return 4 + brandW + dimensionsW + extraW + reserveW + 8 + width + 8 + rightW + 4 <= screenW; };
+    return fit(namedW) ? 2 : fit(iconsW) ? 1 : fit(-8) ? 0 : -1;
+}
+struct TopBarForm {
+    bool compact = false, oneRow = true;
+    float switchesW = 0;
+};
+inline TopBarForm topBarForm(float screenW, float brandW, float dimensionsW, float terrainW,
+                             float rightW, float namedW, float iconsW) {
+    auto fits = [&](float width) { return 4 + brandW + dimensionsW + terrainW + 8 + width + 8 + rightW + 4 <= screenW; };
+    bool const namedFits = fits(namedW), iconFits = fits(iconsW);
+    TopBarForm out{!namedFits, namedFits || iconFits, namedFits ? namedW : iconsW};
+    if (!out.oneRow) {
+        // The switches alone move to a second row; keep their names if they
+        // fit there, otherwise use the symbols.
+        out.compact = 4 + namedW > screenW;
+        out.switchesW = out.compact ? iconsW : namedW;
+    }
+    return out;
+}
+// Rectangles of the top bar's controls after its widths and form are known.
+// `tabWidths` is in draw order: the three vanilla dimensions, then custom ones.
+struct TopBarInput {
+    float screenW = 0, brandW = 0;
+    std::vector<float> tabWidths;
+    bool more = false;
+    float moreWidth = 0, moreGap = 0;
+    bool terrain = false;
+    float terrainWidth = 0;
+    float closeW = 0, centerW = 0, waypointsW = 0;
+    std::array<float, 3> switchWidths{};
+    float infoW = 0, switchesW = 0;
+    bool compact = false, oneRow = true;
+    float buttonH = 0, rowH = 0;
+};
+struct TopBarLayout {
+    float top = 0;
+    float brandX = 4, brandY = 2;
+    std::vector<Rect> tabs;
+    std::optional<Rect> more, terrain;
+    Rect close, waypoints, center;
+    std::array<Rect, 3> switches{};
+    Rect info;
+};
+inline TopBarLayout topBar(TopBarInput const& in) {
+    TopBarLayout out;
+    out.top = in.oneRow ? in.rowH : 2 * in.rowH;
+    float x = 4 + in.brandW, y = 2;
+    for (float width : in.tabWidths) {
+        out.tabs.push_back({x, y, width, in.buttonH});
+        x += width;
+    }
+    if (in.more) {
+        x += in.moreGap;
+        out.more = Rect{x, y, in.moreWidth, in.buttonH};
+        x += in.moreWidth;
+    }
+    x += 8;
+    if (in.terrain) out.terrain = Rect{x, y, in.terrainWidth, in.buttonH};
+    float right = in.screenW - 4 - in.closeW;
+    out.close = {right, 2, in.closeW, in.buttonH};
+    right -= 3 + in.waypointsW;
+    out.waypoints = {right, 2, in.waypointsW, in.buttonH};
+    right -= 3 + in.centerW;
+    out.center = {right, 2, in.centerW, in.buttonH};
+    if (in.oneRow) { x = right - 8 - in.switchesW; y = 2; }
+    else { x = 4; y = in.rowH + 2; }
+    for (size_t i = 0; i < 3; ++i) {
+        out.switches[i] = {x, y, in.switchWidths[i], in.buttonH};
+        x += in.switchWidths[i] - 1;
+    }
+    out.info = {x + 4, y, in.infoW, in.buttonH};
+    return out;
+}
+
+// A small popup under its button: aligned with it, kept on screen beside the
+// side panel. The terrain panel also keeps its bottom out of the bottom bar.
+inline Rect popupPanel(Rect anchor, float screenW, float screenH, float panelWidth, float topBar, float bottomBar,
+                       float width, float height, bool clampBottom) {
+    float available = screenW - panelWidth - 3;
+    float left = std::clamp(anchor.x, 3.f, std::max(3.f, available - width));
+    float top = std::max(anchor.y + anchor.h + 1, topBar + 1);
+    if (clampBottom && top + height > screenH - bottomBar) top = std::max(topBar + 1.f, screenH - bottomBar - height);
+    return {left, top, width, height};
+}
+// One row inside a popup panel, counted from the panel's top.
+inline Rect panelRow(Rect panel, float topPad, float rowH, size_t index, float sideInset = 0, float heightTrim = 0) {
+    return {panel.x + sideInset, panel.y + topPad + static_cast<float>(index) * rowH,
+            panel.w - 2 * sideInset, rowH - heightTrim};
+}
+
+// The side panel docked at the right, 30% of the screen within its bounds.
+inline Rect sidePanel(float screenW, float top, float bottom) {
+    float width = std::clamp(screenW * .3f, 124.f, 160.f);
+    return {screenW - width, top, width, bottom - top};
+}
+// A switch at the panel's right edge; its hit rect is one unit wider on each side.
+inline Rect switchHit(float switchX, float rowY, float rowH, float switchWidth) {
+    return {switchX - 1, rowY, switchWidth + 2, rowH};
+}
+// A stepper's two end cells and the value field between them.
+struct StepperHits {
+    Rect down, up, field;
+};
+inline StepperHits stepperHits(float x, float y, float width, float cell, float height) {
+    return {{x, y, cell, height}, {x + width - cell, y, cell, height}, {x + cell, y, width - 2 * cell, height}};
+}
+
+// The terrain panel's interactive rows. The label rows are returned too, so
+// the drawing does not keep a second copy of the same arithmetic.
+struct CaveLayout {
+    Rect panel;
+    float x = 0;
+    float titleY = 0, caveRowY = 0, broadRowY = 0, dividerY = 0, heightRowY = 0, matchY = 0;
+    std::optional<Rect> caveToggle, broadToggle, matchHeight;
+    StepperHits height{};
+    float heightX = 0, heightY = 0;
+};
+inline CaveLayout cavePanel(Rect panel, bool cave, bool fixedCave, bool editingHeight, bool matchEnabled,
+                            float switchWidth, float switchHeight, float stepperCell, float stepperWidth, float stepperHeight) {
+    CaveLayout out;
+    out.panel = panel;
+    float x = panel.x + 5, y = panel.y + 4;
+    out.x = x;
+    out.titleY = y;
+    y += 10;
+    out.caveRowY = y;
+    if (!fixedCave) out.caveToggle = Rect{x + 54, y + 4, switchWidth, switchHeight};
+    y += 18;
+    if (cave) {
+        out.broadRowY = y;
+        out.broadToggle = Rect{x + 54, y + 4, switchWidth, switchHeight};
+        y += 18;
+        out.dividerY = y;
+        y += 4;
+        out.heightRowY = y;
+        out.heightX = x + 54;
+        out.heightY = y;
+        out.height = stepperHits(out.heightX, y, stepperWidth, stepperCell, stepperHeight);
+        if (editingHeight) out.height.field = {};
+        y += 18;
+        out.matchY = y;
+        if (matchEnabled) out.matchHeight = Rect{x, y, panel.w - 10, 15};
+    } else {
+        out.broadRowY = y;
+    }
+    return out;
+}
+
+// The chosen area's size plate: below the area while it fits before the
+// bottom bar, otherwise inside its bottom edge; clamped beside the side panel.
+inline Rect areaPlate(float areaX, float areaY, float areaH, float plateW, float plateH,
+                      float screenW, float screenH, float panelWidth, float topBar, float bottomBar) {
+    float top = topBar + 2, bottom = screenH - bottomBar - 2;
+    float x = areaX, y = areaY + areaH + 3;
+    if (y + plateH > bottom) {
+        x = areaX + 2;
+        y = std::max(top, std::min(areaY + areaH, bottom) - 2 - plateH);
+    }
+    x = std::clamp(x, 2.f, std::max(2.f, screenW - panelWidth - plateW - 2));
+    return {x, y, plateW, plateH};
+}
+
+// A popup menu snapped to whole screen pixels. `lineBefore` is one entry per
+// row; the rows are the full menu width and take clicks in the frame.
+struct MenuLayout {
+    Rect frame;
+    std::vector<Rect> rows;
+};
+inline MenuLayout contextMenu(float x, float y, float width, float height, float screenW, float screenH,
+                              float bottomBar, double pixelsPerUnit, std::vector<bool> const& lineBefore) {
+    x = std::min(x, screenW - width - 2);
+    y = std::min(y, screenH - bottomBar - height - 2);
+    auto snap = [&](float units) { return static_cast<float>(snapToPixel(units, pixelsPerUnit)); };
+    float right = snap(x + width), bottom = snap(y + height);
+    x = snap(x);
+    y = snap(y);
+    width = right - x;
+    height = bottom - y;
+    MenuLayout out;
+    out.frame = {x, y, width, height};
+    float rowY = y + 10;
+    for (bool line : lineBefore) {
+        if (line) rowY += 1;
+        out.rows.push_back({x, rowY, width, 11});
+        rowY += 11;
+    }
+    return out;
+}
+// The layer menu under the side panel's header: rows begin one unit into it.
+inline Rect menuRow(Rect frame, float rowH, size_t index) {
+    return {frame.x, frame.y + 1 + static_cast<float>(index) * rowH, frame.w, rowH};
+}
+}

@@ -2,6 +2,7 @@
 #include "features/map/WorldMapView.h"
 #include "features/map/SeedLink.h"
 #include "features/map/WorldMapMenu.h"
+#include "features/map/WorldMapLayout.h"
 #include "features/map/MapFaces.h"
 #include "features/map/SkinGeometry.h"
 #include "features/map/MapMarks.h"
@@ -785,8 +786,103 @@ void skinGeometry() {
     check(face && face->width == 8 && face->height == 8 && channel(face->pixels[0], 0) == 200 && (face->pixels[63] >> 24),
           "the face comes from the geometry's place, the outer layer over it");
 }
+void layout() {
+    using namespace world_layout;
+    std::vector<Hit> hits{hit({0, 0, 20, 20}, Target::Panel), hit({5, 5, 4, 4}, Target::Row, 3, waypointKey(7))};
+    auto const* at = hitAt(hits, 6, 6);
+    check(at && at->target == Target::Row && at->item == 3 && at->mark == waypointKey(7),
+          "a later hit takes the cursor over a wider earlier one");
+    check(hitAt(hits, 4, 6)->target == Target::Panel && !hitAt(hits, 20, 6) && !hitAt(hits, 6, 20),
+          "hit rectangles include their left and top edges, not their right and bottom ones");
+
+    Rect popup = popupPanel({20, 2, 30, 11}, 200, 100, 0, 13, 12, 50, 20, false);
+    check(popup.x == 20 && popup.y == 14 && popup.w == 50 && popup.h == 20, "a popup opens under its button below the top bar");
+    check(popupPanel({190, 2, 30, 11}, 200, 100, 0, 13, 12, 50, 20, false).x == 147,
+          "a popup keeps its right edge before the screen edge");
+    check(popupPanel({20, 2, 30, 11}, 200, 100, 40, 13, 12, 50, 20, false).x == 20
+              && popupPanel({190, 2, 30, 11}, 200, 100, 40, 13, 12, 50, 20, false).x == 107,
+          "the side panel shortens the room a popup may use");
+    check(popupPanel({20, 60, 30, 11}, 200, 100, 0, 13, 12, 50, 20, true).y == 68,
+          "the terrain panel keeps its bottom out of the bottom bar");
+    Rect row = panelRow({10, 20, 100, 50}, 14, 14, 2, 2, 1);
+    check(row.x == 12 && row.y == 62 && row.w == 96 && row.h == 13, "a popup row is counted from the panel's top");
+
+    check(sidePanel(400, 14, 90).x == 276 && sidePanel(500, 14, 90).w == 150 && sidePanel(700, 14, 90).w == 160,
+          "the side panel is thirty percent of the screen within its bounds");
+    Rect sw = switchHit(50, 20, 11, 18);
+    check(sw.x == 49 && sw.y == 20 && sw.w == 20 && sw.h == 11, "a row switch reaches one unit beyond its drawing");
+    auto stepper = stepperHits(60, 30, 76, 14, 13);
+    check(stepper.down.x == 60 && stepper.up.x == 122 && stepper.field.x == 74 && stepper.field.w == 48,
+          "a stepper's end cells leave the value field between them");
+
+    auto cave = cavePanel({10, 20, 212, 96}, true, false, false, true, 18, 9, 14, 76, 13);
+    check(cave.titleY == 24 && cave.caveRowY == 34 && cave.broadRowY == 52 && cave.dividerY == 70 && cave.heightRowY == 74 && cave.matchY == 92,
+          "the terrain panel's rows keep their fixed spacing");
+    check(cave.caveToggle && cave.caveToggle->x == 69 && cave.caveToggle->y == 38
+              && cave.broadToggle && cave.broadToggle->y == 56 && cave.height.down.x == 69 && cave.height.up.x == 131
+              && cave.matchHeight && cave.matchHeight->w == 202,
+          "the terrain panel's switch, stepper and match button land in their rows");
+    auto fixed = cavePanel({10, 20, 212, 96}, true, true, true, false, 18, 9, 14, 76, 13);
+    check(!fixed.caveToggle && fixed.height.field.w == 0 && !fixed.matchHeight,
+          "the Nether has no cave switch, an edited field takes no hit, and an unavailable match takes none");
+
+    Rect below = areaPlate(20, 30, 20, 80, 20, 200, 100, 0, 14, 12);
+    Rect inside = areaPlate(20, 30, 40, 80, 20, 200, 100, 0, 14, 12);
+    Rect clamped = areaPlate(150, 30, 20, 80, 20, 200, 100, 0, 14, 12);
+    check(below.x == 20 && below.y == 53 && inside.x == 22 && inside.y == 48 && clamped.x == 118,
+          "an area plate sits below its area, inside it when needed, and on screen");
+    auto menu = contextMenu(20.4f, 30.6f, 60, 30, 200, 100, 12, 1, {false, true, false});
+    check(menu.frame.x == 20 && menu.frame.y == 31 && menu.frame.w == 60 && menu.frame.h == 30,
+          "a menu snaps to whole pixels after fitting the screen");
+    check(menu.rows.size() == 3 && menu.rows[0].y == 41 && menu.rows[1].y == 53 && menu.rows[2].y == 64,
+          "a menu row leaves room for its separating line");
+    Rect kindRow = menuRow({100, 20, 40, 38}, 12, 2);
+    check(kindRow.x == 100 && kindRow.y == 45 && kindRow.w == 40 && kindRow.h == 12, "a layer menu row is counted inside its frame");
+
+    check(topBarShape(230, 20, 60, 0, 30, 40, 50, 30) == 2 && topBarShape(210, 20, 60, 0, 30, 40, 50, 30) == 1
+              && topBarShape(200, 20, 60, 0, 30, 40, 50, 30) == 0 && topBarShape(160, 20, 60, 0, 30, 40, 50, 30) == -1,
+          "the top bar chooses named switches, symbols, a second row, or no fit by width");
+    auto namedForm = topBarForm(230, 20, 60, 30, 40, 50, 30);
+    auto iconForm = topBarForm(210, 20, 60, 30, 40, 50, 30);
+    auto secondRow = topBarForm(200, 20, 60, 30, 40, 50, 30);
+    check(!namedForm.compact && namedForm.oneRow && namedForm.switchesW == 50
+              && iconForm.compact && iconForm.oneRow && iconForm.switchesW == 30
+              && !secondRow.compact && !secondRow.oneRow && secondRow.switchesW == 50,
+          "the switches' form follows the widest shape that fits");
+    TopBarInput input;
+    input.screenW = 400;
+    input.brandW = 20;
+    input.tabWidths = {20, 25, 30};
+    input.more = true;
+    input.moreWidth = 15;
+    input.moreGap = 2;
+    input.terrain = true;
+    input.terrainWidth = 40;
+    input.closeW = 13;
+    input.centerW = 30;
+    input.waypointsW = 35;
+    input.switchWidths = {20, 25, 20};
+    input.infoW = 30;
+    input.switchesW = 96;
+    input.compact = false;
+    input.oneRow = true;
+    input.buttonH = 11;
+    input.rowH = 14;
+    auto bar = topBar(input);
+    check(bar.top == 14 && bar.tabs.size() == 3 && bar.tabs[0].x == 24 && bar.tabs[2].x == 69
+              && bar.more && bar.more->x == 101 && bar.terrain && bar.terrain->x == 124,
+          "the top bar's left controls follow their measured widths");
+    check(bar.close.x == 383 && bar.waypoints.x == 345 && bar.center.x == 312
+              && bar.switches[0].x == 208 && bar.switches[1].x == 227 && bar.switches[2].x == 251 && bar.info.x == 274,
+          "the top bar's right controls and switches keep their fixed spacing");
+    input.oneRow = false;
+    auto twoRows = topBar(input);
+    check(twoRows.top == 28 && twoRows.switches[0].x == 4 && twoRows.switches[0].y == 16,
+          "a narrow top bar puts its switches on a second row");
+}
 }
 void worldMapTests() {
+    layout();
     radarFaces();
     radarMarks();
     modelFaces();

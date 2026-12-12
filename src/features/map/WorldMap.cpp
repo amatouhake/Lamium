@@ -14,6 +14,7 @@
 #include "features/map/WorldMapView.h"
 #include "features/map/SeedLink.h"
 #include "features/map/WorldMapMenu.h"
+#include "features/map/WorldMapLayout.h"
 #include "features/map/MapAreaImage.h"
 #include "features/map/MapImageExport.h"
 #include "features/map/Teleport.h"
@@ -135,26 +136,9 @@ void unload(IClientInstance& client, ResourceLocation const& location) {
     } catch (...) {}
 }
 
-enum class Target {
-    None, Overworld, Nether, End,
-    OtherDimensions, OtherPanel, OtherDimension, // "+N", its panel, and a custom dimension's tab or row (L-445).
-    CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
-    Center, Recording, Waypoints, Close, Menu,
-    LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
-    InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
-    NoticeFolder, // The saved image notice's Open folder (L-462).
-    AreaPlate, AreaSave, // The chosen area's size plate and its Save as image button (L-462).
-    // The side panel: its background, header buttons, list and editor.
-    Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Temporary, Swatch, Delete, OpenScreen,
-    PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
-    Bulk // A button of the selection pane shown while several rows are selected (L-190).
-};
-struct Hit {
-    float x, y, w, h;
-    Target target;
-    int item = -1;
-    MarkKey mark{}; // List rows and their switches: the entry they stand for.
-};
+using world_layout::Hit;
+using world_layout::Rect;
+using world_layout::Target;
 enum class MenuKind { Ground, Waypoint, Placement, Shape };
 struct Menu {
     MenuKind kind;
@@ -190,7 +174,7 @@ struct State {
     int height = 64;
     bool editingHeight = false;
     ui::NumberInput heightInput;
-    struct Rect { float x = 0, y = 0, w = 0, h = 0; } caveButton;
+    Rect caveButton;
     // The Information button, its panel and the panel's rows (L-297).
     bool infoPanel = false;
     Rect infoButton;
@@ -950,12 +934,7 @@ Request chooseMenu(int index) {
     }
     return request;
 }
-Hit const* hitAt(float x, float y) {
-    // Later entries are drawn on top.
-    for (auto it = state.hits.rbegin(); it != state.hits.rend(); ++it)
-        if (x >= it->x && y >= it->y && x < it->x + it->w && y < it->y + it->h) return &*it;
-    return nullptr;
-}
+Hit const* hitAt(float x, float y) { return world_layout::hitAt(state.hits, x, y); }
 std::optional<MarkKey> markerAt(float x, float y) { return markAt(state.markers, x, y); }
 void openMenu(float x, float y) {
     if (auto mark = markerAt(x, y)) {
@@ -1591,10 +1570,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         widthOf(ui::translated("worldMap.caveState", ui::translated("worldMap.cave"), ui::translated("worldMap.broadShort"), lowest)),
         widthOf(ui::translated("worldMap.caveState", ui::translated("worldMap.cave"), ui::translated("worldMap.layerShort"), lowest))});
     // 2: one row with named switches, 1: one row of symbols, 0: switches on a second row.
-    auto shape = [&](float extra) {
-        auto fit = [&](float width) { return 4 + brandW + dimsW + extra + reserveW + 8 + width + 8 + rightW + 4 <= size.x; };
-        return fit(namedW) ? 2 : fit(iconsW) ? 1 : fit(-8) ? 0 : -1;
-    };
+    auto shape = [&](float extra) { return world_layout::topBarShape(size.x, brandW, dimsW, extra, reserveW, rightW, namedW, iconsW); };
     auto customW = [&](std::vector<int> const& tabs, size_t more) {
         float w = 0;
         for (int id : tabs) w += widthOf(customText(id));
@@ -1609,87 +1585,87 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     // With custom dimensions offered, the switches' form is measured the same
     // way, so it too stays put across dimensions.
     float const shapeTerrainW = others.empty() ? terrainW : reserveW;
-    auto fits = [&](float width) { return 4 + brandW + dimsW + shapeTerrainW + 8 + width + 8 + rightW + 4 <= size.x; };
-    bool const namedFits = fits(namedW), iconFits = fits(iconsW);
-    bool compact = !namedFits;
-    bool oneRow = namedFits || iconFits;
-    float switchesW = namedFits ? namedW : iconsW;
-    if (!oneRow) {
-        // The switches alone move to a second row; keep their names if they
-        // fit there, otherwise use the symbols.
-        compact = 4 + namedW > size.x;
-        switchesW = compact ? iconsW : namedW;
-    }
-    state.top = oneRow ? rowHeight : 2 * rowHeight;
+    auto const form = world_layout::topBarForm(size.x, brandW, dimsW, shapeTerrainW, rightW, namedW, iconsW);
+    bool const compact = form.compact, oneRow = form.oneRow;
+    float const switchesW = form.switchesW;
+    world_layout::TopBarInput barInput;
+    barInput.screenW = size.x;
+    barInput.brandW = brandW;
+    for (auto const& text : dimTexts) barInput.tabWidths.push_back(widthOf(text));
+    for (int id : state.otherTabs) barInput.tabWidths.push_back(widthOf(customText(id)));
+    barInput.more = more != 0;
+    barInput.moreWidth = more ? widthOf(moreText(more)) + chevronW : 0;
+    barInput.moreGap = moreGap;
+    barInput.terrain = state.dimension != 2;
+    barInput.terrainWidth = terrainW;
+    barInput.closeW = closeW;
+    barInput.centerW = widthOf(centerText);
+    barInput.waypointsW = widthOf(waypointsText);
+    for (size_t i = 0; i < 3; ++i) barInput.switchWidths[i] = compact ? iconW : 12 + widthOf(switchTexts[i]);
+    barInput.infoW = compact ? infoIconW : infoNamedW;
+    barInput.switchesW = switchesW;
+    barInput.compact = compact;
+    barInput.oneRow = oneRow;
+    barInput.buttonH = buttonHeight;
+    barInput.rowH = rowHeight;
+    auto const bar = world_layout::topBar(barInput);
+    state.top = bar.top;
     ui::fill(context, 0, 0, size.x, state.top, ui::palette::panel, ui::opacity::floating);
     ui::fill(context, 0, state.top - 1, size.x, 1, ui::palette::white, .14f);
-    float x = 4, y = 2;
-    ui::label(context, x, y + inset, brandW, "Lamium");
-    x += brandW;
+    ui::label(context, bar.brandX, bar.brandY + inset, brandW, "Lamium");
     // One of several: tabs, as DESIGN "Controls" has them on a dark panel.
     std::optional<int> overTab;
     for (size_t d = 0; d < 3; ++d) {
-        float bw = widthOf(dimTexts[d]);
-        bool over = hovering(x, y, bw, buttonHeight);
+        auto const& tab = bar.tabs[d];
+        bool over = hovering(tab.x, tab.y, tab.w, tab.h);
         if (over) overTab = static_cast<int>(d);
-        ui::drawTab(context, x, y, bw, dimTexts[d], state.dimension == static_cast<int>(d), over, d == 0);
-        state.hits.push_back({x, y, bw, buttonHeight, dims[d]});
-        x += bw;
+        ui::drawTab(context, tab.x, tab.y, tab.w, dimTexts[d], state.dimension == static_cast<int>(d), over, d == 0);
+        state.hits.push_back(world_layout::hit(tab, dims[d]));
     }
-    for (int id : state.otherTabs) {
+    for (size_t i = 0; i < state.otherTabs.size(); ++i) {
+        int id = state.otherTabs[i];
         auto text = customText(id);
-        float bw = widthOf(text);
-        bool over = hovering(x, y, bw, buttonHeight);
+        auto const& tab = bar.tabs[3 + i];
+        bool over = hovering(tab.x, tab.y, tab.w, tab.h);
         if (over) overTab = id;
-        ui::drawTab(context, x, y, bw, text, state.dimension == id, over, false);
-        state.hits.push_back({x, y, bw, buttonHeight, Target::OtherDimension, id});
-        x += bw;
+        ui::drawTab(context, tab.x, tab.y, tab.w, text, state.dimension == id, over, false);
+        state.hits.push_back(world_layout::hit(tab, Target::OtherDimension, id));
     }
     state.otherButton = {};
-    if (more) {
-        x += moreGap;
+    if (bar.more) {
+        auto const& box = *bar.more;
         auto text = moreText(more);
-        float bw = widthOf(text) + chevronW;
-        bool over = hovering(x, y, bw, buttonHeight);
-        Rgb color = ui::drawButtonBox(context, x, y, bw, buttonHeight, over, state.otherPanel ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
-        ui::label(context, x, y + inset, bw - chevronW, text, color, ui::Align::Center);
-        ui::chevron(context, x + bw - 9, y + 3, true, color);
-        state.otherButton = {x, y, bw, buttonHeight};
-        state.hits.push_back({x, y, bw, buttonHeight, Target::OtherDimensions});
-        x += bw;
+        bool over = hovering(box.x, box.y, box.w, box.h);
+        Rgb color = ui::drawButtonBox(context, box.x, box.y, box.w, box.h, over, state.otherPanel ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
+        ui::label(context, box.x, box.y + inset, box.w - chevronW, text, color, ui::Align::Center);
+        ui::chevron(context, box.x + box.w - 9, box.y + 3, true, color);
+        state.otherButton = box;
+        state.hits.push_back(world_layout::hit(box, Target::OtherDimensions));
     }
-    x += 8;
-    if (state.dimension != 2) {
+    if (bar.terrain) {
         // The one terrain control: its panel opens directly under it.
-        float w = widthOf(terrainText);
-        bool over = hovering(x, y, w, buttonHeight);
-        ui::drawButton(context, x, y, w, buttonHeight, terrainText, over, state.cavePanel ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
-        state.hits.push_back({x, y, w, buttonHeight, Target::CaveButton});
-        state.caveButton = {x, y, w, buttonHeight};
+        auto const& box = *bar.terrain;
+        bool over = hovering(box.x, box.y, box.w, box.h);
+        ui::drawButton(context, box.x, box.y, box.w, box.h, terrainText, over, state.cavePanel ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
+        state.hits.push_back(world_layout::hit(box, Target::CaveButton));
+        state.caveButton = box;
     } else {
         state.caveButton = {};
     }
-    float right = size.x - 4 - closeW;
     {
-        bool over = hovering(right, 2, closeW, buttonHeight);
-        Rgb cross = ui::drawButtonBox(context, right, 2, closeW, buttonHeight, over);
+        auto const& box = bar.close;
+        bool over = hovering(box.x, box.y, box.w, box.h);
+        Rgb cross = ui::drawButtonBox(context, box.x, box.y, box.w, box.h, over);
         for (int i = 0; i < 5; ++i) {
-            ui::fill(context, right + 4 + i, 5 + i, 1, 1, cross);
-            ui::fill(context, right + 8 - i, 5 + i, 1, 1, cross);
+            ui::fill(context, box.x + 4 + i, 5 + i, 1, 1, cross);
+            ui::fill(context, box.x + 8 - i, 5 + i, 1, 1, cross);
         }
-        state.hits.push_back({right, 2, closeW, buttonHeight, Target::Close});
+        state.hits.push_back(world_layout::hit(box, Target::Close));
     }
-    right -= 3 + widthOf(waypointsText);
-    button(context, right, 2, waypointsText, Target::Waypoints, panelOpen(), hovering(right, 2, widthOf(waypointsText), buttonHeight));
-    right -= 3 + widthOf(centerText);
-    button(context, right, 2, centerText, Target::Center, false, hovering(right, 2, widthOf(centerText), buttonHeight));
-    if (oneRow) { x = right - 8 - switchesW; y = 2; }
-    else { x = 4; y = rowHeight + 2; }
-    std::array<float, 3> switchX{};
-    for (size_t i = 0; i < 3; ++i) {
-        switchX[i] = x;
-        x += (compact ? iconW : 12 + widthOf(switchTexts[i])) - 1;
-    }
+    button(context, bar.waypoints.x, bar.waypoints.y, waypointsText, Target::Waypoints, panelOpen(),
+           hovering(bar.waypoints.x, bar.waypoints.y, bar.waypoints.w, bar.waypoints.h));
+    button(context, bar.center.x, bar.center.y, centerText, Target::Center, false,
+           hovering(bar.center.x, bar.center.y, bar.center.w, bar.center.h));
     std::optional<size_t> overSwitch;
     // Neighbours share a border column: switches that are on are drawn last,
     // keeping their accent frames whole. With Map marks off or on the minimap
@@ -1698,26 +1674,26 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         for (size_t i = 0; i < 3; ++i) {
             bool on = switchOn[i] && blocked == Blocked::No;
             if (on != (pass == 1)) continue;
-            float bx = switchX[i], bw = compact ? iconW : 12 + widthOf(switchTexts[i]);
-            bool over = hovering(bx, y, bw, buttonHeight);
+            auto const& box = bar.switches[i];
+            bool over = hovering(box.x, box.y, box.w, box.h);
             if (over) overSwitch = i;
             bool live = blocked == Blocked::No;
-            Rgb textColor = ui::drawButtonBox(context, bx, y, bw, buttonHeight, over, on ? ui::ButtonKind::Primary : ui::ButtonKind::Plain, live);
-            float alpha = on ? 1.f : live ? .4f : .2f, iy = y + buttonHeight / 2;
-            layerSymbol(context, static_cast<int>(i), bx + 4, iy, alpha);
-            if (!compact) ui::label(context, bx + 12, y + inset, bw - 12, switchTexts[i], textColor, ui::Align::Center);
-            state.hits.push_back({bx, y, bw, buttonHeight, switches[i].first});
+            Rgb textColor = ui::drawButtonBox(context, box.x, box.y, box.w, box.h, over, on ? ui::ButtonKind::Primary : ui::ButtonKind::Plain, live);
+            float alpha = on ? 1.f : live ? .4f : .2f, iy = box.y + box.h / 2;
+            layerSymbol(context, static_cast<int>(i), box.x + 4, iy, alpha);
+            if (!compact) ui::label(context, box.x + 12, box.y + inset, box.w - 12, switchTexts[i], textColor, ui::Align::Center);
+            state.hits.push_back(world_layout::hit(box, switches[i].first));
         }
     {
-        float bx = x + 4, bw = compact ? infoIconW : infoNamedW;
-        bool over = hovering(bx, y, bw, buttonHeight);
-        Rgb textColor = ui::drawButtonBox(context, bx, y, bw, buttonHeight, over,
+        auto const& box = bar.info;
+        bool over = hovering(box.x, box.y, box.w, box.h);
+        Rgb textColor = ui::drawButtonBox(context, box.x, box.y, box.w, box.h, over,
             state.infoPanel ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
-        layerSymbol(context, 3, bx + 4, y + buttonHeight / 2, 1.f);
-        if (!compact) ui::label(context, bx + 12, y + inset, bw - 19, infoText, textColor, ui::Align::Center);
-        ui::chevron(context, bx + bw - 8, y + 3, true, textColor);
-        state.hits.push_back({bx, y, bw, buttonHeight, Target::InfoButton});
-        state.infoButton = {bx, y, bw, buttonHeight};
+        layerSymbol(context, 3, box.x + 4, box.y + box.h / 2, 1.f);
+        if (!compact) ui::label(context, box.x + 12, box.y + inset, box.w - 19, infoText, textColor, ui::Align::Center);
+        ui::chevron(context, box.x + box.w - 8, box.y + 3, true, textColor);
+        state.hits.push_back(world_layout::hit(box, Target::InfoButton));
+        state.infoButton = box;
     }
 
     // Bottom bar: the place under the cursor on the left; the scale bar on
@@ -1817,21 +1793,20 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto heading = ui::translated("worldMap.customDimensions");
     float w = std::min(std::max({110.f, ui::textWidth(context, heading) + 10, nameW + 14}), size.x - 6);
     float h = 14 + rowH * static_cast<float>(ids.size()) + 2;
-    float available = size.x - state.panelWidth - 3;
-    float left = std::clamp(state.otherButton.x, 3.f, std::max(3.f, available - w));
-    float top = std::max(state.otherButton.y + state.otherButton.h + 1, state.top + 1);
+    Rect const panel = world_layout::popupPanel(state.otherButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, false);
+    float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, left, top, w, h, ui::palette::keyEdge);
-    state.hits.push_back({left, top, w, h, Target::OtherPanel});
+    state.hits.push_back(world_layout::hit(panel, Target::OtherPanel));
     float inset = ui::boxTextInset();
     ui::label(context, left + 5, top + 4, w - 10, heading, ui::palette::faint);
     for (size_t i = 0; i < ids.size(); ++i) {
-        float y = top + 14 + static_cast<float>(i) * rowH;
-        bool chosen = ids[i] == state.dimension, over = hovering(left + 2, y, w - 4, rowH - 1);
-        ui::rowBackground(context, left + 2, y, w - 4, rowH - 1, chosen, over);
-        ui::label(context, left + 6, y + 2 + inset, w - 12, names[i], chosen ? ui::palette::text : ui::palette::dim);
-        state.hits.push_back({left + 2, y, w - 4, rowH - 1, Target::OtherDimension, ids[i]});
-        state.otherRows.push_back({{left + 2, y, w - 4, rowH - 1}, ids[i]});
+        Rect const row = world_layout::panelRow(panel, 14, rowH, i, 2, 1);
+        bool chosen = ids[i] == state.dimension, over = hovering(row.x, row.y, row.w, row.h);
+        ui::rowBackground(context, row.x, row.y, row.w, row.h, chosen, over);
+        ui::label(context, row.x + 4, row.y + 2 + inset, row.w - 8, names[i], chosen ? ui::palette::text : ui::palette::dim);
+        state.hits.push_back(world_layout::hit(row, Target::OtherDimension, ids[i]));
+        state.otherRows.push_back({row, ids[i]});
     }
 }
 void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
@@ -1840,19 +1815,19 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     constexpr float w = 160, rowH = 16;
     constexpr std::array<Target, 2> rows{Target::InfoSlime, Target::InfoRadar};
     float h = rows.size() * rowH + 4;
-    float available = size.x - state.panelWidth - 3;
-    float left = std::clamp(state.infoButton.x, 3.f, std::max(3.f, available - w));
-    float top = std::max(state.infoButton.y + state.infoButton.h + 1, state.top + 1);
+    Rect const panel = world_layout::popupPanel(state.infoButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, false);
+    float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, left, top, w, h, ui::palette::keyEdge);
-    state.hits.push_back({left, top, w, h, Target::InfoPanel});
+    state.hits.push_back(world_layout::hit(panel, Target::InfoPanel));
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
     float inset = ui::boxTextInset();
     for (size_t i = 0; i < rows.size(); ++i) {
         auto target = rows[i];
         bool slime = target == Target::InfoSlime;
-        float y = top + 2 + static_cast<float>(i) * rowH, x = left + 5, cy = y + rowH / 2;
+        Rect const rowRect = world_layout::panelRow(panel, 2, rowH, i);
+        float y = rowRect.y, x = left + 5, cy = y + rowH / 2;
         auto why = infoBlocked(target);
         if (!why && hovering(left + 1, y, w - 2, rowH)) ui::fill(context, left + 1, y, w - 2, rowH, ui::palette::white, .07f);
         float alpha = why ? .35f : 1.f;
@@ -1867,8 +1842,8 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         } else {
             ui::toggleSwitch(context, left + w - 5 - ui::switchWidth, cy - ui::switchHeight / 2, slime ? map.worldMapSlime : map.radar);
         }
-        state.hits.push_back({left, y, w, rowH, target});
-        state.infoRows[i] = {left, y, w, rowH};
+        state.hits.push_back(world_layout::hit(rowRect, target));
+        state.infoRows[i] = rowRect;
     }
 }
 void drawCavePanel(MinecraftUIRenderContext& context, glm::vec2 size) {
@@ -1876,74 +1851,76 @@ void drawCavePanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     constexpr float w = 212;
     bool const camera = cameraAvailable();
     float h = state.cave ? 96 : 52;
-    float available = size.x - state.panelWidth - 3;
-    float left = std::clamp(state.caveButton.x, 3.f, std::max(3.f, available - w));
-    float top = std::max(state.caveButton.y + state.caveButton.h + 1, state.top + 1);
-    if (top + h > size.y - bottomHeight) top = std::max(state.top + 1.f, size.y - bottomHeight - h);
+    Rect const panel = world_layout::popupPanel(state.caveButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, true);
+    bool const matchEnabled = state.cave && canMatchHeight() && !state.following;
+    auto const layout = world_layout::cavePanel(panel, state.cave, state.dimension == 1, state.editingHeight, matchEnabled,
+        ui::switchWidth, ui::switchHeight, 14, 76, 13);
+    float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, left, top, w, h, ui::palette::keyEdge);
     // The panel background swallows clicks between its rows.
-    state.hits.push_back({left, top, w, h, Target::CavePanel});
-    float inset = ui::boxTextInset(), x = left + 5, y = top + 4;
+    state.hits.push_back(world_layout::hit(panel, Target::CavePanel));
+    float x = layout.x, y = layout.titleY;
     ui::label(context, x, y, w - 10, ui::translated("worldMap.cavePanel"), ui::palette::faint);
     if (state.cave) {
         auto reference = ui::translated("worldMap.reference",
             ui::translated(camera && state.cameraReference ? "worldMap.referenceCamera" : "worldMap.referenceBody"));
         ui::label(context, x, y, w - 10, reference, ui::palette::faint, ui::Align::Right);
     }
-    y += 10;
+    y = layout.caveRowY;
     auto labelAt = [&](float rowY, std::string const& text) {
         ui::label(context, x, rowY + 2, 52, text, ui::palette::dim);
     };
     labelAt(y, ui::translated("worldMap.cave"));
     if (state.dimension == 1) {
         ui::label(context, x + 54, y + 2, w - 64, ui::translated("worldMap.alwaysCave"), ui::palette::faint);
-    } else {
-        float tx = x + 54, ty = y + 4;
-        ui::toggleSwitch(context, tx, ty, state.cave);
-        state.hits.push_back({tx, ty, ui::switchWidth, ui::switchHeight, Target::CaveToggle});
+    } else if (layout.caveToggle) {
+        auto const& box = *layout.caveToggle;
+        ui::toggleSwitch(context, box.x, box.y, state.cave);
+        state.hits.push_back(world_layout::hit(box, Target::CaveToggle));
         ui::label(context, x + 76, y + 2, w - 86,
                   ui::translated(state.cave ? "worldMap.caveOn" : "worldMap.surfaceOn"), ui::palette::faint);
     }
-    y += 18;
     if (state.cave) {
+        y = layout.broadRowY;
         labelAt(y, ui::translated("worldMap.broadToggle"));
-        float tx = x + 54, ty = y + 4;
-        ui::toggleSwitch(context, tx, ty, state.broad);
-        state.hits.push_back({tx, ty, ui::switchWidth, ui::switchHeight, Target::BroadToggle});
+        if (layout.broadToggle) {
+            auto const& box = *layout.broadToggle;
+            ui::toggleSwitch(context, box.x, box.y, state.broad);
+            state.hits.push_back(world_layout::hit(box, Target::BroadToggle));
+        }
         ui::label(context, x + 76, y + 2, w - 86,
                   ui::translated(state.broad ? "worldMap.broadOn" : "worldMap.layerOn"), ui::palette::faint);
-        y += 18;
-        ui::fill(context, x, y, w - 10, 1, ui::palette::white, .14f);
-        y += 4;
+        ui::fill(context, x, layout.dividerY, w - 10, 1, ui::palette::white, .14f);
+        y = layout.heightRowY;
         labelAt(y, ui::translated("worldMap.height"));
         // One stepper: the ends step, a click on the value types it.
         constexpr float cell = 14, sw = 76, sh = 13;
-        float bx = x + 54, fy = y;
-        int hot = hovering(bx, fy, cell, sh) ? -1 : hovering(bx + sw - cell, fy, cell, sh) ? 1 : 0;
+        float bx = layout.heightX, fy = layout.heightY;
+        int hot = hovering(layout.height.down.x, layout.height.down.y, layout.height.down.w, layout.height.down.h) ? -1
+            : hovering(layout.height.up.x, layout.height.up.y, layout.height.up.w, layout.height.up.h) ? 1 : 0;
         ui::drawStepper(context, bx, fy, sw, sh, true, std::to_string(state.height),
             {.editing = state.editingHeight ? &state.heightInput : nullptr, .hot = hot, .cell = cell});
-        state.hits.push_back({bx, fy, cell, sh, Target::HeightDown});
-        state.hits.push_back({bx + sw - cell, fy, cell, sh, Target::HeightUp});
+        state.hits.push_back(world_layout::hit(layout.height.down, Target::HeightDown));
+        state.hits.push_back(world_layout::hit(layout.height.up, Target::HeightUp));
         if (state.editingHeight) state.namePosition = {bx + cell + 3, fy + 2};
-        else state.hits.push_back({bx + cell, fy, sw - 2 * cell, sh, Target::HeightField});
+        else state.hits.push_back(world_layout::hit(layout.height.field, Target::HeightField));
         auto tracking = ui::translated(state.following
                 ? (state.cameraReference && camera ? "worldMap.cameraY" : "worldMap.followingY")
                 : "worldMap.fixedY", state.height);
         ui::label(context, x + 132, y + 2, w - 142, tracking, ui::palette::faint, ui::Align::Right);
-        y += 18;
-        bool enabled = canMatchHeight() && !state.following;
-        bool over = enabled && hovering(x, y, w - 10, 15);
+        y = layout.matchY;
+        bool over = matchEnabled && layout.matchHeight && hovering(layout.matchHeight->x, layout.matchHeight->y, layout.matchHeight->w, layout.matchHeight->h);
         bool const cameraMatch = state.cameraReference && camera;
         auto text = !canMatchHeight() ? ui::translated("worldMap.matchUnavailable")
             : state.following ? (cameraMatch ? ui::translated("worldMap.matchingCameraHeight", state.height)
                                              : ui::translated("worldMap.matchingHeight", state.height))
                               : (cameraMatch ? ui::translated("worldMap.matchCameraHeight")
                                              : ui::translated("worldMap.matchHeight"));
-        ui::drawButton(context, x, y, w - 10, 15, text, over, ui::ButtonKind::Primary, enabled);
-        if (enabled) state.hits.push_back({x, y, w - 10, 15, Target::MatchHeight});
+        ui::drawButton(context, x, y, w - 10, 15, text, over, ui::ButtonKind::Primary, matchEnabled);
+        if (layout.matchHeight) state.hits.push_back(world_layout::hit(*layout.matchHeight, Target::MatchHeight));
     } else {
-        ui::label(context, x, y + 2, w - 10, ui::translated("worldMap.caveOffHint"), ui::palette::faint);
+        ui::label(context, x, layout.broadRowY + 2, w - 10, ui::translated("worldMap.caveOffHint"), ui::palette::faint);
     }
 }
 
@@ -1952,11 +1929,12 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto set = waypoints::current();
     auto spot = playerSpot();
     bool const horizontal = Runtime::instance().snapshot()->map.waypointMeasure == 1; // L-350
-    float w = std::clamp(size.x * .3f, 124.f, 160.f), x0 = size.x - w, top = state.top, bottom = size.y - bottomHeight;
+    Rect const panel = world_layout::sidePanel(size.x, state.top, size.y - bottomHeight);
+    float w = panel.w, x0 = panel.x, top = panel.y, bottom = size.y - bottomHeight;
     state.panelWidth = w;
     ui::fill(context, x0, top, w, bottom - top, ui::palette::panel, ui::opacity::floating);
     ui::fill(context, x0, top, 1, bottom - top, ui::palette::white, .14f);
-    state.hits.push_back({x0, top, w, bottom - top, Target::Panel});
+    state.hits.push_back(world_layout::hit(panel, Target::Panel));
     constexpr float pad = 4, rowH = 11;
     float inset = ui::boxTextInset(), inner = w - 2 * pad, x = x0 + pad, y = top + 2;
 
@@ -2055,7 +2033,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         float ry = y + r * rowH;
         bool selected = state.rows.contains(area.key), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
-        state.hits.push_back({x0, ry, rowW, rowH, Target::Row, -2, area.key});
+        state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, -2, area.key));
         float iconAlpha = area.visible ? 1.f : .4f;
         if (area.key.layer == MarkLayer::Placement) footprintIcon(context, x + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
         else if (area.round) shapeIcon(context, x + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
@@ -2068,7 +2046,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         ui::label(context, x + 11, ry + inset, switchX - farW - 4 - x - 11, area.name, area.visible ? ui::palette::text : ui::palette::faint);
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, area.visible);
-        state.hits.push_back({switchX - 1, ry, ui::switchWidth + 2, rowH, Target::RowVisible, -2, area.key});
+        state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, -2, area.key));
     }
     for (int r = 0; kind == 0 && r < maxRows && state.listFirst + r < rows; ++r) {
         int index = entries[static_cast<size_t>(state.listFirst + r)];
@@ -2076,7 +2054,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         float ry = y + r * rowH;
         bool selected = state.rows.contains(mark), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
-        state.hits.push_back({x0, ry, rowW, rowH, Target::Row, index, mark});
+        state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, index, mark));
         auto const& p = set.waypoints[static_cast<size_t>(index)];
         if (Rgb const color = rgb(waypointColors[static_cast<size_t>(clampColor(p.color))]); p.death)
             cross(context, x + 4, ry + rowH / 2, color, p.visible ? 1.f : .4f);
@@ -2088,7 +2066,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         ui::label(context, x + 11, ry + inset, switchX - farW - 4 - x - 11, p.name, p.visible ? ui::palette::text : ui::palette::faint);
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, p.visible);
-        state.hits.push_back({switchX - 1, ry, ui::switchWidth + 2, rowH, Target::RowVisible, index, mark});
+        state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, index, mark));
     }
     y = state.listBottom + 2;
     ui::fill(context, x0 + 1, y, w - 1, 1, ui::palette::white, .14f);
@@ -2168,7 +2146,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             ui::label(context, x, y + inset, inner - 24, ui::translated("waypoint.shown"), ui::palette::dim);
             float sx = x0 + w - pad - ui::switchWidth;
             ui::toggleSwitch(context, sx, y + 1, area->visible);
-            state.hits.push_back({sx - 1, y, ui::switchWidth + 2, rowH, Target::RowVisible, 0, area->key});
+            state.hits.push_back(world_layout::hit(world_layout::switchHit(sx, y, rowH, ui::switchWidth), Target::RowVisible, 0, area->key));
             y += 14;
         }
         if (y + 12 < bottom)
@@ -2201,9 +2179,10 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         int hot = hovering(sx, y, cell, buttonHeight) ? -1 : hovering(sx + sw - cell, y, cell, buttonHeight) ? 1 : 0;
         ui::drawStepper(context, sx, y, sw, buttonHeight, true, std::to_string(value),
             {.editing = state.editingAxis == axis ? &state.coordinate : nullptr, .hot = hot, .cell = cell});
-        state.hits.push_back({sx, y, cell, buttonHeight, Target::Step, axis * 2});
-        state.hits.push_back({sx + sw - cell, y, cell, buttonHeight, Target::Step, axis * 2 + 1});
-        state.hits.push_back({sx + cell, y, sw - 2 * cell, buttonHeight, Target::Coordinate, axis});
+        auto const boxes = world_layout::stepperHits(sx, y, sw, cell, buttonHeight);
+        state.hits.push_back(world_layout::hit(boxes.down, Target::Step, axis * 2));
+        state.hits.push_back(world_layout::hit(boxes.up, Target::Step, axis * 2 + 1));
+        state.hits.push_back(world_layout::hit(boxes.field, Target::Coordinate, axis));
         y += 12;
     }
     if (y + 12 < bottom) { small(x, y, inner, ui::translated("waypoint.moveHere"), Target::MoveHere, 0); y += 13; }
@@ -2211,14 +2190,14 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         ui::label(context, x, y + inset, inner - 24, ui::translated("waypoint.shown"), ui::palette::dim);
         float sx = x0 + w - pad - ui::switchWidth;
         ui::toggleSwitch(context, sx, y + 1, p.visible);
-        state.hits.push_back({sx - 1, y, ui::switchWidth + 2, rowH, Target::RowVisible, 0, *state.selected});
+        state.hits.push_back(world_layout::hit(world_layout::switchHit(sx, y, rowH, ui::switchWidth), Target::RowVisible, 0, *state.selected));
         y += 12;
     }
     if (y + 12 < bottom) {
         ui::label(context, x, y + inset, inner - 24, ui::translated("waypoint.temporary"), ui::palette::dim);
         float sx = x0 + w - pad - ui::switchWidth;
         ui::toggleSwitch(context, sx, y + 1, p.temporary);
-        state.hits.push_back({sx - 1, y, ui::switchWidth + 2, rowH, Target::Temporary, 0});
+        state.hits.push_back(world_layout::hit(world_layout::switchHit(sx, y, rowH, ui::switchWidth), Target::Temporary, 0));
         y += 12;
     }
     if (y + 10 < bottom) {
@@ -2228,7 +2207,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             if (sx + swatch > x0 + w - pad) break;
             if (i == clampColor(p.color)) ui::frame(context, sx - 1, y - 1, swatch + 2, swatch + 2, ui::palette::white);
             ui::fill(context, sx, y, swatch, swatch, rgb(waypointColors[static_cast<size_t>(i)]));
-            state.hits.push_back({sx - 1, y - 1, swatch + 2, swatch + 2, Target::Swatch, i});
+            state.hits.push_back(world_layout::hit(world_layout::inflated({sx, y, swatch, swatch}, 1), Target::Swatch, i));
         }
         y += swatch + 5;
     }
@@ -2264,22 +2243,17 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
     float pw = pad + textW + 6 + bw + 2;
     if (refusal) pw = std::max(pw, ui::textWidth(context, *refusal) + 3 + 2 * pad);
     float const ph = refusal ? rowHeight - 1 + lineHeight + pad : rowHeight;
-    float const top = state.top + 2, bottom = size.y - bottomHeight - 2;
-    float px = x0, py = y0 + h + 3;
-    if (py + ph > bottom) { // No room below: inside, along the bottom edge shown.
-        px = x0 + 2;
-        py = std::max(top, std::min(y0 + h, bottom) - 2 - ph);
-    }
-    px = std::clamp(px, 2.f, std::max(2.f, size.x - state.panelWidth - pw - 2));
+    Rect const plate = world_layout::areaPlate(x0, y0, h, pw, ph, size.x, size.y, state.panelWidth, state.top, bottomHeight);
+    float const px = plate.x, py = plate.y;
     ui::plateBox(context, px, py, pw, ph);
     if (!fits) ui::frame(context, px, py, pw, ph, ui::palette::warning);
-    state.hits.push_back({px, py, pw, ph, Target::AreaPlate});
+    state.hits.push_back(world_layout::hit(plate, Target::AreaPlate));
     ui::label(context, px + pad, py + 2 + ui::boxTextInset(), textW, sizeText, ui::palette::text);
     float const bx = px + pw - bw - 2, by = py + 2;
     bool const enabled = !dragging && !refusal;
     ui::drawButton(context, bx, by, bw, buttonHeight, saveText, enabled && hovering(bx, by, bw, buttonHeight),
                    ui::ButtonKind::Plain, enabled);
-    if (enabled) state.hits.push_back({bx, by, bw, buttonHeight, Target::AreaSave});
+    if (enabled) state.hits.push_back(world_layout::hit({bx, by, bw, buttonHeight}, Target::AreaSave));
     if (refusal)
         ui::label(context, px + pad, py + rowHeight - 1 + ui::boxTextInset(), pw - 2 * pad, *refusal,
                   fits ? ui::palette::faint : ui::palette::warning);
@@ -2289,11 +2263,13 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
     constexpr float rowH = 12;
     constexpr std::array<std::string_view, 3> names{"nav.waypoints", "nav.schematics", "nav.shapes"};
     float x = state.kindX, y = state.kindY + 1, w = state.kindW;
-    ui::fill(context, x, y, w, 3 * rowH + 2, ui::palette::panel, ui::opacity::floating);
-    ui::frame(context, x, y, w, 3 * rowH + 2, ui::palette::keyEdge);
+    Rect const frame{x, y, w, 3 * rowH + 2};
+    ui::fill(context, x, y, w, frame.h, ui::palette::panel, ui::opacity::floating);
+    ui::frame(context, x, y, w, frame.h, ui::palette::keyEdge);
     for (int i = 0; i < 3; ++i) {
-        float ry = y + 1 + i * rowH;
-        bool current = i == shownList(), over = hovering(x, ry, w, rowH);
+        Rect const row = world_layout::menuRow(frame, rowH, static_cast<size_t>(i));
+        float ry = row.y;
+        bool current = i == shownList(), over = hovering(row.x, row.y, row.w, row.h);
         if (current) ui::fill(context, x + 1, ry, w - 2, rowH, ui::palette::accent, .16f);
         else if (over) ui::fill(context, x + 1, ry, w - 2, rowH, ui::palette::white, .07f);
         layerSymbol(context, i, x + 3, ry + rowH / 2, 1.f);
@@ -2302,7 +2278,7 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
         ui::label(context, x + 14, ry + 1 + ui::boxTextInset(), w - 20 - countW, ui::translated(names[static_cast<size_t>(i)]),
                   current || over ? ui::palette::text : ui::palette::dim);
         ui::label(context, x + w - 4 - countW, ry + 1 + ui::boxTextInset(), countW + 2, count, ui::palette::faint);
-        state.hits.push_back({x, ry, w, rowH, Target::PanelKindItem, i});
+        state.hits.push_back(world_layout::hit(row, Target::PanelKindItem, i));
     }
 }
 void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
@@ -2332,32 +2308,30 @@ void drawMenu(MinecraftUIRenderContext& context, glm::vec2 size) {
         rowsHeight += itemHeight + (row.lineBefore ? lineHeight : 0);
     }
     float height = 10 + rowsHeight + 1;
-    float x = std::min(m.x, size.x - width - 2), y = std::min(m.y, size.y - bottomHeight - height - 2);
-    // On whole pixels, so the one-unit frame and lines keep one width
-    // wherever the pointer puts the menu.
-    auto snap = [](float units) { return static_cast<float>(snapToPixel(units, state.pixelsPerUnit)); };
-    float right = snap(x + width), bottom = snap(y + height);
-    x = snap(x), y = snap(y), width = right - x, height = bottom - y;
+    std::vector<bool> lines;
+    for (auto const& row : rows) lines.push_back(row.lineBefore);
+    auto const placed = world_layout::contextMenu(m.x, m.y, width, height, size.x, size.y, bottomHeight, state.pixelsPerUnit, lines);
+    Rect const frame = placed.frame;
+    float x = frame.x, y = frame.y;
+    width = frame.w;
+    height = frame.h;
     ui::fill(context, x, y, width, height, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, width, height, ui::palette::keyEdge);
     ui::labelScaled(context, x + pad, y + 2, width - 2 * pad, head, .75f, ui::palette::faint);
     ui::fill(context, x + 1, y + 9, width - 2, 1, ui::palette::white, .14f);
     // The menu swallows clicks on its head, lines and padding too; its rows lie over this.
-    state.hits.push_back({x, y, width, height, Target::None});
-    float iy = y + 10;
+    state.hits.push_back(world_layout::hit(frame, Target::None));
     for (size_t i = 0; i < rows.size(); ++i) {
-        if (rows[i].lineBefore) {
-            ui::fill(context, x + 1, iy, width - 2, 1, ui::palette::white, .14f);
-            iy += lineHeight;
-        }
+        Rect const rowRect = placed.rows[i];
+        float iy = rowRect.y;
+        if (rows[i].lineBefore) ui::fill(context, x + 1, iy - lineHeight, width - 2, 1, ui::palette::white, .14f);
         bool danger = rows[i].item == MenuItem::Delete;
-        bool over = hovering(x, iy, width, itemHeight);
+        bool over = hovering(rowRect.x, rowRect.y, rowRect.w, rowRect.h);
         if (danger && m.armed) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::danger);
         else if (over) ui::fill(context, x + 1, iy, width - 2, itemHeight, ui::palette::white, .07f);
         ui::label(context, x + pad, iy + 1, width - 2 * pad, rows[i].text,
                   danger && over && !m.armed ? ui::palette::dangerText : ui::palette::text);
-        state.hits.push_back({x, iy, width, itemHeight, Target::Menu, static_cast<int>(i)});
-        iy += itemHeight;
+        state.hits.push_back(world_layout::hit(rowRect, Target::Menu, static_cast<int>(i)));
     }
 }
 }
