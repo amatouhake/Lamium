@@ -4,6 +4,7 @@
 #include "features/information/ScoreboardPosition.h"
 #include "features/information/BossBarPosition.h"
 #include "app/ClientTasks.h"
+#include "app/ClientThread.h"
 #include "app/FrameStages.h"
 #include "app/StopEach.h"
 #ifdef LAMIUM_FEATURE_SKIP
@@ -237,6 +238,7 @@ std::set<std::string> skippedFeatures(std::filesystem::path const& file) {
 bool Runtime::enable() {
     if (running) return true;
     capabilities::registry().reset();
+    captureClientThread();
     mod.getLogger().info("Compatibility: Minecraft {}, LeviLamina {}; loader policy {}.{}.*, minimum patch {}",
         runningGameVersion(),runningLoaderVersion(),capabilities::loaderMajor,capabilities::loaderMinor,capabilities::minimumLoaderPatch);
 #ifdef LAMIUM_FEATURE_SKIP

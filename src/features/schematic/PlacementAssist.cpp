@@ -16,6 +16,7 @@
 #include "ll/api/memory/Hook.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "ll/api/thread/ClientThreadExecutor.h"
+#include "app/ClientThread.h"
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
@@ -197,8 +198,6 @@ ll::event::ListenerPtr exitListener;
 // functions on its own thread for its copy of the player. The hooks act on
 // the client thread only: the client and the state above are never touched
 // from there (as Edge Guard, L-406).
-std::atomic<std::thread::id> clientThread;
-bool onClientThread() noexcept { return std::this_thread::get_id() == clientThread.load(); }
 
 void log(std::string const& text) {
     static int lines = 0;
@@ -1163,7 +1162,6 @@ void focusLost() {
 void start() {
     if (installed) return;
     capabilities::begin(capabilities::Id::PlacementAssist);
-    ll::thread::ClientThreadExecutor::getDefault().execute([] { clientThread.store(std::this_thread::get_id()); });
     try {
         for (auto& hook : hooks)
             if (!hook.installed) {

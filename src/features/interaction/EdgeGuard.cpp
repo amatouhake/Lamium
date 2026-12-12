@@ -6,7 +6,7 @@
 #include "app/Versions.h"
 #include "ll/api/memory/Hook.h"
 #include "ll/api/service/TargetedBedrock.h"
-#include "ll/api/thread/ClientThreadExecutor.h"
+#include "app/ClientThread.h"
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
@@ -63,7 +63,6 @@ bool reportedInput = false;
 bool reportedPacket = false;
 // A local world's server computes move vectors on its own thread; only the
 // client's are guarded there, and client state is read only on its thread.
-std::atomic<std::thread::id> clientThread;
 // What the server's copy is guarded with: the client player as its last
 // client-thread move left it. Older than a few ticks, nothing is guarded.
 struct ClientCopy {
@@ -95,7 +94,7 @@ void guard(StrictEntityContext const& entity, AABBShapeComponent const& shape, M
             runtime.self().getLogger().info("Edge Guard: also guarding the local server's copy of the player");
     };
     bool walks;
-    if (std::this_thread::get_id() == clientThread.load()) {
+    if (onClientThread()) {
         auto client = ll::service::getClientInstance();
         auto* player = client ? client->getLocalPlayer() : nullptr;
         if (!player) return;
@@ -152,7 +151,7 @@ void guard(StrictEntityContext const& entity, AABBShapeComponent const& shape, M
 // the vector itself is guarded where vanilla computes it from the input state
 // (sent and simulated alike). Only the local player's own states are touched.
 void guardMoveVector(MoveInputState const& state, Vec2& move) {
-    if (std::this_thread::get_id() != clientThread.load()) {
+    if (!onClientThread()) {
         return;
     }
     auto& runtime = Runtime::instance();
@@ -313,7 +312,7 @@ LL_TYPE_INSTANCE_HOOK(EdgeGuardSendHook, ll::memory::HookPriority::High, Loopbac
     &LoopbackPacketSender::$send, void, Packet& packet) {
     try {
         auto& runtime = Runtime::instance();
-        if (history::onClientThread() && runtime.enabled() && runtime.snapshot()->interaction.edgeGuard
+        if (onClientThread() && runtime.enabled() && runtime.snapshot()->interaction.edgeGuard
             && packet.getId() == MinecraftPacketIds::PlayerAuthInputPacket
             && versionSensitiveAllowed(capabilities::Id::EdgeGuardMovement)) {
             auto client = ll::service::getClientInstance();
@@ -363,14 +362,12 @@ LL_STATIC_HOOK(EdgeGuardHook, ll::memory::HookPriority::Normal, &MoveCollisionSy
 }
 }
 namespace history {
-bool onClientThread() noexcept { return std::this_thread::get_id() == clientThread.load(); }
 bool walking(LocalPlayer& player) { return edgeGuard::walking(player, true); }
 }
 void start() {
     if (installed) return;
     capabilities::begin(capabilities::Id::EdgeGuardMovement);
     capabilities::begin(capabilities::Id::EdgeGuardReplay);
-    ll::thread::ClientThreadExecutor::getDefault().execute([] { clientThread.store(std::this_thread::get_id()); });
     if (EdgeGuardHook::hook(true) != 0) {
         capabilities::hooks(capabilities::Id::EdgeGuardMovement,false);
         throw std::runtime_error("Could not install the edge guard hook");

@@ -2,6 +2,7 @@
 #include "features/interaction/EdgeGuardPlan.h"
 #include "features/interaction/EdgeGuardReplayPlan.h"
 #include "features/interaction/EdgeGuardTracePlan.h"
+#include "app/ClientThread.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "ll/api/memory/Hook.h"
