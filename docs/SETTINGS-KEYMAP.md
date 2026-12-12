@@ -28,7 +28,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
   General) is headed by its own name. Group names are searched.
 - Tab works per category. The categories show no count (an on/total
   count read as a riddle, L-392); the pinned Shapes, Waypoints and
-  Schematics show how many they hold.
+  Schematics show how many they hold. The pinned Schematics shares the
+  category's name: where it sits tells them apart (maintainer 2026-12-12).
 
 ### Rows (L-83, decided 2026-10-01)
 
