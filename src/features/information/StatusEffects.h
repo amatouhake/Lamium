@@ -86,8 +86,10 @@ inline std::string timeText(int ticks) {
 inline std::string levelText(int amplifier) { return std::to_string(std::max(amplifier, 0) + 1); }
 // The vanilla pack's effect icons, textures/ui/<name>_effect, by effect id
 // (MobEffectIds). The effect's own icon name drew nothing (2026-10-12).
-// Instant health and damage and saturation have no icon.
+// Instant health and damage have no icon; they end at once. Saturation has
+// none either but lasts, so it takes the hunger bar's drumstick (L-482).
 inline std::string iconPath(unsigned id) {
+    if (id == 23) return "textures/ui/hunger_full";
     static constexpr std::string_view names[]{
         "", "speed", "slowness", "haste", "mining_fatigue", "strength", "", "", "jump_boost", "nausea",
         "regeneration", "resistance", "fire_resistance", "water_breathing", "invisibility", "blindness",

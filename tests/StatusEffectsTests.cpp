@@ -58,8 +58,8 @@ void statusEffectsTests() {
           "every level shows in Arabic numerals, level 1 included");
     check(iconPath(1) == "textures/ui/speed_effect" && iconPath(25) == "textures/ui/poison_effect"
               && iconPath(37) == "textures/ui/breath_of_the_nautilus_effect" && iconPath(6).empty() && iconPath(0).empty()
-              && iconPath(38).empty(),
-          "effect ids resolve to the vanilla icons; instant effects and unknown ids have none");
+              && iconPath(38).empty() && iconPath(23) == "textures/ui/hunger_full",
+          "effect ids resolve to the vanilla icons; saturation borrows the drumstick; instant effects and unknown ids have none");
 
     using namespace lamium;
     Settings defaults;

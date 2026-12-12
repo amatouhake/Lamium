@@ -169,7 +169,8 @@ Holding food previews what eating it would add.
 Rows can show an effect's name, level and time, only its level and time, or
 only its icon. In the icons-only form with the warning on, an icon flashes as
 it runs out, like the game's own display; the flash is the warning itself, so
-it stays on while animations are off. The game's own effect icons are hidden
+it stays on while animations are off. Saturation, which has no icon in the
+game, shows the hunger bar's drumstick. The game's own effect icons are hidden
 while it shows.
 
 ## World
