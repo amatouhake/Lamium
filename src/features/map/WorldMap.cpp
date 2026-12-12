@@ -980,7 +980,7 @@ float button(MinecraftUIRenderContext& context, float x, float y, std::string co
              bool hover, int item = -1) {
     float w = ui::textWidth(context, text) + 8;
     ui::drawButton(context, x, y, w, buttonHeight, text, hover, on ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
-    state.hits.push_back({x, y, w, buttonHeight, target, item});
+    state.hits.push_back(world_layout::hit({x, y, w, buttonHeight}, target, item));
     return w;
 }
 bool hovering(float x, float y, float w, float h) {
@@ -1746,7 +1746,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     float recordW = recordTextW + 4 + ui::switchWidth, recordX = barX - 10 - recordW;
     ui::label(context, recordX, textY, recordTextW + 2, recordText, recording ? ui::palette::dim : ui::palette::warning);
     ui::toggleSwitch(context, recordX + recordTextW + 4, top + 1 + (bottomHeight - 1 - ui::switchHeight) / 2, recording);
-    state.hits.push_back({recordX - 2, top + 1, recordW + 4, bottomHeight - 1, Target::Recording});
+    state.hits.push_back(world_layout::hit(world_layout::recordingHit(recordX, top, recordW, bottomHeight), Target::Recording));
     ui::label(context, 4, textY, std::clamp(whereW + 2, 1.f, std::max(1.f, recordX - 12)), where, ui::palette::dim);
     float end = recordX - 10, start = 4 + whereW + 10;
     auto hint = ui::translated(state.area ? "worldMap.areaHint" : "worldMap.hint");
@@ -1989,7 +1989,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     if (countX < x - 2 + headW - 12) ui::label(context, countX, y + inset, x - 2 + headW - 12 - countX, count, ui::palette::faint);
     for (int i = 0; i < 3; ++i) // A small triangle pointing down.
         ui::fill(context, x - 2 + headW - 9 + i, y + 4 + i, 5 - 2 * i, 1, headColor);
-    state.hits.push_back({x - 2, y, headW, buttonHeight, Target::PanelKind});
+    state.hits.push_back(world_layout::hit({x - 2, y, headW, buttonHeight}, Target::PanelKind));
     state.kindX = x - 2; state.kindY = y + buttonHeight; state.kindW = inner + 4;
     float bx = x0 + w - pad - 11;
     button(context, bx, y, ">", Target::PanelClose, false, hovering(bx, y, 11, buttonHeight));
@@ -2118,7 +2118,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         }, actions, state.bulk, static_cast<float>(state.pointer.x), static_cast<float>(state.pointer.y), shown);
         if (!pane.buttonX.empty()) ui::fill(context, x0 + 1, pane.buttonsY - 3, w - 1, 1, ui::palette::white, .14f);
         for (size_t i = 0; i < pane.buttonX.size(); ++i)
-            state.hits.push_back({pane.buttonX[i], pane.buttonsY, pane.buttonW[i], buttonHeight, Target::Bulk, static_cast<int>(i)});
+            state.hits.push_back(world_layout::hit({pane.buttonX[i], pane.buttonsY, pane.buttonW[i], buttonHeight}, Target::Bulk, static_cast<int>(i)));
         return;
     }
 
@@ -2130,7 +2130,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             ui::drawDangerButton(context, sx, sy, bw, buttonHeight, ui::armedLabel(context, text, ui::confirmDelete(), state.deleteArmed, bw),
                 over, state.deleteArmed);
         else ui::drawButton(context, sx, sy, bw, buttonHeight, std::move(text), over);
-        state.hits.push_back({sx, sy, bw, buttonHeight, target, item});
+        state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, target, item));
         return bw;
     };
     if (auto const* area = state.selected ? areaOf(*state.selected) : nullptr) {
@@ -2162,7 +2162,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto const& p = *selectedWaypoint;
     // Name: click to type; Enter or a click elsewhere keeps it, Esc drops it.
     ui::drawTextField(context, x, y, inner, 12, state.editingName, &state.name, p.name);
-    state.hits.push_back({x, y, inner, 12, Target::Name});
+    state.hits.push_back(world_layout::hit({x, y, inner, 12}, Target::Name));
     state.namePosition = {x + 4, y};
     y += 14;
     std::string info = std::format("{}, {}, {}", p.x, p.y, p.z);
@@ -2694,7 +2694,7 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     if (!state.notice.empty() && state.noticeFolder && age < ui::noticeButtonSeconds) {
         auto b = ui::drawNotice(context, size.x / 2, size.y - bottomHeight - 18, size.x - 8, state.notice,
                                 ui::translated("worldMap.openFolder"), pointer.x, pointer.y, true);
-        state.hits.push_back({b.x, b.y, b.w, b.h, Target::NoticeFolder});
+        state.hits.push_back(world_layout::hit({b.x, b.y, b.w, b.h}, Target::NoticeFolder));
         // Pointed at, it stays until the pointer leaves.
         if (hovering(b.x, b.y, b.w, b.h)) state.noticeAt = std::max(state.noticeAt, now() - ui::noticeButtonSeconds + 1);
     } else if (!state.notice.empty() && !state.noticeFolder && age < ui::noticeSeconds)

@@ -811,6 +811,9 @@ void layout() {
           "the side panel is thirty percent of the screen within its bounds");
     Rect sw = switchHit(50, 20, 11, 18);
     check(sw.x == 49 && sw.y == 20 && sw.w == 20 && sw.h == 11, "a row switch reaches one unit beyond its drawing");
+    Rect recording = recordingHit(100, 80, 30, 14);
+    check(recording.x == 98 && recording.y == 81 && recording.w == 34 && recording.h == 13,
+          "the recording switch's hit reaches around its text and switch");
     auto stepper = stepperHits(60, 30, 76, 14, 13);
     check(stepper.down.x == 60 && stepper.up.x == 122 && stepper.field.x == 74 && stepper.field.w == 48,
           "a stepper's end cells leave the value field between them");

@@ -155,6 +155,10 @@ inline Rect sidePanel(float screenW, float top, float bottom) {
 inline Rect switchHit(float switchX, float rowY, float rowH, float switchWidth) {
     return {switchX - 1, rowY, switchWidth + 2, rowH};
 }
+// The recording switch's hit rect reaches two units around its text and switch.
+inline Rect recordingHit(float x, float y, float width, float barHeight) {
+    return {x - 2, y + 1, width + 4, barHeight - 1};
+}
 // A stepper's two end cells and the value field between them.
 struct StepperHits {
     Rect down, up, field;
