@@ -1,8 +1,8 @@
 #include "features/inventory/EnchantOrderGame.h"
 #include "app/Capabilities.h"
+#include "app/CapabilityHooks.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
-#include "features/inspection/Inspection.h"
 #include "features/inspection/render/DurabilityBar.h"
 #include "features/inspection/render/HeldItem.h"
 #include "features/inspection/render/ItemIcon.h"
@@ -18,6 +18,7 @@
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
 #include "ll/api/event/render/UIRenderEvent.h"
+#include "ll/api/memory/Hook.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/game/IMinecraftGame.h"
 #include "mc/client/gui/CaretMeasureData.h"
@@ -31,6 +32,7 @@
 #include "ui/GameFont.h"
 #include "mc/client/gui/controls/UIControl.h"
 #include "mc/client/gui/controls/VisualTree.h"
+#include "mc/client/gui/controls/renderers/HoverTextRenderer.h"
 #include "mc/client/gui/screens/ScreenController.h"
 #include "mc/client/gui/screens/ScreenView.h"
 #include "mc/client/gui/screens/controllers/ContainerScreenController.h"
@@ -717,7 +719,7 @@ bool pressSwallow = false;
 int chooserFirst = 0, stepsFirst = 0;
 std::string chooserMessage;
 std::chrono::steady_clock::time_point chooserMessageAt{};
-bool insideAnvil = false, paintedInside = false;
+bool insideAnvil = false, paintedInside = false, tooltipHookInstalled = false;
 using inspection::render::HeldIcon;
 using Icons = std::vector<inspection::render::IconAt>;
 // The marks on the slots. Drawn over the items (Lamium cannot draw under them): a half-strength tint over the
@@ -819,6 +821,13 @@ void beforeTooltip(MinecraftUIRenderContext& context) {
     if (!insideAnvil || paintedInside || !list.ready || std::chrono::steady_clock::now() - list.at > std::chrono::milliseconds(250)) return;
     paintedInside = true;
     paintList(context);
+}
+// Enchantment Order's own layer: the same tooltip draw Inspection uses, but
+// not dependent on Inspection's hooks having started.
+LL_TYPE_INSTANCE_HOOK(EnchantOrderTooltipPainter, ll::memory::HookPriority::Normal, HoverTextRenderer,
+    &HoverTextRenderer::$render, void, MinecraftUIRenderContext& context, IClientInstance& client, UIControl& owner, int pass) {
+    try { beforeTooltip(context); } catch (...) {}
+    origin(context, client, owner, pass);
 }
 float windowRest = 0;
 bool isAnvil(ScreenView& view) {
@@ -1503,14 +1512,16 @@ bool start() {
     auto& bus = ll::event::EventBus::getInstance();
     renderListener = bus.emplaceListener<ll::event::AfterUIRenderEvent>([](auto& event) { try { drawBeside(event); } catch (...) {} });
     enterListener = bus.emplaceListener<ll::event::BeforeUIRenderEvent>([](auto& event) { try { enterScreen(event); } catch (...) {} });
-    inspection::setBeforeTooltip(beforeTooltip);
+    try { capabilities::attachHook<EnchantOrderTooltipPainter>(tooltipHookInstalled, {capabilities::Id::EnchantOrder}); } catch (...) {}
+    if (!tooltipHookInstalled)
+        try { Runtime::instance().self().getLogger().warn("Enchantment order cannot hook the tooltip renderer; its panels draw after the anvil screen"); } catch (...) {}
 
     exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { dropStacks(); shown = {}; });
     return true;
 }
 void stop() {
     auto& bus = ll::event::EventBus::getInstance();
-    inspection::setBeforeTooltip(nullptr);
+    capabilities::detachHook<EnchantOrderTooltipPainter>(tooltipHookInstalled, {capabilities::Id::EnchantOrder});
 
     for (auto* listener : {&renderListener, &exitListener, &enterListener})
         if (*listener) { bus.removeListener(*listener); listener->reset(); }
