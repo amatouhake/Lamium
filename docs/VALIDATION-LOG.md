@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Icon flash with animations off (2026-12-12, L-481)
+
+`e008b942` (DLL SHA-256
+`eeae22400356372352234674fea6de163bf84b26ac47ec94ba3b09ae9266cd6b`), 1.26.60.05
+Dev, local world, by the maintainer: with Lamium's Animations off and the
+icons-only content choice, a nine-second Speed effect's icon still flashes.
+Nothing else was checked in this round.
+
 ## Icon-only status effects HUD (2026-12-12, L-481)
 
 `4117109d` (DLL SHA-256
