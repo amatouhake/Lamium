@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## L-480 review refactor (2026-12-12)
+
+`4a778660` (DLL SHA-256
+`edc11096fd12633875bbeedb3507181d77aa54f065f32b93ec3279b5089a49b4`), 1.26.60.05
+Dev, local world, by the maintainer: Highlight aimed block adds and removes
+the type with its toast; Highlight aimed entity likewise, also from a
+detached Freelook view; the schematic Ignore the looked-at place key works as
+before; nothing else changed. After quitting, the log has no "could not stop"
+line. Not seen: a `stop()` that throws (none was provoked), FreeCamera's aim,
+servers.
+
 ## 0.11.0 tagged and published (2026-12-10)
 
 Tagged `v0.11.0` on `1a91038e`, the commit whose CI package passed the
