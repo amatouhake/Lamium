@@ -39,6 +39,9 @@ release. Look at an entry when its feature misbehaves or is changed.
   flashing, warning switch, beacon and infinite effects checked locally
   2026-12-12, `4117109d`; the flash with animations off on `e008b942`),
   not seen: servers, Pocket UI, other GUI scales and languages.
+- Borrowed effect icons (L-482; Saturation's drumstick, Instant Health's
+  heart and Instant Damage's outline at one unit per pixel seen locally
+  2026-12-12, `567c19ef`), not seen: other GUI scales, resource packs.
 - The panels' opacity (L-470; the editor's slider, its reset and the row's
   removal seen 2026-12-10, `841a43cd`; the link's name `9f60a7ba`), not
   seen: the Items category's reset putting the opacity back to 50 %.

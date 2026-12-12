@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-482](backlog/done/L-482.md) Status effects HUD: effects without an icon
 - [L-481](backlog/done/L-481.md) Icon-only status effects HUD
 - [L-479](backlog/done/L-479.md) Panel layout editor: tidy its own panel
 - [L-478](backlog/done/L-478.md) Panel layout editor: a switched-off feature's page says where it went

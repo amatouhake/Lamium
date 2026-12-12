@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Borrowed effect icons at one unit per pixel (2026-12-12, L-482)
+
+`567c19ef` (DLL SHA-256
+`cbb6a8c19a4bff83ee7a0b5ec92def107eef0d82d57a9825672dca432134e506`), 1.26.60.05
+Dev, local world, by the maintainer: the heart, the heart outline and the
+drumstick show at the health bar's size, centered on the icon place, and sit
+well beside the effect icons; rows keep their height and order in the three
+content choices. The maintainer wonders whether the three choices' names are
+clear. Not seen: servers, other GUI scales, resource packs.
+
 ## Borrowed effect icons (2026-12-12, L-482)
 
 `7acd1193` (DLL SHA-256
