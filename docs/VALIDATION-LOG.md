@@ -18,8 +18,8 @@ it was not a full re-run of every entry.
 `a228c01ef77f2798b81c0ad55cbb5bdfbcc7af6799fbfc4ce4ec41668611f882`), 1.26.60.05
 Dev, local world, by the maintainer: the settings sidebar's pinned entry reads
 設計図 with its count and opens the Schematics screen; the world map's layer
-switch and side list header read 設計図; nothing else changed. Not seen: the
-English and Chinese labels in game.
+switch and side list header read 設計図; nothing else changed. The English label
+reads Schematics. Not seen: the Chinese labels.
 
 ## L-480 review refactor (2026-12-12)
 
