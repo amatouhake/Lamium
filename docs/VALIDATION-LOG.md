@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shared client thread check (2026-12-12, L-480)
+
+`f6f9e037` (code `224d09f7`, DLL SHA-256
+`7abcfd3002304b638fb87847ad4122ab14d1f779a814e31b502b4a0233bd2f08`), 1.26.60.05
+Dev, local world, by the maintainer: Edge guard stops at an edge as before;
+Placement assist places on ghosts, held repeat included; nothing else
+changed. The log shows Edge guard on both the client and the local server's
+copy of the player ("also guarding the local server's copy"), and Placement
+assist's usual refusals. Not seen: servers.
+
 ## Pinned Schematics entry named again (2026-12-12)
 
 `2a0cccb1` (DLL SHA-256
