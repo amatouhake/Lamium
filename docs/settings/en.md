@@ -312,12 +312,12 @@ Outline the hunger icons in gold as far as your saturation reaches, so you see h
 
 State: Off
 
-Shows active effects with their level and remaining time. Placement, size and background are set in HUD layout.
+Shows active effects with their level and remaining time, or as icons only. Placement, size and background are set in HUD layout.
 
 | Setting | Default | Description |
 |---|---|---|
-| Content | With names | Choose whether an effect row shows its name, level and time; only level and time; or only its icon. |
-| Warn about effects running out | On | Colors the time under 10 seconds; with only icons, the icon flashes instead. Beacon effects are left out: they are renewed every few seconds. |
+| Content | With names | With names: icon, name, level and time. No names: icon, level and time. Icons only: the icon alone. |
+| Warn about effects running out | On | Colors the time under 10 seconds; with Icons only, the icon flashes instead. Beacon effects are left out: they are renewed every few seconds. |
 | Hide the game's effect icons | On | While this HUD is on, the game's own effect icons on the right are not drawn. |
 
 ## World
