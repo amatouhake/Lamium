@@ -93,8 +93,8 @@ constexpr std::uint32_t packed(Rgb color, float alpha = 1) {
 // panels) or another Lamium panel (tips, menus, the world map's side panels).
 namespace opacity {
 // DESIGN "Colors": panel over the world, over another Lamium panel (the world map's bars too);
-// the map names' shade plate; a field's shade back.
-inline constexpr float screen = .8f, floating = .97f, plate = .5f, field = .45f;
+// the map names' shade plate; a field's shade back; a mark's shade edge.
+inline constexpr float screen = .8f, floating = .97f, plate = .5f, field = .45f, edge = .85f;
 }
 enum class Align { Left, Right, Center };
 

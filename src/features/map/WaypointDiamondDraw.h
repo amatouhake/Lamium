@@ -21,11 +21,11 @@ inline void fillDiamondRows(MinecraftUIRenderContext& context, float cx, float c
 // a flat glyph uses the color over the whole size (the waypoints screen's rows).
 inline void drawWaypointDiamond(MinecraftUIRenderContext& context, float cx, float cy, int size, ui::Rgb color,
                                 WaypointDiamondLook look = {}) {
-    if (look.edged) fillDiamondRows(context, cx, cy, size, ui::palette::shade, .85f * look.opacity);
+    if (look.edged) fillDiamondRows(context, cx, cy, size, ui::palette::shade, ui::opacity::edge * look.opacity);
     int const colored = look.edged ? size - 2 : size;
     fillDiamondRows(context, cx, cy, colored, color, look.opacity);
     if (!look.hollow) return;
-    float const opacity = look.hollowOpacity >= 0 ? look.hollowOpacity : .85f * look.opacity;
+    float const opacity = look.hollowOpacity >= 0 ? look.hollowOpacity : ui::opacity::edge * look.opacity;
     fillDiamondRows(context, cx, cy, hollowSize(colored), ui::palette::shade, opacity);
 }
 }
