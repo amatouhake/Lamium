@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Pinned Schematics entry named again (2026-12-12)
+
+`2a0cccb1` (DLL SHA-256
+`a228c01ef77f2798b81c0ad55cbb5bdfbcc7af6799fbfc4ce4ec41668611f882`), 1.26.60.05
+Dev, local world, by the maintainer: the settings sidebar's pinned entry reads
+設計図 with its count and opens the Schematics screen; the world map's layer
+switch and side list header read 設計図; nothing else changed. Not seen: the
+English and Chinese labels in game.
+
 ## L-480 review refactor (2026-12-12)
 
 `4a778660` (DLL SHA-256
