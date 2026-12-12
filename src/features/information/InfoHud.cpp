@@ -673,6 +673,7 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
     float rowH = iconsOnly ? 18 * z : std::max(18 * z, 11 * tz);
     // Names on: name and level, then the time in its own right-aligned column.
     // Names off: the level before the time.
+    // Icons only: no text columns; row width and height come from the icon.
     // Columns laid out by width, no separators: icon, name (left), level and
     // time (right-aligned). A column nobody uses takes no room.
     float levelGap = 6 * z;
