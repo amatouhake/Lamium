@@ -330,8 +330,11 @@ choices. The hotbar is not part of it.
 
 - **Animations** (General): one Lamium-wide setting, "Follow Minecraft"
   (Video > Screen Animations, default), On or Off, for every Lamium UI motion
-  (screens, HUD). World drawings follow their own feature's look (Block
-  highlight: a still color stops the rainbow; decided 2026-11-09).
+  (screens, HUD). The Status Effects HUD's expiring-icon flash is excepted:
+  in icons-only it is the warning itself rather than decoration, so it follows
+  the warning switch even while animations are off (maintainer 2026-12-12).
+  World drawings follow their own feature's look (Block highlight: a still
+  color stops the rainbow; decided 2026-11-09).
 - **General** has three headings: "Settings screen" (its key, animations,
   the Hotkeys and HUD layout openers), "Toggle toasts" (the switch, then the
   toast's layout link) and "HUD text" (line height, background opacity). The

@@ -670,7 +670,6 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
     float const tz = ui::hudTextZoom(ui::HudElementId::StatusEffects, element); // L-357
     float icon = 16 * z, gap = 4 * z, timeGap = 8 * z;
     bool iconsOnly = settings.effectsIconsOnly;
-    bool animateWarnings = iconsOnly && ui::animationsOn(context.mClient);
     float rowH = iconsOnly ? 18 * z : std::max(18 * z, 11 * tz);
     // Names on: name and level, then the time in its own right-aligned column.
     // Names off: the level before the time.
@@ -702,9 +701,11 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
             ui::fill(context, line.x, line.y, line.width, line.height, ui::palette::panel, cardOpacity);
         }
         bool warn = settings.effectsWarning && fx::runningOut(effect);
+        // The flash is the only running-out warning in icons-only, so it stays
+        // on when animations are off (L-481).
         if (auto path = fx::iconPath(effect.id); !path.empty())
             ui::imageUv(context, path, {std::round(x), std::round(y + (rowH - icon) / 2), icon, icon}, 0, 0, 1, 1,
-                        animateWarnings && warn ? fx::flashOpacity(effect.ticks) : 1);
+                        iconsOnly && warn ? fx::flashOpacity(effect.ticks) : 1);
         if (!names[i].empty())
             ui::labelScaled(context, x + nameX, textY, nameW, names[i], tz,
                             effect.harmful ? ui::palette::vanilla::heart : ui::palette::text, ui::Align::Left, element.shadow);
