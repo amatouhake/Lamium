@@ -208,7 +208,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-470](backlog/done/L-470.md) The panels' background opacity in the Panel layout editor (Ready): Built (2026-12-10), not seen in game
-- [L-418](backlog/L-418.md) Screens: small behavior differences (Design): Open, not started (from L-342, rechecked in code 2026-11-28)
+- [L-418](backlog/L-418.md) Screens: small behavior differences (Design): The failed-save report and idle-panel click capture are built, not seen in game; the differences below are open
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, not started (from L-342, rechecked in code 2026-11-28)
 - [L-480](backlog/L-480.md) Findings of the 2026-12-12 architecture review (Refactor): Built and seen in game 2026-12-12; only the per-world storage split is left, waiting for its trigger
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today

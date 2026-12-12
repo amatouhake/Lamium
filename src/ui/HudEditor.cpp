@@ -32,7 +32,7 @@ namespace {
 // Everything clickable is laid out while drawing and hit-tested on the next
 // press, so drawing and hit testing can never disagree.
 enum class Command { Done, Reset, ResetAll, OpenSnap, OpenContents, OpenLook, Snap, ScaleDown, ScaleUp, ScaleEdit, Background, Shadow,
-                     StandardText, ContentSwitch, LineUp, LineDown, Shown };
+                     StandardText, ContentSwitch, LineUp, LineDown, Shown, Panel };
 struct Control { Box box; Command command; int arg = 0; std::string line; };
 enum class Popover { None, Snap, Contents, Look };
 // `under` is what lay under the press; `cycle` when the pressed element was
@@ -112,7 +112,9 @@ HudElement& layoutElement(Settings::Hud& hud, HudElementId id) {
 settings::Option const* lookOption(HudElementId id, std::string_view field) {
     return settings::find("hud." + std::string(hudElementKey(id)) + "." + std::string(field));
 }
-bool save(Settings const& value) { return Runtime::instance().save(value); }
+void save(Settings const& value) {
+    screen::setMessage(Runtime::instance().save(value) ? std::string{} : translated("saveError"));
+}
 void moveTo(HudElementId id, float x, float y, Box const& box) {
     auto value = Runtime::instance().preferences();
     auto& element = settings::hudElement(value, id);
@@ -316,6 +318,7 @@ void drawIdlePanel(MinecraftUIRenderContext& context, float px, float py) {
     Box resetBox{x, y, resetW, itemHeight}, doneBox{x + resetW + gap, y, doneW, itemHeight};
     drawDangerButton(context, resetBox.x, resetBox.y, resetBox.w, resetBox.h, reset, hovering(resetBox, px, py), resetArmed);
     drawButton(context, doneBox.x, doneBox.y, doneBox.w, doneBox.h, done, hovering(doneBox, px, py), ButtonKind::Primary);
+    controls.push_back({box, Command::Panel});
     controls.push_back({resetBox, Command::ResetAll});
     controls.push_back({doneBox, Command::Done});
 }
