@@ -5,6 +5,7 @@
 #include "features/information/BossBarPosition.h"
 #include "app/ClientTasks.h"
 #include "app/FrameStages.h"
+#include "app/StopEach.h"
 #ifdef LAMIUM_FEATURE_SKIP
 #include <filesystem>
 #include <fstream>
@@ -141,6 +142,9 @@ struct Feature {
 };
 template <auto Start>
 bool started() { Start(); return true; }
+void stopFailed(Feature const& row, char const* reason) {
+    Runtime::instance().self().getLogger().error("{} could not stop: {}", row.name, reason);
+}
 Feature const features[] = {
     // Lamium's queue to the client thread; the features below post to it.
     {"Client tasks", clientTasks::start, clientTasks::stop},
@@ -271,10 +275,7 @@ bool Runtime::enable() {
         }
         mod.getLogger().error("{} could not start: {}", feature->name, reason);
         // The failed feature may have installed part of itself; stop it too.
-        for (;; --feature) {
-            feature->stop();
-            if (feature == std::begin(features)) break;
-        }
+        stopEach(std::begin(features), feature + 1, [](Feature const& row) { row.stop(); }, stopFailed);
         return false;
     }
     running = true;
@@ -283,10 +284,14 @@ bool Runtime::enable() {
 }
 bool Runtime::disable() {
     running = false;
-    for (auto feature = std::rbegin(features); feature != std::rend(features); ++feature) feature->stop();
-    // Started in load(); Fake offhand above still releases through periodic input.
-    interaction::automationTrace::stop();
-    interaction::periodic::stop();
+    stopEach(std::begin(features), std::end(features), [](Feature const& row) { row.stop(); }, stopFailed);
+    // Started in load(), stopped last (stopEach goes from the end): Fake
+    // offhand above still releases through periodic input.
+    Feature const loaded[] = {
+        {"Periodic input", nullptr, interaction::periodic::stop},
+        {"Automation diagnostics", nullptr, interaction::automationTrace::stop},
+    };
+    stopEach(std::begin(loaded), std::end(loaded), [](Feature const& row) { row.stop(); }, stopFailed);
     return true;
 }
 bool Runtime::save(Settings value) {

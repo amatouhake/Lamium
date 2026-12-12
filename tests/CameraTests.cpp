@@ -15,6 +15,8 @@ int runBundlePreviewTests();
 int main() try {
     extern void capabilitiesTests();
     capabilitiesTests();
+    extern void stopEachTests();
+    stopEachTests();
     extern void automationInputTests();
     automationInputTests();
     extern void autoClickTests();

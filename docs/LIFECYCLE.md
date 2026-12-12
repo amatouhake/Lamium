@@ -11,6 +11,12 @@ does it; a line changes with the code it describes. Rows whose name ends in
 "diagnostics" or "probe" only start and stop with their build option and
 are not listed.
 
+Disable and a failed start stop the rows from last to first
+(`app/StopEach.h`): a `stop()` that throws is logged and the rest still
+stop. Every row is stopped, also one skipped at start (its switch, its
+capability or a skip build), so each `stop()` is idempotent and safe
+without a `start()`.
+
 Words: **own** (the feature's listener or hook), **CustomInput** (handled
 by name in `input/CustomInput.cpp`: its exit listener, `invalidate()` on
 focus loss, held keys released through `releaseStates()`), **polled** (the
