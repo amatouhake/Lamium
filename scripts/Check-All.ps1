@@ -5,7 +5,7 @@
 # generated settings list and mockup data) stay with CI and the build steps.
 $ErrorActionPreference = 'Continue'
 $checks = 'GameInventory', 'Capabilities', 'Backlog', 'Docs', 'UiTokens', 'Includes',
-    'Lifecycle', 'GameReads', 'StartPages', 'Demos'
+    'Lifecycle', 'GameReads', 'StartPages', 'Demos', 'TestCalls'
 $failed = @()
 foreach ($name in $checks) {
     $script = Join-Path $PSScriptRoot "Check-$name.ps1"

@@ -53,6 +53,8 @@ jobs:
         run: ./scripts/Check-Includes.ps1
       - name: Check the feature lifecycle table
         run: ./scripts/Check-Lifecycle.ps1
+      - name: Check test calls
+        run: ./scripts/Check-TestCalls.ps1
       - name: Check game reads that go through one function
         run: ./scripts/Check-GameReads.ps1
       - name: Build mockup data
