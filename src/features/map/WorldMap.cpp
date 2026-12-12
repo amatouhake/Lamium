@@ -7,6 +7,7 @@
 #include "features/map/MinimapLayout.h"
 #include "features/map/SavedData.h"
 #include "features/map/WaypointSession.h"
+#include "features/map/WaypointDiamondDraw.h"
 #include "features/map/DimensionSession.h"
 #include "app/SessionIds.h"
 #include "features/map/MapLayers.h"
@@ -974,28 +975,6 @@ void openMenu(float x, float y) {
 
 // ---- Drawing ----
 Rgb rgb(std::uint32_t color) { return {channel(color, 0) / 255.f, channel(color, 1) / 255.f, channel(color, 2) / 255.f}; }
-// Hollow for a temporary waypoint (L-261): a black middle.
-void diamond(MinecraftUIRenderContext& context, float cx, float cy, int size, Rgb color, float opacity, bool hollow = false) {
-    auto rows = diamondRows(size);
-    float top = cy - static_cast<float>(rows.size()) / 2;
-    for (size_t i = 0; i < rows.size(); ++i) {
-        float half = static_cast<float>(rows[i]) + .5f;
-        ui::fill(context, cx - half, top + i, 2 * half, 1, ui::palette::shade, .85f * opacity);
-    }
-    auto inner = diamondRows(size - 2);
-    top = cy - static_cast<float>(inner.size()) / 2;
-    for (size_t i = 0; i < inner.size(); ++i) {
-        float half = static_cast<float>(inner[i]) + .5f;
-        ui::fill(context, cx - half, top + i, 2 * half, 1, color, opacity);
-    }
-    if (!hollow) return;
-    auto hole = diamondRows(hollowSize(size - 2));
-    top = cy - static_cast<float>(hole.size()) / 2;
-    for (size_t i = 0; i < hole.size(); ++i) {
-        float half = static_cast<float>(hole[i]) + .5f;
-        ui::fill(context, cx - half, top + i, 2 * half, 1, ui::palette::shade, .85f * opacity);
-    }
-}
 void cross(MinecraftUIRenderContext& context, float cx, float cy, Rgb color, float opacity = 1) {
     for (int pass = 0; pass < 2; ++pass)
         for (int i = -2; i <= 2; ++i)
@@ -1442,8 +1421,8 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
                 if (chosen) ui::frame(context, x - 5, y - 5, 10, 10, ui::palette::white);
                 cross(context, x, y, color, opacity);
             } else {
-                if (chosen) diamond(context, x, y, 13, ui::palette::white, 1);
-                diamond(context, x, y, 9, color, opacity, w.temporary);
+                if (chosen) drawWaypointDiamond(context, x, y, 13, ui::palette::white);
+                drawWaypointDiamond(context, x, y, 9, color, {opacity, w.temporary});
             }
             auto name = w.visible ? w.name : w.name + " " + ui::translated("worldMap.hidden");
             std::optional<int> meters;
@@ -1515,7 +1494,7 @@ void radarSymbol(MinecraftUIRenderContext& context, float x, float cy, float alp
     ui::fill(context, x + 4, cy, 3, 3, rgb(dotColor(DotKind::Hostile)), alpha);
 }
 void layerSymbol(MinecraftUIRenderContext& context, int kind, float x, float cy, float alpha) {
-    if (kind == 0) diamond(context, x + 4, cy, 7, rgb(waypointColors[0]), alpha);
+    if (kind == 0) drawWaypointDiamond(context, x + 4, cy, 7, rgb(waypointColors[0]), {alpha});
     else if (kind == 3) {
         // Slime chunks: two filled cells on a diagonal, like the map's.
         ui::fill(context, x, cy - 3, 3, 3, rgb(slimeColor), alpha);
@@ -2101,7 +2080,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         auto const& p = set.waypoints[static_cast<size_t>(index)];
         if (Rgb const color = rgb(waypointColors[static_cast<size_t>(clampColor(p.color))]); p.death)
             cross(context, x + 4, ry + rowH / 2, color, p.visible ? 1.f : .4f);
-        else diamond(context, x + 4, ry + rowH / 2, 7, color, p.visible ? 1.f : .4f, p.temporary);
+        else drawWaypointDiamond(context, x + 4, ry + rowH / 2, 7, color, {p.visible ? 1.f : .4f, p.temporary});
         float switchX = x0 + rowW - pad - ui::switchWidth;
         std::string far;
         if (spot && spot->dimension == state.dimension) far = ui::translated("waypoint.meters", static_cast<int>(std::lround(distance(index))));
@@ -2151,7 +2130,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             if (auto const* p = waypointOf(set, mark)) {
                 Rgb const color = rgb(waypointColors[static_cast<size_t>(clampColor(p->color))]);
                 if (p->death) cross(context, gx, gy, color, p->visible ? 1.f : .4f);
-                else diamond(context, gx, gy, 7, color, p->visible ? 1.f : .4f, p->temporary);
+                else drawWaypointDiamond(context, gx, gy, 7, color, {p->visible ? 1.f : .4f, p->temporary});
             } else if (auto const* area = areaOf(mark)) {
                 float alpha = area->visible ? 1.f : .4f;
                 if (mark.layer == MarkLayer::Placement) footprintIcon(context, gx - 3, gy, rgb(area->color), alpha);

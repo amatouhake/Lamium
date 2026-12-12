@@ -9,6 +9,7 @@
 #include "ui/ShapesLayout.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/Waypoints.h"
+#include "features/map/WaypointDiamondDraw.h"
 #include "features/camera/CameraSessions.h"
 #include "app/Runtime.h"
 #include "app/SessionIds.h"
@@ -343,13 +344,6 @@ Rgb waypointRgb(int color) {
     auto c = map::waypointColors[static_cast<size_t>(map::clampColor(color))];
     return {map::channel(c, 0) / 255.f, map::channel(c, 1) / 255.f, map::channel(c, 2) / 255.f};
 }
-// Small pixel glyphs for list rows and the editor.
-void drawDiamondGlyph(MinecraftUIRenderContext& context, float cx, float cy, int size, Rgb color, float opacity = 1) {
-    auto rows = map::diamondRows(size);
-    float top = cy - static_cast<float>(rows.size()) / 2;
-    for (size_t i = 0; i < rows.size(); ++i)
-        fill(context, cx - rows[i] - .5f, top + i, 2.f * rows[i] + 1, 1, color, opacity);
-}
 // A death's waypoint (L-328): a cross of `reach` units each way, `thick` wide.
 void drawCrossGlyph(MinecraftUIRenderContext& context, float cx, float cy, Rgb color, int reach = 2, float thick = 1,
                     float opacity = 1) {
@@ -397,8 +391,8 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         bool here = w.dimension == screen::playerDimension();
         if (w.death) drawCrossGlyph(context, gx, gy, waypointRgb(w.color), 2, 1, w.visible && here ? 1.f : .35f);
         else {
-            drawDiamondGlyph(context, gx, gy, 7, waypointRgb(w.color), w.visible && here ? 1.f : .35f);
-            if (w.temporary) drawDiamondGlyph(context, gx, gy, map::hollowSize(7), palette::shade, .85f); // hollow: temporary (L-261)
+            map::drawWaypointDiamond(context, gx, gy, 7, waypointRgb(w.color),
+                {w.visible && here ? 1.f : .35f, w.temporary, false, .85f}); // hollow: temporary (L-261)
         }
         label(context,columns.nameX,y+3,columns.nameWidth,w.name,here ? palette::text : palette::faint);
         if (columns.hasDistance())
@@ -432,8 +426,7 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
             float opacity = c.visible && c.dimension == screen::playerDimension() ? 1.f : .35f;
             if (c.death) drawCrossGlyph(context, gx, gy, waypointRgb(c.color), 2, 1, opacity);
             else {
-                drawDiamondGlyph(context, gx, gy, 7, waypointRgb(c.color), opacity);
-                if (c.temporary) drawDiamondGlyph(context, gx, gy, map::hollowSize(7), palette::shade, .85f);
+                map::drawWaypointDiamond(context, gx, gy, 7, waypointRgb(c.color), {opacity, c.temporary, false, .85f});
             }
         },l.selecting,waypointBulk,pointer.x,pointer.y,shown);
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
@@ -445,8 +438,7 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         drawTextField(context,dx,l.nameY,dw,ShapesLayout::rowHeight-1,editingWaypointName,&waypointNameInput,w->name,{},17);
         if (w->death) drawCrossGlyph(context, dx + 7, l.nameY + 6.5f, waypointRgb(w->color));
         else {
-            drawDiamondGlyph(context, dx + 7, l.nameY + 6.5f, 7, waypointRgb(w->color));
-            if (w->temporary) drawDiamondGlyph(context, dx + 7, l.nameY + 6.5f, map::hollowSize(7), palette::shade, .85f);
+            map::drawWaypointDiamond(context, dx + 7, l.nameY + 6.5f, 7, waypointRgb(w->color), {1.f, w->temporary, false, .85f});
         }
         // The preview area: a large diamond and where the waypoint is.
         float size = ShapesLayout::previewSize;
@@ -456,9 +448,9 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
             drawCrossGlyph(context, dx + size / 2, l.previewY + size / 2, palette::shade, 10, 6, .8f);
             drawCrossGlyph(context, dx + size / 2, l.previewY + size / 2, waypointRgb(w->color), 9, 3);
         } else {
-            drawDiamondGlyph(context, dx + size / 2, l.previewY + size / 2, 31, palette::shade, .8f);
-            drawDiamondGlyph(context, dx + size / 2, l.previewY + size / 2, 25, waypointRgb(w->color));
-            if (w->temporary) drawDiamondGlyph(context, dx + size / 2, l.previewY + size / 2, map::hollowSize(25), palette::shade, .85f);
+            map::drawWaypointDiamond(context, dx + size / 2, l.previewY + size / 2, 31, palette::shade, {.8f, false, false});
+            map::drawWaypointDiamond(context, dx + size / 2, l.previewY + size / 2, 25, waypointRgb(w->color),
+                {1.f, w->temporary, false, .85f});
         }
         float ix = dx + size + 8, iw = dw - size - 8;
         label(context,ix,l.previewY+1,iw,std::format("{}, {}, {}", w->x, w->y, w->z));
