@@ -316,8 +316,8 @@ Shows active effects with their level and remaining time. Placement, size and ba
 
 | Setting | Default | Description |
 |---|---|---|
-| Show names | On | Off leaves the icon, level and time. |
-| Color effects running out | On | Colors the time under 10 seconds. Beacon effects are left out: they are renewed every few seconds. |
+| Content | With names | Choose whether an effect row shows its name, level and time; only level and time; or only its icon. |
+| Warn about effects running out | On | Colors the time under 10 seconds; with only icons, the icon flashes instead. Beacon effects are left out: they are renewed every few seconds. |
 | Hide the game's effect icons | On | While this HUD is on, the game's own effect icons on the right are not drawn. |
 
 ## World

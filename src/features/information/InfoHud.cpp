@@ -668,7 +668,9 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
     bool band = element.background == ui::ElementBackground::Line;
     float padX = card ? 5 * z : band ? ui::lineSidePadding * z : 0, padY = card ? 3 * z : 0;
     float const tz = ui::hudTextZoom(ui::HudElementId::StatusEffects, element); // L-357
-    float icon = 16 * z, gap = 4 * z, timeGap = 8 * z, rowH = std::max(18 * z, 11 * tz);
+    float icon = 16 * z, gap = 4 * z, timeGap = 8 * z;
+    bool iconsOnly = settings.effectsIconsOnly;
+    float rowH = iconsOnly ? 18 * z : std::max(18 * z, 11 * tz);
     // Names on: name and level, then the time in its own right-aligned column.
     // Names off: the level before the time.
     // Columns laid out by width, no separators: icon, name (left), level and
@@ -677,16 +679,16 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
     std::vector<std::string> names, levels, times;
     float nameW = 0, levelW = 0, timeW = 0;
     for (auto const& effect : effects) {
-        names.push_back(settings.effectsNames ? effect.name : std::string{});
-        levels.push_back(fx::levelText(effect.amplifier));
-        times.push_back(fx::infinite(effect) ? ui::translated("effectsInfinite") : fx::timeText(effect.ticks));
+        names.push_back(!iconsOnly && settings.effectsNames ? effect.name : std::string{});
+        levels.push_back(iconsOnly ? std::string{} : fx::levelText(effect.amplifier));
+        times.push_back(iconsOnly ? std::string{} : (fx::infinite(effect) ? ui::translated("effectsInfinite") : fx::timeText(effect.ticks)));
         nameW = std::max(nameW, ui::textWidthScaled(context, names.back(), tz));
         levelW = std::max(levelW, ui::textWidthScaled(context, levels.back(), tz));
         timeW = std::max(timeW, ui::textWidthScaled(context, times.back(), tz));
     }
     float nameX = icon + gap, levelX = nameX + (nameW > 0 ? nameW + levelGap : 0);
     float timeX = levelX + (levelW > 0 ? levelW + timeGap : 0);
-    float rowW = timeX + timeW;
+    float rowW = iconsOnly ? icon : timeX + timeW;
     float boxW = rowW + 2 * padX, boxH = effects.size() * rowH + 2 * padY;
     auto placement = ui::placeElement(width, height, boxW, boxH, element);
     if (card) ui::card(context, placement.x, placement.y, boxW, boxH, cardOpacity);
@@ -698,17 +700,19 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
             auto line = ui::lineBox(x, y, rowW, rowH, z);
             ui::fill(context, line.x, line.y, line.width, line.height, ui::palette::panel, cardOpacity);
         }
+        bool warn = settings.effectsWarning && fx::runningOut(effect);
         if (auto path = fx::iconPath(effect.id); !path.empty())
-            ui::imageUv(context, path, {std::round(x), std::round(y + (rowH - icon) / 2), icon, icon}, 0, 0, 1, 1);
+            ui::imageUv(context, path, {std::round(x), std::round(y + (rowH - icon) / 2), icon, icon}, 0, 0, 1, 1,
+                        iconsOnly && warn ? fx::flashOpacity(effect.ticks) : 1);
         if (!names[i].empty())
             ui::labelScaled(context, x + nameX, textY, nameW, names[i], tz,
                             effect.harmful ? ui::palette::vanilla::heart : ui::palette::text, ui::Align::Left, element.shadow);
         if (!levels[i].empty())
             ui::labelScaled(context, x + levelX, textY, levelW, levels[i], tz, ui::palette::text, ui::Align::Right,
                             element.shadow);
-        bool warn = settings.effectsWarning && fx::runningOut(effect);
-        ui::labelScaled(context, x + timeX, textY, timeW, times[i], tz, warn ? ui::palette::warning : ui::palette::text,
-                        ui::Align::Right, element.shadow);
+        if (!times[i].empty())
+            ui::labelScaled(context, x + timeX, textY, timeW, times[i], tz, warn ? ui::palette::warning : ui::palette::text,
+                            ui::Align::Right, element.shadow);
     }
     context.flushText(0, std::nullopt);
     return ui::hud_editor::Box{placement.x, placement.y, boxW, boxH};

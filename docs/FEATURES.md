@@ -166,7 +166,9 @@ Holding food previews what eating it would add.
 
 ### Status effects HUD
 
-The game's own effect icons are hidden while it shows.
+Rows can show an effect's name, level and time, only its level and time, or
+only its icon. In the icons-only form, an icon flashes as it runs out, like
+the game's own display. The game's own effect icons are hidden while it shows.
 
 ## World
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -16,11 +17,17 @@ struct Effect {
     std::string name;
 };
 inline bool infinite(Effect const& effect) { return effect.ticks < 0; }
-// Under 10 s, colored only (no blinking). Beacon effects are refreshed with
-// short times and would always look like they are running out.
+// Under 10 s. Beacon effects are refreshed with short times and would always
+// look like they are running out.
 inline constexpr int runningOutTicks = 200;
 inline bool runningOut(Effect const& effect) {
     return !effect.ambient && !infinite(effect) && effect.ticks < runningOutTicks;
+}
+// Bedrock flashes a running-out effect icon twice a second with a fixed
+// amplitude: one full pulse every 10 ticks. The pulse stays visible at its dim end.
+inline float flashOpacity(int ticks) {
+    constexpr float pi = 3.14159265358979323846f;
+    return .75f + .25f * std::cos(static_cast<float>(ticks) * pi / 5.f);
 }
 // Shortest first so the next to run out is on top; infinite ones last.
 inline bool earlier(Effect const& a, Effect const& b) {

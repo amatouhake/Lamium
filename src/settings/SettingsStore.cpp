@@ -204,6 +204,7 @@ Json encode(Settings const& settings) {
                          {"hideGameDays", settings.information.hideGameDays},
                          {"paperDollAlways", settings.information.paperDollAlways},
                          {"effectsNames", settings.information.effectsNames},
+                         {"effectsIconsOnly", settings.information.effectsIconsOnly},
                          {"effectsWarning", settings.information.effectsWarning},
                          {"effectsHideVanilla", settings.information.effectsHideVanilla},
                          {"saturation", settings.information.saturation},
@@ -533,6 +534,7 @@ Settings decodeSettings(std::string_view text) {
         value.information.paperDollAlways = settingsValue(info, "paperDollAlways", value.information.paperDollAlways);
         value.information.effectsHud = settingsValue(info, "effectsHud", value.information.effectsHud);
         value.information.effectsNames = settingsValue(info, "effectsNames", value.information.effectsNames);
+        value.information.effectsIconsOnly = settingsValue(info, "effectsIconsOnly", value.information.effectsIconsOnly);
         value.information.effectsWarning = settingsValue(info, "effectsWarning", value.information.effectsWarning);
         value.information.effectsHideVanilla = settingsValue(info, "effectsHideVanilla", value.information.effectsHideVanilla);
         value.information.saturation = settingsValue(info, "saturation", value.information.saturation);

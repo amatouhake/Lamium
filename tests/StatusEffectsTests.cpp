@@ -1,4 +1,5 @@
 #include "features/information/StatusEffects.h"
+#include "settings/Options.h"
 #include "settings/SettingsStore.h"
 #include "ui/HudElement.h"
 void check(bool, char const*);
@@ -49,6 +50,9 @@ void statusEffectsTests() {
     check(runningOut(poison) && runningOut(Effect{1, 199}) && !runningOut(Effect{1, 200}),
           "under 10 seconds is running out");
     check(!runningOut(beacon) && !runningOut(vision), "beacon and infinite effects never look like they run out");
+    check(flashOpacity(0) > .99f && flashOpacity(5) < .51f && flashOpacity(5) > .49f && flashOpacity(10) > .99f
+              && flashOpacity(15) < .51f,
+          "a running-out icon pulses twice a second between full and half opacity");
     check(levelText(0) == "1" && levelText(-1) == "1" && levelText(1) == "2" && levelText(4) == "5"
               && levelText(10) == "11",
           "every level shows in Arabic numerals, level 1 included");
@@ -59,14 +63,27 @@ void statusEffectsTests() {
 
     using namespace lamium;
     Settings defaults;
-    check(!defaults.information.effectsHud && defaults.information.effectsNames && defaults.information.effectsWarning
+    check(!defaults.information.effectsHud && defaults.information.effectsContent() == 0 && defaults.information.effectsWarning
               && defaults.information.effectsHideVanilla
               && defaults.hud.statusEffects.anchor == ui::Anchor::MiddleRight,
-          "the effects HUD starts off at the right middle, with names, warning color and vanilla icons hidden");
+          "the effects HUD starts off at the right middle, with names, warning and vanilla icons hidden");
     auto loaded = decodeSettings(R"({"information":{"effectsHud":true,"effectsNames":false,"effectsWarning":false,
         "effectsHideVanilla":false},"hud":{"statusEffects":{"anchor":0,"background":2}}})");
-    check(loaded.information.effectsHud && !loaded.information.effectsNames && !loaded.information.effectsWarning
+    check(loaded.information.effectsHud && loaded.information.effectsContent() == 1 && !loaded.information.effectsWarning
               && !loaded.information.effectsHideVanilla && loaded.hud.statusEffects.anchor == ui::Anchor::TopLeft
               && loaded.hud.statusEffects.background == ui::ElementBackground::Line,
           "effects HUD options and its per-line background load");
+    check(decodeSettings(R"({"information":{"effectsNames":false,"effectsIconsOnly":true}})").information.effectsContent() == 2,
+          "the icon-only content choice loads beside the old names switch");
+    Settings cycled;
+    auto* content = settings::find("information.effectsNames");
+    content->adjust(cycled, 1);
+    check(cycled.information.effectsContent() == 1 && !cycled.information.effectsNames && !cycled.information.effectsIconsOnly,
+          "the content row's first step keeps the old names-off compact form");
+    content->adjust(cycled, 1);
+    check(cycled.information.effectsContent() == 2 && cycled.information.effectsIconsOnly,
+          "the content row's second step selects icons only");
+    content->adjust(cycled, 1);
+    check(cycled.information.effectsContent() == 0 && cycled.information.effectsNames && !cycled.information.effectsIconsOnly,
+          "the content row cycles back to names");
 }

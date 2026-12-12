@@ -174,6 +174,8 @@ inline constexpr std::array<std::string_view,6> ghostLineWidthLabels{"ghostLineW
 inline constexpr std::array<std::string_view,3> toolDropLabels{"toolDrop.speed", "toolDrop.fortune", "toolDrop.silk"};
 // A game HUD part (L-334): the game's own, placed by the layout, or hidden.
 inline constexpr std::array<std::string_view,3> gameHudPartLabels{"gameHudPart.vanilla", "gameHudPart.placed", "gameHudPart.hidden"};
+inline constexpr std::array<std::string_view,3> effectsContentLabels{
+    "effectsContent.names", "effectsContent.noNames", "effectsContent.icons"};
 // L-97: the selected slot, then hotbar slots 1-9.
 inline constexpr std::array<std::string_view,10> fetchSlotLabels{"fetchSlot.selected", "hotbarSlot.1", "hotbarSlot.2",
     "hotbarSlot.3", "hotbarSlot.4", "hotbarSlot.5", "hotbarSlot.6", "hotbarSlot.7", "hotbarSlot.8", "hotbarSlot.9"};
@@ -413,7 +415,13 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::information, &Settings::Information::hideGameDays>("information.hideGameDays", "gameHud", "hideGameDays"),
     toggle<&Settings::information, &Settings::Information::paperDollAlways>("information.paperDollAlways", "paperDoll", "paperDollAlways"),
     toggle<&Settings::information, &Settings::Information::effectsHud>("information.effectsHud", "statusEffects", "statusEffects"),
-    toggle<&Settings::information, &Settings::Information::effectsNames>("information.effectsNames", "statusEffects", "effectsNames"),
+    // The stable id stays effectsNames: a row's own key is saved under it.
+    {"information.effectsNames", "statusEffects", "effectsContent",
+        [](Settings const& value) -> OptionValue { return ChoiceValue{effectsContentLabels[static_cast<size_t>(value.information.effectsContent())]}; },
+        [](Settings& value, int direction) {
+            int content = value.information.effectsContent() + (direction < 0 ? 2 : 1);
+            value.information.setEffectsContent(content % 3);
+        }},
     toggle<&Settings::information, &Settings::Information::effectsWarning>("information.effectsWarning", "statusEffects", "effectsWarning"),
     toggle<&Settings::information, &Settings::Information::effectsHideVanilla>("information.effectsHideVanilla", "statusEffects", "effectsHideVanilla"),
     hudNumeric<ui::HudElementId::StatusEffects, &ui::HudElement::scale>("hud.statusEffects.scale", "statusEffects", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
