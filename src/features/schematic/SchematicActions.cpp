@@ -356,16 +356,8 @@ void ignoreLooked(IClientInstance& client, LocalPlayer& player) {
     auto const selected = set.selected;
     auto const& p = set.placements[static_cast<size_t>(selected)];
     auto structure = session::structure(p.file);
-    std::optional<information::ViewRay> ray;
-    if (auto view = CameraSessions::instance().detachedViewRay(client)) {
-        // A detached Freelook or FreeCamera view owns the crosshair (L-230).
-        auto const& info = Runtime::instance().preferences().information;
-        auto const& height = player.getDimension().mHeightRange;
-        double reach = reachInHeight(view->y, view->dy,
-            information::targetReach(info.targetDistance, info.targetFullRange, client.getOptions().getViewDistanceChunks()),
-            height->mMin, height->mMax);
-        ray = information::ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, reach, true};
-    }
+    auto const info = Runtime::instance().preferences().information;
+    auto ray = information::detachedTargetRay(client, info.targetDistance, info.targetFullRange);
     auto target = information::collectTargetInfo(client, false, ray, true);
     auto notLooking = [] { ui::showMessageToast(ui::translated("schematic.toast.notSchematicBlock")); };
     if (!structure || p.dimension != static_cast<int>(player.getDimensionId()) || !target || !target->blockPosition) return notLooking();

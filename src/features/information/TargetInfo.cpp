@@ -16,6 +16,8 @@
 #include "app/Versions.h"
 #include "ui/Localization.h"
 #include "features/information/TargetCard.h"
+#include "features/camera/CameraSessions.h"
+#include "mc/client/options/IOptionRegistry.h"
 #include "features/information/EntityIcon.h"
 #include "mc/world/item/Item.h"
 #include "mc/world/item/ItemInstance.h"
@@ -576,6 +578,15 @@ std::optional<TargetInfo> liquidTarget(BlockSource& source, bool includeStates, 
         return result;
     }
     return std::nullopt;
+}
+std::optional<ViewRay> detachedTargetRay(IClientInstance& client, float targetDistance, bool targetFullRange) {
+    auto* player = client.getLocalPlayer();
+    auto view = player ? CameraSessions::instance().detachedViewRay(client) : std::nullopt;
+    if (!view) return std::nullopt;
+    auto const& height = player->getDimension().mHeightRange;
+    double reach = schematic::reachInHeight(view->y, view->dy,
+        targetReach(targetDistance, targetFullRange, client.getOptions().getViewDistanceChunks()), height->mMin, height->mMax);
+    return ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, reach, true};
 }
 std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includeStates, std::optional<ViewRay> ray,
                                             bool includeSchematic, bool includeLiquids, bool includeBlockEntity) {

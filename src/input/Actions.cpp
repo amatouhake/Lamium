@@ -13,6 +13,7 @@
 #include "features/camera/CameraSessions.h"
 #include "features/information/InfoHud.h"
 #include "features/information/TargetCard.h"
+#include "features/information/AimedHighlight.h"
 #include "features/information/TargetInfo.h"
 #include "features/schematic/RayCells.h"
 #include "mc/world/level/dimension/Dimension.h"
@@ -357,72 +358,8 @@ void executeAction(IClientInstance& client, input::Action action) {
         ui::showMessageToast(ui::translated(toasts[value.map.netherView]));
         return;
     }
-    if (action == input::Action::HighlightAimedBlock) {
-        auto* player = client.getLocalPlayer();
-        std::optional<BlockPos> aimed;
-        if (auto view = player ? CameraSessions::instance().detachedViewRay(client) : std::nullopt) {
-            // A detached Freelook or FreeCamera view owns the crosshair (L-230):
-            // take the block it looks at, as far as the target card reaches.
-            auto const& info = value.information;
-            auto const& height = player->getDimension().mHeightRange;
-            double reach = schematic::reachInHeight(view->y, view->dy,
-                information::targetReach(info.targetDistance, info.targetFullRange, client.getOptions().getViewDistanceChunks()),
-                height->mMin, height->mMax);
-            auto target = information::collectTargetInfo(client, false,
-                information::ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, reach, true}, false);
-            if (target && target->blockPosition) aimed = BlockPos{target->blockPosition->x, target->blockPosition->y, target->blockPosition->z};
-        } else if (player) {
-            auto const& hit = client.getLatestHitResult();
-            if (hit.mType == HitResultType::Tile && !hit.mIndirectHit) aimed = hit.mBlock;
-        }
-        if (!aimed) {
-            ui::showMessageToast(ui::translated("highlight.noBlock"));
-            return;
-        }
-        auto const& block = player->getDimensionBlockSource().getBlock(*aimed);
-        auto change = visuals::highlight::toggle(value.visuals.highlightBlocks, block.getTypeName());
-        if (change == visuals::highlight::Change::Invalid) return;
-        if (change == visuals::highlight::Change::Full) { ui::showMessageToast(ui::translated("highlight.full")); return; }
-        // Adding a type means wanting to see it.
-        if (change == visuals::highlight::Change::Added) value.visuals.blockHighlight = true;
-        if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save block highlight list"); return; }
-        ui::showMessageToast(ui::translated(change == visuals::highlight::Change::Added ? "highlight.added" : "highlight.removed",
-                                            block.buildDescriptionName()));
-        return;
-    }
-    if (action == input::Action::HighlightAimedEntity) {
-        auto* player = client.getLocalPlayer();
-        if (!player) return;
-        std::optional<information::ViewRay> ray;
-        if (auto view = CameraSessions::instance().detachedViewRay(client)) {
-            // A detached view owns the crosshair (L-230), as for Block highlight.
-            auto const& info = value.information;
-            auto const& height = player->getDimension().mHeightRange;
-            double reach = schematic::reachInHeight(view->y, view->dy,
-                information::targetReach(info.targetDistance, info.targetFullRange, client.getOptions().getViewDistanceChunks()),
-                height->mMin, height->mMax);
-            ray = information::ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, reach, true};
-        }
-        auto target = information::collectTargetInfo(client, false, ray, false);
-        // An entity is the target when it has a type and no block position.
-        if (!target || target->blockPosition || target->ghost || target->identifier.empty()) {
-            ui::showMessageToast(ui::translated("entityHighlight.noEntity"));
-            return;
-        }
-        auto change = visuals::entity_highlight::toggle(value.visuals.highlightEntities, target->identifier);
-        if (change == visuals::entity_highlight::Change::Invalid) return;
-        if (change == visuals::entity_highlight::Change::Full) { ui::showMessageToast(ui::translated("highlight.full")); return; }
-        if (change == visuals::entity_highlight::Change::Added) value.visuals.entityHighlight = true;
-        if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save entity highlight list"); return; }
-        // The whole type changed, so name the type, not this entity's name tag.
-        auto key = visuals::entity_highlight::nameKey(target->identifier);
-        std::string typeName;
-        try { typeName = getI18n().get(key, getI18n().getCurrentLanguage()); } catch (...) {}
-        if (typeName.empty() || typeName == key) typeName = target->identifier;
-        ui::showMessageToast(ui::translated(change == visuals::entity_highlight::Change::Added ? "highlight.added" : "highlight.removed",
-                                            typeName));
-        return;
-    }
+    if (action == input::Action::HighlightAimedBlock) { information::highlightAimedBlock(client); return; }
+    if (action == input::Action::HighlightAimedEntity) { information::highlightAimedEntity(client); return; }
     // A game HUD part's key steps it through Standard, Placed and Hidden (L-334).
     if (auto part = gameHudPartOption(action)) {
         auto const* option = settings::find(*part);

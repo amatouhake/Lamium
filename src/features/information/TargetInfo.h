@@ -147,6 +147,10 @@ inline std::optional<TargetInfo::DetailRow> interpretBlockState(std::string_view
 // hit wins within the reach: it is the block the outline shows, and a ray
 // from the eye position can differ from it at a block's edge (L-217).
 struct ViewRay { double x, y, z, dx, dy, dz; double reach; bool detached = false; };
+// A detached Freelook or FreeCamera view owns the crosshair (L-230): its ray at
+// the target card's reach (`Information::targetDistance`, `targetFullRange`),
+// cut at the world's height. None when the view follows the body.
+std::optional<ViewRay> detachedTargetRay(IClientInstance&, float targetDistance, bool targetFullRange);
 // `includeLiquids`: real water and lava the ray meets are the target (L-264).
 std::optional<TargetInfo> collectTargetInfo(IClientInstance&, bool includeStates = false,
                                             std::optional<ViewRay> ray = std::nullopt, bool includeSchematic = true,
