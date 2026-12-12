@@ -86,4 +86,12 @@ void statusEffectsTests() {
     content->adjust(cycled, 1);
     check(cycled.information.effectsContent() == 0 && cycled.information.effectsNames && !cycled.information.effectsIconsOnly,
           "the content row cycles back to names");
+    content->adjust(cycled, -1);
+    check(cycled.information.effectsContent() == 2 && cycled.information.effectsIconsOnly && !cycled.information.effectsNames,
+          "the content row steps back from names to icons only");
+    auto bothSaved = decodeSettings(R"({"information":{"effectsNames":true,"effectsIconsOnly":true}})");
+    check(bothSaved.information.effectsContent() == 2, "icons only wins over a saved names switch");
+    content->adjust(bothSaved, 1);
+    check(bothSaved.information.effectsContent() == 0 && bothSaved.information.effectsNames && !bothSaved.information.effectsIconsOnly,
+          "a step from both saved switches on writes consistent switches");
 }
