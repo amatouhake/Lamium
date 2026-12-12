@@ -12,6 +12,55 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The "All" content choice (2026-12-12, L-481)
+
+`c5a19abc` (DLL SHA-256
+`a20f54bb0225befd740f10209ea3e8bfda818b47f351e2803da44fa80f0221d6`), 1.26.60.05
+Dev, by the maintainer, in Japanese: the Status Effects HUD's content row
+steps All, No names, Icons only with each name inside the stepper, and its
+help begins with the All value. Not seen: the other languages on screen.
+
+## Borrowed effect icons at one unit per pixel (2026-12-12, L-482)
+
+`567c19ef` (DLL SHA-256
+`cbb6a8c19a4bff83ee7a0b5ec92def107eef0d82d57a9825672dca432134e506`), 1.26.60.05
+Dev, local world, by the maintainer: the heart, the heart outline and the
+drumstick show at the health bar's size, centered on the icon place, and sit
+well beside the effect icons; rows keep their height and order in the three
+content choices. The maintainer wonders whether the three choices' names are
+clear. Not seen: servers, other GUI scales, resource packs.
+
+## Borrowed effect icons (2026-12-12, L-482)
+
+`7acd1193` (DLL SHA-256
+`6b05a647e33422829409577cb4830b92010471117e9f54550a25540ce40ee28a`) and
+`cc6b300f` (`385db08b70c61b1d942cc0bd3c25b2fee65a9a06ca1889148e1a5a425af2366f`),
+1.26.60.05 Dev, local world, by the maintainer: Saturation shows the hunger
+drumstick in the three content choices and flashes under 10 seconds in icons
+only; Instant Health and Instant Damage given by command stay for minutes and
+show the heart and the heart outline. All are told apart from Hunger's icon,
+but at twice their 9 pixels they look larger and coarser than the effect icons
+beside them. Not seen: servers, other GUI scales.
+
+## Icon flash with animations off (2026-12-12, L-481)
+
+`e008b942` (DLL SHA-256
+`eeae22400356372352234674fea6de163bf84b26ac47ec94ba3b09ae9266cd6b`), 1.26.60.05
+Dev, local world, by the maintainer: with Lamium's Animations off and the
+icons-only content choice, a nine-second Speed effect's icon still flashes.
+Nothing else was checked in this round.
+
+## Icon-only status effects HUD (2026-12-12, L-481)
+
+`4117109d` (DLL SHA-256
+`35e5561f98eaad0c24bef52f75ce422d5c19beef4f7dea48f78017fcf49208bd`), 1.26.60.05
+Dev, local world, by the maintainer: the content row cycles through With names,
+No names and Icons only; icons-only drops the level and time, is compact and
+still moves, scales and takes its backgrounds. An effect given for nine seconds
+flashes its icon in icons-only close to vanilla; the warning switch off stops
+the flash, and beacon and infinite effects do not flash. Not seen: servers,
+Pocket UI, other GUI scales and languages.
+
 ## Shared client thread check (2026-12-12, L-480)
 
 `f6f9e037` (code `224d09f7`, DLL SHA-256

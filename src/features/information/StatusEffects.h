@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -16,11 +17,17 @@ struct Effect {
     std::string name;
 };
 inline bool infinite(Effect const& effect) { return effect.ticks < 0; }
-// Under 10 s, colored only (no blinking). Beacon effects are refreshed with
-// short times and would always look like they are running out.
+// Under 10 s. Beacon effects are refreshed with short times and would always
+// look like they are running out.
 inline constexpr int runningOutTicks = 200;
 inline bool runningOut(Effect const& effect) {
     return !effect.ambient && !infinite(effect) && effect.ticks < runningOutTicks;
+}
+// Bedrock flashes a running-out effect icon twice a second with a fixed
+// amplitude: one full pulse every 10 ticks. The pulse stays visible at its dim end.
+inline float flashOpacity(int ticks) {
+    constexpr float pi = 3.14159265358979323846f;
+    return .75f + .25f * std::cos(static_cast<float>(ticks) * pi / 5.f);
 }
 // Shortest first so the next to run out is on top; infinite ones last.
 inline bool earlier(Effect const& a, Effect const& b) {
@@ -79,8 +86,18 @@ inline std::string timeText(int ticks) {
 inline std::string levelText(int amplifier) { return std::to_string(std::max(amplifier, 0) + 1); }
 // The vanilla pack's effect icons, textures/ui/<name>_effect, by effect id
 // (MobEffectIds). The effect's own icon name drew nothing (2026-10-12).
-// Instant health and damage and saturation have no icon.
+// Instant health, instant damage and saturation have none, but a command
+// can give them for seconds, so they borrow the HUD's heart, the damage
+// blink's heart outline and the hunger bar's drumstick (L-482).
+inline bool borrowedIcon(unsigned id) { return id == 6 || id == 7 || id == 23; }
+// The borrowed textures are 9 pixels, drawn one unit per pixel and centered on
+// the 16-unit icon place: their grain then matches the effect icons' (twice
+// that looked large and coarse beside them, maintainer 2026-12-12).
+inline constexpr float borrowedIconUnits = 9;
 inline std::string iconPath(unsigned id) {
+    if (id == 6) return "textures/ui/heart";
+    if (id == 7) return "textures/ui/heart_blink";
+    if (id == 23) return "textures/ui/hunger_full";
     static constexpr std::string_view names[]{
         "", "speed", "slowness", "haste", "mining_fatigue", "strength", "", "", "jump_boost", "nausea",
         "regeneration", "resistance", "fire_resistance", "water_breathing", "invisibility", "blindness",

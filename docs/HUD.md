@@ -42,8 +42,7 @@ is fixed to the screen edges and is not an element.
   still brings elements in. Why: placing past the edge is rare, and flush
   edges must stay easy without a key.
 - Look: scale 25-400 % (below 50 % text needs "standard size"), background none / card (per line where offered),
-  text shadow. Text color is not a per-element option. The game's own
-  elements take position and scale only.
+  text shadow. Text color is not a per-element option. The game's own elements take position and scale only.
 - Card look: Bedrock popup style, a dark translucent fill with corners
   stepped by one GUI pixel, no border, no accent stripe. One "Background
   opacity" setting (default 60 %) sets every HUD card and line band.
@@ -52,11 +51,9 @@ is fixed to the screen edges and is not an element.
 
 - Entry: the pinned "HUD layout" item in the settings sidebar, an unbound
   "Open HUD layout" action under General, and a "Placement and look" link row
-  on each HUD feature that opens the editor with that element selected. The
-  settings list has no placement or look rows of its own.
+  on each HUD feature that opens the editor with that element selected. The settings list has no placement or look rows of its own.
 - The editor shows the live HUD (sample content for empty elements). The
-  HUD is hidden while the settings screen is open; the editor shows it on
-  purpose.
+  HUD is hidden while the settings screen is open; the editor shows it on purpose.
 - Click selects, drag moves, arrows nudge (Shift: 10; Alt: past the edge,
   shown on the idle panel), Esc deselects then
   leaves. A click on the selected element's place selects the element below
@@ -330,8 +327,11 @@ choices. The hotbar is not part of it.
 
 - **Animations** (General): one Lamium-wide setting, "Follow Minecraft"
   (Video > Screen Animations, default), On or Off, for every Lamium UI motion
-  (screens, HUD). World drawings follow their own feature's look (Block
-  highlight: a still color stops the rainbow; decided 2026-11-09).
+  (screens, HUD). The Status Effects HUD's expiring-icon flash is excepted:
+  in icons-only it is the warning itself rather than decoration, so it follows
+  the warning switch even while animations are off (maintainer 2026-12-12).
+  World drawings follow their own feature's look (Block highlight: a still
+  color stops the rainbow; decided 2026-11-09).
 - **General** has three headings: "Settings screen" (its key, animations,
   the Hotkeys and HUD layout openers), "Toggle toasts" (the switch, then the
   toast's layout link) and "HUD text" (line height, background opacity). The

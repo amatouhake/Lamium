@@ -402,8 +402,14 @@ struct Settings {
             bossBarPosition = true;
             showBossBars = false;
         }
-        // Status Effects HUD (L-147): names off gives the icon-and-time column.
-        bool effectsHud = false, effectsNames = true, effectsWarning = true, effectsHideVanilla = true;
+        // Status Effects HUD (L-147): names off gives the icon-and-time column; icons-only adds the third row form.
+        bool effectsHud = false, effectsNames = true, effectsIconsOnly = false, effectsWarning = true, effectsHideVanilla = true;
+        int effectsContent() const { return effectsIconsOnly ? 2 : effectsNames ? 0 : 1; }
+        void setEffectsContent(int content) {
+            content = std::clamp(content, 0, 2);
+            effectsNames = content == 0;
+            effectsIconsOnly = content == 2;
+        }
         bool saturation = true;        // Gold outlines on the hunger bar (L-63)
         bool saturationPreview = true; // What the held food would add
         bool hud = false;

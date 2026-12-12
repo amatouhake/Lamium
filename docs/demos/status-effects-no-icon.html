@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>状態効果 HUD: アイコンのない効果</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>状態効果 HUD: アイコンのない効果をどう見せるか</h1>
+    <p class="lk-lede">ゲームの効果アイコンのうち、即時回復・即時ダメージ・満腹度回復の三つには絵がありません（バニラのリソースパックに無い）。
+      即時の二つはすぐ消えるので、HUD に残るのは実質 <code>/effect</code> などで付けた満腹度回復です。
+      各段は左から「名前あり」「名前なし」「アイコンのみ」。灰色の四角はゲームのアイコンが入る場所です（キットにはゲームの絵を入れません）。</p>
+    <p class="lk-meta">L-482 · 2026-12-12 · 決めること: アイコンのない行を三つの表示内容でどう描くか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li>バニラの右側の効果表示は、満腹度回復を何も描かないのか、空の枠を描くのか（未確認。ゲームで「ゲームの効果表示を隠す」をオフにして <code>/effect @s saturation 30</code> で見る）。</li>
+      <li>四つの案のどれにするか。テキスト表示（名前あり・名前なし）にも同じ扱いを入れるか。</li>
+      <li>案 B の色は効果そのものの色（ゲームの効果データ）を読みます。新しいゲーム読み取りになるので、読めないときは案 A と同じく隠すか、無地の印にするか。</li>
+      <li>残り 10 秒未満の満腹度回復は、案 A のアイコンのみでは隠れるので警告も出ません。それでよいか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { remaining: 'long', dim: false };
+const NAMES = {
+  speed: Lamium.text(['Speed', '移動速度上昇', '速度', '速度']),
+  poison: Lamium.text(['Poison', '毒', '中毒', '中毒']),
+  saturation: Lamium.text(['Saturation', '満腹度回復', '饱和', '飽和']),
+};
+const CONTENTS = ['names', 'noNames', 'icons'];
+
+function effects(stand) {
+  const warnSat = state.remaining === 'short';
+  return [
+    { name: NAMES.poison, level: '1', time: '0:04', harmful: true, warn: true, icon: true },
+    { name: NAMES.saturation, level: '1', time: warnSat ? '0:06' : '0:30', warn: warnSat, icon: false, noIcon: true, ...stand },
+    { name: NAMES.speed, level: '2', time: '2:45', icon: true },
+  ].sort((a, b) => a.time.localeCompare(b.time));
+}
+function drawCase(stage, stand = {}, opts = {}) {
+  let x = 24;
+  for (const content of CONTENTS) {
+    Lamium.label(stage, x, 10, 180, Lamium.t('effectsContent.' + content), { color: 'dim' });
+    const box = Lamium.statusEffects(stage, x, 26, effects(stand), {
+      content, dim: state.dim, skip: opts.skip ? (e) => opts.skip(e, content) : null,
+    });
+    x += Math.max(box.w, 60) + 40;
+  }
+}
+// Proposal B: a square in the effect's own color (stand-in token; the game's color is read at runtime).
+const colorMark = (p, x, y, size) => { Lamium.fill(p, x + 3, y + 3, size - 6, size - 6, 'vanilla.heart'); };
+// Proposal C: the name's first character in a frame.
+const initialMark = (p, x, y, size, e) => {
+  Lamium.frame(p, x + 1, y + 1, size - 2, size - 2, 'keyEdge');
+  Lamium.label(p, x, y + 4, size, Array.from(Lamium.pick(e.name))[0], { align: 'center' });
+};
+const CASES = [
+  { kind: 'today', title: '今（PR 96）',
+    note: 'アイコンの場所が空になります。アイコンのみでは何も描かれない行が一つ分空き、名前なしでは「1 0:30」だけで何の効果か分かりません。',
+    draw: (s) => drawCase(s) },
+  { title: '案 A: アイコンのみでは出さない',
+    note: 'アイコンのみの行から外します（バニラが何も描かないならそれに合わせる形）。テキスト表示は今のまま。',
+    draw: (s) => drawCase(s, {}, { skip: (e, content) => e.noIcon && content === 'icons' }) },
+  { title: '案 B: 効果の色の四角',
+    note: 'アイコンの場所に効果そのものの色の四角を描きます（ここの色は仮のトークン）。点滅も普通のアイコンと同じ。名前なしでは色だけが手がかりです。',
+    draw: (s) => drawCase(s, { icon: colorMark }) },
+  { title: '案 C: 名前の頭文字',
+    note: 'アイコンの場所に名前の最初の 1 文字を枠付きで描きます。言語で字が変わります。',
+    draw: (s) => drawCase(s, { icon: initialMark }) },
+  { title: '案 D: その行だけ文字で補う',
+    note: 'アイコンのない行に限って、名前なしでは名前を、アイコンのみではレベルと時間を出します。警告はアイコンのみでも時間の色になります。',
+    draw: (s) => drawCase(s, {
+      nameFallback: (content) => (content === 'noNames' ? NAMES.saturation : ''),
+      textFallback: true,
+    }) },
+];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '満腹度回復の残り', [['long', '0:30'], ['short', '0:06（警告）']], state.remaining, (v) => { state.remaining = v; draw(); });
+  Lamium.page.choice(c, '点滅', [['bright', '明るい瞬間'], ['dim', '暗い瞬間']], state.dim ? 'dim' : 'bright', (v) => { state.dim = v === 'dim'; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('view'),
+    CASES.map((c) => ({ kind: c.kind || 'proposal', title: c.title, note: c.note, width: 420, height: 100, draw: c.draw })));
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

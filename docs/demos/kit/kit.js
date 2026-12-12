@@ -925,6 +925,54 @@
   };
   // An item icon's place in a list: the game draws the item there (no textures in the kit).
   L.iconSpot = (p, x, y, size = 12) => { L.fill(p, x + 1, y + 1, size - 2, size - 2, 'shade', .5); L.frame(p, x + 1, y + 1, size - 2, size - 2, 'keyEdge'); };
+  // ---- Status effects HUD: InfoHud.cpp drawStatusEffects at 100 % (z = tz = 1), card background ----
+  // effects: [{ name, level, time, harmful, warn, icon }]; icon true draws the place of the game's
+  // effect icon (no textures in the kit), false leaves it empty as the game does for an effect
+  // without one, or a function (p, x, y, size, effect) draws a proposal's stand-in.
+  // content: 'names' | 'noNames' | 'icons'; dim: the flash at its dim end (half opacity).
+  L.statusEffects = (p, x, y, effects, { content = 'names', background = 'card', dim = false, skip = null } = {}) => {
+    const iconsOnly = content === 'icons';
+    const shown = skip ? effects.filter((e) => !skip(e)) : effects;
+    const card = background === 'card', band = background === 'line';
+    const padX = card ? 5 : band ? 1 : 0, padY = card ? 3 : 0;
+    const icon = 16, gap = 4, timeGap = 8, levelGap = 6, rowH = iconsOnly ? 18 : Math.max(18, 11);
+    const rows = shown.map((e) => ({
+      e,
+      name: L.pick(!iconsOnly && content === 'names' ? e.name : e.nameFallback ? e.nameFallback(content) : ''),
+      level: iconsOnly ? (e.textFallback ? e.level : '') : e.level,
+      time: iconsOnly ? (e.textFallback ? e.time : '') : e.time,
+    }));
+    const nameW = Math.max(0, ...rows.map((r) => (r.name ? L.textWidth(r.name) : 0)));
+    const levelW = Math.max(0, ...rows.map((r) => (r.level ? L.textWidth(r.level) : 0)));
+    const timeW = Math.max(0, ...rows.map((r) => (r.time ? L.textWidth(r.time) : 0)));
+    const nameX = icon + gap, levelX = nameX + (nameW > 0 ? nameW + levelGap : 0);
+    const timeX = levelX + (levelW > 0 ? levelW + timeGap : 0);
+    const anyText = nameW + levelW + timeW > 0;
+    const rowW = iconsOnly && !anyText ? icon : timeX + timeW;
+    const boxW = rowW + 2 * padX, boxH = shown.length * rowH + 2 * padY;
+    const g = L.group(p, x, y);
+    // Background opacity's default, read from its settings row.
+    const opacity = Object.values(D.rows).flat().find((r) => r.id === 'interface.hudBackgroundOpacity')?.control?.position ?? .6;
+    if (card) { // Widgets.cpp card: corners stepped by one unit
+      L.fill(g, 1, 0, boxW - 2, 1, 'panel', opacity);
+      L.fill(g, 0, 1, boxW, boxH - 2, 'panel', opacity);
+      L.fill(g, 1, boxH - 1, boxW - 2, 1, 'panel', opacity);
+    }
+    rows.forEach((r, i) => {
+      const ry = padY + i * rowH, ty = ry + (rowH - 10) / 2, rx = padX;
+      if (band) L.fill(g, rx - 1, ry, rowW + 2, rowH, 'panel', opacity);
+      const iy = Math.round(ry + (rowH - icon) / 2);
+      const flash = iconsOnly && r.e.warn && dim;
+      const spot = L.group(g, rx, iy);
+      if (flash) spot.style.opacity = .5;
+      if (r.e.icon === true) L.iconSpot(spot, 0, 0, icon);
+      else if (typeof r.e.icon === 'function') r.e.icon(spot, 0, 0, icon, r.e);
+      if (r.name) L.label(g, rx + nameX, ty, nameW, r.name, { color: r.e.harmful ? 'vanilla.heart' : 'text' });
+      if (r.level) L.label(g, rx + levelX, ty, levelW, r.level, { align: 'right' });
+      if (r.time) L.label(g, rx + timeX, ty, timeW, r.time, { color: r.e.warn ? 'warning' : 'text', align: 'right' });
+    });
+    return { x, y, w: boxW, h: boxH };
+  };
   L.schematicFiles = (stage, opts = {}) => {
     const files = opts.files || [];
     const left = Math.round((stage.size.width - T.width) / 2), top = Math.round((stage.size.height - T.height) / 2);
