@@ -1137,6 +1137,10 @@ void render(ll::event::UIRenderEvent& event) {
         if (gameplayScreen(current.getScreenName()) && hudView(view)) {
             auto const published = Runtime::instance().snapshot();
             auto const& settings = published->information;
+            // Play's per-frame work rides on this draw instead of a hook of
+            // its own: the HUD view is drawn once every frame of play, hidden
+            // HUD included, and only then. First, so the HUD shows this
+            // frame's state (AGENTS.md rule 5).
             { LAMIUM_STAGE(PlayFrame); playFrame(context.mClient); }
             LAMIUM_STAGE(Hud);
             auto drawn = information::drawHud(context,size.x,size.y,settings);
