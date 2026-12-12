@@ -1641,6 +1641,7 @@ window.LAMIUM_DATA = {
  "schematicShown": ["Schematics: {}","設計図: {}","蓝图: {}","藍圖: {}"],
  "key.Lamium.openschematics": ["Open the Schematics screen","設計図の画面を開く","打开蓝图界面","開啟藍圖畫面"],
  "nav.schematics": ["Schematics screen","設計図の画面","蓝图界面","藍圖畫面"],
+ "worldMap.layer.schematics": ["Schematics","設計図","蓝图","藍圖"],
  "schematic.openFolder": ["Open folder","フォルダを開く","打开文件夹","開啟資料夾"],
  "schematic.openFolderError": ["Could not open the schematics folder","設計図のフォルダを開けませんでした","无法打开蓝图文件夹","無法開啟藍圖資料夾"],
  "schematic.largeWarning": ["Large file ({} MB). Loading it can take a moment, and showing it can slow the game.","大きいファイルです（{} MB）。読み込みに少し時間がかかり、表示すると動作が重くなることがあります。","文件较大（{} MB）。加载可能需要一些时间，显示时可能使游戏变慢。","檔案較大（{} MB）。載入可能需要一點時間，顯示時可能讓遊戲變慢。"],

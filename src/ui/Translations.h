@@ -642,6 +642,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"schematicShown", "Schematics: {}", "設計図: {}"},
     {"key.Lamium.openschematics", "Open the Schematics screen", "設計図の画面を開く"},
     {"nav.schematics", "Schematics screen", "設計図の画面"},
+    {"worldMap.layer.schematics", "Schematics", "設計図"},
     {"schematic.openFolder", "Open folder", "フォルダを開く"},
     {"schematic.openFolderError", "Could not open the schematics folder", "設計図のフォルダを開けませんでした"},
     {"schematic.largeWarning", "Large file ({} MB). Loading it can take a moment, and showing it can slow the game.", "大きいファイルです（{} MB）。読み込みに少し時間がかかり、表示すると動作が重くなることがあります。"},

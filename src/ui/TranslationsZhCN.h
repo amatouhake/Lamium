@@ -633,6 +633,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"schematicShown", "蓝图: {}"},
     {"key.Lamium.openschematics", "打开蓝图界面"},
     {"nav.schematics", "蓝图界面"},
+    {"worldMap.layer.schematics", "蓝图"},
     {"schematic.openFolder", "打开文件夹"},
     {"schematic.openFolderError", "无法打开蓝图文件夹"},
     {"schematic.largeWarning", "文件较大（{} MB）。加载可能需要一些时间，显示时可能使游戏变慢。"},

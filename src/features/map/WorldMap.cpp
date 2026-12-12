@@ -1587,7 +1587,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     // Layer switches (L-146): the marks' own symbols and names, then the
     // Information button for slime chunks and the radar (L-297).
     constexpr std::array<std::pair<Target, std::string_view>, 3> switches{{
-        {Target::LayerWaypoints, "nav.waypoints"}, {Target::LayerSchematics, "nav.schematics"}, {Target::LayerShapes, "nav.shapes"}}};
+        {Target::LayerWaypoints, "nav.waypoints"}, {Target::LayerSchematics, "worldMap.layer.schematics"}, {Target::LayerShapes, "nav.shapes"}}};
     auto const markOn = markSwitches();
     std::array<bool, 3> switchOn{markOn.waypoints, markOn.schematics, markOn.shapes};
     auto const blocked = marksBlocked();
@@ -2020,7 +2020,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     }
 
     // The header names the listed layer and opens the menu of layers.
-    constexpr std::array<std::string_view, 3> kindNames{"nav.waypoints", "nav.schematics", "nav.shapes"};
+    constexpr std::array<std::string_view, 3> kindNames{"nav.waypoints", "worldMap.layer.schematics", "nav.shapes"};
     auto title = ui::translated(kindNames[static_cast<size_t>(kind)]);
     auto count = std::to_string(state.kindCounts[static_cast<size_t>(kind)]);
     float headW = std::min(ui::textWidth(context, title) + 4 + ui::textWidth(context, count) + 14, inner - 30);
@@ -2308,7 +2308,7 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
 void drawKindMenu(MinecraftUIRenderContext& context) {
     if (!state.kindMenu || state.panelWidth <= 0) return;
     constexpr float rowH = 12;
-    constexpr std::array<std::string_view, 3> names{"nav.waypoints", "nav.schematics", "nav.shapes"};
+    constexpr std::array<std::string_view, 3> names{"nav.waypoints", "worldMap.layer.schematics", "nav.shapes"};
     float x = state.kindX, y = state.kindY + 1, w = state.kindW;
     ui::fill(context, x, y, w, 3 * rowH + 2, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, w, 3 * rowH + 2, ui::palette::keyEdge);

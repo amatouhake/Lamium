@@ -633,6 +633,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"schematicShown", "藍圖: {}"},
     {"key.Lamium.openschematics", "開啟藍圖畫面"},
     {"nav.schematics", "藍圖畫面"},
+    {"worldMap.layer.schematics", "藍圖"},
     {"schematic.openFolder", "開啟資料夾"},
     {"schematic.openFolderError", "無法開啟藍圖資料夾"},
     {"schematic.largeWarning", "檔案較大（{} MB）。載入可能需要一點時間，顯示時可能讓遊戲變慢。"},
