@@ -90,9 +90,10 @@ inline std::string levelText(int amplifier) { return std::to_string(std::max(amp
 // can give them for seconds, so they borrow the HUD's heart, the damage
 // blink's heart outline and the hunger bar's drumstick (L-482).
 inline bool borrowedIcon(unsigned id) { return id == 6 || id == 7 || id == 23; }
-// The borrowed textures are 9 pixels: drawn at twice that so each pixel stays
-// whole, centered on the 16-unit icon place.
-inline constexpr float borrowedIconUnits = 18;
+// The borrowed textures are 9 pixels, drawn one unit per pixel and centered on
+// the 16-unit icon place: their grain then matches the effect icons' (twice
+// that looked large and coarse beside them, maintainer 2026-12-12).
+inline constexpr float borrowedIconUnits = 9;
 inline std::string iconPath(unsigned id) {
     if (id == 6) return "textures/ui/heart";
     if (id == 7) return "textures/ui/heart_blink";
