@@ -57,9 +57,13 @@ void statusEffectsTests() {
               && levelText(10) == "11",
           "every level shows in Arabic numerals, level 1 included");
     check(iconPath(1) == "textures/ui/speed_effect" && iconPath(25) == "textures/ui/poison_effect"
-              && iconPath(37) == "textures/ui/breath_of_the_nautilus_effect" && iconPath(6).empty() && iconPath(0).empty()
-              && iconPath(38).empty() && iconPath(23) == "textures/ui/hunger_full",
-          "effect ids resolve to the vanilla icons; saturation borrows the drumstick; instant effects and unknown ids have none");
+              && iconPath(37) == "textures/ui/breath_of_the_nautilus_effect" && iconPath(0).empty()
+              && iconPath(38).empty(),
+          "effect ids resolve to the vanilla icons; unknown ids have none");
+    check(iconPath(6) == "textures/ui/heart" && iconPath(7) == "textures/ui/heart_blink"
+              && iconPath(23) == "textures/ui/hunger_full" && borrowedIcon(6) && borrowedIcon(7) && borrowedIcon(23)
+              && !borrowedIcon(1) && !borrowedIcon(22),
+          "instant health, instant damage and saturation borrow 9-pixel HUD icons");
 
     using namespace lamium;
     Settings defaults;

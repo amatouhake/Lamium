@@ -86,9 +86,16 @@ inline std::string timeText(int ticks) {
 inline std::string levelText(int amplifier) { return std::to_string(std::max(amplifier, 0) + 1); }
 // The vanilla pack's effect icons, textures/ui/<name>_effect, by effect id
 // (MobEffectIds). The effect's own icon name drew nothing (2026-10-12).
-// Instant health and damage have no icon; they end at once. Saturation has
-// none either but lasts, so it takes the hunger bar's drumstick (L-482).
+// Instant health, instant damage and saturation have none, but a command
+// can give them for seconds, so they borrow the HUD's heart, the damage
+// blink's heart outline and the hunger bar's drumstick (L-482).
+inline bool borrowedIcon(unsigned id) { return id == 6 || id == 7 || id == 23; }
+// The borrowed textures are 9 pixels: drawn at twice that so each pixel stays
+// whole, centered on the 16-unit icon place.
+inline constexpr float borrowedIconUnits = 18;
 inline std::string iconPath(unsigned id) {
+    if (id == 6) return "textures/ui/heart";
+    if (id == 7) return "textures/ui/heart_blink";
     if (id == 23) return "textures/ui/hunger_full";
     static constexpr std::string_view names[]{
         "", "speed", "slowness", "haste", "mining_fatigue", "strength", "", "", "jump_boost", "nausea",

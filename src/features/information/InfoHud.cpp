@@ -704,9 +704,11 @@ std::optional<ui::hud_editor::Box> drawStatusEffects(MinecraftUIRenderContext& c
         bool warn = settings.effectsWarning && fx::runningOut(effect);
         // The flash is the only running-out warning in icons-only, so it stays
         // on when animations are off (L-481).
-        if (auto path = fx::iconPath(effect.id); !path.empty())
-            ui::imageUv(context, path, {std::round(x), std::round(y + (rowH - icon) / 2), icon, icon}, 0, 0, 1, 1,
-                        iconsOnly && warn ? fx::flashOpacity(effect.ticks) : 1);
+        if (auto path = fx::iconPath(effect.id); !path.empty()) {
+            float side = fx::borrowedIcon(effect.id) ? fx::borrowedIconUnits * z : icon;
+            ui::imageUv(context, path, {std::round(x + (icon - side) / 2), std::round(y + (rowH - side) / 2), side, side},
+                        0, 0, 1, 1, iconsOnly && warn ? fx::flashOpacity(effect.ticks) : 1);
+        }
         if (!names[i].empty())
             ui::labelScaled(context, x + nameX, textY, nameW, names[i], tz,
                             effect.harmful ? ui::palette::vanilla::heart : ui::palette::text, ui::Align::Left, element.shadow);
