@@ -156,8 +156,13 @@ void capabilitiesTests() {
         quiet.inspection.itemTooltip = quiet.inspection.englishSearch = false;
         check(!requested(Id::EnchantOrder, quiet) && !requested(Id::ItemDetails, quiet)
             && !requested(Id::MapMaterialInstances, quiet) && !requested(Id::WorldMapMaterialInstances, quiet)
-            && !requested(Id::EnglishSearchEnchants, quiet) && !requested(Id::WorkPenalty, quiet),
+            && !requested(Id::EnglishSearchEnchants, quiet) && !requested(Id::WorkPenalty, quiet)
+            && !requested(Id::TransferRoutes, quiet),
             "nothing that reads gated data is on, so nothing is named");
+        auto planOnly = quiet;
+        planOnly.inventory.plan = true;
+        check(requested(Id::TransferRoutes, planOnly),
+            "the plan's make buttons use the native slot routes even when item transfer is off");
         auto search = quiet;
         search.inspection.englishSearch = true;
         auto penalty = quiet;

@@ -58,8 +58,8 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     case Id::ScoreboardPosition: return s.information.placesScoreboard();
     case Id::BossBarPosition: return s.information.placesBossBars();
     case Id::RepeatedTrades: return s.inventory.repeatTrades;
-    // Item transfer's routes, and the recipe view's "place" and Mass Craft, which use the same slot calls (L-165).
-    case Id::TransferRoutes: return s.inventory.transfer || s.inventory.recipes || s.inventory.massCraft;
+    // Item transfer's routes, and the recipe view's "place", the plan's "make" and Mass Craft, which use the same slot calls (L-165).
+    case Id::TransferRoutes: return s.inventory.transfer || s.inventory.recipes || s.inventory.plan || s.inventory.massCraft;
     case Id::SkipServerPacks: return v.skipServerPacks;
     case Id::HideFog: return v.hideEffects && (v.hideWater || v.hideLava || v.hidePowderSnow || v.hideDistanceFog);
     case Id::HideWeather: return v.hideEffects && v.hideWeather;
