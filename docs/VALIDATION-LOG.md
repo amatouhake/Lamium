@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Icon-only status effects HUD (2026-12-12, L-481)
+
+`4117109d` (DLL SHA-256
+`35e5561f98eaad0c24bef52f75ce422d5c19beef4f7dea48f78017fcf49208bd`), 1.26.60.05
+Dev, local world, by the maintainer: the content row cycles through With names,
+No names and Icons only; icons-only drops the level and time, is compact and
+still moves, scales and takes its backgrounds. An effect given for nine seconds
+flashes its icon in icons-only close to vanilla; the warning switch off stops
+the flash, and beacon and infinite effects do not flash. Not seen: servers,
+Pocket UI, other GUI scales and languages.
+
 ## Shared client thread check (2026-12-12, L-480)
 
 `f6f9e037` (code `224d09f7`, DLL SHA-256
