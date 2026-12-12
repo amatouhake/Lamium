@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The "All" content choice (2026-12-12, L-481)
+
+`c5a19abc` (DLL SHA-256
+`a20f54bb0225befd740f10209ea3e8bfda818b47f351e2803da44fa80f0221d6`), 1.26.60.05
+Dev, by the maintainer, in Japanese: the Status Effects HUD's content row
+steps All, No names, Icons only with each name inside the stepper, and its
+help begins with the All value. Not seen: the other languages on screen.
+
 ## Borrowed effect icons at one unit per pixel (2026-12-12, L-482)
 
 `567c19ef` (DLL SHA-256
