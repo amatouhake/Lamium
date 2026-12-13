@@ -1,4 +1,5 @@
 #include "features/information/ChatPosition.h"
+#include "features/information/PositionedHud.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "app/CapabilityHooks.h"
@@ -22,10 +23,9 @@
 namespace lamium::information::chatPosition {
 namespace {
 bool installed = false, installedText = false, installedSprite = false;
-struct Seen { float width, height, screenW, screenH; };
-std::optional<Seen> seen;
+std::optional<positioned_hud::Seen> seen;
 std::mutex seenMutex;
-struct Frame { float width, height; ui::HudElement element; bool hidden = false; };
+using Frame = positioned_hud::Frame;
 thread_local Frame const* active = nullptr;
 // No game references or control changes: layout stays entirely vanilla.
 struct RenderScope {
@@ -33,74 +33,29 @@ struct RenderScope {
     std::optional<Frame> frame;
     ~RenderScope() { active = previous; }
     void prepare(ScreenView const& view) {
-        if (!installedText || !installedSprite) return;
-        auto& runtime = Runtime::instance();
-        auto settings = runtime.snapshot();
-        if (!runtime.enabled() || !settings->information.placesChat()) return;
-        // The rendered HUD is authoritative; the screen stack can still name
-        // chat or a menu during its first returning HUD draw.
-        auto* tree = view.mVisualTree.get();
-        if (!tree || !std::string_view(*tree->mRootControlName).ends_with(".hud_screen")) return;
-        auto client = ll::service::getClientInstance();
-        if (!client || !client->getLocalPlayer()) return;
-        if (!versionSensitiveAllowed(capabilities::Id::ChatPosition)) return;
-        glm::vec2 size = *view.mSize;
-        frame = Frame{size.x, size.y, settings->hud.chat, !settings->information.showChat};
-        active = &*frame;
+        auto settings = Runtime::instance().snapshot();
+        frame = positioned_hud::frame(view, installedText && installedSprite, settings->information.placesChat(),
+            settings->hud.chat, !settings->information.showChat, capabilities::Id::ChatPosition);
+        if (frame) active = &*frame;
     }
 };
-// A component render occurs after native layout. Restore its cache immediately,
-// without invalidating the tree or overwriting positions computed by re-layout.
-struct Translation {
-    UIControl* owner = nullptr;
-    glm::vec2 position{}, size{};
-    float scale = 1;
-    bool skip = false; // A part of a hidden chat: not drawn (L-334).
-    ~Translation() {
-        if (!owner) return;
-        owner->mCachedPosition = position;
-        owner->mSize = size;
-    }
-    void prepare(UIControl& control) {
-        if (!active) return;
-        std::string const& name = *control.mName;
-        if (name != "chat_text" && name != "chat_background") return;
-        // A clipping panel on the way would cut a moved part, so that leaves
-        // the chat where it is; hiding moves nothing and works either way.
-        bool clipped = false;
-        auto panel = control.mParent.lock();
-        for (int depth = 0; panel && depth < 16; ++depth) {
-            if (*panel->mName == "chat_panel") break;
-            clipped = clipped || panel->mClipsChildren;
-            panel = panel->mParent.lock();
-        }
-        if (!panel || *panel->mName != "chat_panel") return;
-        auto parent = panel->mParent.lock();
-        if (!parent || *parent->mName != "chat_stack") return;
-        if (active->hidden) { skip = true; return; }
-        if (clipped || panel->mClipsChildren || parent->mClipsChildren) return;
-        if (panel->mCachedPositionDirty) panel->_setCachedPosition();
-        if (control.mCachedPositionDirty) control._setCachedPosition();
-        glm::vec2 at = *panel->mCachedPosition, size = *panel->mSize;
-        position = *control.mCachedPosition;
-        auto next = chatPosition::translated(active->width, active->height, {at.x, at.y, size.x, size.y},
-                               {position.x, position.y}, active->element);
-        if (!next) return;
-        {
-            std::lock_guard lock(seenMutex);
-            seen = Seen{size.x, size.y, active->width, active->height};
-        }
-        // The element's scale: the control's size for this draw, and for a
-        // text its font scale and line height (the hook), which keeps the
-        // layout's line breaks and spacing (checked in game, L-321).
-        scale = chatPosition::zoom(active->element);
-        // The part's own size, not the panel's (`size` above).
-        this->size = *control.mSize;
-        owner = &control;
-        control.mCachedPosition = glm::vec2{next->x, next->y};
-        if (scale != 1) control.mSize = this->size * scale;
-    }
-};
+void prepare(positioned_hud::Translation& translation, UIControl& control) {
+    if (!active) return;
+    std::string const& name = *control.mName;
+    if (name != "chat_text" && name != "chat_background") return;
+    // A clipping panel on the way would cut a moved part, so that leaves the
+    // chat where it is; hiding moves nothing and works either way.
+    auto found = positioned_hud::ancestor(control, [](std::string_view part) { return part == "chat_panel"; });
+    if (!found.control) return;
+    auto parent = found.control->mParent.lock();
+    if (!parent || *parent->mName != "chat_stack") return;
+    if (active->hidden) { translation.skip = true; return; }
+    if (found.clipped || found.control->mClipsChildren || parent->mClipsChildren) return;
+    if (found.control->mCachedPositionDirty) found.control->_setCachedPosition();
+    glm::vec2 at = *found.control->mCachedPosition, size = *found.control->mSize;
+    translation.apply(control, *active, {at.x, at.y, size.x, size.y});
+    if (translation.owner) positioned_hud::rememberSize(seenMutex, seen, size.x, size.y, *active);
+}
 }
 LL_TYPE_INSTANCE_HOOK(ChatHudRender, ll::memory::HookPriority::Normal, ScreenView,
     &ScreenView::render, void, UIRenderContext& context) {
@@ -110,25 +65,16 @@ LL_TYPE_INSTANCE_HOOK(ChatHudRender, ll::memory::HookPriority::Normal, ScreenVie
 }
 LL_TYPE_INSTANCE_HOOK(ChatTextRender, ll::memory::HookPriority::Normal, TextComponent,
     &TextComponent::$render, void, UIRenderContext& context) {
-    Translation translation;
-    try { translation.prepare(mOwner); } catch (...) {}
+    positioned_hud::Translation translation;
+    try { prepare(translation, mOwner); } catch (...) {}
     if (translation.skip) return;
-    float const font = mFontScaleFactor, line = mLineHeight;
-    bool const scaled = translation.owner && translation.scale != 1;
-    if (scaled) {
-        mFontScaleFactor = font * translation.scale;
-        mLineHeight = line * translation.scale;
-    }
+    positioned_hud::TextScale scale(*this, translation);
     origin(context);
-    if (scaled) {
-        mFontScaleFactor = font;
-        mLineHeight = line;
-    }
 }
 LL_TYPE_INSTANCE_HOOK(ChatBackgroundRender, ll::memory::HookPriority::Normal, SpriteComponent,
     &SpriteComponent::render, void, UIRenderContext& context) {
-    Translation translation;
-    try { translation.prepare(mOwner); } catch (...) {}
+    positioned_hud::Translation translation;
+    try { prepare(translation, mOwner); } catch (...) {}
     if (translation.skip) return;
     origin(context);
 }
@@ -157,22 +103,12 @@ std::optional<ui::hud_editor::Box> preview(MinecraftUIRenderContext& context, fl
     return box;
 }
 void start() noexcept {
-    capabilities::begin(capabilities::Id::ChatPosition);
-    try {
-        capabilities::attachHook<ChatHudRender>(installed,{capabilities::Id::ChatPosition});
-        capabilities::attachHook<ChatTextRender>(installedText,{capabilities::Id::ChatPosition});
-        capabilities::attachHook<ChatBackgroundRender>(installedSprite,{capabilities::Id::ChatPosition});
-        capabilities::hooks(capabilities::Id::ChatPosition,installed && installedText && installedSprite);
-        if (!installed || !installedText || !installedSprite)
-            Runtime::instance().self().getLogger().warn("Chat position cannot hook the HUD components; chat stays vanilla");
-    } catch (...) { capabilities::hooks(capabilities::Id::ChatPosition,false); }
+    positioned_hud::start<ChatHudRender, ChatTextRender, ChatBackgroundRender>(capabilities::Id::ChatPosition,
+        installed, installedText, installedSprite,
+        "Chat position cannot hook the HUD components; chat stays vanilla");
 }
 void stop() {
-    capabilities::stop(capabilities::Id::ChatPosition);
-    capabilities::detachHook<ChatHudRender>(installed,{capabilities::Id::ChatPosition});
-    capabilities::detachHook<ChatTextRender>(installedText,{capabilities::Id::ChatPosition});
-    capabilities::detachHook<ChatBackgroundRender>(installedSprite,{capabilities::Id::ChatPosition});
-    std::lock_guard lock(seenMutex);
-    seen.reset();
+    positioned_hud::stop<ChatHudRender, ChatTextRender, ChatBackgroundRender>(capabilities::Id::ChatPosition,
+        installed, installedText, installedSprite, seenMutex, seen);
 }
 }

@@ -701,7 +701,8 @@ it is in a Realm; every remote join logs that answer, and a Realm join the kind 
 Realm's data goes by its level id. On a version move, check that the game's alternatives are no larger than the SDK's
 `sizeof` (the getter writes the whole optional through the hidden return pointer; a larger one overruns the stack).
 
-### Enchantment order (`EnchantOrderGame.cpp`, no hooks)
+### `src/features/inventory/EnchantOrderGame.cpp`
+Hooks: `EnchantOrderTooltipPainter`
 L-170. A hook on `InventoryItemRenderer::$render` to paint the list before the slots was tried and removed
 (2026-11-12): drawing there turned the list and enchanted items white. Reads the enchantments from `Enchant::mEnchants()` (`mEnchantType`, `mFrequency`, `mIsDisabled`,
 `getMaxLevel`, `isCompatibleWith`), names from `EnchantUtils::getEnchantNameAndLevel`, what goes on an item from
@@ -715,7 +716,7 @@ on, and the list beside the anvil reads the player's level (`Player::LEVEL()`) a
 frequency values 30, 10, 3, 1 as the anvil's per-level cost (read in game 2026-11-12), the 40-level limit, and on the
 anvil screen its name, the `root_panel` control as the window, the two slot collections and
 `AnvilContainerManagerController::mCost` (a class-layout read, compared with the plan and shown when it differs).
-The list is painted from `Inspection.cpp`'s `TooltipPainter` right before the game's tooltip draws (inside the anvil
+The list is painted from `EnchantOrderTooltipPainter` right before the game's tooltip draws (inside the anvil
 screen's own drawing, between its `BeforeUIRenderEvent` and `AfterUIRenderEvent`), so it is above the screen's dark
 layer and under the tooltip; in a frame without a tooltip it is painted after the screen. Relies on the tooltip
 being drawn after the screen's other controls. The item held on the pointer is drawn again over the list in the

@@ -1,4 +1,6 @@
 #include "features/inspection/render/ItemIcon.h"
+#include "app/Capabilities.h"
+#include "app/Versions.h"
 #include "ui/Widgets.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/game/IMinecraftGame.h"
@@ -79,6 +81,8 @@ bool drawable(IconAt const& icon) { return icon.stack && !icon.stack->isNull() &
 // matches a vanilla hotbar slot exactly: frame-averaged colour over an
 // enchanted book's pixels, same frames, no difference (2026-11-14). The earlier
 // purple x 1.35 had been fitted against the container preview's border fill.
+// The shader-color write is version-sensitive; without the item-data gate the
+// base icon still draws and only the foil is left out.
 constexpr mce::Color glintTint{1.0f, 1.0f, 1.0f, 1.0f};
 // Compasses and clocks draw each frame from a strip of frames of their own, not from the item atlas: a slot
 // batches them with that texture and lets the renderer animate. Through the item atlas they showed their still
@@ -153,6 +157,7 @@ void drawItemIcons(MinecraftUIRenderContext& context, std::span<IconAt const> ic
     auto* renderer = client.getItemRenderer();
     if (!renderer) return;
     BaseActorRenderContext renderContext(context.mScreenContext, client, client.getMinecraftGame_DEPRECATED());
+    bool const glintColorAllowed = versionSensitiveAllowed(capabilities::Id::ItemDetails);
     std::vector<int> chunks;
     chunks.reserve(icons.size());
     for (auto const& icon : icons) chunks.push_back(!drawable(icon) ? -1 : icon.direct ? glinting : chunkOf(*icon.stack));
@@ -160,7 +165,7 @@ void drawItemIcons(MinecraftUIRenderContext& context, std::span<IconAt const> ic
         auto const& icon = icons[i];
         renderer->renderGuiItemNew(renderContext, *icon.stack, icon.frame, icon.x, icon.y, false, icon.alpha, 1.0f, icon.scale,
             zOrder);
-        if (icon.glint && icon.stack->mItem->isGlint(*icon.stack)) {
+        if (icon.glint && glintColorAllowed && icon.stack->mItem->isGlint(*icon.stack)) {
             auto& shaderColor = static_cast<ShaderColor&>(context.mScreenContext.currentShaderColor);
             mce::Color const was = shaderColor.color;
             shaderColor.color = glintTint;

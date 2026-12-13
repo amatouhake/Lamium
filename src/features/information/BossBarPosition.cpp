@@ -1,5 +1,6 @@
 #include "features/information/BossBarPosition.h"
 #include "features/information/ChatPosition.h"
+#include "features/information/PositionedHud.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "app/CapabilityHooks.h"
@@ -24,14 +25,11 @@
 namespace lamium::information::bossBarPosition {
 namespace {
 bool installed = false, installedText = false, installedSprite = false;
-struct Seen { float width, height, screenW, screenH; };
-std::optional<Seen> seen;
+std::optional<positioned_hud::Seen> seen;
 std::mutex seenMutex;
 std::atomic<bool> warnedClip{false}, loggedVanilla{false};
-struct Frame {
-    float width, height;
-    ui::HudElement element;
-    bool hidden = false;
+struct Frame : positioned_hud::Frame {
+    Frame(positioned_hud::Frame const& base) : positioned_hud::Frame(base) {}
     // Measured from the grid by the first part drawn this frame, so every
     // part of the frame moves with the same box.
     UIControl const* grid = nullptr;
@@ -45,17 +43,11 @@ struct RenderScope {
     std::optional<Frame> frame;
     ~RenderScope() { active = previous; }
     void prepare(ScreenView const& view) {
-        if (!installedText || !installedSprite) return;
-        auto& runtime = Runtime::instance();
-        auto settings = runtime.snapshot();
-        if (!runtime.enabled() || !settings->information.placesBossBars()) return;
-        auto* tree = view.mVisualTree.get();
-        if (!tree || !std::string_view(*tree->mRootControlName).ends_with(".hud_screen")) return;
-        auto client = ll::service::getClientInstance();
-        if (!client || !client->getLocalPlayer()) return;
-        if (!versionSensitiveAllowed(capabilities::Id::BossBarPosition)) return;
-        glm::vec2 size = *view.mSize;
-        frame = Frame{size.x, size.y, settings->hud.bossBars, !settings->information.showBossBars};
+        auto settings = Runtime::instance().snapshot();
+        auto base = positioned_hud::frame(view, installedText && installedSprite, settings->information.placesBossBars(),
+            settings->hud.bossBars, !settings->information.showBossBars, capabilities::Id::BossBarPosition);
+        if (!base) return;
+        frame.emplace(*base);
         active = &*frame;
     }
 };
@@ -71,64 +63,33 @@ std::optional<ui::hud_editor::Box> measure(UIControl& grid) {
     }
     return occupied({at.x, at.y, size.x, size.y}, items);
 }
-// A component render occurs after native layout. Restore its cache immediately,
-// without invalidating the tree or overwriting positions computed by re-layout.
-struct Translation {
-    UIControl* owner = nullptr;
-    glm::vec2 position{}, size{};
-    float scale = 1;
-    bool skip = false; // A part of hidden bars: not drawn (L-334).
-    ~Translation() {
-        if (!owner) return;
-        owner->mCachedPosition = position;
-        owner->mSize = size;
+void prepare(positioned_hud::Translation& translation, UIControl& control) {
+    if (!active) return;
+    // The bars' parts sit a few panels under the grid; a clipping panel on
+    // the way would cut a moved part, so that leaves the bars vanilla.
+    // Hiding moves nothing, so it works under a clipping panel too.
+    auto found = positioned_hud::ancestor(control, gridControl);
+    if (!found.control) return;
+    if (active->hidden) { translation.skip = true; return; }
+    if (found.clipped) return;
+    if (found.control->mClipsChildren) {
+        if (!warnedClip.exchange(true))
+            Runtime::instance().self().getLogger().warn("Boss bar position: the grid clips its bars; they stay vanilla");
+        return;
     }
-    void prepare(UIControl& control) {
-        if (!active) return;
-        // The bars' parts sit a few panels under the grid; a clipping panel
-        // on the way would cut a moved part, so that leaves the bars vanilla.
-        // Hiding moves nothing, so it works under a clipping panel too.
-        bool clipped = false;
-        auto panel = control.mParent.lock();
-        for (int depth = 0; panel && depth < 16; ++depth) {
-            if (gridControl(*panel->mName)) break;
-            clipped = clipped || panel->mClipsChildren;
-            panel = panel->mParent.lock();
-        }
-        if (!panel || !gridControl(*panel->mName)) return;
-        if (active->hidden) { skip = true; return; }
-        if (clipped) return;
-        if (panel->mClipsChildren) {
-            if (!warnedClip.exchange(true))
-                Runtime::instance().self().getLogger().warn("Boss bar position: the grid clips its bars; they stay vanilla");
-            return;
-        }
-        if (active->grid != panel.get()) {
-            active->grid = panel.get();
-            active->box = measure(*panel);
-            if (active->box) {
-                std::lock_guard lock(seenMutex);
-                seen = Seen{active->box->w, active->box->h, active->width, active->height};
-            }
-            // Where the game puts its bars, to check the default place against.
-            if (active->box && !loggedVanilla.exchange(true))
-                Runtime::instance().self().getLogger().info(std::format(
-                    "Boss bar position: the game's bars at {:.1f},{:.1f} size {:.1f}x{:.1f} on a {:.1f}x{:.1f} screen",
-                    active->box->x, active->box->y, active->box->w, active->box->h, active->width, active->height));
-        }
-        if (!active->box) return;
-        if (control.mCachedPositionDirty) control._setCachedPosition();
-        position = *control.mCachedPosition;
-        auto next = chatPosition::translated(active->width, active->height, *active->box,
-                                             {position.x, position.y}, active->element);
-        if (!next) return;
-        scale = chatPosition::zoom(active->element);
-        this->size = *control.mSize;
-        owner = &control;
-        control.mCachedPosition = glm::vec2{next->x, next->y};
-        if (scale != 1) control.mSize = this->size * scale;
+    if (active->grid != found.control.get()) {
+        active->grid = found.control.get();
+        active->box = measure(*found.control);
+        if (active->box) positioned_hud::rememberSize(seenMutex, seen, active->box->w, active->box->h, *active);
+        // Where the game puts its bars, to check the default place against.
+        if (active->box && !loggedVanilla.exchange(true))
+            Runtime::instance().self().getLogger().info(std::format(
+                "Boss bar position: the game's bars at {:.1f},{:.1f} size {:.1f}x{:.1f} on a {:.1f}x{:.1f} screen",
+                active->box->x, active->box->y, active->box->w, active->box->h, active->width, active->height));
     }
-};
+    if (!active->box) return;
+    translation.apply(control, *active, *active->box);
+}
 }
 LL_TYPE_INSTANCE_HOOK(BossBarHudRender, ll::memory::HookPriority::Normal, ScreenView,
     &ScreenView::render, void, UIRenderContext& context) {
@@ -138,25 +99,16 @@ LL_TYPE_INSTANCE_HOOK(BossBarHudRender, ll::memory::HookPriority::Normal, Screen
 }
 LL_TYPE_INSTANCE_HOOK(BossBarTextRender, ll::memory::HookPriority::Normal, TextComponent,
     &TextComponent::$render, void, UIRenderContext& context) {
-    Translation translation;
-    try { translation.prepare(mOwner); } catch (...) {}
+    positioned_hud::Translation translation;
+    try { prepare(translation, mOwner); } catch (...) {}
     if (translation.skip) return;
-    float const font = mFontScaleFactor, line = mLineHeight;
-    bool const scaled = translation.owner && translation.scale != 1;
-    if (scaled) {
-        mFontScaleFactor = font * translation.scale;
-        mLineHeight = line * translation.scale;
-    }
+    positioned_hud::TextScale scale(*this, translation);
     origin(context);
-    if (scaled) {
-        mFontScaleFactor = font;
-        mLineHeight = line;
-    }
 }
 LL_TYPE_INSTANCE_HOOK(BossBarSpriteRender, ll::memory::HookPriority::Normal, SpriteComponent,
     &SpriteComponent::render, void, UIRenderContext& context) {
-    Translation translation;
-    try { translation.prepare(mOwner); } catch (...) {}
+    positioned_hud::Translation translation;
+    try { prepare(translation, mOwner); } catch (...) {}
     if (translation.skip) return;
     origin(context);
 }
@@ -204,22 +156,12 @@ std::optional<ui::hud_editor::Box> preview(MinecraftUIRenderContext& context, fl
     return box;
 }
 void start() noexcept {
-    capabilities::begin(capabilities::Id::BossBarPosition);
-    try {
-        capabilities::attachHook<BossBarHudRender>(installed, {capabilities::Id::BossBarPosition});
-        capabilities::attachHook<BossBarTextRender>(installedText, {capabilities::Id::BossBarPosition});
-        capabilities::attachHook<BossBarSpriteRender>(installedSprite, {capabilities::Id::BossBarPosition});
-        capabilities::hooks(capabilities::Id::BossBarPosition, installed && installedText && installedSprite);
-        if (!installed || !installedText || !installedSprite)
-            Runtime::instance().self().getLogger().warn("Boss bar position cannot hook the HUD components; the boss bars stay vanilla");
-    } catch (...) { capabilities::hooks(capabilities::Id::BossBarPosition, false); }
+    positioned_hud::start<BossBarHudRender, BossBarTextRender, BossBarSpriteRender>(capabilities::Id::BossBarPosition,
+        installed, installedText, installedSprite,
+        "Boss bar position cannot hook the HUD components; the boss bars stay vanilla");
 }
 void stop() {
-    capabilities::stop(capabilities::Id::BossBarPosition);
-    capabilities::detachHook<BossBarHudRender>(installed, {capabilities::Id::BossBarPosition});
-    capabilities::detachHook<BossBarTextRender>(installedText, {capabilities::Id::BossBarPosition});
-    capabilities::detachHook<BossBarSpriteRender>(installedSprite, {capabilities::Id::BossBarPosition});
-    std::lock_guard lock(seenMutex);
-    seen.reset();
+    positioned_hud::stop<BossBarHudRender, BossBarTextRender, BossBarSpriteRender>(capabilities::Id::BossBarPosition,
+        installed, installedText, installedSprite, seenMutex, seen);
 }
 }

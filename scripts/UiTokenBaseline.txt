@@ -36,12 +36,12 @@ packed src/features/map/MapRadar.h 4
 packed src/features/map/MapRegion.h 1
 packed src/features/map/Minimap.cpp 1
 packed src/features/map/RadarFaces.cpp 1
-opacity src/features/map/WaypointMarkers.cpp 3
+opacity src/features/map/WaypointMarkers.cpp 1
 packed src/features/map/Waypoints.h 12
 primary src/features/map/WaypointsView.cpp 1
-opacity src/features/map/WaypointsView.cpp 15
+opacity src/features/map/WaypointsView.cpp 10
 primary src/features/map/WorldMap.cpp 7
-opacity src/features/map/WorldMap.cpp 20
+opacity src/features/map/WorldMap.cpp 18
 primary src/features/recipes/BandEditorDraw.cpp 1
 opacity src/features/recipes/BandEditorDraw.cpp 6
 opacity src/features/recipes/BandPages.cpp 2

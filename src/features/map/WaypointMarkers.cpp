@@ -3,6 +3,7 @@
 #include "features/camera/CameraSessions.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/Waypoints.h"
+#include "features/map/WaypointDiamondDraw.h"
 #include "app/Runtime.h"
 #include "ui/Localization.h"
 #include "ui/Widgets.h"
@@ -81,29 +82,6 @@ LL_TYPE_INSTANCE_HOOK(CameraPositionHook, ll::memory::HookPriority::Normal, Leve
 }
 bool positionHooked = false;
 ui::Rgb rgb(std::uint32_t color) { return {channel(color, 0) / 255.f, channel(color, 1) / 255.f, channel(color, 2) / 255.f}; }
-// A diamond from rows of rectangles: black, then the color one unit inside;
-// hollow (a temporary waypoint, L-261) with a black middle.
-void diamond(MinecraftUIRenderContext& context, float cx, float cy, int size, ui::Rgb color, bool hollow = false) {
-    auto rows = diamondRows(size);
-    float top = cy - static_cast<float>(rows.size()) / 2;
-    for (size_t i = 0; i < rows.size(); ++i) {
-        float half = static_cast<float>(rows[i]) + .5f;
-        ui::fill(context, cx - half, top + i, 2 * half, 1, ui::palette::shade, .85f);
-    }
-    auto inner = diamondRows(size - 2);
-    top = cy - static_cast<float>(inner.size()) / 2;
-    for (size_t i = 0; i < inner.size(); ++i) {
-        float half = static_cast<float>(inner[i]) + .5f;
-        ui::fill(context, cx - half, top + i, 2 * half, 1, color);
-    }
-    if (!hollow) return;
-    auto hole = diamondRows(hollowSize(size - 2));
-    top = cy - static_cast<float>(hole.size()) / 2;
-    for (size_t i = 0; i < hole.size(); ++i) {
-        float half = static_cast<float>(hole[i]) + .5f;
-        ui::fill(context, cx - half, top + i, 2 * half, 1, ui::palette::shade, .85f);
-    }
-}
 void cross(MinecraftUIRenderContext& context, float cx, float cy, ui::Rgb color) {
     for (int pass = 0; pass < 2; ++pass)
         for (int i = -2; i <= 2; ++i)
@@ -163,7 +141,7 @@ void draw(MinecraftUIRenderContext& context, float width, float height, Settings
         float x = snap(static_cast<float>(m.sx)), y = snap(static_cast<float>(m.sy));
         auto const color = rgb(waypointColors[static_cast<size_t>(clampColor(m.color))]);
         if (m.cross) cross(context, x, y, color);
-        else diamond(context, x, y, 7, color, m.temporary);
+        else drawWaypointDiamond(context, x, y, 7, color, {1.f, m.temporary});
         float below = y + 5;
         if (nearCrosshair(m.sx, m.sy, width, height)) {
             float w = ui::textWidthScaled(context, m.name, textScale);
