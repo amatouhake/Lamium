@@ -146,7 +146,9 @@ from the file); never restate them here.
    movement, L-287 minimap arrow look) wait for their item's resume
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
-   two of the asked-for items: L-414 redstone power (being built);
+   two of the asked-for items: L-414 redstone power (being built); L-483
+   waypoint vertical light beam, L-484 waypoint teleport button and L-485
+   Move here / Move to feet confirmation;
    L-436 target card ignore list is parked; L-435 smooth camera turning, L-447
    paper doll always visible, L-449 entity highlight and L-448 bundle
    contents are done. Agree open choices before building.
@@ -239,6 +241,9 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
+- [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Design): Open, not started (requested on Discord 2026-12-13)
+- [L-484](backlog/L-484.md) Teleport button in the Waypoints screen and World Map side panel (Design): Open, not started (requested on Discord 2026-12-13)
+- [L-485](backlog/L-485.md) Two-press confirmation on Move here and Move to feet (Design): Open, not started (requested on Discord 2026-12-13)
 
 ## Later / parked
 
