@@ -243,7 +243,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Design): Open, not started (requested on Discord 2026-12-13)
 - [L-484](backlog/L-484.md) Teleport button in the Waypoints screen and World Map side panel (Design): Open, not started (requested on Discord 2026-12-13)
-- [L-485](backlog/L-485.md) Two-press confirmation on Move here and Move to feet (Design): Open, not started (requested on Discord 2026-12-13)
+- [L-485](backlog/L-485.md) Two-press confirmation on Move here and Move to feet (Ready): Decided by the maintainer 2026-12-14, not built (requested on Discord 2026-12-13)
 
 ## Later / parked
 
