@@ -16,7 +16,9 @@
 #include "features/interaction/BreakingRestriction.h"
 #include "features/visuals/BlockHighlightHooks.h"
 #include "app/Capabilities.h"
+#include "app/Versions.h"
 #include "mc/world/phys/HitResult.h"
+#include "mc/world/actor/monster/EnderDragon.h"
 #include "app/FrameStages.h"
 #include "app/Runtime.h"
 #include "ll/api/memory/Hook.h"
@@ -51,6 +53,7 @@
 #include "mc/deps/renderer/MatrixStack.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <array>
+#include <optional>
 #include <chrono>
 #include <map>
 #include <unordered_map>
@@ -235,6 +238,26 @@ void drawLines(BaseActorRenderContext& context, std::span<LineBatch const> batch
                 static_cast<uint>(count * 2), OffscreenCaptureDescription{}, nullptr);
         });
     }
+}
+// L-30: the Ender Dragon's eight damage boxes in world space, head first.
+// Empty for any other actor, when a part is missing, or when the class layout
+// is not checked for this game (DragonParts); the dragon keeps its whole box then.
+std::optional<std::array<AABB const*, 8>> dragonParts(Actor& actor) {
+    if (actor.getTypeName() != "minecraft:ender_dragon") return std::nullopt;
+    if (!versionSensitiveAllowed(capabilities::Id::DragonParts)) return std::nullopt;
+    auto& dragon = static_cast<EnderDragon&>(actor);
+    AABB* const head = dragon.mHead;
+    AABB* const neck = dragon.mNeck;
+    AABB* const body = dragon.mBody;
+    AABB* const tail1 = dragon.mTail1;
+    AABB* const tail2 = dragon.mTail2;
+    AABB* const tail3 = dragon.mTail3;
+    AABB* const wing1 = dragon.mWing1;
+    AABB* const wing2 = dragon.mWing2;
+    std::array<AABB const*, 8> parts{head, neck, body, tail1, tail2, tail3, wing1, wing2};
+    for (auto const* part : parts)
+        if (!part) return std::nullopt;
+    return parts;
 }
 void drawLines(BaseActorRenderContext& context, std::span<Line const> lines, bool hitboxes = false) {
     LineBatch single{lines, 1, 1, 1};
@@ -967,6 +990,22 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 Point min = moveHitboxPoint({bounds.min.x,bounds.min.y,bounds.min.z}, offset);
                 Point max = moveHitboxPoint({bounds.max.x,bounds.max.y,bounds.max.z}, offset);
                 if (!hitboxInRange(min,max,{camera.x,camera.y,camera.z},preferences.hitboxDistance)) continue;
+                // The dragon's parts take the place of its coarse box, eye and
+                // look line: white like other bounds, the head in the eye's red.
+                if (auto parts = dragonParts(*actor)) {
+                    bool head = true;
+                    for (auto const* part : *parts) {
+                        Point lo = moveHitboxPoint({part->min.x,part->min.y,part->min.z}, offset);
+                        Point hi = moveHitboxPoint({part->max.x,part->max.y,part->max.z}, offset);
+                        if (finite(lo) && finite(hi) && lo.x < hi.x && lo.y < hi.y && lo.z < hi.z) {
+                            auto box = wireBox(lo,hi);
+                            auto& into = head ? red : white;
+                            into.insert(into.end(),box.begin(),box.end());
+                        }
+                        head = false;
+                    }
+                    continue;
+                }
                 auto edges = wireBox(min,max);
                 white.insert(white.end(),edges.begin(),edges.end());
                 // Java shows the eye box and look line for mobs only; items

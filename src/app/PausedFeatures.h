@@ -95,6 +95,7 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     // Asked whenever map colors are read: each map is named for itself.
     case Id::MapMaterialInstances: return s.map.minimap;
     case Id::WorldMapMaterialInstances: return s.map.worldMap;
+    case Id::DragonParts: return s.overlays.hitboxes;
     default: return false;
     }
 }

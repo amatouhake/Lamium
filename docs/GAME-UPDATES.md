@@ -142,6 +142,7 @@ the package/SDK loader-policy alignment in CI.
 | Paste across book pages (page model and caret) | `BookPaste.cpp` (`PageContent::mText`, `TextEditContext::mCaret` and `mSelection`) | a paste works as in vanilla | everything else |
 | Enchantment order (enchantment costs and anvil screen) | `EnchantOrderGame.cpp` (`Enchant::mFrequency` as the cost class, `AnvilContainerManagerController::mCost`, the `anvil_screen` name, its `root_panel` box and the `anvil_input_items` / `anvil_material_items` collections) | the planner screen says it is not checked on this game, and nothing is drawn beside the anvil | everything else |
 | Bundle box (the game's bundle panel hidden) | `Inspection.cpp` `BundlePanelHide` (the `bundle_cursor_tooltip` control's visibility, restored after the draw; `ActiveBundleData`'s selected index and cached layout read as the panel's cells) | the game's bundle panel alone, no Lamium box | shulker box grids, the other previews |
+| Hitboxes (Ender Dragon parts) | `WorldOverlay.cpp` `dragonParts` (`EnderDragon::mHead`, `mNeck`, `mBody`, `mTail1`..`mTail3`, `mWing1`, `mWing2`, world-space boxes, L-30) | the dragon drawn as one white box with an eye and look line | every other hitbox |
 | Item details (item data reads) | `Inspection.cpp` (`Item::mTags`, `ItemStackBase::mUserData`, `Item::mMaxUseDuration`, burn and use times in the item's components, `getCooldownDuration`, the suspicious stew's effect) | the tooltip has no stew effect, property values, ID, tags or NBT lines | the game's tooltip, durability numbers, food values; the work penalty line has its own row |
 | Map colors of add-on blocks (block material instances) | `Minimap.cpp` `topMaterial` (the game's `type_id<void, BlockMaterialInstancesComponent>` id, resolved by name with `SymbolView`, `BlockComponentStorage::_findComponentBase` on the state then the type, `mMaterials` "up"/"*" and their `mTextureName` and `mTintMethod`, resolved with `BlockGraphics::getTextureUVCoordinateSet`) | an add-on block whose `BlockGraphics` texture is missing is drawn in the game's map color | every other map color, vanilla blocks |
 | English Search (enchanted books' enchantments) | `EnglishSearch.cpp` `storedEnchantNames` (`constructItemEnchantsFromUserData`, `Enchant::mEnchants`, `mEnchantType`, `mDescription`, `mStringId`) | Creative search does not find an enchanted book by its enchantments' names | English names and IDs of items, the book's own name |
@@ -1012,7 +1013,8 @@ Meaning: the overlay materials `debug`, `lightning`, `holo_hand_pointer`
 and `selection_box` (LineColor.h), and that `renderEntityEffects` runs once
 per frame with the world matrix stack set up, and that `minecraft:redstone_wire`'s
 `VanillaStates::RedstoneSignal` follows the server on the client (seen
-2026-12-08, L-414; the redstone overlay reads it).
+2026-12-08, L-414; the redstone overlay reads it), and that the Ender
+Dragon's eight part members hold world-space boxes on the client (L-30).
 
 ### `src/ui/SettingsScreen.cpp`
 Hooks: `SettingsSceneRender`, `SettingsWorldBackground`, `SettingsSceneExit`, `SettingsSceneEntrance`, `SettingsSearchText`

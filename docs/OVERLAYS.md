@@ -192,8 +192,10 @@ camera-relative vertices are submitted each frame.
 White actor bounds plus a red eye marker and a blue 2-block look line for
 ordinary mobs. Lines use each actor's frame-interpolated render position;
 the eye marker adds an interpolated, actor-specific eye offset sampled from
-`getEyePos()`, and the look vector uses the same frame alpha. Ender Dragon
-multipart damage boxes are not guessed
+`getEyePos()`, and the look vector uses the same frame alpha. The Ender
+Dragon draws its eight damage boxes instead of its coarse box, eye and look
+line: the parts white, the head red; on a game whose dragon layout is not
+checked it keeps the coarse box
 ([L-30 Ender Dragon multipart hitboxes on Bedrock](backlog/L-30.md)).
 
 ### Entity highlight (L-449)
