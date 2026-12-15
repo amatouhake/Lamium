@@ -23,11 +23,13 @@ template <class T>
 decltype(auto) val(T const& v) {
     if constexpr (requires { v.get(); }) return v.get(); else return (v);
 }
-// The block the target card shows, at the card's reach in either view (L-173); schematic ghosts are not blocks.
+// The block the target card shows, at the card's reach in either view (L-173): water or lava in front when the
+// card targets them, as it does. Schematic ghosts are not blocks.
 std::optional<BlockPos> aimedBlock(IClientInstance& client) {
     auto const& value = Runtime::instance().preferences();
     auto target = collectTargetInfo(client, false,
-        targetRay(client, value.information.targetDistance, value.information.targetFullRange), false);
+        targetRay(client, value.information.targetDistance, value.information.targetFullRange), false,
+        value.information.targetLiquids);
     if (target && target->blockPosition)
         return BlockPos{target->blockPosition->x, target->blockPosition->y, target->blockPosition->z};
     return std::nullopt;
