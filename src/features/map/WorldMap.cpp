@@ -262,6 +262,9 @@ std::optional<PlayerSpot> sourceSpot() {
     return playerSpot();
 }
 bool cameraAvailable() { return freeCameraSpot().has_value(); }
+bool finiteSpot(std::optional<PlayerSpot> const& spot) {
+    return spot && std::isfinite(spot->x) && std::isfinite(spot->y) && std::isfinite(spot->z);
+}
 // The player's place seen from another dimension: the Nether is 1/8 scale.
 std::optional<std::pair<double, double>> playerOn(int dimension) {
     auto spot = playerSpot();
@@ -669,15 +672,20 @@ Request panelAction(Hit const& hit) {
         });
         break;
     }
-    case Target::MoveHere:
+    case Target::MoveHere: {
         if (!state.moveArmed) { state.moveArmed = true; break; }
         state.moveArmed = false;
-        if (auto spot = playerSpot())
+        // FreeCamera's virtual feet while it owns the view, like the Waypoints
+        // screen's Move to feet; the body's feet otherwise (L-485).
+        auto spot = freeCameraSpot();
+        if (!finiteSpot(spot)) spot = playerSpot();
+        if (spot)
             changeSelected([&](Waypoint& w) {
                 w.x = blockFloor(spot->x); w.y = blockFloor(spot->y); w.z = blockFloor(spot->z);
                 w.dimension = spot->dimension;
             });
         break;
+    }
     case Target::Teleport:
         // The map stays open and the arrow moves (L-484).
         if (auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr; w && state.client)
