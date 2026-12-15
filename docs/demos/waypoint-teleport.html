@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ウェイポイントにテレポート、Move here は二度押し（L-484 / L-485）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ウェイポイントにテレポート、Move here は二度押し（L-484 / L-485）</h1>
+    <p class="lk-lede">ウェイポイントの編集に Teleport を足す場所と、Move here / Move to feet を二度押しにしたときの幅を比べます。左が今、右が案です。案の <b>Move here はクリックすると一度押した状態になります</b>。寸法は ShapesLayout（値の列は最大 118）と WorldMap.cpp（側面パネルは幅 124〜160、内側は 116〜152）に合わせています。</p>
+    <p class="lk-meta">L-484 Teleport button in the Waypoints screen and World Map side panel · L-485 Two-press confirmation on Move here and Move to feet · 2026-12-15 · L-484 / L-485 の設計は決定</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <p class="lk-note" id="fit"></p>
+  <section class="lk-box">
+    <b>このモックアップで決まったこと</b>
+    <ul>
+      <li><b>場所</b>: B「Move here の下の行」に決まりました（2026-12-15）。A と C は比較用に残しています。地図の側面パネルで C は、Open in screen / Delete の手前に置きます（3 つを 1 行には入れられません）。</li>
+      <li><b>Teleport の文言</b>: 「Teleport」に決まりました（2026-12-15）。「Teleport here」は比較用に残しています。B ではどちらも入ります（A では「Teleport here」は日本語で入りません）。</li>
+      <li><b>使えないとき</b>: 権限がないときも別ディメンションでも隠すことに決まりました（2026-12-15）。無効で残す表示は比較用です。</li>
+      <li><b>確認の文言</b>: 動作ごとの Confirm move here / Confirm move to feet に決まりました（2026-12-15）。共通で短い Confirm move や Confirm overwrite は採りません。</li>
+      <li><b>押した後</b>: すべての Teleport で画面を閉じることに決まりました（2026-12-15）。今の右クリックの Teleport は画面を残すため、この動作も変わります。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <b>幅の計算（このページの文字幅）</b>
+    <ul>
+      <li>ボタンの左右の余白を 8 とすると、決まった動作ごとの確認文では Move here の幅が英語で 72、日本語で 80 です。A に必要な幅は英語で 72 + 隙間 3 + Teleport 40 = 115、日本語で 80 + 3 + 48 = 131。英語は地図の最小内側 116 に辛うじて入りますが、日本語は入りません。</li>
+      <li>ウェイポイント画面で値の列 118 を 57 + 隙間 4 + 57 に分けると、ボタン内側の文字幅は 55 です。決まった確認文は英語で 64、日本語で 72 あるため、A では短い Confirm / 確定に落ちます。B なら行いっぱいを使え、確認文を残せます。</li>
+      <li>「Teleport here」は A ではさらに入りません。B では入りますが、文言は「Teleport」に決まりました。</li>
+      <li>Open in screen・Teleport・Delete を 1 行に並べると英語で 64 + 40 + 60 + 隙間 6 = 170 必要です。地図の最大内側 152 でも入らないため、C は別行で描いています。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <b>結論</b>
+    <ul>
+      <li><b>場所は B（決定）</b>: Move here の下の行。Move here は行いっぱいの幅を保てるため、二度押しの確認文が Teleport に圧迫されません。Teleport も専用行なので、長い確認文を残せます。</li>
+      <li><b>文言は Teleport（決定）</b>: 地図のウェイポイントメニューと同じ短い文言です。B では「Teleport here」も入りますが、使いません。</li>
+      <li><b>確認文言は動作ごと（決定）</b>: Waypoints / 地図は Confirm move here、Schematics は Confirm move to feet。B ならこの長さでも収まります。</li>
+      <li><b>使えないときは隠す（決定）</b>: 右クリックのメニューと同じです。無効で残す場合は理由表示が必要でしたが、採りません。</li>
+      <li><b>押した後は閉じる（決定）</b>: すべての Teleport で画面を閉じ、移動先を見せます。今の右クリックの Teleport は画面を残すため、この動作も変わります。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const MOVE_HERE = Lamium.text(['Move here', 'ここへ移動', '移到此处', '移到此處']);
+const CONFIRM_MOVE_HERE = Lamium.text(['Confirm move here', 'ここへの移動を確定', '确认移到此处', '確認移到此處']);
+const CONFIRM_MOVE_TO_FEET = Lamium.text(['Confirm move to feet', '足元への移動を確定', '确认移到脚下', '確認移到腳下']);
+const POSITION = Lamium.text(['Position', '位置', '位置', '位置']);
+const state = { layout: 'stack', label: 'teleport', availability: 'available', width: 'wide', armed: false };
+const L = Lamium;
+const pick = (v) => L.pick(v);
+const T = () => L.data.sizes.settings;
+const MOVE_TODAY = () => L.t('waypoint.moveHere');
+const TELEPORT = () => state.label === 'here' ? L.t('worldMap.teleportHere') : L.t('worldMap.teleport');
+const textButtonWidth = (text) => L.textWidth(text) + 8;
+const armedWidth = (label, confirm) => Math.max(L.textWidth(label), L.textWidth(confirm)) + 8;
+const armedText = (label, confirm, armed, width) => {
+  if (!armed) return label;
+  return L.textWidth(confirm) <= width - 2 ? confirm : L.t('confirm.short');
+};
+const moveText = (width) => armedText(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE), state.armed, width);
+const teleportAvailable = () => state.availability === 'available';
+const teleportHidden = () => state.availability === 'hidden';
+const teleportDisabled = () => state.availability === 'disabled';
+
+function pressButton(p, x, y, w, h, text, opts = {}) {
+  L.button(p, x, y, w, h, text, opts);
+  if (opts.onPress && !opts.disabled) {
+    const hit = L.box(p, x, y, w, h);
+    hit.style.cursor = 'pointer';
+    hit.addEventListener('click', () => { state.armed = !state.armed; controls(); draw(); });
+  }
+}
+function diamond(p, x, y, color, alpha = 1) {
+  const d = L.fill(p, x, y, 7, 7, color, alpha);
+  d.style.transform = 'rotate(45deg)';
+  d.style.borderRadius = '1px';
+}
+function drawShell(stage) {
+  const t = T();
+  L.panel(stage, 0, 0, t.width, t.height, { frame: true });
+  L.label(stage, t.pad, 6, 80, 'Lamium');
+  L.label(stage, t.pad + L.textWidth('Lamium') + 4, 6, 60, '0.12.0', { color: 'faint' });
+  L.field(stage, t.searchX, 4, t.searchWidth, 12, { placeholder: L.t('searchPlaceholder') + '  Ctrl+F' });
+  L.frame(stage, t.closeX, 4, t.closeWidth, 12, 'keyEdge');
+  L.label(stage, t.closeX, 6, t.closeWidth, L.t('closeButton'), { color: 'dim', align: 'center' });
+  L.rule(stage, 0, t.headerHeight - 1, t.width);
+  const footerTop = t.height - t.footerHeight;
+  const items = L.data.navigation, pinned = items.filter((it) => it.pinned);
+  items.forEach((item, i) => {
+    const pinIndex = pinned.indexOf(item);
+    const y = item.pinned ? footerTop - 4 - (pinned.length - pinIndex) * t.navItemHeight : t.headerHeight + 4 + i * t.navItemHeight;
+    if (item.pinned && pinIndex === 0) L.rule(stage, 6, y - 3, t.sidebarWidth - 12, .14);
+    const selected = item.key === 'nav.waypoints';
+    if (selected) { L.fill(stage, 0, y, t.sidebarWidth - 1, t.navItemHeight, 'accent', .16); L.fill(stage, 0, y, 2, t.navItemHeight, 'accent'); }
+    L.label(stage, 10, y + 3, t.sidebarWidth - 18, L.t(item.key), { color: selected ? 'text' : 'dim' });
+  });
+  L.fill(stage, t.sidebarWidth - 1, t.headerHeight, 1, footerTop - t.headerHeight, 'white', .14);
+  L.rule(stage, 0, footerTop, t.width);
+  return { footerTop };
+}
+function drawList(stage, selected = 0) {
+  const rowsTop = 60, rowH = 14;
+  const names = ['Base', 'Nether hub', 'Village', 'Mine', 'Death'];
+  const colors = ['accent', 'dangerText', 'info', 'warning', 'shapeWhite'];
+  for (let i = 0; i < names.length; i++) {
+    const y = rowsTop + i * rowH;
+    if (i % 2) L.fill(stage, 113, y, 263, rowH, 'white', .025);
+    L.rowBackground(stage, 113, y, 262, rowH, i === selected, false);
+    diamond(stage, 120, y + 3, colors[i], i === 4 ? .5 : 1);
+    L.label(stage, 132, y + 3, 170, names[i], { color: i === 4 ? 'faint' : 'text' });
+    L.switch(stage, 350, y + 2, i !== 4);
+  }
+  L.fill(stage, 376, 32, 1, 286, 'white', .14);
+}
+function drawToolHeader(stage) {
+  L.button(stage, 116, 4, Math.min(94, L.textWidth('< ' + L.t('nav.waypoints')) + 8), 12, '< ' + L.t('nav.waypoints'));
+  L.button(stage, 506, 4, 62, 12, L.t('shape.dock'));
+  L.button(stage, 576, 4, 58, 12, L.t('closeButton'));
+  L.label(stage, 116, 34, 100, L.t('nav.waypoints'), { color: 'accent' });
+  L.button(stage, 286, 34, 86, 12, L.t('waypoint.add'), { kind: 'primary' });
+  L.rule(stage, 112, 48, 528);
+  L.rule(stage, 112, 59, 528, .08);
+}
+function fieldLabel(stage, x, y, w, text) {
+  L.label(stage, x, y + 3, w, text, { color: 'dim' });
+}
+function drawEditorRow(stage, y, label, drawValue) {
+  fieldLabel(stage, 382, y, 128, label);
+  drawValue(516, y);
+}
+function drawCoordinateRows(stage) {
+  [['X', '128'], ['Y', '64'], ['Z', '-240']].forEach(([axis, value], i) => {
+    const y = 118 + i * 14;
+    drawEditorRow(stage, y, axis, (x) => L.stepper(stage, x, y + 1, 118, 12, value, { numeric: true }));
+  });
+}
+function drawSwitchAndColorRows(stage, offset = 0) {
+  const shownY = 174 + offset, tempY = shownY + 14, colorY = tempY + 14;
+  drawEditorRow(stage, shownY, L.t('waypoint.shown'), (x) => L.switch(stage, x + 118 - 18, shownY + 2, true));
+  drawEditorRow(stage, tempY, L.t('waypoint.temporary'), (x) => L.switch(stage, x + 118 - 18, tempY + 2, false));
+  drawEditorRow(stage, colorY, L.t('waypoint.color'), (x) => {
+    const colors = ['accent', 'info', 'warning', 'dangerText', 'shapeCyan', 'shapePink', 'shapeYellow', 'shapeWhite'];
+    colors.forEach((c, i) => {
+      const sx = x + i * 13;
+      if (i === 0) L.frame(stage, sx - 1, colorY, 11, 11, 'white');
+      L.fill(stage, sx, colorY + 1, 9, 9, c);
+    });
+  });
+}
+function moveWidth(fullWidth = 118) {
+  if (!state.armed) return Math.min(fullWidth, armedWidth(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE)));
+  return Math.min(fullWidth, armedWidth(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE)));
+}
+function drawMoveButton(stage, x, y, w, interactive) {
+  pressButton(stage, x, y + 1, w, 12, moveText(w), { onPress: interactive });
+}
+function drawTeleportButton(stage, x, y, w) {
+  pressButton(stage, x, y + 1, w, 12, TELEPORT(), { disabled: teleportDisabled() });
+}
+function drawMoveAndTeleportSplit(stage, y, interactive, fullWhenHidden = true) {
+  const x = 516, total = 118;
+  if (teleportHidden()) {
+    drawMoveButton(stage, x, y, fullWhenHidden ? total : moveWidth(total), interactive);
+    return;
+  }
+  const mw = 57, gap = 4, tw = total - mw - gap;
+  drawMoveButton(stage, x, y, mw, interactive);
+  drawTeleportButton(stage, x + mw + gap, y, tw);
+}
+function drawWaypoints(stage, proposal) {
+  const { footerTop } = drawShell(stage);
+  drawToolHeader(stage);
+  drawList(stage);
+  L.field(stage, 382, 36, 252, 12, { text: 'Base' });
+  L.label(stage, 382, 53, 70, 'X 128  Y 64  Z -240', { color: 'faint' });
+  drawCoordinateRows(stage);
+  const moveY = 160;
+  if (!proposal) {
+    drawEditorRow(stage, moveY, MOVE_TODAY(), (x) => pressButton(stage, x, moveY + 1, 118, 12, MOVE_TODAY()));
+    drawSwitchAndColorRows(stage);
+  } else if (state.layout === 'split') {
+    fieldLabel(stage, 382, moveY, 128, pick(POSITION));
+    drawMoveAndTeleportSplit(stage, moveY, true);
+    drawSwitchAndColorRows(stage);
+  } else if (state.layout === 'stack') {
+    drawEditorRow(stage, moveY, pick(MOVE_HERE), (x) => drawMoveButton(stage, x, moveY, 118, true));
+    if (!teleportHidden()) drawEditorRow(stage, moveY + 14, TELEPORT(), (x) => drawTeleportButton(stage, x, moveY + 14, 118));
+    drawSwitchAndColorRows(stage, teleportHidden() ? 0 : 14);
+  } else {
+    drawEditorRow(stage, moveY, pick(MOVE_HERE), (x) => drawMoveButton(stage, x, moveY, 118, true));
+    drawSwitchAndColorRows(stage);
+  }
+  const ay = footerTop - 16 - 2;
+  L.rule(stage, 376, ay - 2, 264);
+  if (proposal && state.layout === 'bottom' && !teleportHidden()) {
+    const tw = Math.max(56, textButtonWidth(TELEPORT()));
+    drawTeleportButton(stage, 382, ay + 1, tw);
+  }
+  const deleteText = L.t('worldMap.delete');
+  const deleteConfirm = L.t('confirm.delete');
+  const dw = armedWidth(deleteText, deleteConfirm);
+  L.button(stage, 538, ay + 1, Math.max(96, dw), 12, deleteText, { kind: 'danger' });
+  L.label(stage, 6, footerTop + 3, 620, proposal && state.armed ? 'Move here は一度押すと確認表示になり、もう一度押すと座標を上書きします。' : 'ウェイポイントの名前、座標、表示、色を編集します。', { color: 'text' });
+  L.label(stage, 6, footerTop + 30, 620, L.t('tableHint'), { color: 'faint' });
+}
+function mapDims() {
+  return [
+    { text: L.t('worldMap.overworld'), selected: true },
+    { text: L.t('worldMap.nether') },
+    { text: L.t('worldMap.end') },
+  ];
+}
+function drawMapList(stage, x0, y, w, rows) {
+  const names = ['Base', 'Nether hub', 'Village', 'Mine', 'Death'];
+  const colors = ['accent', 'dangerText', 'info', 'warning', 'shapeWhite'];
+  for (let i = 0; i < Math.min(rows, names.length); i++) {
+    const ry = y + i * 11;
+    if (i % 2) L.fill(stage, x0 + 1, ry, w - 1, 11, 'white', .025);
+    L.rowBackground(stage, x0 + 1, ry, w - 1, 11, i === 0, false);
+    diamond(stage, x0 + 7, ry + 2, colors[i], i === 4 ? .5 : 1);
+    L.label(stage, x0 + 15, ry + 1, w - 48, names[i], { color: i === 4 ? 'faint' : 'text' });
+    L.switch(stage, x0 + w - 4 - 18, ry + 1, i !== 4);
+  }
+}
+function drawMapMoveTeleport(stage, x, y, inner, interactive) {
+  if (teleportHidden()) {
+    const mw = Math.min(inner, armedWidth(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE)));
+    drawMoveButton(stage, x, y, mw, interactive);
+    return 13;
+  }
+  let tpW = textButtonWidth(TELEPORT());
+  let mw = armedWidth(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE));
+  if (mw + 3 + tpW > inner) mw = Math.max(30, inner - tpW - 3);
+  tpW = Math.max(0, inner - mw - 3);
+  drawMoveButton(stage, x, y, mw, interactive);
+  if (tpW >= 20) drawTeleportButton(stage, x + mw + 3, y, tpW);
+  return 13;
+}
+function drawWorldMap(stage, proposal) {
+  const width = stage.size.width, height = stage.size.height;
+  const bar = L.worldMapBar(stage, width, { dims: mapDims() });
+  const bottomBar = 13, bottom = height - bottomBar;
+  L.worldMapTerrain(stage, 0, bar.top, width, bottom - bar.top, { cx: 0, cz: 0, scale: .25 });
+  const panelW = Math.max(124, Math.min(160, width * .3));
+  const x0 = width - panelW, pad = 4, inner = panelW - 2 * pad, x = x0 + pad;
+  L.fill(stage, x0, bar.top, panelW, bottom - bar.top, 'panel', L.data.sizes.opacity.floating);
+  L.fill(stage, x0, bar.top, 1, bottom - bar.top, 'white', .14);
+  let y = bar.top + 2;
+  L.button(stage, x - 2, y, Math.min(inner - 30, L.textWidth(L.t('nav.waypoints')) + 18), 11, L.t('nav.waypoints') + ' 5');
+  L.button(stage, x0 + panelW - 15, y, 11, 11, '>');
+  y += 14;
+  L.rule(stage, x0 + 1, y, panelW - 1);
+  y += 1;
+  const maxRows = Math.max(3, Math.floor((bottom - y) * .4 / 11));
+  drawMapList(stage, x0, y, panelW, maxRows);
+  y += maxRows * 11 + 2;
+  L.rule(stage, x0 + 1, y, panelW - 1);
+  y += 4;
+  L.field(stage, x, y, inner, 12, { text: 'Base' }); y += 14;
+  L.labelScaled(stage, x, y, inner, '128, 64, -240', .75, { color: 'dim' }); y += 9;
+  ['128', '64', '-240'].forEach((value, axis) => {
+    L.label(stage, x, y + 1, 12, 'XYZ'[axis], { color: 'dim' });
+    L.stepper(stage, x0 + panelW - pad - 70, y, 70, 11, value, { numeric: true, cell: 10 });
+    y += 12;
+  });
+  if (!proposal) {
+    const text = MOVE_TODAY();
+    pressButton(stage, x, y, Math.min(inner, textButtonWidth(text)), 11, text);
+    y += 13;
+  } else if (state.layout === 'split') {
+    y += drawMapMoveTeleport(stage, x, y, inner, true);
+  } else if (state.layout === 'stack') {
+    const mw = Math.min(inner, armedWidth(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE)));
+    drawMoveButton(stage, x, y, mw, true); y += 13;
+    if (!teleportHidden()) {
+      drawTeleportButton(stage, x, y, Math.min(inner, textButtonWidth(TELEPORT())));
+      y += 13;
+    }
+  } else {
+    const mw = Math.min(inner, armedWidth(pick(MOVE_HERE), pick(CONFIRM_MOVE_HERE)));
+    drawMoveButton(stage, x, y, mw, true); y += 13;
+  }
+  L.label(stage, x, y + 1, inner - 24, L.t('waypoint.shown'), { color: 'dim' });
+  L.switch(stage, x0 + panelW - pad - 18, y + 1, true); y += 12;
+  L.label(stage, x, y + 1, inner - 24, L.t('waypoint.temporary'), { color: 'dim' });
+  L.switch(stage, x0 + panelW - pad - 18, y + 1, false); y += 12;
+  ['accent', 'info', 'warning', 'dangerText', 'shapeCyan', 'shapePink', 'shapeYellow', 'shapeWhite'].forEach((c, i) => {
+    const sx = x + i * 9;
+    if (sx + 7 <= x + inner) L.fill(stage, sx, y, 7, 7, c);
+  });
+  y += 12;
+  if (proposal && state.layout === 'bottom' && !teleportHidden()) {
+    drawTeleportButton(stage, x, y, Math.min(inner, Math.max(56, textButtonWidth(TELEPORT()))));
+    y += 13;
+  }
+  const openW = Math.min(inner, textButtonWidth(L.t('worldMap.openScreen')));
+  const deleteW = Math.min(inner - openW - 3, armedWidth(L.t('worldMap.delete'), L.t('confirm.delete')));
+  if (y + 12 < bottom) {
+    L.button(stage, x, y, openW, 11, L.t('worldMap.openScreen'));
+    L.button(stage, x + openW + 3, y, deleteW, 11, L.t('worldMap.delete'), { kind: 'danger', hovered: true });
+  } else {
+    L.fill(stage, x, bottom - 5, inner, 3, 'warning', .45);
+  }
+  L.worldMapBottom(stage, width, height, { where: '128, 64, -240' });
+}
+function schematicStrip(container) {
+  const section = document.createElement('section');
+  section.className = 'lk-case proposal';
+  const head = document.createElement('header');
+  head.innerHTML = '<span class="lk-tag">対象</span><h2>スキーマの Placed タブ: Move to feet</h2>';
+  section.append(head);
+  const stage = L.stage(section, { width: 640, height: 82, world: false });
+  L.panel(stage, 0, 0, 640, 82, { frame: true });
+  L.label(stage, 8, 7, 400, 'Schematics の Placed タブでも、座標を上書きするボタンだけ二度押しにします。ホットキーとラジアルメニューは一回のままです。', { color: 'dim' });
+  const y = 34;
+  L.label(stage, 382, y + 3, 128, L.t('schematic.moveHere'), { color: 'dim' });
+  const label = L.t('schematic.moveHere'), confirm = pick(CONFIRM_MOVE_TO_FEET), w = 118;
+  pressButton(stage, 516, y + 1, w, 12, armedText(label, confirm, state.armed, w), { onPress: true });
+  L.label(stage, 382, y + 24, 250, state.armed ? 'もう一度押すと上書きします。' : '一回目を押すと確認表示になります。', { color: state.armed ? 'warning' : 'faint' });
+  container.append(section);
+}
+function widthCase() { return state.width === 'wide' ? [640, 380] : [400, 320]; }
+function layoutName() {
+  return { split: 'A: Move here の横', stack: 'B: Move here の下の行', bottom: 'C: 下のアクション行' }[state.layout];
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  L.page.choice(c, '場所', [['split', 'A: Move here の横'], ['stack', 'B: 下の行'], ['bottom', 'C: アクション行']], state.layout, (v) => { state.layout = v; draw(); });
+  L.page.choice(c, 'Teleport の文言', [['teleport', 'Teleport'], ['here', 'Teleport here']], state.label, (v) => { state.label = v; draw(); });
+  L.page.choice(c, '使えないとき', [['available', '使える'], ['hidden', '隠す'], ['disabled', '無効で残す']], state.availability, (v) => { state.availability = v; draw(); });
+  L.page.choice(c, 'Move here', [['normal', '通常'], ['armed', '一度押した']], state.armed ? 'armed' : 'normal', (v) => { state.armed = v === 'armed'; draw(); });
+  L.page.choice(c, '地図の幅', [['wide', '通常 640'], ['narrow', '狭い 400（最小内側 116）']], state.width, (v) => { state.width = v; draw(); });
+  L.page.languages(c, () => { controls(); draw(); });
+}
+function fitText() {
+  const move = pick(MOVE_HERE), confirm = pick(CONFIRM_MOVE_HERE), tp = TELEPORT();
+  const mw = armedWidth(move, confirm), tw = textButtonWidth(tp);
+  const splitNeed = mw + 3 + tw;
+  const parts = [];
+  parts.push(`決まった B では、地図の Move here（二度押し）は ${mw}、Teleport は ${tw}。それぞれ専用行なので、地図の最小内側 116 と比べます。`);
+  parts.push(mw <= 116 && tw <= 116 ? 'この言語では B は最小幅にも入ります。' : 'この言語では B は最小幅に入りません。');
+  parts.push(`比較用の A（同じ行）では ${mw} + 隙間 3 + ${tw} = ${splitNeed} 必要です。`);
+  if (state.layout === 'bottom') parts.push('C も行を 1 つ使いますが、B ほど操作同士の関係が近く見えません。');
+  return parts.join(' ');
+}
+function draw() {
+  const [mw, mh] = widthCase();
+  const view = document.getElementById('view');
+  L.page.compare(view, [
+    { kind: 'today', title: 'ウェイポイント画面', height: 380, world: false,
+      note: '今は Move here 一回押しで、Teleport はありません。日本語の今の文言「今いる場所に移動」は長いままです。',
+      draw: (stage) => drawWaypoints(stage, false) },
+    { kind: 'proposal', title: layoutName(), height: 380, world: false,
+      note: '案では日本語の Move here を「ここへ移動」にし、二度押しの幅を最初から確保します。Move here をクリックできます。',
+      draw: (stage) => drawWaypoints(stage, true) },
+    { kind: 'today', title: 'ワールドマップの側面パネル', width: mw, height: mh,
+      note: '今は右クリックのメニューにだけ Teleport があります。側面パネルのボタンは文言の幅だけ取ります。',
+      draw: (stage) => drawWorldMap(stage, false) },
+    { kind: 'proposal', title: layoutName() + '（地図）', width: mw, height: mh,
+      note: '狭い幅に切り替えると内側 116 での収まりを確認できます。Open in screen / Delete の行は最後に残します。',
+      draw: (stage) => drawWorldMap(stage, true) },
+  ]);
+  schematicStrip(view);
+  document.getElementById('fit').textContent = fitText();
+}
+document.fonts.load('8px DotGothic16', 'Move here Confirm move here Confirm move to feet ここへ移動 ここへの移動を確定 足元への移動を確定 移到此處 移到此處')
+  .catch(() => [])
+  .finally(() => L.ready(() => { controls(); draw(); }));
+</script>
+</body>
+</html>
