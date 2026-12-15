@@ -219,6 +219,7 @@ struct State {
     bool moveArmed = false;
     bool editingName = false;
     ui::SearchQuery name;
+    std::string nameOrigin; // the name when editing began, for Esc (L-418)
     // A coordinate typed into its field (0-2 for X, Y, Z; -1 when none).
     int editingAxis = -1;
     ui::NumberInput coordinate;
@@ -544,19 +545,32 @@ void commitCoordinate() {
     changeSelected([&](Waypoint& w) { (axis == 0 ? w.x : axis == 1 ? w.y : w.z) = static_cast<int>(*value); });
 }
 // Ends whatever is being typed in the side panel, keeping it.
-void commitName() {
-    commitHeight();
-    commitCoordinate();
-    if (!std::exchange(state.editingName, false)) return;
+// The typed name goes to the selected waypoint as it is typed, like a shape's
+// (L-418); an empty name keeps the old one.
+void saveName() {
     auto text = state.name.value();
     auto mark = state.selected;
     if (text.find_first_not_of(' ') == std::string::npos || !mark || mark->layer != MarkLayer::Waypoint) return;
+    auto const now = waypoints::current();
+    if (auto const* w = waypointOf(now, *mark); !w || w->name == text) return;
     if (!waypoints::change([&](WaypointSet& set) {
             int index = indexOfId(set.waypoints, mark->id);
             if (index < 0) return false;
             set.waypoints[static_cast<size_t>(index)].name = text;
             return true;
         })) say(ui::translated("waypoint.saveError"));
+}
+void commitName() {
+    commitHeight();
+    commitCoordinate();
+    if (std::exchange(state.editingName, false)) saveName();
+}
+// Esc while naming: the starting name comes back.
+void revertName() {
+    if (!std::exchange(state.editingName, false)) return;
+    state.name.clear();
+    state.name.append(state.nameOrigin);
+    saveName();
 }
 // Brings a place to the middle of the map left of the side panel.
 void focus(double x, double z) {
@@ -650,6 +664,7 @@ Request panelAction(Hit const& hit) {
     case Target::Name:
         if (auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr; w && !state.editingName) {
             state.editingName = true;
+            state.nameOrigin = w->name;
             state.name.clear();
             state.name.append(w->name);
             state.name.selectAll();
@@ -2579,7 +2594,7 @@ Request key(int key, bool openKey) {
     }
     if (state.editingName || state.editingAxis >= 0) {
         if (key == 0x0d || key == 0x09) commitName();
-        else if (key == 0x1b) { state.editingName = false; state.editingAxis = -1; }
+        else if (key == 0x1b) { revertName(); state.editingAxis = -1; }
         return request;
     }
     // Ctrl + A takes the side list's rows; Esc closes panels and menus, then
@@ -2616,6 +2631,7 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     // hidden. With the feature off, only the saved map is shown.
     map::record(client, settings, settings.worldMap);
     state.pointer = pointer;
+    if (state.editingName) saveName(); // as it is typed (L-418)
     if (state.cameraReference && !cameraAvailable()) state.cameraReference = false;
     // Follow the same stable reference the height controls use. Using the raw
     // eye height here made a + that landed on the stable band snap back.

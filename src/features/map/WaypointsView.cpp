@@ -45,6 +45,7 @@ bool waypointDeleteArmed = false;
 bool waypointMoveArmed = false;
 int editingWaypointField = -1;
 bool editingWaypointName = false, waypointNameDirty = false;
+std::string waypointNameOrigin; // the name when editing began, for Esc (L-418)
 SearchQuery waypointNameInput;
 void applyWaypointName();
 map::Waypoint const* selectedWaypoint();
@@ -300,6 +301,7 @@ void handleWaypointClick(float x, float y, bool right) {
     case ShapeZone::Name:
         if (auto const* w = selectedWaypoint()) {
             editingWaypointName = true;
+            waypointNameOrigin = w->name;
             waypointNameInput.clear();
             waypointNameInput.append(w->name);
             waypointNameInput.selectAll();
@@ -404,7 +406,7 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
     auto const preferences = Runtime::instance().preferences();
     auto hover = l.hit(pointer.x, pointer.y);
     auto over = [&](ShapeZone zone, int index = -1) { return hover.zone == zone && (index < 0 || hover.index == index); };
-    drawToolHeader(context,l,translated("waypoint.showAll"),preferences.map.waypoints,waypointsDocked,over(ShapeZone::DrawAll),over(ShapeZone::Keys),over(ShapeZone::Dock));
+    drawToolHeader(context,l,translated("feature.waypoints"),preferences.map.waypoints,waypointsDocked,over(ShapeZone::DrawAll),over(ShapeZone::Keys),over(ShapeZone::Dock));
 
     // List pane.
     drawButton(context,l.listLeft+ShapesLayout::pad,l.toolbarTop+2,ShapesLayout::newWidth,12,translated("waypoint.addHere"),
@@ -619,6 +621,13 @@ void applyNumber() {
     changeSelected([&](map::Waypoint& t) { (field == 0 ? t.x : field == 1 ? t.y : t.z) = value; });
 }
 void applyName() { applyWaypointName(); }
+void revertName() {
+    if (!editingWaypointName) return;
+    waypointNameInput.clear();
+    waypointNameInput.append(waypointNameOrigin);
+    waypointNameDirty = true;
+    applyWaypointName();
+}
 void endEditing() { editingWaypointField = -1; editingWaypointName = false; waypointNameDirty = false; }
 glm::vec2 caret() {
     return {waypointsDisplayed.stepperX(), editingWaypointName ? waypointsDisplayed.nameY

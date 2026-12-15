@@ -917,7 +917,7 @@
   //   [{heading, width, value(file) -> {text, color}}] (a proposal); detail(g, geo): draws below the
   //   facts instead of the preview (a proposal; geo.previewTop/previewBottom bound today's preview).
   const SL = { rowHeight: 14, toolbarHeight: 16, theadHeight: 12, headerHeight: 20, pad: 6, previewSize: 60, actionsHeight: 16,
-    closeWidth: 58, dockWidth: 62, keysWidth: 58, drawAllWidth: 78, actionWidth: 56, deleteWidth: 96 };
+    closeWidth: 58, dockWidth: 62, keysWidth: 58, drawAllWidth: 92, actionWidth: 56, deleteWidth: 96 };
   L.shapesLayout = SL;
   L.schematicTab = (p, x, y, w, text, selected) => { // Widgets.cpp drawTab
     if (selected) { L.fill(p, x, y, w, W.tabHeight, 'accent', .18); L.fill(p, x, y + W.tabHeight - 1, w, 1, 'accent'); }
@@ -998,7 +998,7 @@
     l.nameY = bodyTop + 4; l.previewY = l.nameY + SL.rowHeight + 4;
     const visible = Math.max(0, Math.floor((bodyBottom - l.rowsTop - 2) / SL.rowHeight));
     // drawToolHeader
-    L.label(g, l.drawAllX, l.drawAllY + 2, SL.drawAllWidth - W.switchWidth - 4, L.t('waypoint.showAll'), { color: 'dim', align: 'right' });
+    L.label(g, l.drawAllX, l.drawAllY + 2, SL.drawAllWidth - W.switchWidth - 4, L.t('feature.schematic'), { color: 'dim', align: 'right' });
     L.switch(g, l.drawAllX + SL.drawAllWidth - W.switchWidth, l.drawAllY + 2, opts.showAll ?? true);
     L.label(g, l.keysX, 6, SL.keysWidth, L.t('shape.keys'), { color: 'accent', align: 'center' });
     L.fill(g, l.keysX + 6, 15, SL.keysWidth - 12, 1, 'accent', .5);

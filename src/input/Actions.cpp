@@ -204,6 +204,11 @@ std::string actionBindingName(IClientInstance& client, input::Action action) {
 void executeAction(IClientInstance& client, input::Action action) {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || ui::ownsInput()) return;
+    // Off with its feature, a key says so (L-418).
+    if (auto name = ui::offFeatureOfKey(action, runtime.preferences()); !name.empty()) {
+        ui::showMessageToast(ui::translated("featureOff", ui::translated(name)));
+        return;
+    }
     // Sorting validates its container/text-input context in requestSort.
     if (action == input::Action::Sort) { inventory::requestSort(client); return; }
     if (action == input::Action::RecipeBack) { recipes::itemList::back(); return; }

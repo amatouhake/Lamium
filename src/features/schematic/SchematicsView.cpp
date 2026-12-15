@@ -2384,7 +2384,7 @@ void drawSchematicsBody(MinecraftUIRenderContext& context, ShapesLayout const& l
     int tabHover = schematicTabAt(l, pointer.x, pointer.y);
     Body b{context, l, pointer, hover, tabHover};
     auto over = [&](ShapeZone zone, int index = -1) { return b.over(zone, index); };
-    drawToolHeader(context,l,translated("waypoint.showAll"),preferences.schematic.enabled,schematicsDocked,over(ShapeZone::DrawAll),over(ShapeZone::Keys),over(ShapeZone::Dock));
+    drawToolHeader(context,l,translated("feature.schematic"),preferences.schematic.enabled,schematicsDocked,over(ShapeZone::DrawAll),over(ShapeZone::Keys),over(ShapeZone::Dock));
 
     drawSchematicTabs(b);
 
@@ -2421,7 +2421,7 @@ void drawSchematicsBody(MinecraftUIRenderContext& context, ShapesLayout const& l
     drawSchematicFooter(b);
 }
 ShapesLayout fitSchematics(SettingsTable const& t, glm::vec2 size, bool docked) {
-    // The tabs fill the toolbar, so docked, the "Show all" switch takes the row below.
+    // The tabs fill the toolbar, so docked, the feature switch takes the row below.
     auto l = ShapesLayout::fit(t, size.x, size.y, docked, schematicRowCount(), schematicListFirst, schematicFieldCount(),
         schematicFieldFirst, false, false, true,
         // Placements, and Verify and Materials, which show what is placed; Files are not a world's.

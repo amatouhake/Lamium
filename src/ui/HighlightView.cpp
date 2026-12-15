@@ -58,7 +58,6 @@ SearchQuery query;
 // Esc ends typing and keeps the text; typing or a click on the field resumes it (L-417).
 bool typing = true;
 int listedFirst = 0, resultFirst = 0, selected = -1;
-std::string armed;   // a listed name whose Remove was pressed once
 HighlightLayout last;
 glm::vec2 lastPointer{};
 // Item stacks for icons, made from each type's default block; they point at
@@ -273,7 +272,6 @@ void toggle(std::string const& name) {
     if (added) (entities() ? value.visuals.entityHighlight : value.visuals.blockHighlight) = true;
     if (!runtime.save(value)) { screen::setMessage(translated("saveError")); return; }
     screen::clearMessage();
-    armed.clear();
     forceRecount();
 }
 void back() { screen::endDirectTool(); reset(); table_view::rebuild(true); }
@@ -305,20 +303,19 @@ bool begin() {
     return true;
 }
 bool opened() { return open; }
-void calm() { armed.clear(); }
+void calm() {} // Remove takes one press (L-418): nothing is armed.
 void reset() {
     open = false;
     catalog.clear(); catalogIndex.clear(); results.clear(); stacks.clear(); nearby.clear(); marks.clear();
     query.clear();
     typing = true;
     listedFirst = resultFirst = 0; selected = -1;
-    armed.clear();
     last = {};
     forceRecount();
 }
 TextEdit& field() { return query; }
 void focusField() { typing = true; }
-void edited() { typing = true; armed.clear(); search(); }
+void edited() { typing = true; search(); }
 void type(std::string const& text) { typing = true; if (query.type(text)) edited(); }
 bool click(float x, float y, bool right) {
     if (!last.usable() || x < last.left || x >= last.left + last.width || y < last.headTop || y >= last.footerTop) return false;
@@ -328,12 +325,11 @@ bool click(float x, float y, bool right) {
     auto list = listed();
     switch (hit.zone) {
     case Zone::Back: back(); return true;
-    case Zone::Search: typing = true; armed.clear(); return true;
+    case Zone::Search: typing = true; return true;
     case Zone::Remove:
         if (hit.index >= 0 && hit.index < static_cast<int>(list.size())) {
-            auto const& name = list[static_cast<size_t>(hit.index)];
-            if (armed == name) toggle(name);
-            else armed = name;
+            // One press, like a result row (L-418): a type taken off is found again in the search.
+            toggle(list[static_cast<size_t>(hit.index)]);
         }
         return true;
     case Zone::Result:
@@ -342,7 +338,7 @@ bool click(float x, float y, bool right) {
             toggle(catalog[results[static_cast<size_t>(hit.index)]].name);
         }
         return true;
-    default: armed.clear(); return true;
+    default: return true;
     }
 }
 void key(int key) {
@@ -369,7 +365,6 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
     lastPointer = pointer;
     refreshCounts();
     auto list = listed();
-    if (!armed.empty() && !isListed(list, armed)) armed.clear();
     last = HighlightLayout::fit(t, static_cast<int>(list.size()), listedFirst, static_cast<int>(results.size()), resultFirst);
     if (!last.usable()) return;
     listedFirst = last.listed.listFirst = SettingsTable::clampFirst(last.listed.listFirst, last.listed.listCount, last.listed.listVisible);
@@ -404,11 +399,9 @@ void renderContent(MinecraftUIRenderContext& context, SettingsTable const& t, gl
         float countWidth = count.empty() ? 0 : textWidth(context, count) + 4;
         label(context, nameLeft, y + 3, countRight - countWidth - nameLeft, displayOf(name));
         if (!count.empty()) label(context, countRight - countWidth, y + 3, countWidth, count, count == "0" ? palette::faint : palette::dim, Align::Right);
-        if (rowHover || armed == name) {
-            bool isArmed = armed == name;
-            drawDangerButton(context, last.removeX(), y + 1, HighlightLayout::removeWidth, 12,
-                armedLabel(context, translated("highlight.remove"), translated("confirm.short"), isArmed, HighlightLayout::removeWidth), hover.zone == Zone::Remove && hover.index == i, isArmed);
-        }
+        if (rowHover)
+            drawButton(context, last.removeX(), y + 1, HighlightLayout::removeWidth, 12, translated("highlight.remove"),
+                hover.zone == Zone::Remove && hover.index == i);
     }
     drawListScrollbar(context, lc, screen::scrollHeld(&listedFirst) || lc.onScrollbar(pointer.x, pointer.y));
 

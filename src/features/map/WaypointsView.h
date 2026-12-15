@@ -26,7 +26,9 @@ void nameEdited();
 bool editingNumber();
 void type(std::string const& text);
 void applyNumber();
+// Names apply as they are typed, like shapes' (L-418); Esc puts the starting name back.
 void applyName();
+void revertName();
 void endEditing();
 glm::vec2 caret();
 

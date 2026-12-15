@@ -821,6 +821,27 @@ void settingsRowsTests() {
               && ui::effectsPaused("waypoints",off) && !ui::effectsPaused("restrictions",off),
               "every switched-off feature dims its child settings, a heading without a switch none (L-319)");
     }
+    {
+        // L-418: a key that only acts while its feature is on names the feature when it is off.
+        Settings off;
+        off.inventory.sorting = false; off.map.waypoints = false; off.map.minimap = false; off.interaction.elytraSwap = false;
+        off.information.gameHud = false;
+        check(ui::offFeatureOfKey(input::Action::Sort, off) == "feature.sorting"
+              && ui::offFeatureOfKey(input::Action::AddWaypoint, off) == "feature.waypoints"
+              && ui::offFeatureOfKey(input::Action::MinimapZoomIn, off) == "feature.minimap"
+              && ui::offFeatureOfKey(input::Action::ElytraSwapKey, off) == "feature.elytraSwap",
+              "a press key of a switched-off feature says the feature is off");
+        check(ui::offFeatureOfKey(input::Action::Sort, Settings{}).empty()
+              && ui::offFeatureOfKey(input::Action::ToggleSorting, off).empty()
+              && ui::offFeatureOfKey(input::Action::OpenWaypoints, off).empty()
+              && ui::offFeatureOfKey(input::Action::ToggleChatPosition, off).empty()
+              && ui::offFeatureOfKey(input::Action::CycleAttackMode, off).empty()
+              && ui::offFeatureOfKey(input::Action::HighlightAimedBlock, Settings{}).empty()
+              && ui::offFeatureOfKey(input::Action::FakeOffhandUse, Settings{}).empty()
+              && ui::offFeatureOfKey(input::Action::Zoom, off).empty(),
+              "the switch's own key, a screen's key, a key that steps a setting or switches its feature on, a lone click and a feature"
+              " without a switch act as before");
+    }
     effectSettings.visuals.hideEffects = true;
     check(!ui::effectsPaused("hideEffects",effectSettings) && !ui::effectsPaused("freecamera",effectSettings),
           "children show no paused state once the master is on");
