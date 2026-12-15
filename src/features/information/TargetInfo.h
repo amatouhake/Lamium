@@ -151,6 +151,9 @@ struct ViewRay { double x, y, z, dx, dy, dz; double reach; bool detached = false
 // the target card's reach (`Information::targetDistance`, `targetFullRange`),
 // cut at the world's height. None when the view follows the body.
 std::optional<ViewRay> detachedTargetRay(IClientInstance&, float targetDistance, bool targetFullRange);
+// The card's ray whichever way the view goes: the detached view's, else from the
+// player's eye along the view, both at the card's reach (L-173, the beacon key).
+std::optional<ViewRay> targetRay(IClientInstance&, float targetDistance, bool targetFullRange);
 // `includeLiquids`: real water and lava the ray meets are the target (L-264).
 std::optional<TargetInfo> collectTargetInfo(IClientInstance&, bool includeStates = false,
                                             std::optional<ViewRay> ray = std::nullopt, bool includeSchematic = true,

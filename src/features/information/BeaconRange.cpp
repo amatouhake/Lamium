@@ -13,7 +13,6 @@
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/actor/BlockActor.h"
 #include "mc/world/level/block/actor/BeaconBlockActor.h"
-#include "mc/world/phys/HitResult.h"
 #include <exception>
 #include <optional>
 
@@ -24,17 +23,13 @@ template <class T>
 decltype(auto) val(T const& v) {
     if constexpr (requires { v.get(); }) return v.get(); else return (v);
 }
+// The block the target card shows, at the card's reach in either view (L-173); schematic ghosts are not blocks.
 std::optional<BlockPos> aimedBlock(IClientInstance& client) {
     auto const& value = Runtime::instance().preferences();
-    if (auto ray = detachedTargetRay(client, value.information.targetDistance, value.information.targetFullRange)) {
-        // As far as the target card reaches from the detached view.
-        auto target = collectTargetInfo(client, false, ray, false);
-        if (target && target->blockPosition)
-            return BlockPos{target->blockPosition->x, target->blockPosition->y, target->blockPosition->z};
-        return std::nullopt;
-    }
-    auto const& hit = client.getLatestHitResult();
-    if (hit.mType == HitResultType::Tile && !hit.mIndirectHit) return hit.mBlock;
+    auto target = collectTargetInfo(client, false,
+        targetRay(client, value.information.targetDistance, value.information.targetFullRange), false);
+    if (target && target->blockPosition)
+        return BlockPos{target->blockPosition->x, target->blockPosition->y, target->blockPosition->z};
     return std::nullopt;
 }
 }
