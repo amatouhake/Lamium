@@ -989,15 +989,16 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                                                         {rendered.x,rendered.y,rendered.z});
                 Point min = moveHitboxPoint({bounds.min.x,bounds.min.y,bounds.min.z}, offset);
                 Point max = moveHitboxPoint({bounds.max.x,bounds.max.y,bounds.max.z}, offset);
-                if (!hitboxInRange(min,max,{camera.x,camera.y,camera.z},preferences.hitboxDistance)) continue;
                 // The dragon's parts take the place of its coarse box, eye and
                 // look line: white like other bounds, the head in the eye's red.
+                // Each part is held to the display distance on its own, as some
+                // reach past the coarse box.
                 if (auto parts = dragonParts(*actor)) {
                     bool head = true;
                     for (auto const* part : *parts) {
                         Point lo = moveHitboxPoint({part->min.x,part->min.y,part->min.z}, offset);
                         Point hi = moveHitboxPoint({part->max.x,part->max.y,part->max.z}, offset);
-                        if (finite(lo) && finite(hi) && lo.x < hi.x && lo.y < hi.y && lo.z < hi.z) {
+                        if (hitboxInRange(lo,hi,{camera.x,camera.y,camera.z},preferences.hitboxDistance)) {
                             auto box = wireBox(lo,hi);
                             auto& into = head ? red : white;
                             into.insert(into.end(),box.begin(),box.end());
@@ -1006,6 +1007,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                     }
                     continue;
                 }
+                if (!hitboxInRange(min,max,{camera.x,camera.y,camera.z},preferences.hitboxDistance)) continue;
                 auto edges = wireBox(min,max);
                 white.insert(white.end(),edges.begin(),edges.end());
                 // Java shows the eye box and look line for mobs only; items
