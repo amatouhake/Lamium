@@ -170,10 +170,11 @@ void activateWaypointField(int index, int part) {
             changeSelected([&](map::Waypoint& t) { t.x = place->x; t.y = place->y; t.z = place->z; t.dimension = place->dimension; });
         return;
     case map::WaypointField::Teleport:
+        // The screen stays open: it is translucent and the distances update (L-484).
         if (screen::client())
             if (auto target = map::teleportTarget(*screen::client(), w->x, w->y, w->z, w->dimension);
                 target && map::sendTeleport(*screen::client(), *target))
-                screen::close();
+                screen::setMessage(translated("worldMap.teleported", target->x, target->y, target->z));
         return;
     case map::WaypointField::Visible: changeSelected([](map::Waypoint& t) { t.visible = !t.visible; }); return;
     case map::WaypointField::Temporary: changeSelected([](map::Waypoint& t) { t.temporary = !t.temporary; }); return;
@@ -525,7 +526,7 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
                 break;
             case map::WaypointField::MoveHere:
                 drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,
-                    armedLabel(context,translated("waypoint.moveHere"),translated("confirm.moveHere"),waypointMoveArmed,l.stepperWidth()),
+                    armedLabel(context,translated("waypoint.moveHere"),translated("confirm.moveToFeet"),waypointMoveArmed,l.stepperWidth()),
                     over(ShapeZone::Field,i));
                 break;
             case map::WaypointField::Teleport:

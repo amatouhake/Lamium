@@ -132,7 +132,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Waypoints screen, built like Shapes (list and detail, dock button, "Show
   all", "+ Add here"), pinned in the sidebar: this dimension's waypoints
   nearest first, then others by name with a dimension tag; editor with name,
-  X/Y/Z (typed or stepped), Move here (two presses), Teleport when /tp is
+  X/Y/Z (typed or stepped), Move to feet (two presses), Teleport when /tp is
   allowed within the player's dimension, Show, Color; delete takes two presses.
   Opened from the map it shows "< Map"; that and Esc return with the view kept.
   Several rows (DESIGN "Several rows", L-190): show, hide, delete.
@@ -192,11 +192,11 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,
   Copy coordinates, a line, Delete (two presses). Teleport is gated by permissions and commands (the
-  ordinary command; server acceptance not assumed, L-104); every teleport closes the map or waypoint
-  screen so the destination is visible.
+  ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
+  "Teleporting to x, y, z" shows (L-484).
 - Side panel ("List", remembered): rows move the map; clicking a marker
-  selects it; editor with name (typed on the map), X/Y/Z steppers, Move here
-  (two presses), Teleport on the same gate, Show, colors, "Open in screen",
+  selects it; editor with name (typed on the map), X/Y/Z steppers, Move to feet
+  (two presses) and Teleport on the same gate, one full-width row each, Show, colors, "Open in screen",
   two-press delete.
 - Marks: placements and shapes come from the features that own them (L-139):
   placements select, show/hide, open in the Placed tab; shapes show/hide,
