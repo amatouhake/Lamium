@@ -26,6 +26,7 @@ features/information features/map
 features/information features/recipes
 features/information features/schematic
 features/information features/visuals
+features/information overlay
 features/information settings
 features/information ui
 features/inspection app
