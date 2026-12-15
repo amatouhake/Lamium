@@ -373,7 +373,9 @@ function draw() {
   schematicStrip(view);
   document.getElementById('fit').textContent = fitText();
 }
-document.fonts.load('8px DotGothic16', 'Move here Confirm move here Confirm move to feet ここへ移動 ここへの移動を確定 足元への移動を確定 移到此處 移到此處').then(() => L.ready(() => { controls(); draw(); }));
+document.fonts.load('8px DotGothic16', 'Move here Confirm move here Confirm move to feet ここへ移動 ここへの移動を確定 足元への移動を確定 移到此處 移到此處')
+  .catch(() => [])
+  .finally(() => L.ready(() => { controls(); draw(); }));
 </script>
 </body>
 </html>
