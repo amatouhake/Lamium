@@ -378,6 +378,15 @@ void order() {
     auto spatial = waypointOrder(stacked, 0, .5, 64, .5, false);
     check(flat[0] == 0 && spatial[0] == 1, "the order follows the distance setting");
 }
+void editorRows() {
+    check(waypointFieldCount(true) == 8 && waypointFieldCount(false) == 7,
+          "Teleport adds one editor row only while it is available");
+    check(waypointFieldAt(3, false) == WaypointField::MoveHere && waypointFieldAt(4, true) == WaypointField::Teleport
+          && waypointFieldAt(4, false) == WaypointField::Visible && waypointFieldAt(5, true) == WaypointField::Visible,
+          "hiding Teleport moves the rows below it up without a gap");
+    check(waypointFieldAt(6, false) == WaypointField::Color && waypointFieldAt(7, true) == WaypointField::Color,
+          "Color stays last either way");
+}
 void distances() {
     Waypoint here{"here", 0, 10, 64, -3, 0};
     check(waypointDistance(here, 10.5, 64, -2.5, false) == 0 && waypointDistance(here, 10.5, 64, -2.5, true) == 0,
@@ -530,6 +539,7 @@ void waypointTests() {
               "ids are not saved");
     }
     order();
+    editorRows();
     distances();
     prompt();
     basics();

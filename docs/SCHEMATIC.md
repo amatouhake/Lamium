@@ -63,8 +63,8 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   (no bulk move or turn) and pick none: the selected placement stays. Rows: a
   footprint, name, distance, progress, shown (DESIGN "List columns").
 - Per placement: position, rotation, mirror, visibility, layer view, extra
-  blocks (shown red and counted by default, or ignored), entities (default
-  on). Structure void means "place nothing here".
+  blocks (shown red and counted by default, or ignored), entities (default on).
+  The Placed tab's Move to feet takes two presses. Structure void means "place nothing here".
 - Where two placements' ghosts share cells, the one earlier in the list draws
   them (two ghosts on the same planes flickered; L-141).
 - World frames: every placement in the dimension gets a frame of light-blue

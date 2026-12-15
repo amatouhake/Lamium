@@ -1414,6 +1414,8 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"confirm.short", "確認"},
     {"confirm.delete", "確認刪除"},
     {"confirm.deleteCount", "確認刪除 {} 項"},
+    {"confirm.moveHere", "確認移到此處"},
+    {"confirm.moveToFeet", "確認移到腳下"},
     {"confirm.reset", "確認重設"},
     {"confirm.resetLayout", "確認重設版面配置"},
     {"confirm.undoAll", "確認全部復原"},

@@ -39,10 +39,13 @@ moving the target away/closer.
 - Move to feet acts on the current target: the placement origin, corner 2,
   or the area (corner 1 to the feet, corner 2 follows). With no target it
   toasts. The help says "Move the target to your feet"; the action id stays.
+  The Placed tab's screen button takes two presses; the hotkey and radial
+  menu stay one deliberate press.
 - The view source: the player's feet normally, the camera's virtual feet
   (camera height minus the player's eye height) when Freelook or FreeCamera
-  owns the view. Move to feet, Cut here and the screen's "Layer here" use
-  it; corners are set at the block the view (or camera) hits.
+  owns the view. Move to feet (hotkey, menu and screen), Cut here and the
+  screen's "Layer here" use it; corners are set at the block the view (or
+  camera) hits.
 - Display (decided): the target named in move toasts, in the schematic HUD
   when the HUD is on, and its frame or mark emphasized in the world; where
   placement and area frames overlap, the active one is drawn last and

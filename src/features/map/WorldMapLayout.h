@@ -31,7 +31,7 @@ enum class Target {
     NoticeFolder, // The saved image notice's Open folder (L-462).
     AreaPlate, AreaSave, // The chosen area's size plate and its Save as image button (L-462).
     // The side panel: its background, header buttons, list and editor.
-    Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Temporary, Swatch, Delete, OpenScreen,
+    Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Teleport, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
     Bulk // A button of the selection pane shown while several rows are selected (L-190).
 };

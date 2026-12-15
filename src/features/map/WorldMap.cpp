@@ -52,14 +52,6 @@
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/biome/Biome.h"
 #include "mc/world/level/chunk/LevelChunk.h"
-#include "mc/network/packet/CommandRequestPacket.h"
-#include "mc/network/packet/CommandRequestPacketPayload.h"
-#include "mc/server/commands/AutomationPlayerCommandOrigin.h"
-#include "mc/server/commands/CommandContext.h"
-#include "mc/server/commands/CommandOriginData.h"
-#include "mc/server/commands/CommandOriginType.h"
-#include "mc/server/commands/CommandPermissionLevel.h"
-#include "mc/server/commands/CurrentCmdVersion.h"
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -224,6 +216,7 @@ struct State {
     ui::BulkArm bulk;
     int listFirst = 0;
     bool deleteArmed = false;
+    bool moveArmed = false;
     bool editingName = false;
     ui::SearchQuery name;
     // A coordinate typed into its field (0-2 for X, Y, Z; -1 when none).
@@ -577,6 +570,7 @@ void select(std::optional<MarkKey> mark, bool move) {
     else state.rows.clear();
     state.bulk.disarm();
     state.deleteArmed = false;
+    state.moveArmed = false;
     if (mark) setShownList(listKind(mark->layer));
     if (!move || !mark) return;
     auto set = waypoints::current();
@@ -619,6 +613,7 @@ Request panelAction(Hit const& hit) {
     bool sameField = (hit.target == Target::Name && state.editingName) || (hit.target == Target::Coordinate && hit.item == state.editingAxis);
     if (!sameField) commitName();
     if (hit.target != Target::Delete) state.deleteArmed = false;
+    if (hit.target != Target::MoveHere) state.moveArmed = false;
     if (hit.target != Target::Bulk) state.bulk.disarm();
     auto set = waypoints::current();
     switch (hit.target) {
@@ -675,11 +670,19 @@ Request panelAction(Hit const& hit) {
         break;
     }
     case Target::MoveHere:
+        if (!state.moveArmed) { state.moveArmed = true; break; }
+        state.moveArmed = false;
         if (auto spot = playerSpot())
             changeSelected([&](Waypoint& w) {
                 w.x = blockFloor(spot->x); w.y = blockFloor(spot->y); w.z = blockFloor(spot->z);
                 w.dimension = spot->dimension;
             });
+        break;
+    case Target::Teleport:
+        if (auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr; w && state.client)
+            if (auto target = teleportTarget(*state.client, w->x, w->y, w->z, w->dimension);
+                target && sendTeleport(*state.client, *target))
+                request.kind = Request::Kind::CloseAll;
         break;
     case Target::Temporary: changeSelected([](Waypoint& w) { w.temporary = !w.temporary; }); break;
     case Target::Swatch: changeSelected([&](Waypoint& w) { w.color = clampColor(hit.item); }); break;
@@ -745,47 +748,15 @@ void copySeed() {
     say(ui::translated(copyText(seedText(*seed)) ? "worldMap.seedCopied" : "worldMap.copyFailed", seedText(*seed)));
 }
 // Where the menu's teleport goes, when the world lets this player use /tp.
-struct TeleportTarget { int x, y, z; };
-std::optional<TeleportTarget> teleportTarget(Menu const& menu, WaypointSet const& set) {
-    auto* player = state.client ? state.client->getLocalPlayer() : nullptr;
-    if (!player || menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) return std::nullopt;
+std::optional<TeleportTarget> menuTeleportTarget(Menu const& menu, WaypointSet const& set) {
+    if (!state.client || menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) return std::nullopt;
     int dimension = state.dimension, x = menu.worldX, y = menu.worldY, z = menu.worldZ;
     if (menu.kind == MenuKind::Waypoint) {
         auto const* w = waypointOf(set, menu.mark);
         if (!w) return std::nullopt;
         dimension = w->dimension; x = w->x; y = w->y; z = w->z;
     }
-    auto& level = player->getLevel();
-    bool cheats = level.getLevelData().mCheatsEnabled, commands = level.hasCommandsEnabled();
-    int permission = static_cast<int>(player->getCommandPermissionLevel());
-    auto listed = teleportListed();
-    // What the world reports, once per world and list, to confirm in game.
-    static std::pair<void const*, int> reported{};
-    if (reported != std::pair<void const*, int>{&level, listed ? *listed : -1}) {
-        reported = {&level, listed ? *listed : -1};
-        log(std::format("teleport flags: cheats {} commands {} permission {} listed {}", cheats, commands, permission,
-                        listed ? (*listed ? "yes" : "no") : "unknown"));
-    }
-    if (!canTeleport(listed, commands, permission, static_cast<int>(player->getDimensionId()), dimension))
-        return std::nullopt;
-    return TeleportTarget{x, y, z};
-}
-// The ordinary command request a typed /tp sends; the server checks it.
-void teleport(TeleportTarget target) {
-    auto* player = state.client ? state.client->getLocalPlayer() : nullptr;
-    if (!player) return;
-    try {
-        auto command = teleportCommand(target.x, target.y, target.z);
-        CommandContext context(command, std::make_unique<AutomationPlayerCommandOrigin>("", *player),
-                               static_cast<int>(CurrentCmdVersion::Latest));
-        CommandRequestPacketPayload payload(context, false);
-        payload.mOrigin->mType = CommandOriginType::Player;
-        CommandRequestPacket packet(payload);
-        player->sendNetworkPacket(packet);
-        say(ui::translated("worldMap.teleported", target.x, target.y, target.z));
-    } catch (std::exception const& error) {
-        log(std::format("teleport failed: {}", error.what()));
-    }
+    return teleportTarget(*state.client, x, y, z, dimension);
 }
 // A row of the open menu: ground and waypoint rows by what they are
 // (WorldMapMenu.h), placed schematic and shape rows by position.
@@ -834,6 +805,7 @@ void takeAreaMarks() {
     state.selected = state.rows.single();
     state.bulk.disarm();
     state.deleteArmed = false;
+    state.moveArmed = false;
 }
 std::string imageResultText(image_export::Result const& result) {
     switch (result.kind) {
@@ -854,7 +826,7 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
             for (auto& text : {visibility, ui::translated("worldMap.openShapes")}) rows.push_back({text});
         return rows;
     }
-    bool ground = menu.kind == MenuKind::Ground, teleport = teleportTarget(menu, set).has_value();
+    bool ground = menu.kind == MenuKind::Ground, teleport = menuTeleportTarget(menu, set).has_value();
     auto const* w = ground ? nullptr : waypointOf(set, menu.mark);
     for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : waypointMenu(teleport)) {
         std::string text;
@@ -917,7 +889,8 @@ Request chooseMenu(int index) {
         break;
     }
     case MenuItem::Teleport:
-        if (auto target = teleportTarget(menu, set)) teleport(*target);
+        if (auto target = menuTeleportTarget(menu, set); target && sendTeleport(*state.client, *target))
+            request.kind = Request::Kind::CloseAll;
         break;
     case MenuItem::CopyCoordinates:
         if (w) copyCoordinates(w->x, w->y, w->z, true);
@@ -2133,6 +2106,14 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, target, item));
         return bw;
     };
+    auto smallMove = [&](float sx, float sy, float width, std::string text, std::string confirm) {
+        // Move here holds both its labels, so arming moves nothing (L-485).
+        float bw = std::min(width, ui::armedWidth(context, text, confirm, 8));
+        bool over = hovering(sx, sy, bw, buttonHeight);
+        ui::drawButton(context, sx, sy, bw, buttonHeight, ui::armedLabel(context, text, confirm, state.moveArmed, bw), over);
+        state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, Target::MoveHere, 0));
+        return bw;
+    };
     if (auto const* area = state.selected ? areaOf(*state.selected) : nullptr) {
         // A placement or a shape: what it covers, shown or not, and its own screen.
         ui::label(context, x, y + inset, inner, area->name);
@@ -2185,7 +2166,14 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit(boxes.field, Target::Coordinate, axis));
         y += 12;
     }
-    if (y + 12 < bottom) { small(x, y, inner, ui::translated("waypoint.moveHere"), Target::MoveHere, 0); y += 13; }
+    if (y + 12 < bottom) {
+        smallMove(x, y, inner, ui::translated("waypoint.moveHere"), ui::translated("confirm.moveHere"));
+        y += 13;
+    }
+    if (state.client && canTeleportTo(*state.client, p.dimension) && y + 12 < bottom) {
+        small(x, y, inner, ui::translated("worldMap.teleport"), Target::Teleport, 0);
+        y += 13;
+    }
     if (y + 12 < bottom) {
         ui::label(context, x, y + inset, inner - 24, ui::translated("waypoint.shown"), ui::palette::dim);
         float sx = x0 + w - pad - ui::switchWidth;
@@ -2360,6 +2348,7 @@ void open(IClientInstance& client, bool resume) {
     state.rows.clear();
     state.bulk.disarm();
     state.deleteArmed = false;
+    state.moveArmed = false;
     state.cameraReference = cameraAvailable();
     if (auto spot = sourceSpot()) {
         state.dimension = spot->dimension;
@@ -2416,6 +2405,8 @@ bool cavePanelTarget(Target target) {
 }
 Request press(float x, float y, bool right) {
     Request request;
+    auto const* hit = hitAt(x, y);
+    if (!right && (!hit || hit->target != Target::MoveHere)) state.moveArmed = false;
     // The notice of fuller saved data lies over the map's corner and takes its presses (L-343).
     if (auto pressed = right || !noticeShown() ? ui::data_notice::Pressed::Outside : ui::data_notice::press(x, y);
         pressed != ui::data_notice::Pressed::Outside) {
@@ -2427,7 +2418,6 @@ Request press(float x, float y, bool right) {
         ui::scroll_drag::hold(listBar(), y, ui::scroll_drag::firstRow(state.listFirst), &state.listFirst);
         return request;
     }
-    auto const* hit = hitAt(x, y);
     // Leaving a field for the cave panel or another control keeps its value;
     // only a press on the field being edited keeps it in edit mode.
     bool const heightField = hit && hit->target == Target::HeightField;
@@ -2550,6 +2540,7 @@ void release() {
             state.selected = state.rows.single();
             state.bulk.disarm();
             state.deleteArmed = false;
+            state.moveArmed = false;
         } else {
             if (mark.layer == MarkLayer::Placement) selectPlacement(mark);
             select(mark, false);
@@ -2557,6 +2548,7 @@ void release() {
     }
     state.drag.reset();
 }
+void calm() { state.moveArmed = false; }
 void wheel(int direction) {
     state.menu.reset();
     auto p = state.pointer;
@@ -2598,6 +2590,7 @@ Request key(int key, bool openKey) {
             state.rows.selectAll(state.listOrder);
             state.selected = state.rows.single();
             state.deleteArmed = false;
+            state.moveArmed = false;
             state.bulk.disarm();
         }
         return request;

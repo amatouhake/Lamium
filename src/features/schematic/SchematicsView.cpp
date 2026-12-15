@@ -253,6 +253,7 @@ std::string largeSchematicConfirmed; // a large file the player chose to load
 ShapesLayout schematicsDisplayed;
 int schematicListFirst = 0, schematicFieldFirst = 0, schematicFieldSelected = -1;
 bool schematicDeleteArmed = false;
+bool schematicMoveArmed = false;
 // The Placements tab's selection by session id (L-190). One row is the picked
 // placement, which is also the schematic's selected one; while several are
 // selected none is picked and the schematic's selected placement stays.
@@ -536,6 +537,7 @@ void pickSchematic(SchematicPick pick, int index) {
     schematicFieldFirst = 0;
     schematicFieldSelected = -1;
     schematicDeleteArmed = false;
+    schematicMoveArmed = false;
     // The selected placement is the one keys, the HUD and the Verify tab act on.
     if (pick == SchematicPick::Placement && schematicSet.selected != index)
         if (schematic::session::change([&](schematic::PlacementSet& set) { set.selected = index; return true; }))
@@ -548,6 +550,7 @@ void selectSchematicTab(SchematicTab tab) {
     schematicListFirst = schematicFieldFirst = 0;
     schematicFieldSelected = -1;
     schematicDeleteArmed = verifyUndoAllArmed = false;
+    schematicMoveArmed = false;
     ignoreView = false;
     ignorePick.reset();
     checkRows.clear();
@@ -634,6 +637,7 @@ std::vector<std::uint64_t> placementOrder() {
 void followPlacementRows() {
     placementBulk.disarm();
     schematicDeleteArmed = false;
+    schematicMoveArmed = false;
     if (placementRows.several()) {
         if (schematicPick != SchematicPick::None) pickSchematic(SchematicPick::None, -1);
         return;
@@ -709,7 +713,9 @@ void activateSchematicField(int index, int part) {
     schematicFieldSelected = index;
     if (part == 2) return;
     int direction = part == -1 ? -1 : 1;
-    switch (schematicFields[static_cast<size_t>(index)]) {
+    auto field = schematicFields[static_cast<size_t>(index)];
+    if (field != SchematicField::MoveHere) schematicMoveArmed = false;
+    switch (field) {
     case SchematicField::X: case SchematicField::Y: case SchematicField::Z: {
         int value = index == 0 ? p->placement.origin.x : index == 1 ? p->placement.origin.y : p->placement.origin.z;
         if (part == 0) { editingSchematicField = index; screen::number().beginPrecise(value); screen::clearMessage(); return; }
@@ -738,10 +744,12 @@ void activateSchematicField(int index, int part) {
         return;
     }
     case SchematicField::MoveHere:
-        if (auto place = screen::standingPlace())
+        if (!schematicMoveArmed) { schematicMoveArmed = true; return; }
+        schematicMoveArmed = false;
+        if (auto place = screen::client() ? schematic::actions::viewFeet(*screen::client()) : std::nullopt)
             changeSchematic([&](schematic::SavedPlacement& t) {
-                t.placement.origin = {place->x, place->y, place->z};
-                t.dimension = place->dimension;
+                t.placement.origin = *place;
+                t.dimension = screen::playerDimension();
             });
         return;
     case SchematicField::Visible: changeSchematic([](schematic::SavedPlacement& t) { t.visible = !t.visible; }); return;
@@ -818,6 +826,7 @@ void moveSchematicField(int step) {
     if (!count) return;
     schematicFieldSelected = std::clamp(schematicFieldSelected + step, 0, count - 1);
     schematicFieldFirst = firstShowing(schematicFieldSelected, schematicFieldFirst, schematicsDisplayed.fieldVisible);
+    schematicMoveArmed = false;
 }
 void openSchematicKeySettings() { screen::showFeatureKeys("schematic"); }
 // The tab strip sits in the list pane's toolbar.
@@ -898,10 +907,14 @@ void bulkCheck(int at) {
 }
 void handleSchematicClick(float x, float y, bool right) {
     screen::finishEditing();
+    auto hit = schematicsDisplayed.hit(x, y);
+    bool moveField = hit.zone == ShapeZone::Field && hit.index >= 0 && hit.index < static_cast<int>(schematicFields.size())
+        && schematicFields[static_cast<size_t>(hit.index)] == SchematicField::MoveHere;
+    if (!right && !(moveField && hit.part != 2)) schematicMoveArmed = false;
     // A right click steps a stepper down and presses nothing else (L-346).
     if (right) {
-        if (schematicsDisplayed.usable() && schematicTabAt(schematicsDisplayed, x, y) < 0)
-            if (auto hit = schematicsDisplayed.hit(x, y); hit.zone == ShapeZone::Field) activateSchematicField(hit.index, -1);
+        if (schematicsDisplayed.usable() && schematicTabAt(schematicsDisplayed, x, y) < 0 && hit.zone == ShapeZone::Field && !moveField)
+            activateSchematicField(hit.index, -1);
         return;
     }
     if (auto pressed = right ? data_notice::Pressed::Outside : data_notice::press(x, y); pressed != data_notice::Pressed::Outside) {
@@ -955,7 +968,6 @@ void handleSchematicClick(float x, float y, bool right) {
     case schematics_rows::CheckTarget::None: break;
     }
     verifyUndoAllArmed = false;
-    auto hit = schematicsDisplayed.hit(x, y);
     if (!(hit.zone == ShapeZone::Action && hit.index == 1)) schematicDeleteArmed = false;
     switch (hit.zone) {
     case ShapeZone::Close: screen::close(); return;
@@ -1646,10 +1658,14 @@ void drawPlacementDetail(Body& b) {
                 toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,
                     field == SchematicField::Visible ? p->visible : p->entities);
                 break;
-            case SchematicField::MoveHere: case SchematicField::MatchLayer:
+            case SchematicField::MoveHere:
                 drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,
-                    translated(field == SchematicField::MoveHere ? "schematic.moveHere" : "schematic.matchLayerButton"),
+                    armedLabel(context,translated("schematic.moveHere"),translated("confirm.moveToFeet"),schematicMoveArmed,l.stepperWidth()),
                     over(ShapeZone::Field,i));
+                break;
+            case SchematicField::MatchLayer:
+                drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,
+                    translated("schematic.matchLayerButton"), over(ShapeZone::Field,i));
                 break;
             default: {
                 bool numeric = field == SchematicField::X || field == SchematicField::Y || field == SchematicField::Z
@@ -2553,6 +2569,7 @@ void renderContent(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 
 void reset() {
     endEditing();
     schematicDeleteArmed = verifyUndoAllArmed = false;
+    schematicMoveArmed = false;
     ignoreView = false;
     placementRows.clearSeveral(); // a closed screen keeps one row, not several; the picked one stays
     if (checkRows.clearSeveral()) followCheckRows();
@@ -2560,4 +2577,5 @@ void reset() {
     // Opened again, the Files preview turns by itself and both show their hint.
     filesTurn.manual = checkTurn.manual = false;
 }
+void calm() { schematicMoveArmed = false; }
 }

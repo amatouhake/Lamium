@@ -14,7 +14,7 @@ namespace lamium::map::world {
 // cursor and forwards its queued input here; every call runs on the client
 // thread from its render.
 struct Request {
-    enum class Kind { None, Close, AddWaypoint, OpenWaypoints, OpenSchematic, OpenShape, OpenSavedData } kind = Kind::None;
+    enum class Kind { None, Close, CloseAll, AddWaypoint, OpenWaypoints, OpenSchematic, OpenShape, OpenSavedData } kind = Kind::None;
     Waypoint draft; // AddWaypoint
     std::optional<MarkKey> mark; // Open...: the waypoint, death point, placement or shape to show, if any.
 };
@@ -31,6 +31,8 @@ Request press(float x, float y, bool right);
 void release();
 void wheel(int direction);
 Request key(int key, bool openKey);
+// Focus left the window: an armed Move here disarms.
+void calm();
 // The waypoint name typed in the side panel; text arrives from the native
 // keyboard, editing keys from key().
 bool editingName();

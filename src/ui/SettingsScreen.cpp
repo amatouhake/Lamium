@@ -1063,6 +1063,9 @@ bool isWorldMapPress(input::Token token) {
 void handleMapRequest(map::world::Request const& request) {
     using Kind = map::world::Request::Kind;
     switch (request.kind) {
+    case Kind::CloseAll:
+        close();
+        break;
     case Kind::Close:
         if (!mapFromSettings) { close(); break; }
         map::world::close();
@@ -1810,6 +1813,9 @@ void cancelInputCapture() {
     if (table_view::capturing()) table_view::cancelCapture();
     finishNumber();
     table_view::unfocusSearch();
+    waypoints_view::calm();
+    schematics_view::calm();
+    map::world::calm();
     uiHeld.clear();
 }
 void start() {

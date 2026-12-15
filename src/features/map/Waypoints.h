@@ -264,10 +264,16 @@ inline std::vector<size_t> waypointOrder(std::vector<Waypoint> const& waypoints,
     });
     return order;
 }
-// Editor rows of a selected waypoint, top to bottom.
-enum class WaypointField { X, Y, Z, MoveHere, Visible, Temporary, Color };
-inline constexpr std::array<WaypointField, 7> waypointFields{WaypointField::X, WaypointField::Y, WaypointField::Z,
-    WaypointField::MoveHere, WaypointField::Visible, WaypointField::Temporary, WaypointField::Color};
+// Editor rows of a selected waypoint, top to bottom. Teleport takes the row
+// under Move here when /tp is available and leaves no empty row when it is not.
+enum class WaypointField { X, Y, Z, MoveHere, Teleport, Visible, Temporary, Color };
+inline constexpr std::array<WaypointField, 8> waypointFields{WaypointField::X, WaypointField::Y, WaypointField::Z,
+    WaypointField::MoveHere, WaypointField::Teleport, WaypointField::Visible, WaypointField::Temporary, WaypointField::Color};
+inline constexpr size_t waypointTeleportRow = 4;
+inline constexpr size_t waypointFieldCount(bool teleport) { return waypointFields.size() - (teleport ? 0 : 1); }
+inline constexpr WaypointField waypointFieldAt(size_t row, bool teleport) {
+    return waypointFields[row + (!teleport && row >= waypointTeleportRow ? 1 : 0)];
+}
 // Coordinates the editor accepts.
 inline constexpr int coordinateLimit = 30000000;
 

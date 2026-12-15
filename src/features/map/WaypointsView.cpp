@@ -10,6 +10,7 @@
 #include "features/map/WaypointSession.h"
 #include "features/map/Waypoints.h"
 #include "features/map/WaypointDiamondDraw.h"
+#include "features/map/Teleport.h"
 #include "features/camera/CameraSessions.h"
 #include "app/Runtime.h"
 #include "app/SessionIds.h"
@@ -41,6 +42,7 @@ std::vector<size_t> waypointList; // Display order, indices into the set.
 ShapesLayout waypointsDisplayed;
 int waypointListFirst = 0, waypointFieldFirst = 0, waypointFieldSelected = -1;
 bool waypointDeleteArmed = false;
+bool waypointMoveArmed = false;
 int editingWaypointField = -1;
 bool editingWaypointName = false, waypointNameDirty = false;
 SearchQuery waypointNameInput;
@@ -73,6 +75,12 @@ map::Waypoint const* selectedWaypoint() {
     int index = indexOfId(waypointSet.waypoints, waypointSelected->id);
     return index < 0 ? nullptr : &waypointSet.waypoints[static_cast<size_t>(index)];
 }
+bool teleportShown(map::Waypoint const* w) {
+    return w && screen::client() && map::canTeleportTo(*screen::client(), w->dimension);
+}
+map::WaypointField fieldAt(int row, bool teleport) {
+    return map::waypointFieldAt(static_cast<size_t>(row), teleport);
+}
 // A change to one waypoint, found by its id when the change runs.
 bool changeWaypoint(std::optional<map::MarkKey> mark, std::function<void(map::Waypoint&)> const& apply) {
     return mark && mark->layer == map::MarkLayer::Waypoint && map::waypoints::change([&](map::WaypointSet& set) {
@@ -90,6 +98,7 @@ void selectWaypoint(std::optional<map::MarkKey> value) {
     waypointFieldFirst = 0;
     waypointFieldSelected = -1;
     waypointDeleteArmed = false;
+    waypointMoveArmed = false;
     waypointBulk.disarm();
 }
 void applyWaypointName() {
@@ -99,7 +108,7 @@ void applyWaypointName() {
     if (!changeWaypoint(waypointSelected, [&](map::Waypoint& w) { w.name = name; })) screen::setMessage(translated("waypoint.saveError"));
     refreshWaypoints();
 }
-// Waypoints placed "here" follow FreeCamera's position; schematics keep the body's.
+// Waypoints placed or moved "here" follow FreeCamera's position.
 std::optional<screen::Place> waypointPlace() {
     auto place = screen::standingPlace();
     if (!place || !screen::client()) return place;
@@ -132,11 +141,14 @@ void changeSelected(std::function<void(map::Waypoint&)> const& apply) {
 // Click or key activation of an editor row. part: -1/1 step, 0 value, 2 label.
 void activateWaypointField(int index, int part) {
     auto const* w = selectedWaypoint();
-    if (!w || index < 0 || index >= static_cast<int>(map::waypointFields.size())) return;
+    bool teleport = teleportShown(w);
+    if (!w || index < 0 || index >= static_cast<int>(map::waypointFieldCount(teleport))) return;
     waypointFieldSelected = index;
     if (part == 2) return;
     int direction = part == -1 ? -1 : 1;
-    switch (map::waypointFields[static_cast<size_t>(index)]) {
+    auto field = fieldAt(index, teleport);
+    if (field != map::WaypointField::MoveHere) waypointMoveArmed = false;
+    switch (field) {
     case map::WaypointField::X: case map::WaypointField::Y: case map::WaypointField::Z: {
         int value = index == 0 ? w->x : index == 1 ? w->y : w->z;
         if (part == 0) {
@@ -152,8 +164,16 @@ void activateWaypointField(int index, int part) {
         return;
     }
     case map::WaypointField::MoveHere:
+        if (!waypointMoveArmed) { waypointMoveArmed = true; return; }
+        waypointMoveArmed = false;
         if (auto place = waypointPlace())
             changeSelected([&](map::Waypoint& t) { t.x = place->x; t.y = place->y; t.z = place->z; t.dimension = place->dimension; });
+        return;
+    case map::WaypointField::Teleport:
+        if (screen::client())
+            if (auto target = map::teleportTarget(*screen::client(), w->x, w->y, w->z, w->dimension);
+                target && map::sendTeleport(*screen::client(), *target))
+                screen::close();
         return;
     case map::WaypointField::Visible: changeSelected([](map::Waypoint& t) { t.visible = !t.visible; }); return;
     case map::WaypointField::Temporary: changeSelected([](map::Waypoint& t) { t.temporary = !t.temporary; }); return;
@@ -165,10 +185,12 @@ void activateWaypointField(int index, int part) {
     }
 }
 void moveWaypointField(int step) {
-    if (!selectedWaypoint()) return;
-    int count = static_cast<int>(map::waypointFields.size());
+    auto const* w = selectedWaypoint();
+    if (!w) return;
+    int count = static_cast<int>(map::waypointFieldCount(teleportShown(w)));
     waypointFieldSelected = std::clamp(waypointFieldSelected + step, 0, count - 1);
     waypointFieldFirst = firstShowing(waypointFieldSelected, waypointFieldFirst, waypointsDisplayed.fieldVisible);
+    waypointMoveArmed = false;
 }
 void openWaypointKeySettings() { screen::showFeatureKeys("waypoints"); }
 void deleteSelectedWaypoint() {
@@ -202,6 +224,7 @@ void pickRows(map::MarkKey const& value) {
     syncSelected();
     if (waypointSelected != before) { waypointFieldFirst = 0; waypointFieldSelected = -1; }
     waypointDeleteArmed = false;
+    waypointMoveArmed = false;
     waypointBulk.disarm();
 }
 void bulkWaypoints(BulkAction action) {
@@ -222,9 +245,22 @@ void bulkWaypoints(BulkAction action) {
 }
 void handleWaypointClick(float x, float y, bool right) {
     screen::finishEditing();
+    auto const* selected = selectedWaypoint();
+    bool teleport = teleportShown(selected);
+    auto hit = waypointsDisplayed.hit(x, y);
+    if (!right) {
+        bool moveHit = hit.zone == ShapeZone::Field && hit.part != 2 && hit.index >= 0
+            && hit.index < static_cast<int>(map::waypointFieldCount(teleport))
+            && fieldAt(hit.index, teleport) == map::WaypointField::MoveHere;
+        if (!moveHit) waypointMoveArmed = false;
+    }
     // A right click steps a stepper down and presses nothing else (L-346).
     if (right) {
-        if (auto hit = waypointsDisplayed.hit(x, y); hit.zone == ShapeZone::Field) activateWaypointField(hit.index, -1);
+        if (hit.zone == ShapeZone::Field) {
+            bool button = hit.index >= 0 && hit.index < static_cast<int>(map::waypointFieldCount(teleport))
+                && (fieldAt(hit.index, teleport) == map::WaypointField::MoveHere || fieldAt(hit.index, teleport) == map::WaypointField::Teleport);
+            if (!button) activateWaypointField(hit.index, -1);
+        }
         return;
     }
     if (auto pressed = right ? data_notice::Pressed::Outside : data_notice::press(x, y); pressed != data_notice::Pressed::Outside) {
@@ -235,7 +271,6 @@ void handleWaypointClick(float x, float y, bool right) {
     }
     if (!right && screen::pressScrollbar(waypointsDisplayed, waypointListFirst, x, y)) return;
     if (!waypointsDocked && screen::navClick(x, y)) return;
-    auto hit = waypointsDisplayed.hit(x, y);
     if (!(hit.zone == ShapeZone::Action && hit.index == 1)) waypointDeleteArmed = false;
     if (hit.zone != ShapeZone::Bulk) waypointBulk.disarm();
     switch (hit.zone) {
@@ -272,8 +307,8 @@ void handleWaypointClick(float x, float y, bool right) {
         }
         return;
     case ShapeZone::Field:
-        if (!right && hit.part != 2 && hit.index >= 0 && hit.index < static_cast<int>(map::waypointFields.size())
-            && map::waypointFields[static_cast<size_t>(hit.index)] == map::WaypointField::Color) {
+        if (!right && hit.part != 2 && hit.index >= 0 && hit.index < static_cast<int>(map::waypointFieldCount(teleport))
+            && fieldAt(hit.index, teleport) == map::WaypointField::Color) {
             waypointFieldSelected = hit.index;
             int count = static_cast<int>(map::waypointColors.size());
             if (int swatch = waypointsDisplayed.swatchAt(x, count); swatch >= 0)
@@ -315,6 +350,7 @@ void handleWaypointKey(int key) {
         waypointFieldFirst = 0;
         waypointFieldSelected = -1;
         waypointDeleteArmed = false;
+        waypointMoveArmed = false;
         waypointBulk.disarm();
         return;
     case SelectionKey::Clear: selectWaypoint(std::nullopt); return;
@@ -460,14 +496,24 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
             label(context,ix,l.previewY+23,iw,translated("waypoint.distance", away),palette::dim);
         }
         if (w->temporary) paragraph(context,ix,l.previewY+36,iw,translated("waypoint.temporaryNote"),2,palette::faint);
-        // Fields.
-        for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < static_cast<int>(map::waypointFields.size()); ++i) {
+        // Fields. Teleport's row is there only while /tp is (L-484).
+        bool teleport = teleportShown(w);
+        int fieldCount = static_cast<int>(map::waypointFieldCount(teleport));
+        for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < fieldCount; ++i) {
             float y = l.fieldY(i);
-            auto field = map::waypointFields[static_cast<size_t>(i)];
+            auto field = fieldAt(i, teleport);
             rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,waypointFieldSelected == i,over(ShapeZone::Field,i));
-            static constexpr std::array<std::string_view, 7> labels{"X", "Y", "Z", "waypoint.moveHere", "waypoint.shown",
-                                                                   "waypoint.temporary", "waypoint.color"};
-            std::string text = i < 3 ? std::string(labels[static_cast<size_t>(i)]) : translated(labels[static_cast<size_t>(i)]);
+            std::string text;
+            switch (field) {
+            case map::WaypointField::X: text = "X"; break;
+            case map::WaypointField::Y: text = "Y"; break;
+            case map::WaypointField::Z: text = "Z"; break;
+            case map::WaypointField::MoveHere: text = translated("waypoint.moveHere"); break;
+            case map::WaypointField::Teleport: text = translated("worldMap.teleport"); break;
+            case map::WaypointField::Visible: text = translated("waypoint.shown"); break;
+            case map::WaypointField::Temporary: text = translated("waypoint.temporary"); break;
+            case map::WaypointField::Color: text = translated("waypoint.color"); break;
+            }
             bool const isSwitch = field == map::WaypointField::Visible || field == map::WaypointField::Temporary;
             label(context,dx,y+3,l.fieldLabelWidth(isSwitch, switchWidth),text,palette::dim);
             switch (field) {
@@ -478,7 +524,12 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
                 toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,w->temporary);
                 break;
             case map::WaypointField::MoveHere:
-                drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,translated("waypoint.moveHere"),
+                drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,
+                    armedLabel(context,translated("waypoint.moveHere"),translated("confirm.moveHere"),waypointMoveArmed,l.stepperWidth()),
+                    over(ShapeZone::Field,i));
+                break;
+            case map::WaypointField::Teleport:
+                drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,translated("worldMap.teleport"),
                     over(ShapeZone::Field,i));
                 break;
             case map::WaypointField::Color:
@@ -512,7 +563,8 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
     }
 }
 ShapesLayout fitWaypoints(SettingsTable const& t, glm::vec2 size, bool docked) {
-    int fieldCount = selectedWaypoint() ? static_cast<int>(map::waypointFields.size()) : 0;
+    auto const* selected = selectedWaypoint();
+    int fieldCount = selected ? static_cast<int>(map::waypointFieldCount(teleportShown(selected))) : 0;
     auto l = ShapesLayout::fit(t, size.x, size.y, docked, waypointRowCount(), waypointListFirst, fieldCount,
         waypointFieldFirst, false, false, false, data_notice::height(data_notice::Kind::Waypoints));
     if (severalSelected()) l.selecting = bulkActions(SelectionList::Waypoints);
@@ -582,8 +634,10 @@ void reset() {
     if (waypointRows.clearSeveral()) syncSelected(); // a closed screen keeps one row, not several
     waypointBulk.disarm();
     waypointDeleteArmed = false;
+    waypointMoveArmed = false;
     fromMapFlag = false;
 }
+void calm() { waypointMoveArmed = false; }
 void setFromMap(bool fromMap) { fromMapFlag = fromMap; }
 bool fromMap() { return fromMapFlag; }
 }

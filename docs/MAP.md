@@ -132,7 +132,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Waypoints screen, built like Shapes (list and detail, dock button, "Show
   all", "+ Add here"), pinned in the sidebar: this dimension's waypoints
   nearest first, then others by name with a dimension tag; editor with name,
-  X/Y/Z (typed or stepped), Move here, Show, Color; delete takes two presses.
+  X/Y/Z (typed or stepped), Move here (two presses), Teleport when /tp is
+  allowed within the player's dimension, Show, Color; delete takes two presses.
   Opened from the map it shows "< Map"; that and Esc return with the view kept.
   Several rows (DESIGN "Several rows", L-190): show, hide, delete.
 
@@ -191,10 +192,12 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,
   Copy coordinates, a line, Delete (two presses). Teleport is gated by permissions and commands (the
-  ordinary command; server acceptance not assumed, L-104).
+  ordinary command; server acceptance not assumed, L-104); every teleport closes the map or waypoint
+  screen so the destination is visible.
 - Side panel ("List", remembered): rows move the map; clicking a marker
-  selects it; editor with name (typed on the map), X/Y/Z steppers, Move here,
-  Show, colors, "Open in screen", two-press delete.
+  selects it; editor with name (typed on the map), X/Y/Z steppers, Move here
+  (two presses), Teleport on the same gate, Show, colors, "Open in screen",
+  two-press delete.
 - Marks: placements and shapes come from the features that own them (L-139):
   placements select, show/hide, open in the Placed tab; shapes show/hide,
   open in the Shapes view. Overlaps take the cursor in order: waypoints,
@@ -330,7 +333,7 @@ Under `src/features/map/` unless stated; pure parts tested in
   (failure classes, backoff), `MapSessionFiles.h`.
 - `WorldMap.cpp`, `WorldMapView.h`: screen, tiles, uploads, zoom. `MapAreaImage.h` (drag, limit, file name, pieces,
   marks inside; L-462), `MapImageExport.cpp` (PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order),
-  `MapLayers.cpp` (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.h`.
+  `MapLayers.cpp` (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.*`.
 - `WaypointStore.cpp`, `WaypointSession.cpp` (`resolve`), `ServerIdentity.h`,
   `WaypointMarkers.cpp`, `Waypoints.h`, `src/features/map/WaypointsView.cpp`.
 - zstd is an xmake package (THIRD_PARTY_NOTICES.md, PROVENANCE), linked into

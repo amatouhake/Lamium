@@ -3,6 +3,8 @@
 #include <optional>
 #include <string>
 
+class IClientInstance;
+
 namespace lamium::map {
 // World map teleport (2026-10-07): offered when /tp would actually run for
 // this player, and only within the player's own dimension. The server's
@@ -23,4 +25,11 @@ inline bool canTeleport(std::optional<bool> listed, bool commandsEnabled, int pe
 inline std::string teleportCommand(int x, int y, int z) {
     return std::format("/tp @s {:.1f} {} {:.1f}", x + .5, y, z + .5);
 }
+
+struct TeleportTarget { int x, y, z; };
+// The game-side gate and command sending, shared by the waypoint views
+// (L-484). Client thread; nothing is kept across frames.
+bool canTeleportTo(IClientInstance& client, int targetDimension);
+std::optional<TeleportTarget> teleportTarget(IClientInstance& client, int x, int y, int z, int targetDimension);
+bool sendTeleport(IClientInstance& client, TeleportTarget target);
 }
