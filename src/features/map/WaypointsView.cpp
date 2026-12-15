@@ -628,7 +628,11 @@ void revertName() {
     waypointNameDirty = true;
     applyWaypointName();
 }
-void endEditing() { editingWaypointField = -1; editingWaypointName = false; waypointNameDirty = false; }
+void endEditing() {
+    // Left empty, the name editing began with comes back: the fragments typed on the way were saved (L-418).
+    if (editingWaypointName && waypointNameInput.value().find_first_not_of(' ') == std::string::npos) revertName();
+    editingWaypointField = -1; editingWaypointName = false; waypointNameDirty = false;
+}
 glm::vec2 caret() {
     return {waypointsDisplayed.stepperX(), editingWaypointName ? waypointsDisplayed.nameY
         : waypointsDisplayed.fieldY(std::max(0, editingWaypointField))};

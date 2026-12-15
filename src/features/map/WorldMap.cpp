@@ -424,6 +424,7 @@ namespace {
 
 void toggleInfo(Target target);
 void toggleRecording();
+void endName();
 void act(Target target) {
     switch (target) {
     case Target::Overworld: showDimension(0); break;
@@ -454,7 +455,7 @@ void act(Target target) {
     case Target::HeightUp: adjustHeight(stepSize()); break;
     case Target::HeightField:
         state.editingHeight = true;
-        state.editingName = false;
+        endName();
         state.editingAxis = -1;
         state.heightInput.begin(static_cast<float>(state.height));
         break;
@@ -560,10 +561,19 @@ void saveName() {
             return true;
         })) say(ui::translated("waypoint.saveError"));
 }
+// Ends naming, keeping the name; left empty, the starting name comes back: the fragments typed on the way were saved.
+void endName() {
+    if (!std::exchange(state.editingName, false)) return;
+    if (state.name.value().find_first_not_of(' ') == std::string::npos) {
+        state.name.clear();
+        state.name.append(state.nameOrigin);
+    }
+    saveName();
+}
 void commitName() {
     commitHeight();
     commitCoordinate();
-    if (std::exchange(state.editingName, false)) saveName();
+    endName();
 }
 // Esc while naming: the starting name comes back.
 void revertName() {
