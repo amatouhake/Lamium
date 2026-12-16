@@ -315,6 +315,34 @@ inline bool effectsPaused(std::string_view id, Settings const& value) {
     }
     return false;
 }
+// A key that only acts while its feature's main switch is on says so when the switch is off, rather than doing
+// nothing (L-418, maintainer 2026-12-15): the toast names the feature. Not the switch's own key, nor a key that
+// flips a switch, opens a screen (the screen shows the switch), steps a saved setting and says so itself, or
+// switches its feature on as it acts (the aimed highlight keys).
+inline bool actsWhileOff(input::Action action) {
+    switch (action) {
+    case input::Action::HighlightAimedBlock: case input::Action::HighlightAimedEntity:
+    case input::Action::CycleAttackMode: case input::Action::CycleUseMode: case input::Action::CycleToolDrop:
+    case input::Action::CycleBreakingMode: case input::Action::HideBossBars: case input::Action::ToggleChatPosition:
+    case input::Action::ToggleScoreboardPosition: case input::Action::TogglePaperDollPosition: return true;
+    default: return false;
+    }
+}
+inline std::string_view offFeatureOfKey(input::Action action, Settings const& value) {
+    auto const& info = input::actions[static_cast<size_t>(action)];
+    if (info.behavior == input::Behavior::Toggle || actsWhileOff(action)
+        || (input::opensMenu(action) && action != input::Action::AddWaypoint)) return {};
+    // A mouse button bound alone stays the game's click too (CustomInput.cpp), as Fake offhand's right click
+    // does by default: every click would say it.
+    auto const chord = input::effectiveChord(value.bindings, action);
+    if (chord.size() == 1 && chord.front().device == input::Device::Mouse) return {};
+    for (auto const& feature : features) {
+        if (feature.id != info.feature) continue;
+        if (feature.primary == action || !effectsPaused(feature.id, value)) return {};
+        return feature.name;
+    }
+    return {};
+}
 // A row that belongs to another row of its feature, written once (L-468, L-474, L-476): it is listed
 // right under that row and drawn one step in. A setting works only while that row, or `also`, is on,
 // and is dimmed otherwise as under a main switch (still editable); a key acts on that row. The list,

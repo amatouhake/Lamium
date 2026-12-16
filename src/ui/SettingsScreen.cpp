@@ -1187,6 +1187,7 @@ void render(ll::event::UIRenderEvent& event) {
     lastPointer = glm::vec2(view.mPointerLocationPrevious) / layoutScale();
     applyNumber();
     shapes_view::applyName();
+    waypoints_view::applyName();
     table_view::applyBinding();
     // A click inside the field being edited moves its caret (L-172).
     if (auto target = focusedText(); target.field) {
@@ -1448,9 +1449,10 @@ bool textKey(TextEdit& field, int key) {
 void numberKey(int key) { if (textKey(numberInput, key)) numberDirty = true; }
 void finishEditing() { finishNumber(); }
 void cancelEditing() {
-    // Numbers and shape names apply as they are typed (each frame): put the starting value back through the same path.
+    // Numbers and shape and waypoint names apply as they are typed (each frame): put the starting value back through the same path.
     if (numericEditing()) { numberInput.restore(); numberDirty = true; applyNumber(); }
     shapes_view::revertName();
+    waypoints_view::revertName();
     numberDirty = false;
     releaseTextKeyboard();
     table_view::endEditing();

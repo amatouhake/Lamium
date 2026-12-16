@@ -13,7 +13,7 @@ namespace lamium::ui {
 struct ShapesLayout {
     static constexpr float rowHeight = 14, toolbarHeight = 16, theadHeight = 12, headerHeight = 20;
     static constexpr float pad = 6, previewSize = 60, actionsHeight = 16, pickHeight = 22;
-    static constexpr float closeWidth = 58, dockWidth = 62, keysWidth = 58, drawAllWidth = 78, newWidth = 86;
+    static constexpr float closeWidth = 58, dockWidth = 62, keysWidth = 58, drawAllWidth = 92, newWidth = 86;
     static constexpr int dockedListRows = 5;
     enum class Zone { None, Close, Dock, Keys, DrawAll, NewShape, ListRow, Name, LayerDown, LayerUp, Field, Action, Pick, Footer, Bulk };
     struct Hit { Zone zone = Zone::None; int index = -1; int part = 0; };
