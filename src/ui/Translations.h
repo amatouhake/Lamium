@@ -1306,6 +1306,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"nav.shapes", "Shapes", "形状"},
     {"nav.hudLayout", "HUD layout", "HUD レイアウト"},
     {"hudEditor.contents", "Contents", "内容"},
+    {"hudEditor.moreSettings", "More settings >", "その他の設定 >"},
     {"hudEditor.look", "Look", "見た目"},
     {"hudEditor.snap", "Snap to", "寄せる"},
     {"hudEditor.hint", "Click to select, drag to move", "クリックで選択、ドラッグで移動"},

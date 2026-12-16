@@ -1297,6 +1297,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"nav.shapes", "形状"},
     {"nav.hudLayout", "HUD 布局"},
     {"hudEditor.contents", "内容"},
+    {"hudEditor.moreSettings", "更多设置 >"},
     {"hudEditor.look", "外观"},
     {"hudEditor.snap", "吸附到"},
     {"hudEditor.hint", "点击选择，拖动移动"},

@@ -13,7 +13,8 @@ namespace lamium::ui::hud_editor {
 // lines can also be reordered; other elements keep the order their layout
 // gives. Look choices and behavior settings stay in the settings table, and
 // a content setting without an off state (Target's health, armor and growth
-// meters) has no switch here.
+// meters) has no switch here. Its last row leads to the element's settings in
+// the table (L-487), so every element has the popover.
 struct ContentsEntry {
     std::string option; // the settings option id the switch flips
     std::string line;   // Info line id, for reordering; empty elsewhere
@@ -41,16 +42,32 @@ inline Contents contentsOf(HudElementId id, std::vector<std::string> const& line
     // Map text (GitHub #80): in the order it is drawn, under the map.
     case HudElementId::Minimap: add({"map.compass", "map.coordinates", "map.scaledCoordinates", "map.chunk", "map.biome"}); break;
     case HudElementId::UsedSlots: add({"information.usedSlotsHotbar"}); break;
+    case HudElementId::PlayerList:
+        add({"information.playerListPlatform", "information.playerListDimension", "information.playerListDistance", "information.playerListMembers"});
+        break;
+    case HudElementId::Schematic: add({"schematic.hudVerify", "schematic.hudMaterials"}); break;
     default: break;
     }
     return out;
+}
+// The settings row an element's link selects when its feature's own row would
+// not say which: the game's parts share one feature. Empty: the feature row.
+inline std::string_view settingsOption(HudElementId id) {
+    switch (id) {
+    case HudElementId::Chat: return "information.chatPosition";
+    case HudElementId::PaperDoll: return "information.paperDollPosition";
+    case HudElementId::Scoreboard: return "information.scoreboardPosition";
+    case HudElementId::BossBars: return "information.bossBarPosition";
+    default: return {};
+    }
 }
 
 // Rows are 12 units in a 136-unit popover; the scroll bar has its own strip
 // on the right. As a settings row: the name on the left, the switch at the
 // right end; reorderable rows put up and down arrows before the switch, the
-// first row's up and the last row's down drawn off.
-inline constexpr float contentsWidth = 136, contentsRowHeight = 12;
+// first row's up and the last row's down drawn off. The link to the settings
+// is the last row, behind a line, and stays put while the others scroll.
+inline constexpr float contentsWidth = 136, contentsRowHeight = 12, contentsRuleRoom = 3;
 struct ContentsRow {
     int index = 0;           // into Contents::entries
     Box row;                 // the hover band
@@ -66,6 +83,8 @@ struct ContentsLayout {
     int first = 0, visible = 0, count = 0;
     std::optional<ContentsTrack> track;
     std::vector<ContentsRow> rows;
+    Box link;                  // the whole row to the settings
+    std::optional<float> rule; // the line above it, when switches are listed
 };
 inline ContentsLayout layoutContents(Spot toolbar, float toolbarH, int count, bool reorder, int first, float screenW,
                                      float screenH, float switchW, float switchH) {
@@ -73,12 +92,15 @@ inline ContentsLayout layoutContents(Spot toolbar, float toolbarH, int count, bo
     constexpr float w = contentsWidth, rowH = contentsRowHeight;
     count = std::max(0, count);
     out.count = count;
-    auto at = popoverSpot(toolbar, toolbarH, w, count * rowH + 6, screenW, screenH);
-    out.visible = std::clamp(static_cast<int>((at.h - 6) / rowH), 0, count);
-    float h = out.visible * rowH + 6;
+    float const linkH = rowH + (count ? contentsRuleRoom : 0.f);
+    auto at = popoverSpot(toolbar, toolbarH, w, count * rowH + 6 + linkH, screenW, screenH);
+    out.visible = std::clamp(static_cast<int>((at.h - 6 - linkH) / rowH), 0, count);
+    float h = out.visible * rowH + 6 + linkH;
     if (!toolbar.below || at.y < toolbar.y) at.y = at.y + at.h - h; // Hug the toolbar when opening upward.
     out.box = {at.x, at.y, w, h};
     float listTop = at.y + 3, listH = out.visible * rowH;
+    out.link = {at.x + 2, at.y + h - 3 - rowH, w - 4, rowH};
+    if (count) out.rule = out.link.y - 2;
     out.first = std::clamp(first, 0, std::max(0, count - out.visible));
     if (out.visible < count && out.visible > 0) out.track = ContentsTrack{at.x + w - 5, listTop, listH};
     // Rows and their columns end short of the bar while it shows.

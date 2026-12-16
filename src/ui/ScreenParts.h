@@ -65,6 +65,7 @@ bool directToolOpen(); // A tool page opened by its key: Esc closes the screen.
 // screen closes (L-486). viewCloseKey() is the button's label.
 void leaveView();
 bool viewFromMap();
+bool viewFromEditor(); // the settings opened from an element of the HUD layout editor (L-487)
 std::string_view viewCloseKey();
 // General > Saved data, from a tool page's notice (L-343).
 void showSavedData();

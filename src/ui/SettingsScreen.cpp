@@ -117,6 +117,10 @@ constexpr int navCount = nav::count, hotkeysNav = nav::hotkeys, shapesNav = nav:
     schematicsNav = nav::schematics, worldMapNav = nav::worldMap, hudNav = nav::hud;
 // Leaving the HUD layout editor returns to editorReturn.
 int editorReturn = 0;
+// The settings shown were opened from an element in the editor (L-487):
+// leaving them goes back to it there, and the editor keeps what it had.
+struct EditorLink { std::optional<HudElementId> element; int page = 0; bool direct = false; };
+std::optional<EditorLink> editorLink;
 // A tool page (HUD layout and the pages that replace the rows, RowPages.h) opened
 // by its key or from the anvil, not from the settings: Esc there returns to
 // the game or the anvil, as the calculator and the world map do (L-338).
@@ -260,6 +264,7 @@ void selectNav(int index, bool temporary = false) {
     index = std::clamp(index, 0, navCount - 1);
     if (nav::needsWorld(index) && !(client && client->getLocalPlayer())) { error = translated("worldOnly"); return; }
     viewFromMap = false;
+    editorLink.reset();
     if (index == worldMapNav) { enterWorldMap(true, false); return; }
     if (index == hudNav && navigation.current != hudNav) {
         editorReturn = navigation.current;
@@ -269,6 +274,26 @@ void selectNav(int index, bool temporary = false) {
     if (index == schematicsNav && navigation.current != schematicsNav) schematics_view::refresh(true);
     navigation.select(index, temporary);
     table_view::enterCategory();
+}
+// A feature's row, expanded, in its category; temporary: the page the settings open on next stays as it was.
+void showFeature(std::string_view featureId, bool temporary) {
+    int category = 0;
+    for (size_t i = 0; i < sections.size(); ++i) if (sections[i] == featureSection(featureId)) category = static_cast<int>(i) + 1;
+    table_view::expand(featureId);
+    selectNav(category, temporary);
+    table_view::selectFeature(featureId);
+}
+void openElementSettings() {
+    auto const element = hud_editor::selection();
+    if (!element) return;
+    // The scale is the one option every element has, under its feature.
+    auto const* option = settings::find("hud." + std::string(hudElementKey(*element)) + ".scale");
+    if (!option) return;
+    EditorLink const link{element, editorReturn, directTool};
+    hud_editor::reset();
+    showFeature(option->feature, link.direct);
+    if (auto row = hud_editor::settingsOption(*element); !row.empty()) table_view::selectOption(row);
+    editorLink = link;
 }
 bool heldCtrl() {
     for (int key : {0x11, 0xa2, 0xa3})
@@ -471,6 +496,7 @@ void clear() {
     calculatorOpen = false;
     mapFromSettings = false;
     viewFromMap = false;
+    editorLink.reset();
     directTool = false;
     waypoints_view::reset();
     schematics_view::reset();
@@ -1370,17 +1396,20 @@ void render(ll::event::UIRenderEvent& event) {
         bool released = std::exchange(pendingRelease, false), after = pressOrder.takeReleaseAfterPress();
         if (released && !after) hud_editor::release();
         bool const all = std::exchange(pendingClose, false);
-        bool exit = all;
-        if (auto click = std::exchange(pendingClick, std::nullopt); !exit && click && !click->right)
-            exit = hud_editor::press(click->x, click->y) == hud_editor::Result::Exit;
+        bool exit = all, settings = false;
+        if (auto click = std::exchange(pendingClick, std::nullopt); !exit && click && !click->right) {
+            auto const result = hud_editor::press(click->x, click->y);
+            exit = result == hud_editor::Result::Exit;
+            settings = result == hud_editor::Result::Settings;
+        }
         if (released && after && !exit) hud_editor::release();
         for (int key : std::exchange(pendingKeys, {}))
-            if (!exit) exit = hud_editor::key(key, heldShift()) == hud_editor::Result::Exit;
+            if (!exit && !settings) exit = hud_editor::key(key, heldShift()) == hud_editor::Result::Exit;
         if (exit) {
             hud_editor::reset();
             if (directTool || all) close();
             else selectNav(editorReturn);
-        }
+        } else if (settings) openElementSettings();
     } else if (!closing && std::exchange(pendingClose, false)) {
         close();
     } else if (!closing) {
@@ -1499,13 +1528,7 @@ bool pressScrollbar(ShapesLayout const& layout, int& first, float x, float y) {
 }
 bool scrollHeld(void const* owner) { return scroll_drag::holding(owner); }
 void toggleOption(std::string_view id) { table_view::adjustOption(id, 1); }
-void showFeatureKeys(std::string_view featureId) {
-    int category = 0;
-    for (size_t i = 0; i < sections.size(); ++i) if (sections[i] == featureSection(featureId)) category = static_cast<int>(i) + 1;
-    table_view::expand(featureId);
-    ui::selectNav(category);
-    table_view::selectFeature(featureId);
-}
+void showFeatureKeys(std::string_view featureId) { showFeature(featureId, false); }
 SettingsTable const& table() { return table_view::layout(); }
 float scale() { return ui::layoutScale(); }
 int currentNav() { return navigation.current; }
@@ -1520,6 +1543,14 @@ bool waypointsHorizontal() { return ui::waypointsHorizontal(); }
 int distanceTo(int x, int y, int z) { return ui::distanceTo(x, y, z); }
 int horizontalDistanceTo(int x, int z) { return ui::horizontalDistanceTo(x, z); }
 void leaveView() {
+    if (auto link = std::exchange(editorLink, std::nullopt)) {
+        finishNumber();
+        ui::selectNav(hudNav, link->direct);
+        editorReturn = link->page;
+        directTool = link->direct;
+        hud_editor::select(link->element);
+        return;
+    }
     if (!ui::viewFromMap) { ui::close(); return; }
     bool const fromSettings = mapFromSettings;
     shapes_view::leave(); // a draft ends with its view
@@ -1527,6 +1558,7 @@ void leaveView() {
     enterWorldMap(fromSettings, true);
 }
 bool viewFromMap() { return ui::viewFromMap; }
+bool viewFromEditor() { return editorLink.has_value(); }
 std::string_view viewCloseKey() { return nav::headerButtonKey(false, ui::viewFromMap); }
 void showSavedData() {
     finishNumber();

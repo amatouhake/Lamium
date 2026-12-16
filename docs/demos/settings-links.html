@@ -14,7 +14,7 @@
   <div>
     <h1>画面から設定へのボタン（L-487）</h1>
     <p class="lk-lede">HUD レイアウトとワールドマップから、その設定へ移るリンクの置き場所を決めます。「内容」の中に入れる C を足し、B は緑の名札になじむ形に直しました。どちらの画面も、最初が今の画面で、残りが案です。</p>
-    <p class="lk-meta">L-487 · 2026-12-16 · 2 回目の案 · 決めること: リンクの場所（両方の画面で同じ形）</p>
+    <p class="lk-meta">L-487 · 2026-12-16 · HUD レイアウトは C に決定 · 決めること: ワールドマップのリンクの場所</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <h2>1. HUD レイアウト</h2>
@@ -34,12 +34,14 @@
     </ul>
   </section>
   <section class="lk-box">
+    <b>決定事項（2026-12-16）</b>
+    <ul>
+      <li><b>HUD レイアウトは C。</b>「内容」の一番下に「その他の設定 &gt;」を置きます。「内容」はすべての要素に付き、プレイヤー一覧と設計図の HUD は自分のスイッチも並べます。チャットなどはリンクだけです。</li>
+      <li>2 つの画面を同じ形にそろえる必要はありません。</li>
+    </ul>
     <b>確認したいこと</b>
     <ul>
-      <li><b>C、B、A のどれにするか。</b>おすすめは C です。どちらの画面でも「スイッチの並びの下に、その他の設定へのリンク」という同じ形になり、バーが今より長くなるのは「内容」がなかった要素だけです（それでも今の一番長いツールバーを超えません）。弱点は、設定まで 2 回押すことと、開くまでリンクが見えないことです。</li>
-      <li><b>B</b> はいつも見えて 1 回で行けますが、名札が長くなります。名札のないワールドマップでは、下のバーの文字だけのリンクになり、形がそろいません。</li>
-      <li><b>A</b> も 1 回で行けますが、HUD のツールバーが一番長くなり、幅 480 の日本語のワールドマップでは、ウェイポイントなどのスイッチから名前が消えて記号だけになります。</li>
-      <li><b>C にする場合、チャットなどゲームの HUD をどうするか。</b>「内容」を開いてもリンクしかないので、同じ場所に「設定 &gt;」を直接置く手もあります。そろえるなら「内容」のままです。</li>
+      <li><b>ワールドマップをどこにするか。</b>おすすめは B（下のバー、「記録」の右）です。C の「情報」にはスライムチャンクとレーダーしかないので、ウェイポイントや地図の設定を探す人には見つけにくくなります。B はいつも見えて、開いた「ワールドマップ」の行と同じページの「マップ」の中に、ミニマップ、地図の目印、レーダー、ウェイポイントの設定が並んでいます。設計図の設定だけは別のページです。</li>
     </ul>
   </section>
   <section class="lk-box">
@@ -135,15 +137,15 @@ function draw() {
   const bars = [], tools = [];
   Lamium.page.compare(document.getElementById('hud'), [
     { kind: 'today', title: '設定へは行けない', ...HUD, draw: (s) => { tools[0] = hudScreen(s); } },
-    { kind: 'proposal', title: 'C: 「内容」の一番下の行（おすすめ）', ...HUD, note: C_NOTES[state.element], draw: (s) => { tools[1] = hudScreen(s, { inContents: more() }); } },
+    { kind: 'proposal', title: 'C: 「内容」の一番下の行（決定）', ...HUD, note: C_NOTES[state.element], draw: (s) => { tools[1] = hudScreen(s, { inContents: more() }); } },
     { kind: 'proposal', title: 'B: 名札の中、表示スイッチの隣', ...HUD, note: '灰色のボタンをやめ、緑の名札の中に細い線で区切って入れました。ツールバーは今のままです。', draw: (s) => { tools[2] = hudScreen(s, { tag: link() }); } },
     { kind: 'proposal', title: 'A: ツールバーの「リセット」の手前', ...HUD, note: '1 回で設定へ行けますが、「内容」がある要素では、ツールバーが今の一番長いものよりさらに長くなります。', draw: (s) => { tools[3] = hudScreen(s, { toolbar: link() }); } },
   ]);
   const size = { width: state.width, height: Math.round(state.width * 9 / 16) };
   Lamium.page.compare(document.getElementById('map'), [
     { kind: 'today', title: '設定へは行けない', ...size, draw: (s) => { bars[0] = mapScreen(s); } },
-    { kind: 'proposal', title: 'C: 「情報」の一番下の行（おすすめ）', ...size, note: 'HUD レイアウトの「内容」と同じ行です。上下のバーは今のままです。', draw: (s) => { mapScreen(s, { inInfo: more() }); } },
-    { kind: 'proposal', title: 'B: 下のバー、「記録」の右', ...size, note: '灰色のボタンをやめ、設定画面のリンクと同じ緑の文字だけにしました。下の操作説明は、入らないと消えます。', draw: (s) => { mapScreen(s, { bottom: link() }); } },
+    { kind: 'proposal', title: 'C: 「情報」の一番下の行', ...size, note: 'HUD レイアウトの「内容」と同じ行です。上下のバーは今のままです。', draw: (s) => { mapScreen(s, { inInfo: more() }); } },
+    { kind: 'proposal', title: 'B: 下のバー、「記録」の右（おすすめ）', ...size, note: '灰色のボタンをやめ、設定画面のリンクと同じ緑の文字だけにしました。下の操作説明は、入らないと消えます。', draw: (s) => { mapScreen(s, { bottom: link() }); } },
     { kind: 'proposal', title: 'A: 上のバー、「一覧」と「×」の間', ...size, note: '画面を開くボタンの並びに置きます。', draw: (s) => { bars[1] = mapScreen(s, { top: link() }); } },
   ]);
   const w = (b) => (b ? Math.round(b.w) : '?');

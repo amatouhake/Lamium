@@ -242,9 +242,10 @@ void drawListScrollbar(MinecraftUIRenderContext& context, ShapesLayout const& l,
 // hud_editor::layoutContents: the panel, then per row a switch and its name
 // (faint while off; a row without a name is skipped) and, for a reorderable list, up and down arrows. `on` and
 // `names` are indexed like the entries; `scrollHot` lights the scroll bar.
+// `link` is the last row's text, in the accent as a settings row's link.
 void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::ContentsLayout const& layout,
                          std::vector<std::string> const& names, std::vector<bool> const& on, float pointerX, float pointerY,
-                         bool scrollHot);
+                         bool scrollHot, std::string const& link);
 // The HUD layout editor's Look popover (L-357), laid out by hud_editor::layoutLook: the panel, then the
 // background as its name and a `< value >` stepper, and the switches as Contents rows are drawn.
 struct LookPopoverRow { hud_editor::LookItem item; std::string name, value; bool on = false; };

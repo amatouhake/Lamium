@@ -17,7 +17,9 @@ void hudContentsTests() {
         for (auto const& entry : contents.entries) check(entry.line.empty(), "only Info entries carry a line to reorder");
     }
     for (auto id : {HudElementId::Status, HudElementId::Chat, HudElementId::Toast})
-        check(contentsOf(id, order).entries.empty(), "an element without content switches has no Contents button");
+        check(contentsOf(id, order).entries.empty(), "an element without content switches lists the link to its settings alone");
+    check(contentsOf(HudElementId::PlayerList, order).entries.size() == 4 && contentsOf(HudElementId::Schematic, order).entries.size() == 2,
+          "the player list and the schematic HUD list their own switches (L-487)");
     auto minimap = contentsOf(HudElementId::Minimap, order);
     check(minimap.entries.size() == 5 && minimap.entries.front().option == "map.compass" && minimap.entries.back().option == "map.biome"
               && !minimap.reorder,
@@ -48,9 +50,12 @@ void hudContentsTests() {
     // Info rows keep today's geometry: 136 wide, 12-unit rows, arrows at the end.
     Spot below{100, 100, true};
     auto layout = layoutContents(below, 15, 3, true, 0, 640, 360, 18, 9);
-    check(layout.box.x == 100 && layout.box.y == 117 && layout.box.w == 136 && layout.box.h == 3 * 12 + 6,
+    check(layout.box.x == 100 && layout.box.y == 117 && layout.box.w == 136 && layout.box.h == 3 * 12 + 6 + 15,
           "the popover opens under its toolbar, sized to its rows");
     check(layout.rows.size() == 3 && !layout.track, "rows that fit need no scroll bar");
+    check(layout.link.y >= layout.rows.back().row.y + 12 && layout.link.y + layout.link.h == layout.box.y + layout.box.h - 3 && layout.rule
+              && *layout.rule >= layout.rows.back().row.y + 12 && *layout.rule < layout.link.y,
+          "the link to the settings is the last row, under a line (L-487)");
     auto const& top = layout.rows[0];
     check(top.toggle.x == 102 && top.toggle.w == 130 && top.switchAt.x == 100 + 136 - 4 - 18
               && top.up && top.down && top.down->x + top.down->w == top.switchAt.x - 4 && top.up->x + top.up->w == top.down->x,
@@ -75,7 +80,19 @@ void hudContentsTests() {
     check(onContentsTrack(scrolled, scrolled.track->x, scrolled.track->top + 1), "the bar takes a press");
     check(scrolled.rows[0].toggle.x + scrolled.rows[0].toggle.w <= scrolled.track->x - 2,
           "a row's switch stops short of the scroll bar");
-    check(layoutContents(below, 15, 0, false, 0, 640, 360, 18, 9).rows.empty(), "an empty list has no rows");
+    check(scrolled.link.y + scrolled.link.h == scrolled.box.y + scrolled.box.h - 3 && scrolled.link.y >= scrolled.rows.back().row.y + 12,
+          "the link keeps its place under a scrolled list");
+    auto alone = layoutContents(below, 15, 0, false, 0, 640, 360, 18, 9);
+    check(alone.rows.empty() && !alone.rule && alone.box.h == 12 + 6 && alone.link.y == alone.box.y + 3, "without switches the link is the only row");
+    // Every element's link leads to a feature, and to its own row where several share one.
+    for (int i = 0; i <= static_cast<int>(HudElementId::BossBars); ++i) {
+        auto id = static_cast<HudElementId>(i);
+        auto scale = lamium::settings::find("hud." + std::string(lamium::ui::hudElementKey(id)) + ".scale");
+        check(scale && !scale->feature.empty(), "an element's feature is found from its scale");
+        auto row = settingsOption(id);
+        check(row.empty() || (lamium::settings::find(row) && scale && lamium::settings::find(row)->feature == scale->feature),
+              "the row an element's link selects belongs to its feature");
+    }
 
     // L-357: the Look popover.
     auto look = layoutLook(below, 15, true, true, true, 640, 360, 18, 9);

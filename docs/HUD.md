@@ -65,8 +65,8 @@ is fixed to the screen edges and is not an element.
   warnings, no automatic avoidance and, for now, no element list.
 - Selecting an element opens a small toolbar next to it (below, or above
   when there is no room): snap-to 3x3, scale, a "Look" popover (below), a
-  "Contents" popover where the element has content switches (below), then a
-  divider and Reset. Game parts keep position and scale only.
+  "Contents" popover (below), then a divider and Reset. Game parts have no Look.
+  Contents ends with "More settings >" (L-487): the element's row in the settings; Esc there comes back to it.
 - Look and Contents rows read as settings rows: the name on the left, the
   switch (or Look's background stepper) at the right end; the Info lines'
   arrows sit before the switch. A scale handle follows the box drawn at the
@@ -93,7 +93,7 @@ is fixed to the screen edges and is not an element.
   that reorders. Target: icon, ID, states and details, block entity data,
   position, distance. Durability: main hand
   (on by default, L-349), offhand, armor, elytra, ammo. Inventory and Used slots HUD: the hotbar.
-  Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Look
+  Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Player list: platform, dimension, distance, members. Schematic HUD: check counts, materials. Look
   choices (Durability's look, Target's meters) and behavior settings stay
   in the settings table only; Target's health, armor and growth have no off
   state, so no switch. The element is measured every frame, so it takes its

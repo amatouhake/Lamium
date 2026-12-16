@@ -2307,6 +2307,7 @@ window.LAMIUM_DATA = {
  "nav.shapes": ["Shapes","形状","形状","形狀"],
  "nav.hudLayout": ["HUD layout","HUD レイアウト","HUD 布局","HUD 版面配置"],
  "hudEditor.contents": ["Contents","内容","内容","內容"],
+ "hudEditor.moreSettings": ["More settings >","その他の設定 >","更多设置 >","更多設定 >"],
  "hudEditor.look": ["Look","見た目","外观","外觀"],
  "hudEditor.snap": ["Snap to","寄せる","吸附到","貼齊"],
  "hudEditor.hint": ["Click to select, drag to move","クリックで選択、ドラッグで移動","点击选择，拖动移动","點擊選取，拖曳移動"],

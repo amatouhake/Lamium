@@ -444,7 +444,7 @@ void handleClick(SettingsTable::Hit const& hit, bool right) {
     if (right && hit.zone != Zone::Row) return;
     switch (hit.zone) {
     case Zone::Search: clearKeyQuery(); searchFocused_() = true; return;
-    case Zone::Close: screen::close(); return;
+    case Zone::Close: screen::leaveView(); return;
     case Zone::Version: copyVersion_(); return;
     case Zone::Nav: searchFocused_() = false; screen::selectNav(hit.index); return;
     case Zone::Row: break;
@@ -542,7 +542,7 @@ void handleKey(int key) {
     auto* entry = valid(selected) ? &rows[selected] : nullptr;
     int page = std::max(1, displayed.visible - 1);
     switch (key) {
-    case 0x1b: screen::close(); break;
+    case 0x1b: screen::leaveView(); break;
     case 0x08: clearKeyQuery(); break;
     case 0x26: moveSelection(-1); keyboardTip = true; break;
     case 0x28: moveSelection(1); keyboardTip = true; break;
@@ -1240,7 +1240,7 @@ void drawTableHeader(MinecraftUIRenderContext& context, SettingsTable const& t, 
     if (closeHover) fill(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::white,.07f);
     frame(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::keyEdge);
     label(context,t.closeX,t.top+5+boxTextInset(),SettingsTable::closeWidth,
-        translated(nav::headerButtonKey(row_pages::any() && !screen::directToolOpen(), screen::viewFromMap())),
+        translated(nav::headerButtonKey((row_pages::any() && !screen::directToolOpen()) || screen::viewFromEditor(), screen::viewFromMap())),
         closeHover ? palette::text : palette::dim,Align::Center);
     fill(context,t.left,t.top+SettingsTable::headerHeight-1,t.width,1,palette::white,.14f);
 }

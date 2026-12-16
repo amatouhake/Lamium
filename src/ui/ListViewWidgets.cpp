@@ -512,7 +512,7 @@ void drawScrollbar(MinecraftUIRenderContext& context, float x, float top, float 
 }
 void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::ContentsLayout const& layout,
                          std::vector<std::string> const& names, std::vector<bool> const& on, float pointerX, float pointerY,
-                         bool scrollHot) {
+                         bool scrollHot, std::string const& link) {
     auto const& b = layout.box;
     panel(context, b.x, b.y, b.w, b.h, opacity::screen);
     frame(context, b.x, b.y, b.w, b.h, palette::white, .14f);
@@ -533,6 +533,10 @@ void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::Contents
         bool over = pointerX >= t->x + 1 - barReach && pointerX < t->x + 5 && pointerY >= t->top && pointerY < t->top + t->track;
         drawScrollbar(context, t->x + 1, t->top, t->track, thumb.top, thumb.h, scrollHot || over);
     }
+    if (layout.rule) fill(context, b.x + 1, *layout.rule, b.w - 2, 1, palette::white, .14f);
+    auto const& l = layout.link;
+    if (l.contains(pointerX, pointerY)) fill(context, l.x, l.y, l.w, l.h, palette::white, .06f);
+    label(context, l.x + 3, l.y + 1, l.w - 6, link, palette::accent);
 }
 void drawLookPopover(MinecraftUIRenderContext& context, hud_editor::Box box, std::vector<LookPopoverRow> const& rows,
                      float pointerX, float pointerY) {

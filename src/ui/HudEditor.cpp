@@ -32,7 +32,7 @@ namespace {
 // Everything clickable is laid out while drawing and hit-tested on the next
 // press, so drawing and hit testing can never disagree.
 enum class Command { Done, Reset, ResetAll, OpenSnap, OpenContents, OpenLook, Snap, ScaleDown, ScaleUp, ScaleEdit, Background, Shadow,
-                     StandardText, ContentSwitch, LineUp, LineDown, Shown, Panel };
+                     StandardText, ContentSwitch, LineUp, LineDown, Shown, Panel, Settings };
 struct Control { Box box; Command command; int arg = 0; std::string line; };
 enum class Popover { None, Snap, Contents, Look };
 // `under` is what lay under the press; `cycle` when the pressed element was
@@ -152,11 +152,11 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
     std::string resetText = translated("resetShort");
     float snapW = textWidth(context, snapText) + 17, scaleW = textWidth(context, "150%") + 24;
     float lookW = background || shadow || standardText ? textWidth(context, lookText) + 17 : 0;
-    float contentsW = contents.entries.empty() ? 0 : textWidth(context, contentsText) + 17;
+    float contentsW = textWidth(context, contentsText) + 17;
     // The element's reset stands apart from the look controls, behind a divider.
     float resetW = textWidth(context, resetText) + 8;
     float width = pad + snapW + (scaleW ? gap + scaleW : 0) + (lookW ? gap + lookW : 0)
-        + (contentsW ? gap + contentsW : 0) + gap + 1 + gap + resetW + pad;
+        + gap + contentsW + gap + 1 + gap + resetW + pad;
     if (!spot || element.overlaps(Box{spot->x, spot->y, width, barHeight}))
         spot = toolbarSpot(element, width, barHeight, screenW, screenH);
     Box bar{spot->x, spot->y, width, barHeight};
@@ -188,7 +188,7 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
         auto box = add(lookW, Command::OpenLook);
         button(context, box, lookText, hovering(box, px, py), popover == Popover::Look, true);
     }
-    if (contentsW) {
+    {
         auto box = add(contentsW, Command::OpenContents);
         button(context, box, contentsText, hovering(box, px, py), popover == Popover::Contents, true);
     }
@@ -238,7 +238,7 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
             rows.push_back(std::move(row));
         }
         drawLookPopover(context, layout.box, rows, px, py);
-    } else if (popover == Popover::Contents && !contents.entries.empty()) {
+    } else if (popover == Popover::Contents) {
         auto const& entries = contents.entries;
         if (scroll_drag::holding(&contentsFirst)) scroll_drag::follow(py);
         auto layout = layoutContents(*spot, barHeight, static_cast<int>(entries.size()), contents.reorder, contentsFirst,
@@ -261,7 +261,8 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
             if (row.up) controls.push_back({*row.up, Command::LineUp, 0, entry.line});
             if (row.down) controls.push_back({*row.down, Command::LineDown, 0, entry.line});
         }
-        drawContentsPopover(context, layout, names, on, px, py, scroll_drag::holding(&contentsFirst));
+        drawContentsPopover(context, layout, names, on, px, py, scroll_drag::holding(&contentsFirst), translated("hudEditor.moreSettings"));
+        controls.push_back({layout.link, Command::Settings});
         contentsShown = std::move(layout);
     }
     return bar;
@@ -417,6 +418,7 @@ void select(std::optional<HudElementId> id) {
     if (selected != id) { spot.reset(); popover = Popover::None; popoverBox.reset(); contentsShown.reset(); contentsFirst = 0; resetArmed = false; editingScale = false; }
     selected = id;
 }
+std::optional<HudElementId> selection() { return selected; }
 #ifdef LAMIUM_HUD_EDITOR_TRACE
 // While a drag runs: one line a second with the editor's frames, how many saw
 // the pointer move, time in render and between renders, and how far the
@@ -789,6 +791,7 @@ Result press(float x, float y) {
         if (it->command == Command::ScaleEdit && editingScale) return Result::Stay;
         screen::finishEditing();
         if (it->command == Command::Done) return Result::Exit;
+        if (it->command == Command::Settings) return Result::Settings;
         run(*it);
         return Result::Stay;
     }
