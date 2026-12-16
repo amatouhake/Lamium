@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The feature-off toast from an item screen (2026-12-16, L-418)
+
+`303ac08f` (DLL SHA-256
+`c97b8457093e359c6515f6c7b29a0a376accb139b28841f06be3c0a449fb93ab`), 1.26.60.05
+Dev, by the maintainer, in Japanese: with Sorting off, the Sort key (mouse
+button 5) pressed several times in the inventory says so once, right after the
+inventory closes; with Sorting on it sorts without a toast. Not seen: Mass craft
+and the keys used in play with their feature off.
+
 ## PRs 101 to 104 in one build (2026-12-16, L-30, L-173, L-418, L-484, L-485)
 
 `7db016d4` on `verify/pr-101-104` (DLL SHA-256

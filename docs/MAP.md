@@ -396,5 +396,5 @@ Under `src/features/map/` unless stated; pure parts tested in
   upper passages a few blocks above the selected floor are not told apart;
   per-band footprints differ with coverage and render distance.
 - Unchecked in game: [VALIDATION.md](VALIDATION.md) rows "Minimap", "World map", "Waypoints" and the map layer rows; [pre-release checks](backlog/pre-release-checks.md).
-- Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md); [L-249 Show the chunks within simulation distance](backlog/L-249.md); [L-483 Waypoint vertical light beam in the world](backlog/L-483.md); [L-484 Teleport button in the Waypoints screen and World Map side panel](backlog/L-484.md); [L-485 Two-press confirmation on Move here and Move to feet](backlog/L-485.md).
+- Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md); [L-249 Show the chunks within simulation distance](backlog/L-249.md); [L-483 Waypoint vertical light beam in the world](backlog/L-483.md).
 - Whether a custom dimension keeps its number when the add-ons change: unknown.

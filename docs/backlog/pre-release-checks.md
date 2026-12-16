@@ -33,6 +33,20 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
+### Built after 0.11.0
+
+- Screens' small differences (L-418; names saved as typed, the one-press
+  Remove, the switch labels and Sort's feature-off toast seen in Japanese
+  2026-12-16, `7db016d4`, `303ac08f`), not seen: Add waypoint, the minimap
+  keys, Elytra swap and Mass craft with their feature off, Fake offhand's
+  right click staying silent, the labels in the other languages, the
+  failed-save report, the idle-panel click capture.
+- Teleport and Move to feet (L-484, L-485; the screens staying open, the
+  message, the panel's two rows and FreeCamera's feet seen in Japanese
+  2026-12-16, `7db016d4`), not seen: the other languages, narrow and
+  docked widths, servers; not asked about by itself: the second press that
+  confirms Move to feet, Schematics' Placed tab included.
+
 ### Left from 0.11.0
 
 - Icon-only status effects HUD (L-481; the content choices, compact icons,

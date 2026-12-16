@@ -2,6 +2,9 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-485](backlog/done/L-485.md) Two-press confirmation on Move here and Move to feet
+- [L-484](backlog/done/L-484.md) Teleport button in the Waypoints screen and World Map side panel
+- [L-418](backlog/done/L-418.md) Screens: small behavior differences
 - [L-482](backlog/done/L-482.md) Status effects HUD: effects without an icon
 - [L-481](backlog/done/L-481.md) Icon-only status effects HUD
 - [L-479](backlog/done/L-479.md) Panel layout editor: tidy its own panel

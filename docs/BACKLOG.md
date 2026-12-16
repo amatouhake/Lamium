@@ -147,11 +147,11 @@ from the file); never restate them here.
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
    two of the asked-for items: L-414 redstone power (being built); L-483
-   waypoint vertical light beam, L-484 waypoint teleport button and L-485
-   Move here / Move to feet confirmation;
+   waypoint vertical light beam;
    L-436 target card ignore list is parked; L-435 smooth camera turning, L-447
-   paper doll always visible, L-449 entity highlight and L-448 bundle
-   contents are done. Agree open choices before building.
+   paper doll always visible, L-449 entity highlight, L-448 bundle
+   contents, L-484 waypoint teleport button and L-485 Move to feet
+   confirmation are done. Agree open choices before building.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -210,7 +210,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-470](backlog/done/L-470.md) The panels' background opacity in the Panel layout editor (Ready): Built (2026-12-10), not seen in game
-- [L-418](backlog/L-418.md) Screens: small behavior differences (Ready): Built, checked in game 2026-12-16 except the feature-off toast; the failed-save report and idle-panel click capture also not seen in game
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, in progress (from L-342, rechecked in code 2026-11-28)
 - [L-480](backlog/L-480.md) Findings of the 2026-12-12 architecture review (Refactor): Built and seen in game 2026-12-12; only the per-world storage split is left, waiting for its trigger
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
@@ -242,8 +241,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Design): Open, not started (requested on Discord 2026-12-13)
-- [L-484](backlog/L-484.md) Teleport button in the Waypoints screen and World Map side panel (Ready): Built, checked in game 2026-12-16 in Japanese (requested on Discord 2026-12-13)
-- [L-485](backlog/L-485.md) Two-press confirmation on Move here and Move to feet (Ready): Built, checked in game 2026-12-16 in Japanese (requested on Discord 2026-12-13)
 
 ## Later / parked
 
