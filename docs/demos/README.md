@@ -9,6 +9,7 @@ Text in the demos is Japanese because they were reviewed in Japanese.
 
 | Demo | Status | Notes |
 |---|---|---|
+| [settings-links.html](settings-links.html) | First version (2026-12-16), awaiting review | L-487: the "Settings >" button in the HUD layout editor (on the toolbar before Reset, or beside the name tag's switch) and on the world map (top bar before the close cross, or bottom bar beside Record), for three elements and three screen widths. |
 | [settings.html](settings.html) | Implemented (layout A) | Sidebar + table, switches, key caps. The keymap review's [layout B](settings-keymap-review.html) and the later L-83/L-101 decisions supersede parts of this mockup. |
 | [shapes.html](shapes.html) | Implemented | Draft → create flow, dock button. "Lines + faces" was dropped after review. |
 | [hud.html](hud.html) | Superseded by hud-editor.html | HUD elements, layout editing, target card, toggle toast. Original L-02 to L-04/L-08 proposal; use DESIGN and the editor demo for later rules. |

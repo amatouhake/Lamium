@@ -343,6 +343,7 @@
   //        switches: [names], info, center, list}
   // A dim's chevron is drawn inside its tab (room for it is added); afterTabs are buttons right after the tabs.
   // Returns {dimX: [x...], dimW: [w...], afterX: [x...], afterW: [w...], top, oneRow}. Layer switch symbols are plain spots.
+  // opts.settings: a button before the close cross (a proposal, L-487).
   // opts.measure: draw nothing, return {namedFits, iconFits} (the switches fit in one row with names, as icons).
   L.worldMapTab = (p, x, y, w, h, text, selected) => { // Widgets.cpp drawTab with a height
     if (selected) { L.fill(p, x, y, w, h, 'accent', .18); L.fill(p, x, y + h - 1, w, 1, 'accent'); }
@@ -358,7 +359,8 @@
     const afterGap = (i) => after[i].gap ?? 2;
     const dimsW = 8 + dims.reduce((a, d, i) => a + tabW(i), 0) + afterW.reduce((a, w, i) => a + w + afterGap(i), 0);
     const center = opts.center ?? L.t('worldMap.center'), list = opts.list ?? L.t('worldMap.list');
-    const closeW = 13, rightW = wOf(center) + 3 + wOf(list) + 3 + closeW + 3;
+    const closeW = 13, settingsW = opts.settings ? wOf(opts.settings) + 3 : 0;
+    const rightW = wOf(center) + 3 + wOf(list) + 3 + settingsW + closeW + 3;
     const terrainW = opts.terrain ? wOf(opts.terrain) : 0;
     const switches = opts.switches || [L.t('nav.waypoints'), L.t('nav.schematics'), L.t('nav.shapes')];
     const info = opts.info ?? L.t('worldMap.info');
@@ -402,6 +404,7 @@
     if (opts.terrain) { L.button(p, x, y, terrainW, bh, opts.terrain); x += terrainW; }
     let right = width - 4 - closeW;
     L.button(p, right, 2, closeW, bh, '×');
+    if (opts.settings) { right -= settingsW; L.button(p, right, 2, settingsW - 3, bh, opts.settings); }
     right -= 3 + wOf(list); L.button(p, right, 2, wOf(list), bh, list);
     right -= 3 + wOf(center); L.button(p, right, 2, wOf(center), bh, center);
     if (oneRow) { x = right - 8 - switchesW; y = 2; } else { x = 4; y = rowH + 2; }
@@ -417,7 +420,7 @@
     L.fill(p, ibx + 4, y + 4, 3, 3, 'text');
     if (!compact) L.label(p, ibx + 12, y + 2, ibw - 19, info, { align: 'center' });
     L.chevron(p, ibx + ibw - 8, y + 3, true, 'text');
-    return { dimX, dimW, afterX, afterW, top, oneRow };
+    return { dimX, dimW, afterX, afterW, top, oneRow, compact };
   };
   // ---- World map right-click menu: WorldMap.cpp drawMenu (item height 11, pad 4, head at 0.75) ----
   // worldMapMenu(p, x, y, {head, items: [{text, danger, armed, hover} | {rule: true, line}]}) -> {width, height}.
@@ -481,7 +484,7 @@
   };
   // drawBars' bottom bar (bottomHeight 13): the place under the pointer on the left, the hint at 0.75 before
   // the Record switch, the scale bar (WorldMapView.h scaleBarBlocks, at least 30 units) on the right.
-  L.worldMapBottom = (p, width, height, { where = '', hint = L.t('worldMap.hint'), scale = 1, recording = true } = {}) => {
+  L.worldMapBottom = (p, width, height, { where = '', hint = L.t('worldMap.hint'), scale = 1, recording = true, settings = null } = {}) => {
     const top = height - 13, textY = top + 1 + (L.langCode() === 'ja' ? 0 : 1);
     L.fill(p, 0, top, width, 13, 'panel', S.opacity.floating);
     L.fill(p, 0, top, width, 1, 'white', .14);
@@ -489,7 +492,9 @@
     const scaleText = L.t('worldMap.blocks', blocks), barW = blocks * scale, textW = L.textWidth(scaleText), barX = width - 4 - textW - 4 - barW;
     L.fill(p, barX, top + 8, barW, 1, 'white'); L.fill(p, barX, top + 5, 1, 4, 'white'); L.fill(p, barX + barW - 1, top + 5, 1, 4, 'white');
     L.label(p, width - 4 - textW, textY, textW + 2, scaleText, { color: 'dim' });
-    const recordText = L.t('worldMap.recording'), recordTextW = L.textWidth(recordText), recordW = recordTextW + 4 + W.switchWidth, recordX = barX - 10 - recordW;
+    const recordText = L.t('worldMap.recording'), recordTextW = L.textWidth(recordText), recordW = recordTextW + 4 + W.switchWidth, 
+      settingsW = settings ? L.textWidth(settings) + 8 : 0, recordX = barX - 10 - recordW - (settings ? settingsW + 5 : 0);
+    if (settings) L.button(p, barX - 10 - settingsW, top + 1.5, settingsW, 11, settings); // a proposal, L-487
     L.label(p, recordX, textY, recordTextW + 2, recordText, { color: recording ? 'dim' : 'warning' });
     L.switch(p, recordX + recordTextW + 4, top + 1 + (12 - W.switchHeight) / 2, recording);
     const whereW = where ? L.textWidth(where) : 0;
@@ -524,6 +529,59 @@
       buttons.forEach((b, i) => { L.button(p, bx, py + pad + lines.length * 10 + 2, bw[i], 11, b.text, { kind: b.kind || 'plain', hovered: b.hovered }); bx += bw[i] + 3; });
     }
     return { x: px, y: py, w: pw, h: ph };
+  };
+  // ---- HUD layout editor: HudEditor.cpp drawToolbar and the selected element's name tag ----
+  // hudToolbar(p, element, {scale, look, contents, settings}) -> its box; element: {x, y, w, h} on a stage of
+  // p.size. look / contents: whether the element has that popover. settings: a button before the
+  // divider (a proposal, L-487). Placed by HudEditorLayout.h toolbarSpot.
+  L.hudToolbar = (p, element, { scale = 100, look = false, contents = false, settings = null } = {}) => {
+    const barH = 15, itemH = 11, pad = 2, gap = 3, W0 = p.size.width, H0 = p.size.height;
+    const items = [{ text: L.t('hudEditor.snap'), drop: true }, { scale: true, w: L.textWidth('150%') + 24 }];
+    if (look) items.push({ text: L.t('hudEditor.look'), drop: true });
+    if (contents) items.push({ text: L.t('hudEditor.contents'), drop: true });
+    if (settings) items.push({ text: settings });
+    items.push({ divider: true, w: 1 }, { text: L.t('resetShort') });
+    for (const i of items) i.w ??= L.textWidth(i.text) + (i.drop ? 17 : 8);
+    const w = 2 * pad + items.reduce((a, i) => a + i.w, 0) + gap * (items.length - 1);
+    const below = element.y + element.h + 5 + barH <= H0;
+    const x0 = Math.min(Math.max(element.x, 2), Math.max(2, W0 - w - 2));
+    const y0 = Math.min(Math.max(below ? element.y + element.h + 5 : element.y - 5 - barH, 2), Math.max(2, H0 - barH - 2));
+    L.fill(p, x0, y0, w, barH, 'panel', S.opacity.screen);
+    L.frame(p, x0, y0, w, barH, 'white', .14);
+    let x = x0 + pad;
+    const y = y0 + 2;
+    for (const i of items) {
+      if (i.divider) L.fill(p, x, y0 + 3, 1, barH - 6, 'white', .14);
+      else if (i.scale) L.stepper(p, x, y, i.w, itemH, scale + '%', { numeric: true, cell: 10 });
+      else {
+        L.button(p, x, y, i.w, itemH, i.drop ? '' : i.text);
+        if (i.drop) { L.label(p, x, y + 2, i.w - 9, i.text, { align: 'center' }); L.chevron(p, x + i.w - 9, y + 3, true, 'text'); }
+      }
+      x += i.w + gap;
+    }
+    return { x: x0, y: y0, w, h: barH };
+  };
+  // hudTag(p, element, name, {shown, settings}): the selected element's frame and its tag above or below it,
+  // with the show switch on the side away from the anchor (nameTag, splitTag). settings: a button joined
+  // beyond the switch (a proposal, L-487).
+  L.hudTag = (p, element, name, { shown = null, settings = null } = {}) => {
+    const right = element.x + element.w / 2 > p.size.width * .6, h = 11, y = element.y - h - 2 >= 0 ? element.y - h - 2 : element.y + element.h + 2;
+    L.frame(p, element.x - 1, element.y - 1, element.w + 2, element.h + 2, 'accent', .9);
+    const parts = [{ name, w: L.textWidth(name) + 6 }];
+    if (shown !== null) parts.push({ toggle: true, w: W.switchWidth + 4 });
+    if (settings) parts.push({ settings, w: L.textWidth(settings) + 8 });
+    const total = parts.reduce((a, i) => a + i.w, 0);
+    let x = right ? element.x + element.w + 1 - total : element.x - 1;
+    if (right) parts.reverse();
+    for (const i of parts) {
+      if (i.settings) L.button(p, x, y, i.w, h, i.settings);
+      else {
+        L.fill(p, x, y, i.w, h, 'accent');
+        if (i.toggle) L.switch(p, x + 2, y + (h - W.switchHeight) / 2, shown);
+        else L.label(p, x + 3, y + 2, i.w - 3, i.name, { color: 'panel', shadow: false });
+      }
+      x += i.w;
+    }
   };
   // ---- Stage: a GUI-unit canvas scaled to its column ----
   // stage(container, {width, height, world}) -> the element to draw on (1 px = 1 GUI unit).

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画面から設定へのボタン（L-487）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>画面から設定へのボタン（L-487）</h1>
+    <p class="lk-lede">HUD レイアウトとワールドマップから、その設定へ直接移る「設定 &gt;」ボタンの置き場所を決めます。どちらも左が今の画面で、残りが案です。</p>
+    <p class="lk-meta">L-487 · 2026-12-16 · 決めること: ボタンの場所 2 つ</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <h2>1. HUD レイアウト</h2>
+  <div class="lk-controls" id="hudControls"></div>
+  <div id="hud"></div>
+  <h2>2. ワールドマップ</h2>
+  <div class="lk-controls" id="mapControls"></div>
+  <div id="map"></div>
+  <p class="lk-note" id="fit"></p>
+  <section class="lk-box">
+    <b>どの案でも同じこと</b>
+    <ul>
+      <li>押すと設定画面が開き、その機能の行が選ばれて、項目が開いた状態になります。HUD レイアウトでは選んでいる要素の機能、ワールドマップでは「ワールドマップ」の行です。</li>
+      <li>設定で Esc を押すと、元の画面に戻ります。設定キー（L）なら全部閉じます。</li>
+      <li>HUD レイアウトのボタンは、要素を選んでいるときだけ出ます。チャットなどゲームの HUD では、その置き場所の設定がある行に移ります。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li><b>HUD レイアウト: A（ツールバー）か B（名札の横）か。</b>おすすめは A です。要素を調整するボタンが 1 か所にまとまります。B はツールバーが短いままですが、小さい要素では名札が要素よりずっと長くなります。</li>
+      <li><b>ワールドマップ: A（上のバー）か B（下のバー）か。</b>おすすめは B です。A は画面を開くボタン（一覧、閉じる）と並びますが、上のバーが長くなり、幅 480 の日本語ではウェイポイントなどのスイッチから名前が消えて記号だけになります（427 では今も記号だけ、640 では変わりません）。B は上のバーがそのままで、「記録」と同じく設定にかかわるものが並びます。</li>
+    </ul>
+  </section>
+  <section class="lk-box">
+    <b>見るときの注意</b>
+    <ul>
+      <li>ボタンとバーはコード（HudEditor.cpp・WorldMap.cpp）と同じ寸法です。地形、ミニマップの中身、情報 HUD の文字は仮のものです。</li>
+      <li>文字の幅はゲームのフォントと少し違うので、マップの「1 段に入るか」は目安です。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// Everything the reader can switch lives in `state`; draw() redraws from it.
+const state = { element: 'minimap', width: 480 };
+const ELEMENTS = [['minimap', 'ミニマップ'], ['infoHud', '情報 HUD'], ['chat', 'チャット（ゲームの HUD）']];
+const WIDTHS = [[427, '427'], [480, '480'], [640, '640']];
+const HUD = { width: 427, height: 240 };
+const link = () => Lamium.t('band.offSettings');
+
+function hudScreen(stage, { toolbar = null, tag = null } = {}) {
+  let box, name, look = true, contents = true;
+  if (state.element === 'minimap') {
+    box = { x: 320, y: 18, w: 90, h: 90 };
+    Lamium.minimapFrame(stage, box.x, box.y, { side: 90, compass: false });
+    name = Lamium.t('feature.minimap');
+  } else if (state.element === 'infoHud') {
+    box = { x: 6, y: 18, w: 76, h: 30 };
+    ['FPS 60', 'X 128  Y 64  Z -240', 'TPS 20.0'].forEach((t, i) => Lamium.label(stage, box.x, box.y + 1 + i * 10, 120, t));
+    box.w = Math.ceil(Lamium.textWidth('X 128  Y 64  Z -240'));
+    name = Lamium.t('feature.infoHud');
+  } else {
+    box = { x: 4, y: 130, w: 150, h: 40 };
+    Lamium.fill(stage, box.x, box.y, box.w, box.h, 'shade', .5);
+    ['Steve: hello', 'Alex: hi'].forEach((t, i) => Lamium.label(stage, box.x + 3, box.y + 18 + i * 10, 140, t));
+    name = Lamium.t('chatPosition');
+    look = contents = false;
+  }
+  Lamium.hudTag(stage, box, name, { shown: true, settings: tag });
+  Lamium.hudToolbar(stage, box, { look, contents, settings: toolbar });
+}
+function mapScreen(stage, { top = null, bottom = null } = {}) {
+  const { width, height } = stage.size;
+  const bar = Lamium.worldMapBar(stage, width, {
+    dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }, { text: Lamium.t('worldMap.nether') }, { text: Lamium.t('worldMap.end') }],
+    terrain: Lamium.t('worldMap.surface'), settings: top,
+  });
+  Lamium.worldMapTerrain(stage, 0, bar.top, width, height - bar.top - 13, { cx: 0, cz: 0, scale: .5 });
+  Lamium.worldMapBottom(stage, width, height, { where: 'X 128  Y 64  Z -240', scale: .5, settings: bottom });
+  return bar;
+}
+function controls() {
+  const c = document.getElementById('controls'), h = document.getElementById('hudControls'), m = document.getElementById('mapControls');
+  for (const e of [c, h, m]) e.replaceChildren();
+  Lamium.page.languages(c, () => { controls(); draw(); });
+  Lamium.page.choice(h, '選んでいる要素', ELEMENTS, state.element, (v) => { state.element = v; draw(); });
+  Lamium.page.choice(m, '画面の幅（GUI の単位）', WIDTHS, state.width, (v) => { state.width = v; draw(); });
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('hud'), [
+    { kind: 'today', title: '設定へは行けない', ...HUD, draw: (s) => hudScreen(s) },
+    { kind: 'proposal', title: 'A: ツールバーの「リセット」の手前（おすすめ）', ...HUD, note: '調整するボタンの続きに置きます。リセットは今までどおり区切りの右です。', draw: (s) => hudScreen(s, { toolbar: link() }) },
+    { kind: 'proposal', title: 'B: 名札の表示スイッチの横', ...HUD, note: 'ツールバーは今のままです。', draw: (s) => hudScreen(s, { tag: link() }) },
+  ]);
+  const size = { width: state.width, height: Math.round(state.width * 9 / 16) }, bars = [];
+  Lamium.page.compare(document.getElementById('map'), [
+    { kind: 'today', title: '設定へは行けない', ...size, draw: (s) => { bars[0] = mapScreen(s); } },
+    { kind: 'proposal', title: 'A: 上のバー、「一覧」と「×」の間', ...size, note: '画面を開くボタンの並びに置きます。', draw: (s) => { bars[1] = mapScreen(s, { top: link() }); } },
+    { kind: 'proposal', title: 'B: 下のバー、「記録」の右（おすすめ）', ...size, note: '上のバーは今のままです。下の操作説明は、入らないと消えます。', draw: (s) => { mapScreen(s, { bottom: link() }); } },
+  ]);
+  const form = (b) => (b.oneRow ? '1 段' : '2 段') + (b.compact ? '・スイッチは記号だけ' : '・スイッチは名前つき');
+  document.getElementById('fit').textContent = bars[1] ? `幅 ${state.width} の上のバー: 今は${form(bars[0])}、A は${form(bars[1])}。` : '';
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

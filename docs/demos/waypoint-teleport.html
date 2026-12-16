@@ -302,10 +302,10 @@ function drawWorldMap(stage, proposal) {
     drawTeleportButton(stage, x, y, Math.min(inner, Math.max(56, textButtonWidth(TELEPORT()))));
     y += 13;
   }
-  const openW = Math.min(inner, textButtonWidth(L.t('worldMap.openScreen')));
+  const openW = Math.min(inner, textButtonWidth(L.t('worldMap.openWaypoints')));
   const deleteW = Math.min(inner - openW - 3, armedWidth(L.t('worldMap.delete'), L.t('confirm.delete')));
   if (y + 12 < bottom) {
-    L.button(stage, x, y, openW, 11, L.t('worldMap.openScreen'));
+    L.button(stage, x, y, openW, 11, L.t('worldMap.openWaypoints'));
     L.button(stage, x + openW + 3, y, deleteW, 11, L.t('worldMap.delete'), { kind: 'danger', hovered: true });
   } else {
     L.fill(stage, x, bottom - 5, inner, 3, 'warning', .45);
