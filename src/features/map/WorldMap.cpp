@@ -262,6 +262,9 @@ std::optional<PlayerSpot> sourceSpot() {
     return playerSpot();
 }
 bool cameraAvailable() { return freeCameraSpot().has_value(); }
+bool finiteSpot(std::optional<PlayerSpot> const& spot) {
+    return spot && std::isfinite(spot->x) && std::isfinite(spot->y) && std::isfinite(spot->z);
+}
 // The player's place seen from another dimension: the Nether is 1/8 scale.
 std::optional<std::pair<double, double>> playerOn(int dimension) {
     auto spot = playerSpot();
@@ -669,20 +672,26 @@ Request panelAction(Hit const& hit) {
         });
         break;
     }
-    case Target::MoveHere:
+    case Target::MoveHere: {
         if (!state.moveArmed) { state.moveArmed = true; break; }
         state.moveArmed = false;
-        if (auto spot = playerSpot())
+        // FreeCamera's virtual feet while it owns the view, like the Waypoints
+        // screen's Move to feet; the body's feet otherwise (L-485).
+        auto spot = freeCameraSpot();
+        if (!finiteSpot(spot)) spot = playerSpot();
+        if (spot)
             changeSelected([&](Waypoint& w) {
                 w.x = blockFloor(spot->x); w.y = blockFloor(spot->y); w.z = blockFloor(spot->z);
                 w.dimension = spot->dimension;
             });
         break;
+    }
     case Target::Teleport:
+        // The map stays open and the arrow moves (L-484).
         if (auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr; w && state.client)
             if (auto target = teleportTarget(*state.client, w->x, w->y, w->z, w->dimension);
                 target && sendTeleport(*state.client, *target))
-                request.kind = Request::Kind::CloseAll;
+                say(ui::translated("worldMap.teleported", target->x, target->y, target->z));
         break;
     case Target::Temporary: changeSelected([](Waypoint& w) { w.temporary = !w.temporary; }); break;
     case Target::Swatch: changeSelected([&](Waypoint& w) { w.color = clampColor(hit.item); }); break;
@@ -890,7 +899,7 @@ Request chooseMenu(int index) {
     }
     case MenuItem::Teleport:
         if (auto target = menuTeleportTarget(menu, set); target && sendTeleport(*state.client, *target))
-            request.kind = Request::Kind::CloseAll;
+            say(ui::translated("worldMap.teleported", target->x, target->y, target->z));
         break;
     case MenuItem::CopyCoordinates:
         if (w) copyCoordinates(w->x, w->y, w->z, true);
@@ -2106,13 +2115,13 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, target, item));
         return bw;
     };
-    auto smallMove = [&](float sx, float sy, float width, std::string text, std::string confirm) {
-        // Move here holds both its labels, so arming moves nothing (L-485).
-        float bw = std::min(width, ui::armedWidth(context, text, confirm, 8));
-        bool over = hovering(sx, sy, bw, buttonHeight);
-        ui::drawButton(context, sx, sy, bw, buttonHeight, ui::armedLabel(context, text, confirm, state.moveArmed, bw), over);
-        state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, Target::MoveHere, 0));
-        return bw;
+    // Move to feet and Teleport: one row each, the panel's full width (L-484).
+    // Move to feet arms in place; the width holds both its labels (L-485).
+    auto wide = [&](float sx, float sy, float width, std::string text, Target target, std::string confirm = {}) {
+        bool over = hovering(sx, sy, width, buttonHeight);
+        if (!confirm.empty()) text = ui::armedLabel(context, text, confirm, state.moveArmed, width);
+        ui::drawButton(context, sx, sy, width, buttonHeight, std::move(text), over);
+        state.hits.push_back(world_layout::hit({sx, sy, width, buttonHeight}, target, 0));
     };
     if (auto const* area = state.selected ? areaOf(*state.selected) : nullptr) {
         // A placement or a shape: what it covers, shown or not, and its own screen.
@@ -2167,11 +2176,11 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         y += 12;
     }
     if (y + 12 < bottom) {
-        smallMove(x, y, inner, ui::translated("waypoint.moveHere"), ui::translated("confirm.moveHere"));
+        wide(x, y, inner, ui::translated("waypoint.moveHere"), Target::MoveHere, ui::translated("confirm.moveToFeet"));
         y += 13;
     }
     if (state.client && canTeleportTo(*state.client, p.dimension) && y + 12 < bottom) {
-        small(x, y, inner, ui::translated("worldMap.teleport"), Target::Teleport, 0);
+        wide(x, y, inner, ui::translated("worldMap.teleport"), Target::Teleport);
         y += 13;
     }
     if (y + 12 < bottom) {
