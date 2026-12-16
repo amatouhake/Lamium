@@ -420,7 +420,7 @@
     L.fill(p, ibx + 4, y + 4, 3, 3, 'text');
     if (!compact) L.label(p, ibx + 12, y + 2, ibw - 19, info, { align: 'center' });
     L.chevron(p, ibx + ibw - 8, y + 3, true, 'text');
-    return { dimX, dimW, afterX, afterW, top, oneRow, compact };
+    return { dimX, dimW, afterX, afterW, top, oneRow, compact, info: { x: ibx, y, w: ibw, h: bh } };
   };
   // ---- World map right-click menu: WorldMap.cpp drawMenu (item height 11, pad 4, head at 0.75) ----
   // worldMapMenu(p, x, y, {head, items: [{text, danger, armed, hover} | {rule: true, line}]}) -> {width, height}.
@@ -494,13 +494,35 @@
     L.label(p, width - 4 - textW, textY, textW + 2, scaleText, { color: 'dim' });
     const recordText = L.t('worldMap.recording'), recordTextW = L.textWidth(recordText), recordW = recordTextW + 4 + W.switchWidth, 
       settingsW = settings ? L.textWidth(settings) + 8 : 0, recordX = barX - 10 - recordW - (settings ? settingsW + 5 : 0);
-    if (settings) L.button(p, barX - 10 - settingsW, top + 1.5, settingsW, 11, settings); // a proposal, L-487
+    if (settings) { // a proposal, L-487: a link behind a thin line, no button box
+      L.fill(p, barX - 10 - settingsW, top + 4, 1, 6, 'white', .3);
+      L.label(p, barX - 10 - settingsW + 5, textY, settingsW, settings, { color: 'accent' });
+    }
     L.label(p, recordX, textY, recordTextW + 2, recordText, { color: recording ? 'dim' : 'warning' });
     L.switch(p, recordX + recordTextW + 4, top + 1 + (12 - W.switchHeight) / 2, recording);
     const whereW = where ? L.textWidth(where) : 0;
     L.label(p, 4, textY, Math.max(1, Math.min(whereW + 2, recordX - 12)), where, { color: 'dim' });
     const hintW = L.textWidth(hint) * .75;
     if (recordX - 10 - hintW >= 4 + whereW + 10) L.labelScaled(p, recordX - 10 - hintW, top + 3, hintW + 2, hint, .75, { color: 'faint', shadow: false });
+  };
+  // worldMapInfo(p, bar, {link}): WorldMap.cpp drawInfoPanel under the Information button of the bar
+  // worldMapBar returned. link: a last row to the settings (a proposal, L-487).
+  L.worldMapInfo = (p, bar, { link = null } = {}) => {
+    const w = 160, rowH = 16, rows = ['feature.slimeChunks', 'feature.radar'], linkH = link ? rowH + 1 : 0, h = rows.length * rowH + 4 + linkH;
+    const x = Math.min(Math.max(bar.info.x, 3), p.size.width - 3 - w), y = bar.info.y + bar.info.h + 1 > bar.top + 1 ? bar.info.y + bar.info.h + 1 : bar.top + 1;
+    L.fill(p, x, y, w, h, 'panel', S.opacity.floating);
+    L.frame(p, x, y, w, h, 'keyEdge');
+    rows.forEach((key, i) => {
+      const ry = y + 2 + i * rowH;
+      L.fill(p, x + 5, ry + rowH / 2 - 1, 3, 3, 'text');
+      L.label(p, x + 17, ry + 4, w - 60, L.t(key));
+      L.switch(p, x + w - 5 - W.switchWidth, ry + (rowH - W.switchHeight) / 2, false);
+    });
+    if (link) {
+      L.rule(p, x + 1, y + 2 + rows.length * rowH, w - 2);
+      L.label(p, x + 17, y + 3 + rows.length * rowH + 4, w - 22, link, { color: 'accent' });
+    }
+    return { x, y, w, h };
   };
   // ListViewWidgets.cpp drawNotice: a 12-unit box centred on centerX; over the world at the screen opacity.
   L.notice = (p, centerX, y, maxWidth, text, { warns = false, overWorld = true } = {}) => {
@@ -534,8 +556,8 @@
   // hudToolbar(p, element, {scale, look, contents, settings}) -> its box; element: {x, y, w, h} on a stage of
   // p.size. look / contents: whether the element has that popover. settings: a button before the
   // divider (a proposal, L-487). Placed by HudEditorLayout.h toolbarSpot.
-  L.hudToolbar = (p, element, { scale = 100, look = false, contents = false, settings = null } = {}) => {
-    const barH = 15, itemH = 11, pad = 2, gap = 3, W0 = p.size.width, H0 = p.size.height;
+  L.hudToolbar = (p, element, { scale = 100, look = false, contents = false, settings = null, open = false } = {}) => {
+    const openText = open ? L.t('hudEditor.contents') : null, barH = 15, itemH = 11, pad = 2, gap = 3, W0 = p.size.width, H0 = p.size.height;
     const items = [{ text: L.t('hudEditor.snap'), drop: true }, { scale: true, w: L.textWidth('150%') + 24 }];
     if (look) items.push({ text: L.t('hudEditor.look'), drop: true });
     if (contents) items.push({ text: L.t('hudEditor.contents'), drop: true });
@@ -555,27 +577,62 @@
       else if (i.scale) L.stepper(p, x, y, i.w, itemH, scale + '%', { numeric: true, cell: 10 });
       else {
         L.button(p, x, y, i.w, itemH, i.drop ? '' : i.text);
-        if (i.drop) { L.label(p, x, y + 2, i.w - 9, i.text, { align: 'center' }); L.chevron(p, x + i.w - 9, y + 3, true, 'text'); }
+        if (i.drop) {
+          const open = i.text === openText;
+          if (open) L.button(p, x, y, i.w, itemH, '', { kind: 'primary' });
+          L.label(p, x, y + 2, i.w - 9, i.text, { align: 'center' }); L.chevron(p, x + i.w - 9, y + 3, true, 'text');
+        }
       }
       x += i.w + gap;
     }
-    return { x: x0, y: y0, w, h: barH };
+    return { x: x0, y: y0, w, h: barH, below };
+  };
+  // hudContents(p, bar, rows, {reorder, link}): the Contents popover under the toolbar hudToolbar returned:
+  // HudContents.h layoutContents over HudEditorLayout.h popoverSpot, ListViewWidgets.cpp drawContentsPopover.
+  // rows: [{name, on}]. link: a last row to the settings, kept in place while the rows scroll (a proposal, L-487).
+  L.hudContents = (p, bar, rows, { reorder = false, link = null } = {}) => {
+    const w = 136, rowH = 12, W0 = p.size.width, H0 = p.size.height, linkH = link ? rowH + (rows.length ? 3 : 0) : 0;
+    const want = rows.length * rowH + 6 + linkH, roomBelow = Math.max(0, H0 - (bar.y + bar.h + 2) - 2), roomAbove = Math.max(0, bar.y - 4);
+    const under = bar.below ? roomBelow >= want || roomBelow >= roomAbove : !(roomAbove >= want || roomAbove >= roomBelow);
+    const visible = Math.min(rows.length, Math.floor((Math.min(want, under ? roomBelow : roomAbove) - 6 - linkH) / rowH));
+    const h = visible * rowH + 6 + linkH, x = Math.min(Math.max(bar.x, 2), W0 - w - 2), y = under ? bar.y + bar.h + 2 : bar.y - 2 - h;
+    L.fill(p, x, y, w, h, 'panel', S.opacity.screen);
+    L.frame(p, x, y, w, h, 'white', .14);
+    const scroll = visible < rows.length, right = x + w - 4 - (scroll ? 4 : 0);
+    rows.slice(0, visible).forEach((row, i) => {
+      const ry = y + 3 + i * rowH, sx = right - W.switchWidth;
+      L.switch(p, sx, ry + (rowH - W.switchHeight) / 2, row.on);
+      L.label(p, x + 5, ry + 2, (reorder ? sx - 28 : sx) - x - 8, row.name);
+      if (reorder) for (const up of [true, false]) {
+        const ax = sx - (up ? 24 : 13), color = (up ? i > 0 : i + 1 < rows.length) ? 'dim' : 'off';
+        for (let k = 0; k < 3; k++) L.fill(p, ax + 2 - k, ry + 4 + (up ? k : 2 - k), 1 + 2 * k, 1, color);
+      }
+    });
+    if (scroll) L.scrollbar(p, x + w - 4, y + 3, visible * rowH, y + 3, Math.max(6, visible * rowH * visible / rows.length));
+    if (link) {
+      if (rows.length) L.rule(p, x + 1, y + h - 3 - rowH - 2, w - 2);
+      L.label(p, x + 5, y + h - 3 - rowH + 2, w - 10, link, { color: 'accent' });
+    }
+    return { x, y, w, h };
   };
   // hudTag(p, element, name, {shown, settings}): the selected element's frame and its tag above or below it,
   // with the show switch on the side away from the anchor (nameTag, splitTag). settings: a button joined
-  // beyond the switch (a proposal, L-487).
+  // beyond the switch, behind a thin line on the same tag (a proposal, L-487).
   L.hudTag = (p, element, name, { shown = null, settings = null } = {}) => {
     const right = element.x + element.w / 2 > p.size.width * .6, h = 11, y = element.y - h - 2 >= 0 ? element.y - h - 2 : element.y + element.h + 2;
     L.frame(p, element.x - 1, element.y - 1, element.w + 2, element.h + 2, 'accent', .9);
     const parts = [{ name, w: L.textWidth(name) + 6 }];
     if (shown !== null) parts.push({ toggle: true, w: W.switchWidth + 4 });
-    if (settings) parts.push({ settings, w: L.textWidth(settings) + 8 });
+    if (settings) parts.push({ settings, w: L.textWidth(settings) + 9 });
     const total = parts.reduce((a, i) => a + i.w, 0);
     let x = right ? element.x + element.w + 1 - total : element.x - 1;
     if (right) parts.reverse();
     for (const i of parts) {
-      if (i.settings) L.button(p, x, y, i.w, h, i.settings);
-      else {
+      if (i.settings) {
+        L.fill(p, x, y, i.w, h, 'accent');
+        L.fill(p, right ? x + i.w - 1 : x, y + 2, 1, h - 4, 'panel', .5);
+        L.label(p, right ? x : x + 1, y + 2, i.w - 1, i.settings, { color: 'panel', align: 'center', shadow: false });
+      } else {
         L.fill(p, x, y, i.w, h, 'accent');
         if (i.toggle) L.switch(p, x + 2, y + (h - W.switchHeight) / 2, shown);
         else L.label(p, x + 3, y + 2, i.w - 3, i.name, { color: 'panel', shadow: false });
