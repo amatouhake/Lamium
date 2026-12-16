@@ -205,9 +205,11 @@ std::string actionBindingName(IClientInstance& client, input::Action action) {
 void executeAction(IClientInstance& client, input::Action action) {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || ui::ownsInput()) return;
-    // Off with its feature, a key says so (L-418).
+    // Off with its feature, a key says so (L-418); over an item screen once that closes.
     if (auto name = ui::offFeatureOfKey(action, runtime.preferences()); !name.empty()) {
-        ui::showMessageToast(ui::translated("featureOff", ui::translated(name)));
+        auto message = ui::translated("featureOff", ui::translated(name));
+        if (gameplayScreen(client.getScreenName())) ui::showMessageToast(std::move(message));
+        else ui::showMessageToastAfterScreen(std::move(message));
         return;
     }
     // Sorting validates its container/text-input context in requestSort.

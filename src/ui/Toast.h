@@ -85,6 +85,11 @@ public:
         if (queue.size() >= maxHeld) queue.erase(queue.begin());
         queue.push_back(std::move(held));
     }
+    // A key pressed again and again says the same once, counted from the last press.
+    void holdOnce(Held held) {
+        std::erase_if(queue, [&](Held const& h) { return h.text == held.text; });
+        hold(std::move(held));
+    }
     // The next one to show, oldest first; those past `maxAge` at `now` go first.
     std::optional<Held> next(double now) {
         std::erase_if(queue, [now](Held const& h) { return !(now - h.raisedAt <= maxAge); });
@@ -106,6 +111,9 @@ void beginToastGroup();
 void endToastGroup();
 void showMessageToast(std::string message, double seconds = Toast::duration);
 void showWarningToast(std::string message, double seconds = 6);
+// A message raised by a key on an item screen, where the HUD is not drawn: shown once the screen closes, one
+// time however often the key was pressed (L-418).
+void showMessageToastAfterScreen(std::string message);
 std::optional<Toast::Visible> currentToggleToast(double now);
 // The settings screen says when it opens and closes: message and warning toasts wait meanwhile (ToastHold).
 void holdToasts(bool held);

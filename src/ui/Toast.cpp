@@ -28,6 +28,10 @@ void showMessageToast(std::string message, double seconds) {
     if (held(message, seconds, false)) return;
     activeToast.show(std::move(message), false, toastNow(), true, seconds);
 }
+void showMessageToastAfterScreen(std::string message) {
+    std::lock_guard lock(holdMutex);
+    toastHold.holdOnce({std::move(message), Toast::duration, false, toastNow()});
+}
 void showWarningToast(std::string message, double seconds) {
     if (held(message, seconds, true)) return;
     activeToast.show(std::move(message), false, toastNow(), true, seconds, true);

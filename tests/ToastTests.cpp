@@ -69,6 +69,13 @@ void toastTests() {
         check(kept && kept->text == "New" && hold.empty(), "a toast that waited longer than a minute is dropped");
         for (int i = 0; i < 10; ++i) hold.hold({std::to_string(i), 1.5, false, 0});
         check(hold.next(0)->text == "2", "only the latest few wait");
+        hold.clear();
+        hold.holdOnce({"Sort is off", 1.5, false, 0});
+        hold.hold({"Restored", 1.5, false, 0});
+        hold.holdOnce({"Sort is off", 1.5, false, 50});
+        auto other = hold.next(ToastHold::maxAge + 1);
+        check(other && other->text == "Sort is off" && hold.empty(),
+              "a key's answer waits once, counted from its last press (L-418)");
     }
     check(toastNow() > 0, "toast clock advances");
 }
