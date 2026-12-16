@@ -174,7 +174,7 @@ from the file); never restate them here.
 7. **Placement/breaking:** L-15 breaking and placement restrictions
    (breaking redesign before placement); L-59 held placement style waits for the maintainer's go-ahead.
 8. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
-   initiation, L-30 dragon hitboxes, L-105 profiling.
+   initiation, L-105 profiling.
    L-105's measured costs in Lamium: L-429 map recording, L-428 Debug
    View, L-433 HUD; left of L-426's ghost draws: L-431 far translucent
    sections, L-432 smaller stages.
@@ -226,7 +226,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
 - [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
-- [L-30](backlog/L-30.md) Ender Dragon multipart hitboxes on Bedrock (Ready): Built and checked in game 2026-12-16; the smoother tail not checked yet
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs are L-428, L-429 and L-433 (L-426 and L-427 done); the game's side (render distance, mob drawing) is not taken up

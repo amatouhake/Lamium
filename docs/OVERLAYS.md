@@ -200,7 +200,7 @@ Dragon draws its eight damage boxes instead of its coarse box, eye and look
 line: the parts white, the head red, each part moved between ticks by its
 own offset from the dragon as the eye marker is; on a game whose dragon layout is not
 checked it keeps the coarse box
-([L-30 Ender Dragon multipart hitboxes on Bedrock](backlog/L-30.md)).
+([L-30 Ender Dragon multipart hitboxes on Bedrock](backlog/done/L-30.md)).
 
 ### Entity highlight (L-449)
 

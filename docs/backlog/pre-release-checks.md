@@ -35,6 +35,9 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Built after 0.11.0
 
+- Ender Dragon part hitboxes (L-30; the eight boxes following it smoothly
+  in flight seen 2026-12-16, `ca37463a`), not seen: the edge of the hitbox
+  distance, perching, servers.
 - Screens' small differences (L-418; names saved as typed, the one-press
   Remove, the switch labels and Sort's feature-off toast seen in Japanese
   2026-12-16, `7db016d4`, `303ac08f`), not seen: Add waypoint, the minimap

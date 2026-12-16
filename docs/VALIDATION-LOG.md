@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Ender Dragon parts between ticks (2026-12-16, L-30)
+
+`ca37463a` (DLL SHA-256
+`0ecffe6de807f8ffc393ebf2a178681cae8d66771ce91bf9330e69ab37a03884`), 1.26.60.05
+Dev, by the maintainer: the three tail boxes move smoothly on a flying dragon; the
+head, neck, body and wing boxes stay on it without drifting or lagging; other mobs'
+boxes, eye markers and look lines as before. Not seen: the edge of the hitbox
+distance, perching, servers.
+
 ## The feature-off toast from an item screen (2026-12-16, L-418)
 
 `303ac08f` (DLL SHA-256

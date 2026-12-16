@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-30](backlog/done/L-30.md) Ender Dragon multipart hitboxes on Bedrock
 - [L-485](backlog/done/L-485.md) Two-press confirmation on Move here and Move to feet
 - [L-484](backlog/done/L-484.md) Teleport button in the Waypoints screen and World Map side panel
 - [L-418](backlog/done/L-418.md) Screens: small behavior differences
