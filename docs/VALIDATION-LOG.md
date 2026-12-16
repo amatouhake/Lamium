@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The same actions, the way back and the links to settings (2026-12-16, L-486, L-487)
+
+`dda4f24e` (DLL SHA-256
+`e99bcda6db2311bf0ff87d9ea7c8b1268702a1846aaae3c67e91ca5d3f4d6e57`), 1.26.60.05
+Dev, by the maintainer, in Japanese, all ten checks passed. World map: a shape and a
+placement have Select, hide/show, open and Delete (two presses) in the right-click
+menu, open and Delete in the side panel; a waypoint's two buttons there read in full;
+Shapes and Schematics opened from the map return to it with its view kept, by Esc and
+by "< Map"; settings, map, Shapes close one at a time with Esc; "Settings >" in the
+bottom bar opens the World map row and comes back, and Record beside it still works.
+HUD layout editor: "More settings >" in Contents opens the element's settings and comes
+back with it selected; the row stays while the Info HUD's lines scroll; the player
+list's four switches; Chat shows the link alone and opens its row. The Settings key
+closes everything from the map, the HUD layout editor and Shapes opened from the map,
+and not while a name is typed. Noted by the maintainer: the link row's highlight leaves
+an uneven gap to the popover's frame; Chat and the other game parts are not in the
+editor while the Game HUD is off or they are left as the game's. Not seen: the other
+languages, Pocket UI, the link of every element, the schematic HUD's switches.
+
 ## The nearest beacon's range (2026-12-16, L-173)
 
 `e1ca4c39` (DLL SHA-256

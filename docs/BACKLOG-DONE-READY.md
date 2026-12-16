@@ -2,6 +2,8 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-487](backlog/done/L-487.md) Links from a screen to its settings
+- [L-486](backlog/done/L-486.md) The same actions and the same way back on every screen
 - [L-173](backlog/done/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved
 - [L-30](backlog/done/L-30.md) Ender Dragon multipart hitboxes on Bedrock
 - [L-485](backlog/done/L-485.md) Two-press confirmation on Move here and Move to feet
