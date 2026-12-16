@@ -208,7 +208,7 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
         auto at = popoverSpot(*spot, barHeight, w, h, screenW, screenH);
         popoverBox = Box{at.x, at.y, w, h};
         panel(context, at.x, at.y, w, h, opacity::screen);
-        frame(context, at.x, at.y, w, h, palette::white, .14f);
+        frame(context, at.x, at.y, w, h, palette::keyEdge);
         for (int i = 0; i < 9; ++i) {
             Box cell{at.x + 6 + (i % 3) * (cellW + cellGap), at.y + 6 + (i / 3) * (cellH + cellGap), cellW, cellH};
             bool on = static_cast<int>(current.anchor) == i;

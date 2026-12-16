@@ -29,18 +29,18 @@ inline LookLayout layoutLook(Spot toolbar, float toolbarH, bool background, bool
     if (standardText) kinds.push_back(LookRow::StandardText);
     if (kinds.empty()) return out;
     constexpr float w = lookWidth, rowH = contentsRowHeight;
-    float const wanted = static_cast<float>(kinds.size()) * rowH + 6;
+    float const wanted = static_cast<float>(kinds.size()) * rowH + 2 * popoverEdge;
     auto at = popoverSpot(toolbar, toolbarH, w, wanted, screenW, screenH);
     // Three rows at most: too little room shows what fits rather than scrolling.
-    int const shown = std::clamp(static_cast<int>((at.h - 6) / rowH), 0, static_cast<int>(kinds.size()));
-    float const h = static_cast<float>(shown) * rowH + 6;
+    int const shown = std::clamp(static_cast<int>((at.h - 2 * popoverEdge) / rowH), 0, static_cast<int>(kinds.size()));
+    float const h = static_cast<float>(shown) * rowH + 2 * popoverEdge;
     if (!toolbar.below || at.y < toolbar.y) at.y = at.y + at.h - h; // Hug the toolbar when opening upward.
     out.box = {at.x, at.y, w, h};
     for (int i = 0; i < shown; ++i) {
         LookItem item;
         item.kind = kinds[static_cast<size_t>(i)];
-        float const ry = at.y + 3 + static_cast<float>(i) * rowH;
-        item.row = {at.x + 2, ry, w - 4, rowH};
+        float const ry = at.y + popoverEdge + static_cast<float>(i) * rowH;
+        item.row = {at.x + popoverEdge, ry, w - 2 * popoverEdge, rowH};
         if (item.kind == LookRow::Background) {
             // Name on the left, the `< value >` stepper on the right.
             item.stepper = {at.x + w - 4 - lookStepperWidth, ry + 1, lookStepperWidth, rowH - 2};

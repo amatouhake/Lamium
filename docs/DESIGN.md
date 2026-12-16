@@ -94,7 +94,7 @@ ones. Lamium's own colors carry one meaning each, everywhere:
 | `accent`, `accentDeep` | On, selected, links, primary buttons |
 | `off` | Switch off track |
 | `knobOn`, `knobOff` | Switch knob |
-| `keyFill`, `keyEdge` | Key caps; plain button fill and edge; `keyEdge` also edges tips, menus and popovers (white at .14 is only for separator lines) |
+| `keyFill`, `keyEdge` | Key caps; plain button fill and edge; `keyEdge` also edges tips, menus and popovers (white at .14 is only for separator lines), whose rows meet the frame and the lines: no band of background between |
 | `experimental` | Purple: only the Experimental badge |
 | `warning` | Yellow: only warnings (conflicts, refused values, notices, a schematic block in the wrong state) |
 | `danger`, `dangerEdge`, `dangerText` | Red: only destructive actions: armed fill, edge (hovered or armed), hovered text |

@@ -50,23 +50,26 @@ void hudContentsTests() {
     // Info rows keep today's geometry: 136 wide, 12-unit rows, arrows at the end.
     Spot below{100, 100, true};
     auto layout = layoutContents(below, 15, 3, true, 0, 640, 360, 18, 9);
-    check(layout.box.x == 100 && layout.box.y == 117 && layout.box.w == 136 && layout.box.h == 3 * 12 + 6 + 15,
+    check(layout.box.x == 100 && layout.box.y == 117 && layout.box.w == 136 && layout.box.h == 3 * 12 + 2 + 13,
           "the popover opens under its toolbar, sized to its rows");
     check(layout.rows.size() == 3 && !layout.track, "rows that fit need no scroll bar");
-    check(layout.link.y >= layout.rows.back().row.y + 12 && layout.link.y + layout.link.h == layout.box.y + layout.box.h - 3 && layout.rule
-              && *layout.rule >= layout.rows.back().row.y + 12 && *layout.rule < layout.link.y,
+    check(layout.link.y + layout.link.h == layout.box.y + layout.box.h - 1 && layout.rule
+              && *layout.rule == layout.rows.back().row.y + 12 && *layout.rule + 1 == layout.link.y,
           "the link to the settings is the last row, under a line (L-487)");
+    check(layout.rows[0].row.y == layout.box.y + 1 && layout.rows[0].row.x == layout.box.x + 1 && layout.rows[0].row.w == layout.box.w - 2
+              && layout.link.x == layout.box.x + 1 && layout.link.w == layout.box.w - 2,
+          "rows and the link meet the frame on every side");
     auto const& top = layout.rows[0];
-    check(top.toggle.x == 102 && top.toggle.w == 130 && top.switchAt.x == 100 + 136 - 4 - 18
+    check(top.toggle.x == 101 && top.toggle.w == 131 && top.switchAt.x == 100 + 136 - 4 - 18
               && top.up && top.down && top.down->x + top.down->w == top.switchAt.x - 4 && top.up->x + top.up->w == top.down->x,
           "a reorderable row: the name, up and down cells, then the switch at the right end (L-357)");
     check(!top.canUp && top.canDown && layout.rows[1].canUp && layout.rows[1].canDown && !layout.rows[2].canDown,
           "the first row cannot move up and the last cannot move down");
-    check(top.switchAt.y == 120 + 1.5f && top.labelAt.x == 105 && top.labelAt.x + top.labelWidth < top.up->x,
+    check(top.switchAt.y == 118 + 1.5f && top.labelAt.x == 105 && top.labelAt.x + top.labelWidth < top.up->x,
           "the name starts the row and stops before the arrows");
     auto plain = layoutContents(below, 15, 4, false, 0, 640, 360, 18, 9);
     check(plain.rows.size() == 4 && !plain.rows[0].up && !plain.rows[0].down, "a switch-only row has no arrows");
-    check(plain.rows[0].toggle.w == 136 - 6 && plain.rows[0].switchAt.x == top.switchAt.x
+    check(plain.rows[0].toggle.w == 136 - 5 && plain.rows[0].switchAt.x == top.switchAt.x
               && plain.rows[0].labelAt.x + plain.rows[0].labelWidth < plain.rows[0].switchAt.x,
           "a switch-only row flips anywhere along it; its name runs up to the switch");
 
@@ -80,10 +83,10 @@ void hudContentsTests() {
     check(onContentsTrack(scrolled, scrolled.track->x, scrolled.track->top + 1), "the bar takes a press");
     check(scrolled.rows[0].toggle.x + scrolled.rows[0].toggle.w <= scrolled.track->x - 2,
           "a row's switch stops short of the scroll bar");
-    check(scrolled.link.y + scrolled.link.h == scrolled.box.y + scrolled.box.h - 3 && scrolled.link.y >= scrolled.rows.back().row.y + 12,
+    check(scrolled.link.y + scrolled.link.h == scrolled.box.y + scrolled.box.h - 1 && scrolled.link.y >= scrolled.rows.back().row.y + 12,
           "the link keeps its place under a scrolled list");
     auto alone = layoutContents(below, 15, 0, false, 0, 640, 360, 18, 9);
-    check(alone.rows.empty() && !alone.rule && alone.box.h == 12 + 6 && alone.link.y == alone.box.y + 3, "without switches the link is the only row");
+    check(alone.rows.empty() && !alone.rule && alone.box.h == 12 + 2 && alone.link.y == alone.box.y + 1, "without switches the link is the only row");
     // Every element's link leads to a feature, and to its own row where several share one.
     for (int i = 0; i <= static_cast<int>(HudElementId::BossBars); ++i) {
         auto id = static_cast<HudElementId>(i);
@@ -96,13 +99,13 @@ void hudContentsTests() {
 
     // L-357: the Look popover.
     auto look = layoutLook(below, 15, true, true, true, 640, 360, 18, 9);
-    check(look.items.size() == 3 && look.box.y == 117 && look.box.h == 3 * 12 + 6 && look.box.w == lookWidth,
+    check(look.items.size() == 3 && look.box.y == 117 && look.box.h == 3 * 12 + 2 && look.box.w == lookWidth,
           "Look opens under its toolbar with background, shadow and the text choice");
     auto const& bg = look.items[0];
     check(bg.kind == LookRow::Background && bg.stepper.x + bg.stepper.w == 100 + lookWidth - 4 && bg.less.w == lookCell
               && bg.more.x + bg.more.w == bg.stepper.x + bg.stepper.w && bg.labelAt.x + bg.labelWidth < bg.stepper.x,
           "the background row: its name, then a stepper whose ends step the choice");
-    check(look.items[1].kind == LookRow::Shadow && look.items[1].toggle.w == lookWidth - 4 && look.items[2].kind == LookRow::StandardText
+    check(look.items[1].kind == LookRow::Shadow && look.items[1].toggle.w == lookWidth - 2 && look.items[0].row.y == look.box.y + 1 && look.items[2].kind == LookRow::StandardText
               && look.items[1].switchAt.x + 18 == bg.stepper.x + bg.stepper.w && look.items[1].labelAt.x == bg.labelAt.x,
           "the switch rows flip anywhere along them; names and right ends line up with the background row");
     auto noText = layoutLook(below, 15, true, true, false, 640, 360, 18, 9);

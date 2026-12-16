@@ -67,7 +67,9 @@ inline std::string_view settingsOption(HudElementId id) {
 // right end; reorderable rows put up and down arrows before the switch, the
 // first row's up and the last row's down drawn off. The link to the settings
 // is the last row, behind a line, and stays put while the others scroll.
-inline constexpr float contentsWidth = 136, contentsRowHeight = 12, contentsRuleRoom = 3;
+// Rows meet the one-unit frame and the line, as the world map's menus do, so
+// no thin band of background reads as a gap (DESIGN "Colors").
+inline constexpr float contentsWidth = 136, contentsRowHeight = 12, popoverEdge = 1, contentsRule = 1;
 struct ContentsRow {
     int index = 0;           // into Contents::entries
     Box row;                 // the hover band
@@ -92,15 +94,15 @@ inline ContentsLayout layoutContents(Spot toolbar, float toolbarH, int count, bo
     constexpr float w = contentsWidth, rowH = contentsRowHeight;
     count = std::max(0, count);
     out.count = count;
-    float const linkH = rowH + (count ? contentsRuleRoom : 0.f);
-    auto at = popoverSpot(toolbar, toolbarH, w, count * rowH + 6 + linkH, screenW, screenH);
-    out.visible = std::clamp(static_cast<int>((at.h - 6 - linkH) / rowH), 0, count);
-    float h = out.visible * rowH + 6 + linkH;
+    float const linkH = rowH + (count ? contentsRule : 0.f);
+    auto at = popoverSpot(toolbar, toolbarH, w, count * rowH + 2 * popoverEdge + linkH, screenW, screenH);
+    out.visible = std::clamp(static_cast<int>((at.h - 2 * popoverEdge - linkH) / rowH), 0, count);
+    float h = out.visible * rowH + 2 * popoverEdge + linkH;
     if (!toolbar.below || at.y < toolbar.y) at.y = at.y + at.h - h; // Hug the toolbar when opening upward.
     out.box = {at.x, at.y, w, h};
-    float listTop = at.y + 3, listH = out.visible * rowH;
-    out.link = {at.x + 2, at.y + h - 3 - rowH, w - 4, rowH};
-    if (count) out.rule = out.link.y - 2;
+    float listTop = at.y + popoverEdge, listH = out.visible * rowH;
+    out.link = {at.x + popoverEdge, at.y + h - popoverEdge - rowH, w - 2 * popoverEdge, rowH};
+    if (count) out.rule = out.link.y - contentsRule;
     out.first = std::clamp(first, 0, std::max(0, count - out.visible));
     if (out.visible < count && out.visible > 0) out.track = ContentsTrack{at.x + w - 5, listTop, listH};
     // Rows and their columns end short of the bar while it shows.
@@ -109,9 +111,9 @@ inline ContentsLayout layoutContents(Spot toolbar, float toolbarH, int count, bo
         ContentsRow row;
         row.index = out.first + i;
         float ry = listTop + i * rowH;
-        row.row = {at.x + 2, ry, w - 4 - gutter, rowH};
+        row.row = {at.x + popoverEdge, ry, w - 2 * popoverEdge - gutter, rowH};
         // The whole row flips the switch; the arrows, tested first, take their own cells.
-        row.toggle = {at.x + 2, ry, right - at.x - 2, rowH}; // to the switch's end, short of the scroll bar
+        row.toggle = {row.row.x, ry, right - row.row.x, rowH}; // to the switch's end, short of the scroll bar
         row.switchAt = {right - switchW, ry + (rowH - switchH) / 2};
         row.labelAt = {at.x + 5, ry + 1};
         float nameEnd = row.switchAt.x;

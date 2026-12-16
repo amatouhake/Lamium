@@ -1793,7 +1793,7 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     }
     auto heading = ui::translated("worldMap.customDimensions");
     float w = std::min(std::max({110.f, ui::textWidth(context, heading) + 10, nameW + 14}), size.x - 6);
-    float h = 14 + rowH * static_cast<float>(ids.size()) + 2;
+    float h = 14 + rowH * static_cast<float>(ids.size()) + 1; // rows meet the frame, as in the menus
     Rect const panel = world_layout::popupPanel(state.otherButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, false);
     float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
@@ -1802,10 +1802,10 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     float inset = ui::boxTextInset();
     ui::label(context, left + 5, top + 4, w - 10, heading, ui::palette::faint);
     for (size_t i = 0; i < ids.size(); ++i) {
-        Rect const row = world_layout::panelRow(panel, 14, rowH, i, 2, 1);
+        Rect const row = world_layout::panelRow(panel, 14, rowH, i, 1);
         bool chosen = ids[i] == state.dimension, over = hovering(row.x, row.y, row.w, row.h);
         ui::rowBackground(context, row.x, row.y, row.w, row.h, chosen, over);
-        ui::label(context, row.x + 4, row.y + 2 + inset, row.w - 8, names[i], chosen ? ui::palette::text : ui::palette::dim);
+        ui::label(context, row.x + 5, row.y + 2 + inset, row.w - 10, names[i], chosen ? ui::palette::text : ui::palette::dim);
         state.hits.push_back(world_layout::hit(row, Target::OtherDimension, ids[i]));
         state.otherRows.push_back({row, ids[i]});
     }
@@ -1815,7 +1815,7 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     if (!state.infoPanel) return;
     constexpr float w = 160, rowH = 16;
     constexpr std::array<Target, 2> rows{Target::InfoSlime, Target::InfoRadar};
-    float h = rows.size() * rowH + 4;
+    float h = rows.size() * rowH + 2; // rows meet the frame, as in the menus
     Rect const panel = world_layout::popupPanel(state.infoButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, false);
     float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
@@ -1827,7 +1827,7 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     for (size_t i = 0; i < rows.size(); ++i) {
         auto target = rows[i];
         bool slime = target == Target::InfoSlime;
-        Rect const rowRect = world_layout::panelRow(panel, 2, rowH, i);
+        Rect const rowRect = world_layout::panelRow(panel, 1, rowH, i);
         float y = rowRect.y, x = left + 5, cy = y + rowH / 2;
         auto why = infoBlocked(target);
         if (!why && hovering(left + 1, y, w - 2, rowH)) ui::fill(context, left + 1, y, w - 2, rowH, ui::palette::white, .07f);

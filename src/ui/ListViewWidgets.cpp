@@ -515,7 +515,7 @@ void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::Contents
                          bool scrollHot, std::string const& link) {
     auto const& b = layout.box;
     panel(context, b.x, b.y, b.w, b.h, opacity::screen);
-    frame(context, b.x, b.y, b.w, b.h, palette::white, .14f);
+    frame(context, b.x, b.y, b.w, b.h, palette::keyEdge);
     auto triangle = [&](hud_editor::Point at, bool up, Rgb color) {
         for (int i = 0; i < 3; ++i) fill(context, at.x + 2 - i, up ? at.y + i : at.y + 2 - i, 1 + 2 * i, 1, color);
     };
@@ -536,12 +536,12 @@ void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::Contents
     if (layout.rule) fill(context, b.x + 1, *layout.rule, b.w - 2, 1, palette::white, .14f);
     auto const& l = layout.link;
     if (l.contains(pointerX, pointerY)) fill(context, l.x, l.y, l.w, l.h, palette::white, .06f);
-    label(context, l.x + 3, l.y + 1, l.w - 6, link, palette::accent);
+    label(context, l.x + 4, l.y + 1, l.w - 8, link, palette::accent);
 }
 void drawLookPopover(MinecraftUIRenderContext& context, hud_editor::Box box, std::vector<LookPopoverRow> const& rows,
                      float pointerX, float pointerY) {
     panel(context, box.x, box.y, box.w, box.h, opacity::screen);
-    frame(context, box.x, box.y, box.w, box.h, palette::white, .14f);
+    frame(context, box.x, box.y, box.w, box.h, palette::keyEdge);
     for (auto const& r : rows) {
         auto const& item = r.item;
         if (item.row.contains(pointerX, pointerY)) fill(context, item.row.x, item.row.y, item.row.w, item.row.h, palette::white, .06f);

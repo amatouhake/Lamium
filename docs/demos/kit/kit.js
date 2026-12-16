@@ -508,19 +508,19 @@
   // worldMapInfo(p, bar, {link}): WorldMap.cpp drawInfoPanel under the Information button of the bar
   // worldMapBar returned. link: a last row to the settings (a proposal, L-487).
   L.worldMapInfo = (p, bar, { link = null } = {}) => {
-    const w = 160, rowH = 16, rows = ['feature.slimeChunks', 'feature.radar'], linkH = link ? rowH + 1 : 0, h = rows.length * rowH + 4 + linkH;
+    const w = 160, rowH = 16, rows = ['feature.slimeChunks', 'feature.radar'], linkH = link ? rowH + 1 : 0, h = rows.length * rowH + 2 + linkH;
     const x = Math.min(Math.max(bar.info.x, 3), p.size.width - 3 - w), y = bar.info.y + bar.info.h + 1 > bar.top + 1 ? bar.info.y + bar.info.h + 1 : bar.top + 1;
     L.fill(p, x, y, w, h, 'panel', S.opacity.floating);
     L.frame(p, x, y, w, h, 'keyEdge');
     rows.forEach((key, i) => {
-      const ry = y + 2 + i * rowH;
+      const ry = y + 1 + i * rowH;
       L.fill(p, x + 5, ry + rowH / 2 - 1, 3, 3, 'text');
       L.label(p, x + 17, ry + 4, w - 60, L.t(key));
       L.switch(p, x + w - 5 - W.switchWidth, ry + (rowH - W.switchHeight) / 2, false);
     });
     if (link) {
-      L.rule(p, x + 1, y + 2 + rows.length * rowH, w - 2);
-      L.label(p, x + 17, y + 3 + rows.length * rowH + 4, w - 22, link, { color: 'accent' });
+      L.rule(p, x + 1, y + 1 + rows.length * rowH, w - 2);
+      L.label(p, x + 17, y + 2 + rows.length * rowH + 4, w - 22, link, { color: 'accent' });
     }
     return { x, y, w, h };
   };
@@ -591,16 +591,16 @@
   // HudContents.h layoutContents over HudEditorLayout.h popoverSpot, ListViewWidgets.cpp drawContentsPopover.
   // rows: [{name, on}]. link: a last row to the settings, kept in place while the rows scroll (a proposal, L-487).
   L.hudContents = (p, bar, rows, { reorder = false, link = null } = {}) => {
-    const w = 136, rowH = 12, W0 = p.size.width, H0 = p.size.height, linkH = link ? rowH + (rows.length ? 3 : 0) : 0;
-    const want = rows.length * rowH + 6 + linkH, roomBelow = Math.max(0, H0 - (bar.y + bar.h + 2) - 2), roomAbove = Math.max(0, bar.y - 4);
+    const w = 136, rowH = 12, W0 = p.size.width, H0 = p.size.height, linkH = link ? rowH + (rows.length ? 1 : 0) : 0;
+    const want = rows.length * rowH + 2 + linkH, roomBelow = Math.max(0, H0 - (bar.y + bar.h + 2) - 2), roomAbove = Math.max(0, bar.y - 4);
     const under = bar.below ? roomBelow >= want || roomBelow >= roomAbove : !(roomAbove >= want || roomAbove >= roomBelow);
-    const visible = Math.min(rows.length, Math.floor((Math.min(want, under ? roomBelow : roomAbove) - 6 - linkH) / rowH));
-    const h = visible * rowH + 6 + linkH, x = Math.min(Math.max(bar.x, 2), W0 - w - 2), y = under ? bar.y + bar.h + 2 : bar.y - 2 - h;
+    const visible = Math.min(rows.length, Math.floor((Math.min(want, under ? roomBelow : roomAbove) - 2 - linkH) / rowH));
+    const h = visible * rowH + 2 + linkH, x = Math.min(Math.max(bar.x, 2), W0 - w - 2), y = under ? bar.y + bar.h + 2 : bar.y - 2 - h;
     L.fill(p, x, y, w, h, 'panel', S.opacity.screen);
-    L.frame(p, x, y, w, h, 'white', .14);
+    L.frame(p, x, y, w, h, 'keyEdge');
     const scroll = visible < rows.length, right = x + w - 4 - (scroll ? 4 : 0);
     rows.slice(0, visible).forEach((row, i) => {
-      const ry = y + 3 + i * rowH, sx = right - W.switchWidth;
+      const ry = y + 1 + i * rowH, sx = right - W.switchWidth;
       L.switch(p, sx, ry + (rowH - W.switchHeight) / 2, row.on);
       L.label(p, x + 5, ry + 2, (reorder ? sx - 28 : sx) - x - 8, row.name);
       if (reorder) for (const up of [true, false]) {
@@ -608,10 +608,10 @@
         for (let k = 0; k < 3; k++) L.fill(p, ax + 2 - k, ry + 4 + (up ? k : 2 - k), 1 + 2 * k, 1, color);
       }
     });
-    if (scroll) L.scrollbar(p, x + w - 4, y + 3, visible * rowH, y + 3, Math.max(6, visible * rowH * visible / rows.length));
+    if (scroll) L.scrollbar(p, x + w - 4, y + 1, visible * rowH, y + 1, Math.max(6, visible * rowH * visible / rows.length));
     if (link) {
-      if (rows.length) L.rule(p, x + 1, y + h - 3 - rowH - 2, w - 2);
-      L.label(p, x + 5, y + h - 3 - rowH + 2, w - 10, link, { color: 'accent' });
+      if (rows.length) L.rule(p, x + 1, y + h - 1 - rowH - 1, w - 2);
+      L.label(p, x + 5, y + h - 1 - rowH + 2, w - 10, link, { color: 'accent' });
     }
     return { x, y, w, h };
   };
@@ -916,8 +916,7 @@
     L.label(g, T.pad, 6, 80, 'Lamium');
     L.label(g, T.pad + L.textWidth('Lamium') + 4, 6, 60, opts.version || '0.8.0', { color: 'faint' });
     L.field(g, T.searchX, 4, T.searchWidth, 12, { placeholder: L.t('searchPlaceholder') + '  Ctrl+F', text: opts.query || '' });
-    L.frame(g, T.closeX, 4, T.closeWidth, 12, 'keyEdge');
-    L.label(g, T.closeX, 6, T.closeWidth, L.t('closeButton'), { color: 'dim', align: 'center' });
+    L.button(g, T.closeX, 4, T.closeWidth, 12, L.t('closeButton'));
     L.rule(g, 0, T.headerHeight - 1, w);
     sidebar(g, nav, footerTop);
     // Column heads
@@ -1097,8 +1096,7 @@
     // Header: no search field while a tool view is open.
     L.label(g, T.pad, 6, 80, 'Lamium');
     L.label(g, T.pad + L.textWidth('Lamium') + 4, 6, 60, opts.version || '0.9.0', { color: 'faint' });
-    L.frame(g, T.closeX, 4, T.closeWidth, 12, 'keyEdge');
-    L.label(g, T.closeX, 6, T.closeWidth, L.t('closeButton'), { color: 'dim', align: 'center' });
+    L.button(g, T.closeX, 4, T.closeWidth, 12, L.t('closeButton'));
     L.rule(g, 0, T.headerHeight - 1, w);
     sidebar(g, 'nav.schematics', footerTop);
     // ShapesLayout::fit, undocked.

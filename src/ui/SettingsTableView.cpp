@@ -1237,11 +1237,9 @@ void drawTableHeader(MinecraftUIRenderContext& context, SettingsTable const& t, 
     else label(context,t.searchX+4,t.top+5+boxTextInset(),t.searchWidth-8,query.value());
     }
     bool closeHover = hover.zone == Zone::Close;
-    if (closeHover) fill(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::white,.07f);
-    frame(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::keyEdge);
-    label(context,t.closeX,t.top+5+boxTextInset(),SettingsTable::closeWidth,
+    drawButton(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,
         translated(nav::headerButtonKey((row_pages::any() && !screen::directToolOpen()) || screen::viewFromEditor(), screen::viewFromMap())),
-        closeHover ? palette::text : palette::dim,Align::Center);
+        closeHover);
     fill(context,t.left,t.top+SettingsTable::headerHeight-1,t.width,1,palette::white,.14f);
 }
 void drawTableSidebar(MinecraftUIRenderContext& context, SettingsTable const& t, SettingsTable::Hit const& hover) {
