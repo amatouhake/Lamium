@@ -210,14 +210,14 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-470](backlog/done/L-470.md) The panels' background opacity in the Panel layout editor (Ready): Built (2026-12-10), not seen in game
-- [L-418](backlog/L-418.md) Screens: small behavior differences (Ready): Built 2026-12-15, not checked in game; the failed-save report and idle-panel click capture also not seen in game
+- [L-418](backlog/L-418.md) Screens: small behavior differences (Ready): Built, checked in game 2026-12-16 except the feature-off toast; the failed-save report and idle-panel click capture also not seen in game
 - [L-420](backlog/L-420.md) Shared code for repeated drawing and placement (Refactor): Open, in progress (from L-342, rechecked in code 2026-11-28)
 - [L-480](backlog/L-480.md) Findings of the 2026-12-12 architecture review (Refactor): Built and seen in game 2026-12-12; only the per-world storage split is left, waiting for its trigger
 - [L-233](backlog/L-233.md) Make inventory transfer gestures rebindable (Design): Open, not urgent; nothing is blocked today
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
 - [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); left: light-blue entity feet changing shade, low priority
-- [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Ready): Built 2026-12-15, not checked in game
+- [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Ready): Built and checked in game 2026-12-16; reach, repeats and the level 4 edge are open
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
 - [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
@@ -227,7 +227,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
 - [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
-- [L-30](backlog/L-30.md) Ender Dragon multipart hitboxes on Bedrock (Ready): Built 2026-12-15, not checked in game
+- [L-30](backlog/L-30.md) Ender Dragon multipart hitboxes on Bedrock (Ready): Built and checked in game 2026-12-16; the tail moves in small steps
 - [L-114](backlog/L-114.md) 3D previews in the schematic screen (Research): Partly done: Files and Check tab previews shipped (0.1.8); the Check tab's mistake look, see-through emphasis and moving the zoomed view are open
 - [L-115](backlog/L-115.md) Entity ghosts drawn as models (Research): A compromise version shipped in 0.1.8; the limits below are open
 - [L-105](backlog/L-105.md) Performance: find the real bottleneck before optimizing (Research): Open; measured 2026-11-29: Lamium's own costs are L-428, L-429 and L-433 (L-426 and L-427 done); the game's side (render distance, mob drawing) is not taken up
@@ -242,8 +242,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Design): Open, not started (requested on Discord 2026-12-13)
-- [L-484](backlog/L-484.md) Teleport button in the Waypoints screen and World Map side panel (Ready): Built 2026-12-15 with that evening's changes, not checked in game (requested on Discord 2026-12-13)
-- [L-485](backlog/L-485.md) Two-press confirmation on Move here and Move to feet (Ready): Built 2026-12-15 with that evening's changes, not checked in game (requested on Discord 2026-12-13)
+- [L-484](backlog/L-484.md) Teleport button in the Waypoints screen and World Map side panel (Ready): Built, checked in game 2026-12-16 in Japanese (requested on Discord 2026-12-13)
+- [L-485](backlog/L-485.md) Two-press confirmation on Move here and Move to feet (Ready): Built, checked in game 2026-12-16 in Japanese (requested on Discord 2026-12-13)
 
 ## Later / parked
 

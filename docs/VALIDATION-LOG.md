@@ -12,6 +12,31 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## PRs 101 to 104 in one build (2026-12-16, L-30, L-173, L-418, L-484, L-485)
+
+`7db016d4` on `verify/pr-101-104` (DLL SHA-256
+`d4d22cb345ed6b5d074e322551efeae70dda81a3a10379f5f5403ad0c33cf2a8`), the heads
+`f40de208`, `3a3c81d3`, `16ef17cb` and `e65bf076` merged, plus the beacon range
+key let through while Shape rendering is off; 1.26.60.05 Dev, by the maintainer,
+in Japanese:
+- L-484, L-485: a teleport from the Waypoints screen, the world map's side panel
+  and its right-click menu keeps the screen open with its message; the panel's two
+  full-width rows; Move to feet goes to the camera's feet in FreeCamera.
+- L-418: a name typed in the Waypoints screen or the side panel stays after
+  closing, Esc puts the old one back; Block highlight's Remove at one press; the
+  feature names fit the top-right switches. The feature-off toast was not found
+  with the Sort key, which was bound to mouse button 5 alone.
+- L-173: the beacon range key was marked OK at levels 1 and 4, with three remarks: no
+  reaction from far away, a second press stacks a second shape, and near the edge
+  of the largest range the effect did not seem to arrive even after a long wait.
+  With Shape rendering off it adds the shape and turns the rendering on.
+- L-30: the dragon's eight boxes, the head red, follow it in flight, other mobs
+  as before; the tail's boxes look slightly jerky as it moves.
+- Settings screen and HUD as before.
+
+Not seen: the other languages, the other feature-off keys, Fake offhand's silent
+right click, the dragon at the edge of the hitbox distance, servers.
+
 ## The "All" content choice (2026-12-12, L-481)
 
 `c5a19abc` (DLL SHA-256
