@@ -35,6 +35,10 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Built after 0.11.0
 
+- Beacon range key (L-173; the aimed and the nearest beacon, the second
+  press, Shape rendering off seen in Japanese 2026-12-16, `7db016d4`,
+  `e1ca4c39`), not seen: the other languages, servers, a hidden shape
+  shown again, a level changed between two presses.
 - Ender Dragon part hitboxes (L-30; the eight boxes following it smoothly
   in flight seen 2026-12-16, `ca37463a`), not seen: the edge of the hitbox
   distance, perching, servers.

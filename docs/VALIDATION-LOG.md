@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The nearest beacon's range (2026-12-16, L-173)
+
+`e1ca4c39` (DLL SHA-256
+`d097acac51c772b03833844a956e6a9fc44be4241628417f2f0aca98df44bbbf`), 1.26.60.05
+Dev, by the maintainer, in Japanese: without aiming at one, the key makes a shape of the
+nearest beacon's range, the toast with its level and distance right; with two
+beacons, aiming at the far one takes that one; a second press adds nothing and says
+the shape is there. At Simulation distance 4 a level 4 beacon at 14, 67, -143 gave no
+effect at -36.43, 80.82, -92.39: inside the range both ways (50.43 and 50.61, under
+51), but the beacon's chunk is (3,-3) from the player's, outside the simulated chunks
+as seen on 2026-12-08 (L-249). So the range's size stands; that the beacon was
+not simulated is worked out from the places, not read. Not seen: the same spot at a
+larger Simulation distance, the other languages, servers.
+
 ## Ender Dragon parts between ticks (2026-12-16, L-30)
 
 `ca37463a` (DLL SHA-256

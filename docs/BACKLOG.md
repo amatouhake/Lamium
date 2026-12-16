@@ -165,9 +165,8 @@ from the file); never restate them here.
    key help button's press (L-477), the panel editor's switched-off
    pages (L-478) and its own panel tidied (L-479).
 5. **Other small and medium work** (before large features, maintainer
-   2026-10-10): L-249 simulation distance; L-168 trade finder, L-169
-   transfer extensions and L-173 quick shapes wait for the maintainer to
-   choose what to build.
+   2026-10-10): L-249 simulation distance; L-168 trade finder and L-169
+   transfer extensions wait for the maintainer to choose what to build.
 6. **Schematic follow-ups:** choose among L-114 3D previews, L-115 entity
    ghosts as models, L-184 inspect ghost data, L-185 instant load, L-186
    ghost legibility and the remaining L-117 schematic name tags.
@@ -216,7 +215,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-184](backlog/L-184.md) Inspect ghost block data and schematic container contents (Design / Research): Partly done: target card and saved block entity rows shipped; file-only data (containers, comparator signal) open.
 - [L-185](backlog/L-185.md) Instantly load a schematic into the world when cheats allow it (Design): Open, not approved for implementation or release
 - [L-186](backlog/L-186.md) Improve schematic ghost legibility and reconsider translucency (Design / Research): Open: tint, outline widths and opacity shipped; blended ghosts on the game's block blend material, seen (2026-11-30); left: light-blue entity feet changing shade, low priority
-- [L-173](backlog/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved (Ready): Built and checked in game 2026-12-16; the nearest beacon and the longer reach not checked yet, the level 4 edge open
 - [L-169](backlog/L-169.md) Item Transfer: remaining gesture and screen extensions (Design): Waiting for the maintainer to choose any extension; none approved
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
 - [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
