@@ -67,7 +67,8 @@ void translationTests() {
             else if (entry.key == "debugEntityKinds.line")
                 rendered = std::vformat(pattern, std::make_format_args(remaining, remaining, remaining, remaining, remaining));
             else if (entry.key == "debugEntityTypes.more" || entry.key == "worldMap.areaSize"
-                || entry.key == "bookPaste.tooManyPages" || entry.key == "worldMap.areaTooLarge" || entry.key == "worldMap.imageComposing")
+                || entry.key == "bookPaste.tooManyPages" || entry.key == "worldMap.areaTooLarge" || entry.key == "worldMap.imageComposing"
+                || entry.key == "beaconRange.added" || entry.key == "beaconRange.exists")
                 rendered = std::vformat(pattern, std::make_format_args(remaining, remaining));
             else if (entry.key == "schematic.size") rendered = std::vformat(pattern, std::make_format_args(remaining, remaining, remaining));
             else if (entry.key == "recipes.howTo.makeFrom" || entry.key == "recipes.howTo.gatherGroup" || entry.key == "recipes.howTo.from") rendered = std::vformat(pattern, std::make_format_args(key));

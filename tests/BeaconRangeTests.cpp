@@ -18,4 +18,13 @@ void beaconRangeTests() {
     check(four && profileColumns(*four).x0 == -51 && profileColumns(*four).width == 102, "level 4 covers 51 west and 50 east");
     auto low = beacon::rangeBox(0, -60, 0, 4, -64, 320);
     check(low && low->center.y == -64 && low->height == 384, "the bottom stops at the bottom of the world");
+    check(beacon::sameBox(*four, *beacon::rangeBox(0, 64, 0, 4, -64, 320)) && !beacon::sameBox(*four, *beacon::rangeBox(0, 64, 0, 3, -64, 320))
+              && !beacon::sameBox(*four, *beacon::rangeBox(1, 64, 0, 4, -64, 320)),
+          "only the same beacon at the same level is the same range");
+    beacon::Beacon const decoration{2, 64, 0, 0}, near{10, 64, 0, 1}, far{0, 64, 40, 4};
+    beacon::Beacon const all[]{far, decoration, near}, bare[]{{30, 64, 0, 0}, decoration};
+    auto chosen = beacon::nearest(all, {0, 64, 0});
+    check(chosen && chosen->x == 10, "the nearest beacon with a pyramid is taken, past one without");
+    chosen = beacon::nearest(bare, {0, 64, 0});
+    check(chosen && chosen->x == 2 && !beacon::nearest({}, {0, 64, 0}), "without any pyramid the nearest beacon is named, none when there is none");
 }

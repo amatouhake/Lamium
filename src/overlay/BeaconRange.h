@@ -4,7 +4,9 @@
 // 2026-12-08), not taken from Java or the wiki.
 #include "overlay/Geometry.h"
 #include <algorithm>
+#include <cmath>
 #include <optional>
+#include <span>
 
 namespace lamium::overlay::beacon {
 // Blocks the effect reaches sideways from the beacon block: R = 10 + 10 x level.
@@ -25,5 +27,24 @@ inline std::optional<ShapeSpec> rangeBox(int x, int y, int z, int levels, int mi
     spec.radius = r + 1;
     spec.height = maxY - base;
     return spec;
+}
+// Whether `a` is the box `b`: the same beacon at the same level.
+inline bool sameBox(ShapeSpec const& a, ShapeSpec const& b) {
+    return a.shape == b.shape && a.snap == b.snap && a.center == b.center && a.radius == b.radius && a.height == b.height;
+}
+struct Beacon { int x = 0, y = 0, z = 0, levels = 0; };
+inline double distance(Beacon const& beacon, Point from) {
+    return std::hypot(beacon.x + .5 - from.x, beacon.y + .5 - from.y, beacon.z + .5 - from.z);
+}
+// The beacon a press without an aimed one is about: the nearest that has a
+// pyramid, so one set down as decoration does not hide a working one behind
+// it; the nearest of all when none has.
+inline std::optional<Beacon> nearest(std::span<Beacon const> beacons, Point from) {
+    std::optional<Beacon> best;
+    for (auto const& beacon : beacons) {
+        bool const works = beacon.levels > 0, bestWorks = best && best->levels > 0;
+        if (!best || (works != bestWorks ? works : distance(beacon, from) < distance(*best, from))) best = beacon;
+    }
+    return best;
 }
 }
