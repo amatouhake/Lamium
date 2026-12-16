@@ -588,6 +588,16 @@ std::optional<ViewRay> detachedTargetRay(IClientInstance& client, float targetDi
         targetReach(targetDistance, targetFullRange, client.getOptions().getViewDistanceChunks()), height->mMin, height->mMax);
     return ViewRay{view->x, view->y, view->z, view->dx, view->dy, view->dz, reach, true};
 }
+std::optional<ViewRay> targetRay(IClientInstance& client, float targetDistance, bool targetFullRange) {
+    if (auto detached = detachedTargetRay(client, targetDistance, targetFullRange)) return detached;
+    auto* player = client.getLocalPlayer();
+    if (!player) return std::nullopt;
+    auto const& height = player->getDimension().mHeightRange;
+    Vec3 eye = playerEye(*player), view = player->getViewVector(1.f);
+    double reach = schematic::reachInHeight(eye.y, view.y,
+        targetReach(targetDistance, targetFullRange, client.getOptions().getViewDistanceChunks()), height->mMin, height->mMax);
+    return ViewRay{eye.x, eye.y, eye.z, view.x, view.y, view.z, reach};
+}
 std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includeStates, std::optional<ViewRay> ray,
                                             bool includeSchematic, bool includeLiquids, bool includeBlockEntity) {
     auto* player = client.getLocalPlayer();

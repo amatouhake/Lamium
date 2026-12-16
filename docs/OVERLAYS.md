@@ -12,6 +12,9 @@ Settings and keys:
 - Shape rendering: switch with the `toggleshapes` key on the parent row, the
   `openshapes` command on a child row (both unbound). Shapes also open from
   the pinned sidebar entry.
+- Beacon range: the unbound `beaconrange` key under Shape rendering makes the
+  aimed beacon's range an ordinary Box shape, sized by the pyramid level the
+  client reads ([L-173](backlog/L-173.md)).
 - Chunk borders: default off, `chunkborders` key, default `F3+G`.
 - Hitboxes: `hitboxes` key, default `F3+B`.
 

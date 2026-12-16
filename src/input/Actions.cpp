@@ -14,6 +14,7 @@
 #include "features/information/InfoHud.h"
 #include "features/information/TargetCard.h"
 #include "features/information/AimedHighlight.h"
+#include "features/information/BeaconRange.h"
 #include "features/information/TargetInfo.h"
 #include "features/schematic/RayCells.h"
 #include "mc/world/level/dimension/Dimension.h"
@@ -360,6 +361,7 @@ void executeAction(IClientInstance& client, input::Action action) {
     }
     if (action == input::Action::HighlightAimedBlock) { information::highlightAimedBlock(client); return; }
     if (action == input::Action::HighlightAimedEntity) { information::highlightAimedEntity(client); return; }
+    if (action == input::Action::BeaconRange) { information::beaconRangeShape(client); return; }
     // A game HUD part's key steps it through Standard, Placed and Hidden (L-334).
     if (auto part = gameHudPartOption(action)) {
         auto const* option = settings::find(*part);

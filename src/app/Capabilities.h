@@ -14,7 +14,7 @@ enum class Id {
     SchematicBlend, SchematicActorLight, SchematicCreativePick,
     InventoryDiagnostics, LanguageDiagnostics, SneakPlacement, NoteBlockSounds,
     NoteBlockInstrument, BookPastePages, BlockHighlight, PaperDollPosition, ScoreboardPosition, EnchantOrder, BossBarPosition,
-    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, Count
+    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, Count
 };
 enum class Impact { None, Partly, Fully };
 enum class Stage : std::uint8_t { Waiting, Ready, Stopped, Failed };
@@ -89,6 +89,8 @@ inline constexpr auto definitions = std::to_array<Definition>({
     {Id::BundlePanel, "Bundle box (the game's bundle panel hidden)", "previews", "capability.BundlePanel", Impact::Partly},
     // Read straight from EnderDragon's members (L-30); without it the dragon keeps its whole box.
     {Id::DragonParts, "Hitboxes (Ender Dragon parts)", "hitboxes", "capability.DragonParts", Impact::Partly, true, true},
+    // Read straight from BeaconBlockActor's members (L-173); without it the Beacon range key makes no shape.
+    {Id::BeaconLevels, "Beacon range (a beacon's pyramid level)", "shapes", "capability.BeaconLevels", Impact::Partly, true, true},
 });
 inline constexpr size_t count = static_cast<size_t>(Id::Count);
 static_assert(definitions.size() == count);

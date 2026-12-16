@@ -1074,18 +1074,18 @@ void settingsRowsTests() {
     check(rows.size() >= 2 && rows[1].feature->id == "zoom" && !rows[1].expanded, "Japanese feature search keeps a matched feature collapsed");
     query.clear(); query.append("Shape rendering");
     rows = ui::buildSettingsRows(false, {}, query, expanded, translate);
-    check(rows.size() >= 2 && rows[1].heading() && rows[1].feature->id == "shapes" && rows[1].children == 1,
-        "shape rendering keeps the key that opens its screen (SETTINGS-KEYMAP: openers sit with their feature)");
+    check(rows.size() >= 2 && rows[1].heading() && rows[1].feature->id == "shapes" && rows[1].children == 2,
+        "shape rendering keeps the key that opens its screen and the beacon range key (SETTINGS-KEYMAP: openers sit with their feature, L-173)");
     query.clear(); query.append("shapes");
     auto hotkeyRows = ui::buildSettingsRows(true, {}, query, expanded, translate);
     size_t shapeKeys = 0;
     for (auto const& row : hotkeyRows) {
         auto action = ui::rowAction(row);
-        if (action == input::Action::ToggleShapes || action == input::Action::OpenShapes) ++shapeKeys;
+        if (action == input::Action::ToggleShapes || action == input::Action::OpenShapes || action == input::Action::BeaconRange) ++shapeKeys;
         // Map marks has a Shapes switch, so its rows match too (L-297).
         else check(!action || row.feature->id == "mapMarks", "shape search lists only shape keys");
     }
-    check(shapeKeys == 2, "both shape keys are listed in Hotkeys");
+    check(shapeKeys == 3, "the three shape keys are listed in Hotkeys (the beacon range key since L-173)");
     query.clear(); query.append("not-a-real-setting");
     check(ui::buildSettingsRows(false, {}, query, expanded, translate).empty(), "unmatched query is empty");
     query.clear();

@@ -75,6 +75,8 @@ int main() try {
     connectedTexturesTests();
     extern void blockHighlightTests();
     blockHighlightTests();
+    extern void beaconRangeTests();
+    beaconRangeTests();
     extern void entityHighlightTests();
     entityHighlightTests();
     extern void smoothTurnTests();

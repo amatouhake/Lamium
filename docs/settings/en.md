@@ -371,6 +371,7 @@ Show or hide every shape. Create and edit shapes from Shapes in the sidebar.
 | Setting | Default | Description |
 |---|---|---|
 | Open shapes | — | Runs once per press. |
+| Make the aimed beacon's range a shape | — | Runs once per press. |
 
 #### Block highlight
 
