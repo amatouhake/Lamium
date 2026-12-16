@@ -4,13 +4,15 @@
 #include <vector>
 
 namespace lamium::map {
-// The world map's right-click menus on the ground and on a waypoint (L-460),
+// The world map's right-click menus on the ground and on a mark (L-460),
 // by what each item is, never by position. Order: the "here" actions lead,
 // the two copies sit side by side, the outside seed map goes last on the
-// ground and Delete last on a waypoint. A line goes only before the items
+// ground and Delete last on a mark. Every mark can be chosen, shown or
+// hidden, opened in its own screen and deleted (L-486; a waypoint's Edit
+// chooses it). A line goes only before the items
 // that leave the game or cannot be undone, and only between shown items.
 // Pure.
-enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Edit, ToggleVisible, Delete };
+enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Edit, Select, ToggleVisible, OpenScreen, Delete };
 struct MenuEntry {
     MenuItem item;
     bool lineBefore = false;
@@ -35,8 +37,13 @@ inline std::vector<MenuEntry> waypointMenu(bool teleport) {
     std::vector<MenuItem> items{MenuItem::Edit, MenuItem::ToggleVisible};
     if (teleport) items.push_back(MenuItem::Teleport);
     items.push_back(MenuItem::CopyCoordinates);
+    items.push_back(MenuItem::OpenScreen);
     items.push_back(MenuItem::Delete);
     return detail::withLines(items);
+}
+// A placed schematic or a shape: no one point to teleport to or to copy.
+inline std::vector<MenuEntry> areaMenu() {
+    return detail::withLines({MenuItem::Select, MenuItem::ToggleVisible, MenuItem::OpenScreen, MenuItem::Delete});
 }
 // What "Copy coordinates" puts on the clipboard: ready for /tp, with "~"
 // where the map has no height for the place.

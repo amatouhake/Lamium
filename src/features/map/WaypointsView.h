@@ -38,7 +38,4 @@ void renderContent(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 
 void reset();
 // Focus left the window: an armed Move here disarms.
 void calm();
-// Opened from the world map: Close and Esc go back to it.
-void setFromMap(bool fromMap);
-bool fromMap();
 }

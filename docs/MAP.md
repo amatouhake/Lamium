@@ -191,16 +191,16 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
   Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
   (ChunkBase or WKD, a setting; L-82); waypoint = Edit (selects it in the panel), hide/show, Teleport,
-  Copy coordinates, a line, Delete (two presses). Teleport is gated by permissions and commands (the
+  Copy coordinates, Open in Waypoints, a line, Delete (two presses); placement or shape = Select, hide/show, its own screen, a line, Delete. Teleport is gated by permissions and commands (the
   ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
   "Teleporting to x, y, z" shows (L-484).
 - Side panel ("List", remembered): rows move the map; clicking a marker
   selects it; editor with name (typed on the map), X/Y/Z steppers, Move to feet
-  (two presses) and Teleport on the same gate, one full-width row each, Show, colors, "Open in screen",
-  two-press delete.
+  (two presses) and Teleport on the same gate, one full-width row each, Show, colors, "Open in Waypoints",
+  two-press delete (below it where the two labels do not fit side by side).
 - Marks: placements and shapes come from the features that own them (L-139):
-  placements select, show/hide, open in the Placed tab; shapes show/hide,
-  open in the Shapes view. Overlaps take the cursor in order: waypoints,
+  both select, show/hide, delete and open in their own screen, which returns here
+  (L-486). Overlaps take the cursor in order: waypoints,
   placements, shapes, smallest footprint first. A name shows under the
   pointer, when selected or with its menu open, on a dark plate with its distance below; "Always
   show names" (`worldMapNames`, off) shows all that do not overlap one before (those first, players
@@ -238,7 +238,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   do not fit). Selecting a mark on the map shows its layer; "+" only for waypoints.
 - Placement and shape rows match waypoint rows (symbol in the mark's color,
   name, distance, nearest first, switch); a click centers and selects (a
-  placement also becomes the schematic's selected one), details and "Open" below.
+  placement also becomes the schematic's selected one), details, "Open" and Delete below.
 - Several rows (L-190): Ctrl/Shift + click keeps the map still;
   the selection pane (DESIGN "Several rows") replaces the details, the list
   keeps its height; selected marks are ringed white; a layer or dimension

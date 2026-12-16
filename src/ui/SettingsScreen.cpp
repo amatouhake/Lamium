@@ -146,7 +146,7 @@ std::optional<Click> pendingClick;
 std::vector<int> pendingKeys;
 bool pendingSearch = false; // Ctrl+F, applied with the next frame.
 bool pendingKeyFind = false; // Ctrl+K on Hotkeys (L-417), likewise.
-bool pendingClose = false;  // The Settings key on a settings page (L-188).
+bool pendingClose = false;  // The Settings key: every screen closes (L-188, L-486).
 NumberInput numberInput;
 bool numberDirty = false;
 
@@ -239,6 +239,8 @@ bool editText(TextEdit& field, int key, bool ctrl) {
     }
 }
 bool mapFromSettings = false;  // Closing the map returns to the settings.
+int mapReturn = 0;             // The settings page the map was opened on, shown again when it closes.
+bool viewFromMap = false;      // Leaving the tool view shown returns to the map (L-486).
 void enterWorldMap(bool fromSettings, bool resume);
 struct Wheel { float x, y; int direction; };
 std::vector<Wheel> pendingWheels;
@@ -257,7 +259,7 @@ void selectNav(int index, bool temporary = false) {
     if (navigation.current == shapesNav && index != shapesNav) shapes_view::leave();
     index = std::clamp(index, 0, navCount - 1);
     if (nav::needsWorld(index) && !(client && client->getLocalPlayer())) { error = translated("worldOnly"); return; }
-    waypoints_view::setFromMap(false);
+    viewFromMap = false;
     if (index == worldMapNav) { enterWorldMap(true, false); return; }
     if (index == hudNav && navigation.current != hudNav) {
         editorReturn = navigation.current;
@@ -468,6 +470,7 @@ void clear() {
     worldMapOpen = false; promptOnMap = false; pendingWheels.clear();
     calculatorOpen = false;
     mapFromSettings = false;
+    viewFromMap = false;
     directTool = false;
     waypoints_view::reset();
     schematics_view::reset();
@@ -1053,7 +1056,8 @@ void enterWorldMap(bool fromSettings, bool resume) {
     pendingMapClose = false;
     if (!fromSettings) seedHeld(input::effectiveChord(Runtime::instance().preferences().bindings, input::Action::OpenWorldMap));
     mapFromSettings = fromSettings;
-    waypoints_view::setFromMap(false);
+    if (fromSettings && !resume) mapReturn = navigation.current;
+    viewFromMap = false;
     map::world::open(*client, resume);
 }
 bool isWorldMapPress(input::Token token) {
@@ -1086,7 +1090,7 @@ void handleMapRequest(map::world::Request const& request) {
         worldMapOpen = false;
         selectNav(waypointsNav, !fromSettings);
         mapFromSettings = fromSettings;
-        waypoints_view::setFromMap(true);
+        viewFromMap = true;
         waypoints_view::refresh();
         if (request.mark) waypoints_view::select(request.mark);
         break;
@@ -1098,6 +1102,7 @@ void handleMapRequest(map::world::Request const& request) {
         worldMapOpen = false;
         selectNav(schematicsNav, !fromSettings);
         mapFromSettings = fromSettings;
+        viewFromMap = true;
         schematics_view::refresh(true);
         schematics_view::show(schematics_view::Tab::Placements);
         if (request.mark) schematics_view::showPlacement(request.mark->id);
@@ -1115,6 +1120,7 @@ void handleMapRequest(map::world::Request const& request) {
         worldMapOpen = false;
         selectNav(shapesNav, !fromSettings);
         mapFromSettings = fromSettings;
+        viewFromMap = true;
         shapes_view::refresh();
         if (request.mark) shapes_view::select(request.mark->id);
         break;
@@ -1215,6 +1221,8 @@ void render(ll::event::UIRenderEvent& event) {
             for (auto wheel : std::exchange(pendingWheels, {})) if (page->opened()) page->wheel(wheel.direction);
             if (std::exchange(pendingRelease, false)) { page->release(); scroll_drag::release(); }
             for (int key : std::exchange(pendingKeys, {})) if (page->opened()) page->key(key);
+            // calm() first: a value being typed is kept, as by the header's Back.
+            if (std::exchange(pendingClose, false) && !closing) { page->calm(); close(); }
         }
         pendingSearch = pendingKeyFind = false;
         pageClosing = closing;
@@ -1255,6 +1263,7 @@ void render(ll::event::UIRenderEvent& event) {
     }
     if (worldMapOpen && !prompt) {
         if (std::exchange(pendingMapClose, false)) handleMapRequest(map::world::key(0, true));
+        if (std::exchange(pendingClose, false) && worldMapOpen && !closing) close();
         if (!scene || !worldMapOpen || closing) return;
         // Press before release: a quick click delivers both between two
         // frames and must not leave a drag running.
@@ -1360,15 +1369,16 @@ void render(ll::event::UIRenderEvent& event) {
         // a quick click's release came after its press and ends what it began.
         bool released = std::exchange(pendingRelease, false), after = pressOrder.takeReleaseAfterPress();
         if (released && !after) hud_editor::release();
-        bool exit = false;
-        if (auto click = std::exchange(pendingClick, std::nullopt); click && !click->right)
+        bool const all = std::exchange(pendingClose, false);
+        bool exit = all;
+        if (auto click = std::exchange(pendingClick, std::nullopt); !exit && click && !click->right)
             exit = hud_editor::press(click->x, click->y) == hud_editor::Result::Exit;
         if (released && after && !exit) hud_editor::release();
         for (int key : std::exchange(pendingKeys, {}))
             if (!exit) exit = hud_editor::key(key, heldShift()) == hud_editor::Result::Exit;
         if (exit) {
             hud_editor::reset();
-            if (directTool) close();
+            if (directTool || all) close();
             else selectNav(editorReturn);
         }
     } else if (!closing && std::exchange(pendingClose, false)) {
@@ -1509,7 +1519,15 @@ std::string dimensionName(int dimension) { return ui::dimensionName(dimension); 
 bool waypointsHorizontal() { return ui::waypointsHorizontal(); }
 int distanceTo(int x, int y, int z) { return ui::distanceTo(x, y, z); }
 int horizontalDistanceTo(int x, int z) { return ui::horizontalDistanceTo(x, z); }
-void returnToMap() { enterWorldMap(mapFromSettings, true); }
+void leaveView() {
+    if (!ui::viewFromMap) { ui::close(); return; }
+    bool const fromSettings = mapFromSettings;
+    shapes_view::leave(); // a draft ends with its view
+    if (fromSettings) ui::selectNav(mapReturn);
+    enterWorldMap(fromSettings, true);
+}
+bool viewFromMap() { return ui::viewFromMap; }
+std::string_view viewCloseKey() { return nav::headerButtonKey(false, ui::viewFromMap); }
 void showSavedData() {
     finishNumber();
     int category = 0;
@@ -1945,8 +1963,13 @@ void start() {
             event.cancel();
             return;
         }
+        bool const settingsKey = !repeat
+            && input::closesSettings(input::effectiveChord(Runtime::instance().preferences().bindings, input::Action::Settings), event.keyCode());
         if (row_pages::any() && !row_pages::highlight().opened()) {
-            event.cancel(); pendingKeys.push_back(event.keyCode()); return;
+            event.cancel();
+            if (settingsKey) pendingClose = true;
+            else pendingKeys.push_back(event.keyCode());
+            return;
         }
         // The highlight list keeps the text keyboard: editing keys act at once
         // (and resume typing after Esc), text comes through the native
@@ -2074,9 +2097,9 @@ void start() {
             else table_view::key(key);
             return;
         }
-        // The world map, the radial menu and the HUD editor keep their own keys.
-        if (!editing && !repeat && !worldMapOpen && !schematicMenu && !hudEditorView()
-            && input::closesSettings(input::effectiveChord(Runtime::instance().preferences().bindings, input::Action::Settings), key)) {
+        // The Settings key leaves every screen at once, however deep (L-486).
+        // The radial menu keeps its own keys: it only opens over the game.
+        if (!editing && settingsKey && !schematicMenu) {
             pendingClose = true;
             return;
         }

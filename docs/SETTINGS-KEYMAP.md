@@ -167,11 +167,10 @@ append-only action ids and default keys in `src/input/Binding.h`.
   changed defaults; no saved binding or action id is rewritten.
 - New action ids are appended, never reordered.
 - The Settings key also closes (L-188): when the Settings binding is a
-  single key, pressing it on a settings page (the table, Shapes, Waypoints,
-  Schematics) closes the screen like Esc. It does nothing special while text
+  single key, pressing it closes every Lamium screen at once, however deep (L-486). It does nothing special while text
   or a number is being edited, the search field has focus or a key is being
-  captured; the world map, radial menu, HUD editor, prompts, calculator and
-  language list keep their own keys. A binding on Backspace, Tab, Enter,
+  captured; the radial menu, prompts, calculator and highlight list (the
+  last three take text) keep their own keys. A binding on Backspace, Tab, Enter,
   Esc, Space or an arrow keeps the screen's meaning. Key repeats are
   ignored, including a key still held from opening the screen.
 
@@ -246,7 +245,7 @@ append-only action ids and default keys in `src/input/Binding.h`.
   click, so the game's are not warned there.
 - (Decided 2026-12-01, L-417) On a row page (Highlight, Game language,
   Saved data, Enchantment order) the header's button reads "Back (Esc)"
-  and goes back like Esc, as on Waypoints opened from the map and the
+  and goes back like Esc, as on Shapes, Waypoints and Schematics opened from the map and the
   calculator opened from its row. A page opened by its key keeps "Close
   (Esc)": Esc closes the screen there.
 - (Decided 2026-11-27) Esc and the game's inventory key close one thing

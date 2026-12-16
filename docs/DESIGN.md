@@ -270,22 +270,15 @@ dark look. No control plays a sound.
   height; the dimension's name for another dimension), the list's own column
   (placements: progress) and the shown switch. Positions stay in the detail
   pane. A narrow list drops the distance first, then its own column.
-- **Several rows** (L-190, `ui/RowSelection.h`): in a list that offers
-  it, Ctrl + click toggles a row and Shift + click takes a range (no drag
-  selection); Ctrl + A takes all; every selected row has the same
-  highlight. One row: the detail pane shows it. Two or more: the detail pane
-  becomes the selection pane (`drawSelectionPane`): "N selected", "Shown N /
-  Hidden M", the names in list order as plain lines in the list's columns
-  without the switch (mark, name, distance, own column; "N more" when they
-  do not fit), and Show, Hide and Delete where the pane's own buttons sit,
-  Delete (destructive; armed "Confirm delete N", the bulk-delete exception
-  under Buttons) in the single pane's Delete place. No
-  bar in or under the list. Esc lets several rows go (nothing selected),
-  then closes. The map's side panel has the same pane with its buttons on
-  its last row (`compactSelectionPane`). The Schematics Check list (L-183)
-  has no shown switch, so no summary line and no Delete: Show in world,
-  Ignore places and Stop ignoring share the row, its names sit under the
-  preview it keeps, and a button that would change nothing is disabled.
+- **Several rows** (L-190, `ui/RowSelection.h`): in a list that offers it, Ctrl + click toggles a row and Shift + click takes a range (no
+  drag selection); Ctrl + A takes all; every selected row has the same highlight. One row: the detail pane shows it. Two or more: the
+  detail pane becomes the selection pane (`drawSelectionPane`): "N selected", "Shown N / Hidden M", the names in list order as plain lines
+  in the list's columns without the switch (mark, name, distance, own column; "N more" when they do not fit), and Show, Hide and Delete
+  where the pane's own buttons sit, Delete (destructive; armed "Confirm delete N", the bulk-delete exception under Buttons) in the single
+  pane's Delete place. No bar in or under the list. Esc lets several rows go (nothing selected), then closes. The map's side panel has the
+  same pane with its buttons on its last row (`compactSelectionPane`). The Schematics Check list (L-183) has no shown switch, so no
+  summary line and no Delete: Show in world, Ignore places and Stop ignoring share the row, its names sit under the preview it keeps, and
+  a button that would change nothing is disabled.
 - **Tips** open below their anchor (above when there is no room). On
   Lamium's own screens they look the same everywhere (`drawTipBox`): the
   floating panel, a `keyEdge` edge (`warning` when the tip warns), 4
@@ -325,6 +318,11 @@ dark look. No control plays a sound.
   disarms, nothing else. The tool views (Shapes, Waypoints, Schematics)
   share their header (`drawToolHeader`) and, docked, their frame
   (`drawDockedFrame`).
+- **Between screens** (maintainer 2026-12-16, L-486): a thing the player made (waypoint, placement, shape) can be selected, shown or hidden,
+  deleted and opened in its own screen in every list, side panel and right-click menu that shows it; position, size and look are edited in
+  its own screen (the map also edits waypoints). Esc and the header button go back one step, to where the screen was opened from, and the
+  button says so; the Settings key closes every Lamium screen at once, except while text or a number is typed and in the radial menu. A
+  button that opens another screen names it ("Open in Shapes"). Settings stay in the settings table; a screen links to its own there (L-487).
 - **Passing notices**: a toast is for what the player did outside a Lamium
   screen (keys, and the schematic radial menu, whose items are the same
   actions as their keys: every item toasts as its key would, seen once the

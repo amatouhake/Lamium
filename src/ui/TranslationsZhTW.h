@@ -1207,7 +1207,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"worldMap.nether", "地獄"},
     {"worldMap.end", "終界"},
     {"worldMap.customDimensions", "自訂維度"},
-    {"worldMap.openScreen", "在畫面中開啟"},
+    {"worldMap.openWaypoints", "在「路徑點」中開啟"},
     {"worldMap.noWaypoints", "此維度中沒有路徑點"},
     {"worldMap.selectHint", "選擇一列，或點擊地圖上的標記。"},
     {"worldMap.recording", "記錄"},

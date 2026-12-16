@@ -288,7 +288,7 @@ void handleShapeClick(float x, float y, bool right) {
     if (!(hit.zone == ShapeZone::Action && hit.index == 1 && !shapeDraft)) shapeDeleteArmed = false;
     if (hit.zone != ShapeZone::Bulk) shapeBulk.disarm();
     switch (hit.zone) {
-    case ShapeZone::Close: screen::close(); return;
+    case ShapeZone::Close: screen::leaveView(); return;
     case ShapeZone::Dock: shapesDocked = !shapesDocked; return;
     case ShapeZone::Keys: openShapeKeySettings(); return;
     case ShapeZone::DrawAll:
@@ -403,7 +403,7 @@ void handleShapeKey(int key) {
     switch (auto const pressed = viewKey(key); pressed) {
     case ViewKey::Close:
         if (shapePicking || shapeDraft) cancelDraft();
-        else screen::close();
+        else screen::leaveView();
         break;
     case ViewKey::FieldUp: moveShapeField(-1); break;
     case ViewKey::FieldDown: moveShapeField(1); break;
@@ -719,7 +719,7 @@ void renderShapesDocked(MinecraftUIRenderContext& context, glm::vec2 size, glm::
         return;
     }
     // Docked: the world stays visible; only the panel is drawn.
-    drawDockedFrame(context,l,translated("nav.shapes"),translated("closeButton"),l.hit(pointer.x, pointer.y).zone == ShapeZone::Close);
+    drawDockedFrame(context,l,translated("nav.shapes"),translated(screen::viewCloseKey()),l.hit(pointer.x, pointer.y).zone == ShapeZone::Close);
     if (l.usable()) drawShapesBody(context, l, pointer, definition);
     else drawDockedTooShort(context, l, pointer.x, pointer.y);
     context.flushText(0,std::nullopt);

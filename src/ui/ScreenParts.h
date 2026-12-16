@@ -60,8 +60,12 @@ void close();
 bool leaveDirectTool();
 void endDirectTool(); // The page's Back button: on to the settings table.
 bool directToolOpen(); // A tool page opened by its key: Esc closes the screen.
-// Back to the world map the view was opened from.
-void returnToMap();
+// Esc and the header button of a tool view (Shapes, Waypoints, Schematics):
+// back to the world map it was opened from with the map's view kept, else the
+// screen closes (L-486). viewCloseKey() is the button's label.
+void leaveView();
+bool viewFromMap();
+std::string_view viewCloseKey();
 // General > Saved data, from a tool page's notice (L-343).
 void showSavedData();
 // The navigation item shown (SettingsNavigation.h nav::), and choosing one.

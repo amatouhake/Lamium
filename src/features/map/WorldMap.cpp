@@ -625,14 +625,18 @@ bool changeWaypoint(MarkKey mark, std::function<void(Waypoint&)> const& apply) {
 bool changeSelected(std::function<void(Waypoint&)> const& apply) {
     return state.selected && changeWaypoint(*state.selected, apply);
 }
-// Deletes a waypoint by its key.
-bool deleteMark(MarkKey mark) {
-    return waypoints::change([&](WaypointSet& s) {
-        int index = indexOfId(s.waypoints, mark.id);
-        if (mark.layer != MarkLayer::Waypoint || index < 0) return false;
-        s.waypoints.erase(s.waypoints.begin() + index);
-        return true;
-    });
+// Deletes a waypoint, a placement or a shape by its key.
+bool deleteMark(MarkKey mark) { return map::remove({mark}); }
+// The mark's own screen, named where it is opened (L-486).
+std::string_view openScreenKey(MarkLayer layer) {
+    return layer == MarkLayer::Placement ? "worldMap.openPlaced" : layer == MarkLayer::Shape ? "worldMap.openShapes" : "worldMap.openWaypoints";
+}
+Request openScreenRequest(std::optional<MarkKey> mark) {
+    Request request;
+    request.kind = !mark || pointLayer(mark->layer) ? Request::Kind::OpenWaypoints
+        : mark->layer == MarkLayer::Placement ? Request::Kind::OpenSchematic : Request::Kind::OpenShape;
+    request.mark = mark;
+    return request;
 }
 Request panelAction(Hit const& hit) {
     Request request;
@@ -740,10 +744,7 @@ Request panelAction(Hit const& hit) {
         break;
     }
     case Target::OpenScreen:
-        request.kind = !state.selected || pointLayer(state.selected->layer) ? Request::Kind::OpenWaypoints
-            : state.selected->layer == MarkLayer::Placement ? Request::Kind::OpenSchematic : Request::Kind::OpenShape;
-        request.mark = state.selected;
-        break;
+        return openScreenRequest(state.selected);
     default: break;
     }
     return request;
@@ -792,11 +793,10 @@ std::optional<TeleportTarget> menuTeleportTarget(Menu const& menu, WaypointSet c
     }
     return teleportTarget(*state.client, x, y, z, dimension);
 }
-// A row of the open menu: ground and waypoint rows by what they are
-// (WorldMapMenu.h), placed schematic and shape rows by position.
+// A row of the open menu, by what it is (WorldMapMenu.h).
 struct MenuRow {
     std::string text;
-    std::optional<MenuItem> item;
+    MenuItem item;
     bool lineBefore = false;
 };
 // ---- The chosen area (L-462) ----
@@ -851,18 +851,11 @@ std::string imageResultText(image_export::Result const& result) {
 }
 std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
     std::vector<MenuRow> rows;
-    if (menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) {
-        auto const* area = areaOf(menu.mark);
-        auto visibility = ui::translated(area && area->visible ? "worldMap.hide" : "worldMap.show");
-        if (menu.kind == MenuKind::Placement)
-            for (auto& text : {ui::translated("worldMap.select"), visibility, ui::translated("worldMap.openPlaced")}) rows.push_back({text});
-        else
-            for (auto& text : {visibility, ui::translated("worldMap.openShapes")}) rows.push_back({text});
-        return rows;
-    }
     bool ground = menu.kind == MenuKind::Ground, teleport = menuTeleportTarget(menu, set).has_value();
     auto const* w = ground ? nullptr : waypointOf(set, menu.mark);
-    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : waypointMenu(teleport)) {
+    auto const* area = ground ? nullptr : areaOf(menu.mark);
+    bool const visible = (w && w->visible) || (area && area->visible);
+    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : menu.kind == MenuKind::Waypoint ? waypointMenu(teleport) : areaMenu()) {
         std::string text;
         switch (entry.item) {
         case MenuItem::AddWaypoint: text = ui::translated("worldMap.addHere"); break;
@@ -871,7 +864,9 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
         case MenuItem::CopySeed: text = ui::translated("worldMap.copySeed"); break;
         case MenuItem::OpenSeedMap: text = ui::translated(wkdChosen() ? "worldMap.openWkd" : "worldMap.openSeedMap"); break;
         case MenuItem::Edit: text = ui::translated("worldMap.edit"); break;
-        case MenuItem::ToggleVisible: text = ui::translated(w && w->visible ? "worldMap.hide" : "worldMap.show"); break;
+        case MenuItem::Select: text = ui::translated("worldMap.select"); break;
+        case MenuItem::ToggleVisible: text = ui::translated(visible ? "worldMap.hide" : "worldMap.show"); break;
+        case MenuItem::OpenScreen: text = ui::translated(openScreenKey(menu.mark.layer)); break;
         case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), ui::confirmDelete(), menu.armed); break;
         }
         rows.push_back({std::move(text), entry.item, entry.lineBefore});
@@ -884,29 +879,15 @@ Request chooseMenu(int index) {
     Request request;
     auto rows = menuRows(menu, set);
     if (index < 0 || index >= static_cast<int>(rows.size())) return request;
-    if (!rows[static_cast<size_t>(index)].item) {
-        state.menu.reset();
-        if (!areaOf(menu.mark)) return request; // Gone meanwhile: nothing to act on.
-        int action = menu.kind == MenuKind::Shape ? index + 1 : index; // 0 select, 1 show/hide, 2 open
-        if (action == 0) {
-            selectPlacement(menu.mark);
-            setPanelOpen(true);
-            select(menu.mark, false);
-        } else if (action == 1) {
-            toggleVisible(menu.mark);
-        } else {
-            request.kind = menu.kind == MenuKind::Placement ? Request::Kind::OpenSchematic : Request::Kind::OpenShape;
-            request.mark = menu.mark;
-        }
-        return request;
-    }
-    auto item = *rows[static_cast<size_t>(index)].item;
-    auto const* w = menu.kind == MenuKind::Waypoint ? waypointOf(set, menu.mark) : nullptr;
-    if (menu.kind == MenuKind::Waypoint && !w) { state.menu.reset(); return request; }
+    auto item = rows[static_cast<size_t>(index)].item;
+    bool const ground = menu.kind == MenuKind::Ground;
+    auto const* w = ground ? nullptr : waypointOf(set, menu.mark);
+    auto const* area = ground ? nullptr : areaOf(menu.mark);
+    if (!ground && !w && !area) { state.menu.reset(); return request; } // Gone meanwhile: nothing to act on.
     if (item == MenuItem::Delete) {
-        if (!menu.armed && !w->temporary) { state.menu->armed = true; return request; }
+        if (!menu.armed && !(w && w->temporary)) { state.menu->armed = true; return request; }
         state.menu.reset();
-        auto name = w->name;
+        auto name = w ? w->name : area->name;
         bool saved = deleteMark(menu.mark);
         say(ui::translated(saved ? "worldMap.deleted" : "waypoint.saveError", name));
         return request;
@@ -933,10 +914,16 @@ Request chooseMenu(int index) {
     case MenuItem::CopySeed: copySeed(); break;
     case MenuItem::OpenSeedMap: openSeedMap(menu.worldX, menu.worldZ); break;
     case MenuItem::Edit:
+    case MenuItem::Select:
+        selectPlacement(menu.mark); // The schematic's chosen one too; other marks are left alone.
         setPanelOpen(true);
         select(menu.mark, false);
         break;
-    case MenuItem::ToggleVisible: changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; }); break;
+    case MenuItem::ToggleVisible:
+        if (w) changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; });
+        else toggleVisible(menu.mark);
+        break;
+    case MenuItem::OpenScreen: return openScreenRequest(menu.mark);
     case MenuItem::Delete: break;
     }
     return request;
@@ -2140,6 +2127,19 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, target, item));
         return bw;
     };
+    // The mark's own screen, then Delete, on one row where both labels fit and
+    // else on two; with no room for two the first label is cut, never Delete (L-486).
+    auto openAndDelete = [&](float sx, float sy, MarkLayer layer) {
+        auto open = ui::translated(openScreenKey(layer)), remove = ui::translated("worldMap.delete");
+        float const beside = inner - ui::armedWidth(context, remove, ui::confirmDelete(), 8) - 3;
+        if (ui::textWidth(context, open) + 8 > beside && sy + 25 < bottom) {
+            small(sx, sy, inner, std::move(open), Target::OpenScreen, 0);
+            small(sx, sy + 13, inner, std::move(remove), Target::Delete, 0, true);
+            return;
+        }
+        float used = small(sx, sy, beside, std::move(open), Target::OpenScreen, 0);
+        small(sx + used + 3, sy, inner - used - 3, std::move(remove), Target::Delete, 0, true);
+    };
     // Move to feet and Teleport: one row each, the panel's full width (L-484).
     // Move to feet arms in place; the width holds both its labels (L-485).
     auto wide = [&](float sx, float sy, float width, std::string text, Target target, std::string confirm = {}) {
@@ -2149,7 +2149,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit({sx, sy, width, buttonHeight}, target, 0));
     };
     if (auto const* area = state.selected ? areaOf(*state.selected) : nullptr) {
-        // A placement or a shape: what it covers, shown or not, and its own screen.
+        // A placement or a shape: what it covers, shown or not, its own screen and Delete.
         ui::label(context, x, y + inset, inner, area->name);
         y += 12;
         auto const& a = area->area;
@@ -2164,9 +2164,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             state.hits.push_back(world_layout::hit(world_layout::switchHit(sx, y, rowH, ui::switchWidth), Target::RowVisible, 0, area->key));
             y += 14;
         }
-        if (y + 12 < bottom)
-            small(x, y, inner, ui::translated(area->key.layer == MarkLayer::Placement ? "worldMap.openPlaced" : "worldMap.openShapes"),
-                  Target::OpenScreen, 0);
+        if (y + 12 < bottom) openAndDelete(x, y, area->key.layer);
         return;
     }
     auto const* selectedWaypoint = state.selected ? waypointOf(set, *state.selected) : nullptr;
@@ -2233,10 +2231,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         }
         y += swatch + 5;
     }
-    if (y + 12 < bottom) {
-        float used = small(x, y, inner, ui::translated("worldMap.openScreen"), Target::OpenScreen, 0);
-        small(x + used + 3, y, inner - used - 3, ui::translated("worldMap.delete"), Target::Delete, 0, true);
-    }
+    if (y + 12 < bottom) openAndDelete(x, y, MarkLayer::Waypoint);
 }
 // The side panel's menu of layers, under its header, with each one's count.
 // The chosen area (L-462): an accent box on whole blocks and a plate with its

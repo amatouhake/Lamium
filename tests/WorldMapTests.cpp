@@ -299,11 +299,14 @@ void worldMapMenus() {
               && lines(groundMenu(false, false)) == std::vector<bool>{false, false},
           "without teleport and seed items the ground menu has no line");
     auto waypoint = waypointMenu(true);
-    check(items(waypoint) == std::vector<I>{I::Edit, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::Delete}
-              && lines(waypoint) == std::vector<bool>{false, false, false, false, true},
+    check(items(waypoint) == std::vector<I>{I::Edit, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete}
+              && lines(waypoint) == std::vector<bool>{false, false, false, false, false, true},
           "waypoint: Delete last, after a line");
-    check(items(waypointMenu(false)) == std::vector<I>{I::Edit, I::ToggleVisible, I::CopyCoordinates, I::Delete},
+    check(items(waypointMenu(false)) == std::vector<I>{I::Edit, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
           "a waypoint without teleport keeps Delete last");
+    check(items(areaMenu()) == std::vector<I>{I::Select, I::ToggleVisible, I::OpenScreen, I::Delete}
+              && lines(areaMenu()) == std::vector<bool>{false, false, false, true},
+          "a placement or a shape: chosen, shown, opened, and Delete last after a line");
     check(coordinatesText(-875, 63, 1374, true) == "-875 63 1374" && coordinatesText(-875, 0, 1374, false) == "-875 ~ 1374",
           "copied coordinates are ready for /tp, ~ for an unknown height");
 }

@@ -341,8 +341,8 @@ choices. The hotbar is not part of it.
   tool page opened by its key returns to the game, one opened from the anvil
   to the anvil, one opened from the settings to the settings table. This
   holds for the calculator, the world map, HUD layout, the block highlight
-  list and Enchantment order; the schematic menu only opens over the game. A
-  page's Back button always goes to the settings table.
+  list, Enchantment order and the tool views opened from the world map
+  (L-486); the schematic menu only opens over the game. A page's Back button always goes to the settings table.
 - Dedicated actions that open Hotkeys, Shapes or HUD layout do not replace
   the Settings action's remembered page by being opened; manual sidebar
   navigation from a dedicated view does.

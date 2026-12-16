@@ -1216,7 +1216,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"worldMap.nether", "Nether", "ネザー"},
     {"worldMap.end", "End", "エンド"},
     {"worldMap.customDimensions", "Custom dimensions", "カスタムディメンション"},
-    {"worldMap.openScreen", "Open in screen", "画面で開く"},
+    {"worldMap.openWaypoints", "Open in Waypoints", "ウェイポイント画面で開く"},
     {"worldMap.noWaypoints", "None in this dimension", "このディメンションにはありません"},
     {"worldMap.selectHint", "Select a row or click a marker on the map.", "一覧の行か、地図の目印をクリックして選びます。"},
     {"worldMap.recording", "Record", "記録"},

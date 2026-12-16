@@ -1207,7 +1207,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"worldMap.nether", "下界"},
     {"worldMap.end", "末地"},
     {"worldMap.customDimensions", "自定义维度"},
-    {"worldMap.openScreen", "在界面中打开"},
+    {"worldMap.openWaypoints", "在路径点界面中打开"},
     {"worldMap.noWaypoints", "此维度中没有路径点"},
     {"worldMap.selectHint", "选择一行或点击地图上的标记。"},
     {"worldMap.recording", "记录"},

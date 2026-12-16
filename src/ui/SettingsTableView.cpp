@@ -107,7 +107,6 @@ namespace {
 using Zone = SettingsTable::Zone;
 using Column = SettingsTable::Column;
 void copyVersion_();
-bool waypointsView() { return screen::currentNav() == nav::waypoints; }
 settings::Option const* sliderDrag = nullptr; // Slider being dragged with the left button.
 // The value column each slider row drew with, for the click and the drag that follow the frame.
 std::unordered_map<settings::Option const*, float> sliderValueWidths;
@@ -1241,7 +1240,7 @@ void drawTableHeader(MinecraftUIRenderContext& context, SettingsTable const& t, 
     if (closeHover) fill(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::white,.07f);
     frame(context,t.closeX,t.top+4,SettingsTable::closeWidth,12,palette::keyEdge);
     label(context,t.closeX,t.top+5+boxTextInset(),SettingsTable::closeWidth,
-        translated(nav::headerButtonKey(row_pages::any() && !screen::directToolOpen(), waypointsView() && waypoints_view::fromMap())),
+        translated(nav::headerButtonKey(row_pages::any() && !screen::directToolOpen(), screen::viewFromMap())),
         closeHover ? palette::text : palette::dim,Align::Center);
     fill(context,t.left,t.top+SettingsTable::headerHeight-1,t.width,1,palette::white,.14f);
 }

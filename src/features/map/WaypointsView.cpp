@@ -50,7 +50,6 @@ SearchQuery waypointNameInput;
 void applyWaypointName();
 map::Waypoint const* selectedWaypoint();
 void changeSelected(std::function<void(map::Waypoint&)> const& apply);
-bool fromMapFlag = false; // opened from the world map: Close goes back to it
 // ---- Waypoints view ----
 void refreshWaypoints() {
     waypointSet = map::waypoints::current();
@@ -276,7 +275,7 @@ void handleWaypointClick(float x, float y, bool right) {
     if (!(hit.zone == ShapeZone::Action && hit.index == 1)) waypointDeleteArmed = false;
     if (hit.zone != ShapeZone::Bulk) waypointBulk.disarm();
     switch (hit.zone) {
-    case ShapeZone::Close: if (fromMapFlag) screen::returnToMap(); else screen::close(); return;
+    case ShapeZone::Close: screen::leaveView(); return;
     case ShapeZone::Dock: waypointsDocked = !waypointsDocked; return;
     case ShapeZone::Keys: openWaypointKeySettings(); return;
     case ShapeZone::DrawAll:
@@ -360,7 +359,7 @@ void handleWaypointKey(int key) {
     case SelectionKey::None: break;
     }
     switch (auto const pressed = viewKey(key); pressed) {
-    case ViewKey::Close: if (fromMapFlag) screen::returnToMap(); else screen::close(); break;
+    case ViewKey::Close: screen::leaveView(); break;
     case ViewKey::FieldUp: moveWaypointField(-1); break;
     case ViewKey::FieldDown: moveWaypointField(1); break;
     case ViewKey::StepDown: activateWaypointField(waypointFieldSelected, -1); break;
@@ -588,7 +587,7 @@ void renderWaypointsDocked(MinecraftUIRenderContext& context, glm::vec2 size, gl
         context.flushText(0, std::nullopt);
         return;
     }
-    drawDockedFrame(context,l,translated("nav.waypoints"),translated(fromMapFlag ? "worldMap.back" : "closeButton"),
+    drawDockedFrame(context,l,translated("nav.waypoints"),translated(screen::viewCloseKey()),
         l.hit(pointer.x, pointer.y).zone == ShapeZone::Close);
     if (l.usable()) drawWaypointsBody(context, l, pointer);
     else drawDockedTooShort(context, l, pointer.x, pointer.y);
@@ -649,9 +648,6 @@ void reset() {
     waypointBulk.disarm();
     waypointDeleteArmed = false;
     waypointMoveArmed = false;
-    fromMapFlag = false;
 }
 void calm() { waypointMoveArmed = false; }
-void setFromMap(bool fromMap) { fromMapFlag = fromMap; }
-bool fromMap() { return fromMapFlag; }
 }

@@ -2217,7 +2217,7 @@ window.LAMIUM_DATA = {
  "worldMap.nether": ["Nether","ネザー","下界","地獄"],
  "worldMap.end": ["End","エンド","末地","終界"],
  "worldMap.customDimensions": ["Custom dimensions","カスタムディメンション","自定义维度","自訂維度"],
- "worldMap.openScreen": ["Open in screen","画面で開く","在界面中打开","在畫面中開啟"],
+ "worldMap.openWaypoints": ["Open in Waypoints","ウェイポイント画面で開く","在路径点界面中打开","在「路徑點」中開啟"],
  "worldMap.noWaypoints": ["None in this dimension","このディメンションにはありません","此维度中没有路径点","此維度中沒有路徑點"],
  "worldMap.selectHint": ["Select a row or click a marker on the map.","一覧の行か、地図の目印をクリックして選びます。","选择一行或点击地图上的标记。","選擇一列，或點擊地圖上的標記。"],
  "worldMap.recording": ["Record","記録","记录","記錄"],

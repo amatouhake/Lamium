@@ -932,7 +932,7 @@ void handleSchematicClick(float x, float y, bool right) {
     if (!schematicsDisplayed.usable()) {
         if (!schematicsDocked && screen::navClick(x, y)) return;
         auto zone = schematicsDisplayed.hit(x, y).zone;
-        if (zone == ShapeZone::Close) screen::close();
+        if (zone == ShapeZone::Close) screen::leaveView();
         else if (zone == ShapeZone::Dock) schematicsDocked = !schematicsDocked;
         return;
     }
@@ -970,7 +970,7 @@ void handleSchematicClick(float x, float y, bool right) {
     verifyUndoAllArmed = false;
     if (!(hit.zone == ShapeZone::Action && hit.index == 1)) schematicDeleteArmed = false;
     switch (hit.zone) {
-    case ShapeZone::Close: screen::close(); return;
+    case ShapeZone::Close: screen::leaveView(); return;
     case ShapeZone::Dock: schematicsDocked = !schematicsDocked; return;
     case ShapeZone::Keys: openSchematicKeySettings(); return;
     case ShapeZone::DrawAll:
@@ -1069,7 +1069,7 @@ void handleSchematicKey(int key) {
         case SelectionKey::None: break;
         }
     switch (auto const pressed = viewKey(key); pressed) {
-    case ViewKey::Close: screen::close(); break;
+    case ViewKey::Close: screen::leaveView(); break;
     case ViewKey::FieldUp: moveSchematicField(-1); break;
     case ViewKey::FieldDown: moveSchematicField(1); break;
     case ViewKey::StepDown: activateSchematicField(schematicFieldSelected, -1); break;
@@ -2455,7 +2455,7 @@ void renderSchematicsDocked(MinecraftUIRenderContext& context, glm::vec2 size, g
         context.flushText(0, std::nullopt);
         return;
     }
-    drawDockedFrame(context,l,translated("nav.schematics"),translated("closeButton"),l.hit(pointer.x, pointer.y).zone == ShapeZone::Close);
+    drawDockedFrame(context,l,translated("nav.schematics"),translated(screen::viewCloseKey()),l.hit(pointer.x, pointer.y).zone == ShapeZone::Close);
     if (l.usable()) drawSchematicsBody(context, l, pointer);
     else {
         filesTurn.w = checkTurn.w = 0;
