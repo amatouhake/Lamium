@@ -53,6 +53,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"capability.PlacementAssist", "Schematic placement assist", "設計図の配置アシスト"},
     {"capability.PaperDollAlways", "Paper doll always shown", "ペーパードールの常時表示"},
     {"capability.BundlePanel", "One box for a bundle's contents", "バンドルの中身を一つの枠に"},
+    {"capability.DragonParts", "Ender Dragon part hitboxes", "エンダードラゴンの部位ごとの当たり判定"},
     {"capability.reason.game", "This Minecraft build has not been verified", "このMinecraftのビルドは未検証です"},
     {"capability.reason.loader", "This LeviLamina version is outside the supported range", "このLeviLaminaのバージョンは対応範囲外です"},
     {"capability.reason.hook", "Could not attach to the required game operation", "必要なゲーム処理に接続できません"},

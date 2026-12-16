@@ -14,7 +14,7 @@ enum class Id {
     SchematicBlend, SchematicActorLight, SchematicCreativePick,
     InventoryDiagnostics, LanguageDiagnostics, SneakPlacement, NoteBlockSounds,
     NoteBlockInstrument, BookPastePages, BlockHighlight, PaperDollPosition, ScoreboardPosition, EnchantOrder, BossBarPosition,
-    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, Count
+    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, Count
 };
 enum class Impact { None, Partly, Fully };
 enum class Stage : std::uint8_t { Waiting, Ready, Stopped, Failed };
@@ -87,6 +87,8 @@ inline constexpr auto definitions = std::to_array<Definition>({
     {Id::PlacementAssist, "Schematic placement assist (faked look, hit result and placement)", "schematicAssist", "capability.PlacementAssist", Impact::Fully},
     {Id::PaperDollAlways, "Paper doll always shown (doll renderer fade time)", "paperDoll", "capability.PaperDollAlways", Impact::Fully},
     {Id::BundlePanel, "Bundle box (the game's bundle panel hidden)", "previews", "capability.BundlePanel", Impact::Partly},
+    // Read straight from EnderDragon's members (L-30); without it the dragon keeps its whole box.
+    {Id::DragonParts, "Hitboxes (Ender Dragon parts)", "hitboxes", "capability.DragonParts", Impact::Partly, true, true},
 });
 inline constexpr size_t count = static_cast<size_t>(Id::Count);
 static_assert(definitions.size() == count);
