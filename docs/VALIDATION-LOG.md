@@ -22,9 +22,9 @@ beacons, aiming at the far one takes that one; a second press adds nothing and s
 the shape is there. At Simulation distance 4 a level 4 beacon at 14, 67, -143 gave no
 effect at -36.43, 80.82, -92.39: inside the range both ways (50.43 and 50.61, under
 51), but the beacon's chunk is (3,-3) from the player's, outside the simulated chunks
-as seen on 2026-12-08 (L-249). So the range's size stands; that the beacon was
-not simulated is worked out from the places, not read. Not seen: the same spot at a
-larger Simulation distance, the other languages, servers.
+as seen on 2026-12-08 (L-249). With Simulation distance set to 8 the effect arrived at
+the same spot, so the range's size stands and the beacon had not been simulated. Not
+seen: the other languages, servers.
 
 ## Ender Dragon parts between ticks (2026-12-16, L-30)
 
