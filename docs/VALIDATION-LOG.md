@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Popover rows and the close button (2026-12-16, after L-487)
+
+`e725a941` (DLL SHA-256
+`679ff1864de2f4ae607d765dbb548b3d3e6a7593bd5bcdb40645972179df3e42`), 1.26.60.05
+Dev, by the maintainer, in Japanese: the highlight of every row in the HUD layout
+editor's Contents and Look meets the frame and the line, with the gray edge of the
+right-click menu; the map's Information panel has no gap above or below; the settings
+screen's close button looks like the other buttons, also as "< Map" and "Back (Esc)",
+and closes. Not seen: the added dimensions' list, changed the same way; other languages.
+
 ## The same actions, the way back and the links to settings (2026-12-16, L-486, L-487)
 
 `dda4f24e` (DLL SHA-256
