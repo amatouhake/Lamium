@@ -170,7 +170,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Pinned in the settings sidebar too: closing returns where it was opened
   from. With the feature off the key and sidebar still open it on the saved
   map without recording; the bottom bar's "Record" switch is the feature's
-  switch (L-313).
+  switch (L-313); "Settings >" after it opens the "World map" settings row, and Esc there returns (L-487).
 - Top bar: short dimension names (the player's own marked), a drawn close
   cross, the terrain button, the layer switches, "Center on me", "List"; a
   second row only when too narrow.

@@ -1733,11 +1733,18 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     ui::fill(context, barX, top + 5, 1, 4, ui::palette::white);
     ui::fill(context, barX + barW - 1, top + 5, 1, 4, ui::palette::white);
     ui::label(context, size.x - 4 - textW, textY, textW + 2, scaleText, ui::palette::dim);
+    // To the map's own settings (L-487).
+    auto linkText = ui::translated("band.offSettings");
+    auto const link = world_layout::settingsLink(barX - 10, top, ui::textWidth(context, linkText), bottomHeight);
+    bool const overLink = hovering(link.hit.x, link.hit.y, link.hit.w, link.hit.h);
+    ui::fill(context, link.ruleX, top + 4, 1, bottomHeight - 7, ui::palette::keyEdge);
+    ui::label(context, link.textX, textY, link.width, linkText, overLink ? ui::palette::text : ui::palette::accent);
+    state.hits.push_back(world_layout::hit(link.hit, Target::Settings));
     // The feature's switch (L-313) is state, not a command, so it sits here
     // and keeps its place: the other texts give way, the place text is cut.
     auto recordText = ui::translated("worldMap.recording");
     float recordTextW = ui::textWidth(context, recordText);
-    float recordW = recordTextW + 4 + ui::switchWidth, recordX = barX - 10 - recordW;
+    float recordW = recordTextW + 4 + ui::switchWidth, recordX = link.ruleX - 5 - recordW;
     ui::label(context, recordX, textY, recordTextW + 2, recordText, recording ? ui::palette::dim : ui::palette::warning);
     ui::toggleSwitch(context, recordX + recordTextW + 4, top + 1 + (bottomHeight - 1 - ui::switchHeight) / 2, recording);
     state.hits.push_back(world_layout::hit(world_layout::recordingHit(recordX, top, recordW, bottomHeight), Target::Recording));
@@ -2529,6 +2536,7 @@ Request press(float x, float y, bool right) {
         case Target::NoticeFolder:
             if (!image_export::openFolder()) say(ui::translated("worldMap.openFolderError"), true);
             return request;
+        case Target::Settings: request.kind = Request::Kind::OpenSettings; return request;
         case Target::Waypoints: setPanelOpen(!panelOpen()); return request;
         case Target::LayerWaypoints:
         case Target::LayerSchematics:

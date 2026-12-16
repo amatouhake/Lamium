@@ -1140,6 +1140,16 @@ void handleMapRequest(map::world::Request const& request) {
         mapFromSettings = false;
         screen::showSavedData();
         break;
+    case Kind::OpenSettings: {
+        // The map's own row; leaving the settings returns to the map (L-487).
+        bool const fromSettings = mapFromSettings;
+        map::world::close();
+        worldMapOpen = false;
+        showFeature("worldMap", !fromSettings);
+        mapFromSettings = fromSettings;
+        viewFromMap = true;
+        break;
+    }
     case Kind::OpenShape: {
         bool fromSettings = mapFromSettings;
         map::world::close();

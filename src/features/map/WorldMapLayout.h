@@ -25,7 +25,7 @@ enum class Target {
     None, Overworld, Nether, End,
     OtherDimensions, OtherPanel, OtherDimension, // "+N", its panel, and a custom dimension's tab or row (L-445).
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
-    Center, Recording, Waypoints, Close, Menu,
+    Center, Recording, Settings, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
     InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
     NoticeFolder, // The saved image notice's Open folder (L-462).
@@ -158,6 +158,13 @@ inline Rect switchHit(float switchX, float rowY, float rowH, float switchWidth) 
 // The recording switch's hit rect reaches two units around its text and switch.
 inline Rect recordingHit(float x, float y, float width, float barHeight) {
     return {x - 2, y + 1, width + 4, barHeight - 1};
+}
+// The link to the map's settings after the Record switch (L-487): a thin line, then its text. The room it
+// takes ends at `right`; presses stay clear of the switch's.
+struct SettingsLink { float ruleX = 0, textX = 0, width = 0; Rect hit; };
+inline SettingsLink settingsLink(float right, float top, float textWidth, float barHeight) {
+    float const width = textWidth + 5, x = right - width;
+    return {x, x + 5, width, {x + 1, top + 1, width + 2, barHeight - 1}};
 }
 // A stepper's two end cells and the value field between them.
 struct StepperHits {

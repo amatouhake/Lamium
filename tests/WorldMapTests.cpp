@@ -817,6 +817,10 @@ void layout() {
     Rect recording = recordingHit(100, 80, 30, 14);
     check(recording.x == 98 && recording.y == 81 && recording.w == 34 && recording.h == 13,
           "the recording switch's hit reaches around its text and switch");
+    auto link = settingsLink(200, 80, 30, 13);
+    Rect before = recordingHit(link.ruleX - 5 - 40, 80, 40, 13);
+    check(link.textX + 30 == 200 && link.ruleX < link.textX && before.x + before.w <= link.hit.x && link.hit.y == 81 && link.hit.h == 12,
+          "the settings link ends where it was given room and its press is clear of the recording switch's (L-487)");
     auto stepper = stepperHits(60, 30, 76, 14, 13);
     check(stepper.down.x == 60 && stepper.up.x == 122 && stepper.field.x == 74 && stepper.field.w == 48,
           "a stepper's end cells leave the value field between them");

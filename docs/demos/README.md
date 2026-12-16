@@ -9,7 +9,7 @@ Text in the demos is Japanese because they were reviewed in Japanese.
 
 | Demo | Status | Notes |
 |---|---|---|
-| [settings-links.html](settings-links.html) | HUD layout editor decided (2026-12-16): C; the world map awaits a choice | L-487: the link from the HUD layout editor and the world map to their settings: the last row of the Contents popover and of the Information panel (C), on the name tag and beside Record (B), or a button on the toolbar and the top bar (A), with the panels open or closed, for four elements and three screen widths. |
+| [settings-links.html](settings-links.html) | Decided and built (2026-12-16): C in the HUD layout editor, B on the world map | L-487: the link from the HUD layout editor and the world map to their settings: the last row of the Contents popover and of the Information panel (C), on the name tag and beside Record (B), or a button on the toolbar and the top bar (A), with the panels open or closed, for four elements and three screen widths. |
 | [settings.html](settings.html) | Implemented (layout A) | Sidebar + table, switches, key caps. The keymap review's [layout B](settings-keymap-review.html) and the later L-83/L-101 decisions supersede parts of this mockup. |
 | [shapes.html](shapes.html) | Implemented | Draft → create flow, dock button. "Lines + faces" was dropped after review. |
 | [hud.html](hud.html) | Superseded by hud-editor.html | HUD elements, layout editing, target card, toggle toast. Original L-02 to L-04/L-08 proposal; use DESIGN and the editor demo for later rules. |

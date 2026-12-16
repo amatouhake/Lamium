@@ -239,7 +239,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Design): Open, not started (requested on Discord 2026-12-13)
 - [L-486](backlog/L-486.md) The same actions and the same way back on every screen (Ready): Built, not checked in game
-- [L-487](backlog/L-487.md) Links from a screen to its settings (Design): The HUD layout editor's link is built, not checked in game; the world map's place is open
+- [L-487](backlog/L-487.md) Links from a screen to its settings (Ready): Both links are built, not checked in game
 
 ## Later / parked
 
