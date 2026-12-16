@@ -332,10 +332,9 @@ inline std::string_view offFeatureOfKey(input::Action action, Settings const& va
     auto const& info = input::actions[static_cast<size_t>(action)];
     if (info.behavior == input::Behavior::Toggle || actsWhileOff(action)
         || (input::opensMenu(action) && action != input::Action::AddWaypoint)) return {};
-    // A mouse button bound alone stays the game's click too (CustomInput.cpp), as Fake offhand's right click
-    // does by default: every click would say it.
-    auto const chord = input::effectiveChord(value.bindings, action);
-    if (chord.size() == 1 && chord.front().device == input::Device::Mouse) return {};
+    // A left, right or middle button bound alone stays the game's click too (CustomInput.cpp), as Fake
+    // offhand's right click does by default: every click would say it. A side button is only Lamium's.
+    if (input::gameClick(input::effectiveChord(value.bindings, action)) != input::GameClick::None) return {};
     for (auto const& feature : features) {
         if (feature.id != info.feature) continue;
         if (feature.primary == action || !effectsPaused(feature.id, value)) return {};

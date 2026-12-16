@@ -842,6 +842,14 @@ void settingsRowsTests() {
               && ui::offFeatureOfKey(input::Action::Zoom, off).empty(),
               "the switch's own key, a screen's key, a key that steps a setting or switches its feature on, a lone click and a feature"
               " without a switch act as before");
+        auto sortOn = [&](int button) {
+            Settings bound = off;
+            bound.bindings[static_cast<size_t>(input::Action::Sort)] = input::Chord{{input::Device::Mouse, button}};
+            return ui::offFeatureOfKey(input::Action::Sort, bound);
+        };
+        check(sortOn(1).empty() && sortOn(2).empty() && sortOn(3).empty()
+              && sortOn(4) == "feature.sorting" && sortOn(5) == "feature.sorting",
+              "only a lone button the game uses stays silent; a side button says the feature is off");
     }
     effectSettings.visuals.hideEffects = true;
     check(!ui::effectsPaused("hideEffects",effectSettings) && !ui::effectsPaused("freecamera",effectSettings),
