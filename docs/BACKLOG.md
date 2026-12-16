@@ -165,8 +165,9 @@ from the file); never restate them here.
    key help button's press (L-477), the panel editor's switched-off
    pages (L-478) and its own panel tidied (L-479).
 5. **Other small and medium work** (before large features, maintainer
-   2026-10-10): L-249 simulation distance; L-168 trade finder and L-169
-   transfer extensions wait for the maintainer to choose what to build.
+   2026-10-10): L-249 simulation distance is decided and ready to build
+   (2026-12-16); L-168 trade finder and L-169 transfer extensions wait for
+   the maintainer to choose what to build.
 6. **Schematic follow-ups:** choose among L-114 3D previews, L-115 entity
    ghosts as models, L-184 inspect ghost data, L-185 instant load, L-186
    ghost legibility and the remaining L-117 schematic name tags.
@@ -205,7 +206,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Three choices open; the Plan-only paused notice is fixed in code, not seen in game
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
-- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Design / Research): The client reads the range; the simulated chunks form a clipped diamond around the player's chunk (seen at ranges 4 and 8, and at 4 on a local BDS, 2026-12-08); the presentation is open
+- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Ready): Open, not started; decided with the mockup (maintainer 2026-12-16)
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-470](backlog/done/L-470.md) The panels' background opacity in the Panel layout editor (Ready): Built (2026-12-10), not seen in game
