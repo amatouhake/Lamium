@@ -44,7 +44,7 @@ void overlayGeometryTests() {
           "bounds and eye share the actor's render displacement");
     check(hitboxRenderOffset({0,0,0}, {std::numeric_limits<double>::quiet_NaN(),0,0}) == Point{},
           "invalid interpolation falls back to simulation coordinates");
-    EyeOffsetInterpolator movingEye;
+    OffsetInterpolator movingEye;
     check(movingEye.sample(10, {0,1,0}, .5) == Point{0,1,0}, "first eye sample uses the observed pose");
     check(movingEye.sample(11, {2,1,0}, .25) == Point{.5,1,0}
           && movingEye.sample(11, {2,1,0}, .75) == Point{1.5,1,0},
@@ -54,6 +54,18 @@ void overlayGeometryTests() {
           "eye motion updated within one tick follows the fresh pose");
     check(movingEye.sample(13, {0,2,0}, .1) == Point{0,2,0},
           "skipped ticks do not interpolate through missing eye poses");
+    {
+        // A tail box that swings 2 sideways in a tick while the dragon flies 4 forward (L-30).
+        PartInterpolator tail;
+        auto first = tail.sample(20, {10,5,0}, {12,7,2}, {14,5,0}, {14,5,0}, .5);
+        check(first.min == Point{10,5,0} && first.max == Point{12,7,2}, "a part first seen is drawn where the game has it");
+        auto start = tail.sample(21, {14,5,2}, {16,7,4}, {18,5,0}, {14,5,0}, 0);
+        auto half = tail.sample(21, {14,5,2}, {16,7,4}, {18,5,0}, {16,5,0}, .5);
+        auto end = tail.sample(21, {14,5,2}, {16,7,4}, {18,5,0}, {18,5,0}, 1);
+        check(start.min == first.min && half.min == Point{12,5,1} && end.min == Point{14,5,2},
+              "a part's own swing is spread over the tick with the actor's movement");
+        check(half.max == Point{14,7,3}, "a part keeps its size while it moves");
+    }
     check(hitboxInRange({-1,-1,-1},{1,1,1},{0,0,0},0), "camera inside hitbox is within range");
     check(hitboxInRange({-10,0,0},{-2,2,2},{0,1,1},2), "hitbox distance uses nearest face, not center");
     check(!hitboxInRange({-10,0,0},{-2,2,2},{0,1,1},1.9), "outside hitbox display distance is culled");

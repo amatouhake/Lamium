@@ -9,7 +9,9 @@ inline Point hitboxRenderOffset(Point simulated, Point rendered) {
 inline Point moveHitboxPoint(Point point, Point offset) {
     return {point.x + offset.x, point.y + offset.y, point.z + offset.z};
 }
-struct EyeOffsetInterpolator {
+// A point that moves with its actor and by itself, kept as its offset from the
+// actor: the eye, or a corner of a dragon part.
+struct OffsetInterpolator {
     uint64_t tick = 0;
     Point previous{}, current{};
     bool initialized = false;
@@ -22,7 +24,7 @@ struct EyeOffsetInterpolator {
             previous = current;
             current = offset;
         } else if (offset != current) {
-            // A render-driven eye pose needs no tick interpolation.
+            // A render-driven pose needs no tick interpolation.
             previous = current = offset;
         }
         tick = observedTick;
@@ -30,6 +32,18 @@ struct EyeOffsetInterpolator {
         return {previous.x + (current.x - previous.x) * alpha,
                 previous.y + (current.y - previous.y) * alpha,
                 previous.z + (current.z - previous.z) * alpha};
+    }
+};
+// A dragon part's box between two ticks (L-30): the game moves the part only on
+// a tick, so following the actor alone leaves the part's own swing in steps.
+struct PartInterpolator {
+    OffsetInterpolator corner;
+    struct Box { Point min, max; };
+    Box sample(uint64_t tick, Point min, Point max, Point simulated, Point rendered, double alpha) {
+        Point const size{max.x - min.x, max.y - min.y, max.z - min.z};
+        Point const low = moveHitboxPoint(rendered,
+            corner.sample(tick, {min.x - simulated.x, min.y - simulated.y, min.z - simulated.z}, alpha));
+        return {low, moveHitboxPoint(low, size)};
     }
 };
 // Java F3+B eye marker: a fixed-size red box centered on the eye position.

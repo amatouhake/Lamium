@@ -160,10 +160,13 @@ std::map<ShapeId, CellMesh> shapeMeshes;
 // faint grid, like a face-style shape.
 CellMesh restrictionMesh;
 CellMesh storeMesh; // the stores of Recipes' plan, outlined (L-369)
-struct EyeTrack { EyeOffsetInterpolator offset; uint64_t seenFrame = 0; };
+struct EyeTrack { OffsetInterpolator offset; uint64_t seenFrame = 0; };
+struct PartTrack { std::array<PartInterpolator, 8> parts; uint64_t seenFrame = 0; };
 thread_local std::unordered_map<ActorRuntimeID, EyeTrack> eyeTracks;
+thread_local std::unordered_map<ActorRuntimeID, PartTrack> partTracks; // Ender Dragons
 thread_local uint64_t eyeFrame = 0;
 thread_local int eyeDimension = 0;
+void clearHitboxTracks() { eyeTracks.clear(); partTracks.clear(); }
 std::array<float,3> shapeColor(ShapeColor color, bool draft) {
     auto rgb = [](ui::Rgb c) { return std::array{c.r, c.g, c.b}; };
     if (draft) return rgb(ui::palette::info); // as the Shapes list
@@ -846,8 +849,8 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     auto const settings = runtime.snapshot();
     auto const& preferences = settings->overlays;
     bool breaking = settings->interaction.breaking;
-    if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); eyeTracks.clear(); }
-    if (!preferences.hitboxes) eyeTracks.clear();
+    if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); clearHitboxTracks(); }
+    if (!preferences.hitboxes) clearHitboxTracks();
     if (!preferences.light && !lightChunks.empty()) releaseLight();
     if (!preferences.redstone && !redstoneChunks.empty()) releaseRedstone();
     bool shapesShown = preferences.shapes && hasShapes();
@@ -973,7 +976,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
         if (preferences.hitboxes && context.mImpl) {
             Vec3 const camera = context.mImpl->mCameraPosition;
             int const dimensionId = static_cast<int>(player->getDimensionId());
-            if (eyeDimension != dimensionId) { eyeTracks.clear(); eyeDimension = dimensionId; }
+            if (eyeDimension != dimensionId) { clearHitboxTracks(); eyeDimension = dimensionId; }
             uint64_t const tick = player->getLevel().getCurrentTick().tickID;
             ++eyeFrame;
             std::vector<Line> white, red, blue;
@@ -992,18 +995,19 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 // The dragon's parts take the place of its coarse box, eye and
                 // look line: white like other bounds, the head in the eye's red.
                 // Each part is held to the display distance on its own, as some
-                // reach past the coarse box.
+                // reach past the coarse box, and moves between ticks on its own.
                 if (auto parts = dragonParts(*actor)) {
-                    bool head = true;
-                    for (auto const* part : *parts) {
-                        Point lo = moveHitboxPoint({part->min.x,part->min.y,part->min.z}, offset);
-                        Point hi = moveHitboxPoint({part->max.x,part->max.y,part->max.z}, offset);
-                        if (hitboxInRange(lo,hi,{camera.x,camera.y,camera.z},preferences.hitboxDistance)) {
-                            auto box = wireBox(lo,hi);
-                            auto& into = head ? red : white;
-                            into.insert(into.end(),box.begin(),box.end());
-                        }
-                        head = false;
+                    auto& track = partTracks[actor->getRuntimeID()];
+                    track.seenFrame = eyeFrame;
+                    for (size_t i = 0; i < parts->size(); ++i) {
+                        auto const& part = *(*parts)[i];
+                        auto const [lo, hi] = track.parts[i].sample(tick, {part.min.x,part.min.y,part.min.z},
+                            {part.max.x,part.max.y,part.max.z}, {simulated.x,simulated.y,simulated.z},
+                            {rendered.x,rendered.y,rendered.z}, alpha);
+                        if (!hitboxInRange(lo,hi,{camera.x,camera.y,camera.z},preferences.hitboxDistance)) continue;
+                        auto box = wireBox(lo,hi);
+                        auto& into = i == 0 ? red : white; // The head is first.
+                        into.insert(into.end(),box.begin(),box.end());
                     }
                     continue;
                 }
@@ -1026,6 +1030,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 blue.push_back(lookLine(eye, view.x, view.y, view.z));
             }
             std::erase_if(eyeTracks, [](auto const& entry) { return entry.second.seenFrame != eyeFrame; });
+            std::erase_if(partTracks, [](auto const& entry) { return entry.second.seenFrame != eyeFrame; });
             std::array<LineBatch, 3> colored{{{white, 1, 1, 1}, {red, 1, 0, 0}, {blue, 0, 0, 1}}};
             drawLines(context, colored);
         }
