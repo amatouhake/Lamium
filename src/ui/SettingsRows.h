@@ -318,10 +318,10 @@ inline bool effectsPaused(std::string_view id, Settings const& value) {
 // A key that only acts while its feature's main switch is on says so when the switch is off, rather than doing
 // nothing (L-418, maintainer 2026-12-15): the toast names the feature. Not the switch's own key, nor a key that
 // flips a switch, opens a screen (the screen shows the switch), steps a saved setting and says so itself, or
-// switches its feature on as it acts (the aimed highlight keys).
+// switches its feature on as it acts (the aimed highlight keys, the beacon range key).
 inline bool actsWhileOff(input::Action action) {
     switch (action) {
-    case input::Action::HighlightAimedBlock: case input::Action::HighlightAimedEntity:
+    case input::Action::HighlightAimedBlock: case input::Action::HighlightAimedEntity: case input::Action::BeaconRange:
     case input::Action::CycleAttackMode: case input::Action::CycleUseMode: case input::Action::CycleToolDrop:
     case input::Action::CycleBreakingMode: case input::Action::HideBossBars: case input::Action::ToggleChatPosition:
     case input::Action::ToggleScoreboardPosition: case input::Action::TogglePaperDollPosition: return true;

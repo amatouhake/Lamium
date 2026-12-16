@@ -825,7 +825,7 @@ void settingsRowsTests() {
         // L-418: a key that only acts while its feature is on names the feature when it is off.
         Settings off;
         off.inventory.sorting = false; off.map.waypoints = false; off.map.minimap = false; off.interaction.elytraSwap = false;
-        off.information.gameHud = false;
+        off.information.gameHud = false; off.overlays.shapes = false;
         check(ui::offFeatureOfKey(input::Action::Sort, off) == "feature.sorting"
               && ui::offFeatureOfKey(input::Action::AddWaypoint, off) == "feature.waypoints"
               && ui::offFeatureOfKey(input::Action::MinimapZoomIn, off) == "feature.minimap"
@@ -837,6 +837,7 @@ void settingsRowsTests() {
               && ui::offFeatureOfKey(input::Action::ToggleChatPosition, off).empty()
               && ui::offFeatureOfKey(input::Action::CycleAttackMode, off).empty()
               && ui::offFeatureOfKey(input::Action::HighlightAimedBlock, Settings{}).empty()
+              && ui::offFeatureOfKey(input::Action::BeaconRange, off).empty()
               && ui::offFeatureOfKey(input::Action::FakeOffhandUse, Settings{}).empty()
               && ui::offFeatureOfKey(input::Action::Zoom, off).empty(),
               "the switch's own key, a screen's key, a key that steps a setting or switches its feature on, a lone click and a feature"
