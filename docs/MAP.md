@@ -191,23 +191,19 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's), Teleport here, Copy coordinates (`x y z`; `x ~
   z` unrecorded), Copy the seed, a line, the seed map (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport, Copy coordinates,
   Open in Waypoints, a line, Delete (two presses); placement = Use as move target, Rename, hide/show, Teleport, Copy coordinates, its own screen,
-  a line, Delete; shape = the same without Use as move target. A footprint's Teleport and copied coordinates are the middle X/Z of its footprint at the recorded surface height (the cave band's
-  height in the Nether, the player's height when no column is recorded). Use as move target selects the placement in the panel and the notice names
-  the target. Rename selects the
-  mark and types in its name field in the panel, the whole name selected; a right click on a side panel row opens its mark's menu (L-489). Teleport is
-  gated by permissions and commands (the ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
-  "Teleporting to x, y, z" shows (L-484).
+  a line, Delete; shape = the same without Use as move target. A footprint's Teleport/copy is its middle X/Z at the recorded surface height (the cave
+  band's height in the Nether, the player's height when no column is recorded). Use as move target selects the placement in the panel and the notice
+  names the target. Rename selects the mark and types in its panel name field with the whole name selected; a right click on a row opens its menu.
+  Teleport is gated by permissions and commands (the ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves
+  and "Teleporting to x, y, z" shows (L-484).
 - Side panel ("List", remembered): rows move the map; clicking a marker
   selects it; editor with name (typed on the map, as typed; a placement's and a shape's too, L-489), X/Y/Z steppers, Move to feet
   (two presses) and Teleport on the same gate, one full-width row each, Show, colors, "Open in Waypoints",
   two-press delete (below it where the two labels do not fit side by side).
-- Marks: placements and shapes come from the features that own them (L-139):
-  both select, show/hide, delete and open in their own screen, which returns here
-  (L-486). Overlaps take the cursor in order: waypoints,
-  placements, shapes, smallest footprint first. A name shows under the
-  pointer, when selected or with its menu open, on a dark plate with its distance below; "Always
-  show names" (`worldMapNames`, off) shows all that do not overlap one before (those first, players
-  nearest first, then the rest; L-457); player names as Radar says, with the distance under the pointer.
+- Marks: placements and shapes come from the features that own them (L-139): both select, show/hide, delete and open in their own screen, which returns
+  here (L-486). Overlaps take the cursor in order: waypoints, placements, shapes, smallest footprint first. A name shows under the pointer, when
+  selected or with its menu open, on a dark plate with its distance below; "Always show names" (`worldMapNames`, off) shows all that do not overlap
+  one before (those first, players nearest first, then the rest; L-457); player names as Radar says, with the distance under the pointer.
 - Zoom 1/256 to 16 GUI units per block. Steps past 1/8 open only as far as the layer's explored bounds (whole
   regions) need to fit the map area beside the panel, never nearer than 1/8 (maintainer: everything explored
   fits on one screen; it does not extend exploration).
@@ -235,13 +231,12 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 
 ### World map side panel lists
 
-- The panel lists one layer (`worldMapList` 0-2: waypoints, placed schematics, shapes) or all three (3, "All", L-489); its header (layer and count, a
-  down arrow) opens a menu with "All" as a fourth mode with a small list symbol, then the three with their symbols and counts (maintainer: tabs side by side do not fit). Selecting
-  a mark on the map shows its layer (in All, unfolds its kind); "+" adds a waypoint, in the waypoint list and in All.
-- All (L-489): the kinds with marks in order, each under a heading with the kind's symbol where a row's symbol is, its white name, faint count and a
-  chevron at the right; a gap of 3 before every heading but the top one, nearest first under each. Scrolled into a kind, its
-  heading stays pinned on top. A click on a heading folds its rows (`State::folded`, kept while the game runs, not saved). A kind switched off on the
-  map has a faint heading.
+- The panel lists one layer (`worldMapList` 0-2: waypoints, placed schematics, shapes) or all three (3, "All", L-489); its header opens a menu with
+  "All" as a fourth mode with a small list symbol, then the three with their symbols and counts. Selecting a mark shows its layer (in All, unfolds its
+  kind); "+" adds a waypoint, in the waypoint list and in All.
+- All (L-489): the kinds with marks in order, nearest first under each, under a heading with the kind's symbol where a row's symbol is, its white name,
+  faint count and a chevron at the right; a gap of 3 before every heading but the top one. Scrolled into a kind, its heading stays pinned on top. A
+  click on a heading folds its rows (`State::folded`, kept while the game runs, not saved). A kind switched off on the map has a faint heading.
 - The list's height is fixed: the panel minus a waypoint's details, the tallest (`world_layout::listRoom`), so no row moves when the selection
   changes; under a placement's or shape's details the rest stays empty. Nothing selected: one hint line.
 - Placement and shape rows match waypoint rows (symbol in the mark's color, name, distance, nearest first, switch); a click centers and selects (a
