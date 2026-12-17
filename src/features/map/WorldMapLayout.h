@@ -271,6 +271,8 @@ inline Rect kindMenuRow(Rect frame, float rowH, size_t index) {
 inline constexpr std::array<int, 4> kindMenuOrder{allKinds, 0, 1, 2};
 
 // ---- The side panel's list (L-489) ----
+// Rows under "All"'s headings are indented this far; the headings are not.
+inline constexpr float allRowIndent = 4;
 // One line of the list: a kind's heading (only in "All") or a row, counted
 // within its kind's rows, nearest first.
 struct ListLine {

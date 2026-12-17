@@ -2134,20 +2134,22 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], hidden ? ui::palette::faint : ui::palette::dim);
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Heading, k));
     };
+    float const rowIndent = all ? world_layout::allRowIndent : 0.f;
     auto drawAreaRow = [&](AreaMark const& area, float ry) {
         bool selected = state.rows.contains(area.key), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, -2, area.key));
+        float const rowX = x + rowIndent;
         float iconAlpha = area.visible ? 1.f : .4f;
-        if (area.key.layer == MarkLayer::Placement) footprintIcon(context, x + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
-        else if (area.round) shapeIcon(context, x + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
-        else ui::frame(context, x + 1, ry + rowH / 2 - 3, 7, 6, rgb(area.color), iconAlpha);
+        if (area.key.layer == MarkLayer::Placement) footprintIcon(context, rowX + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
+        else if (area.round) shapeIcon(context, rowX + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
+        else ui::frame(context, rowX + 1, ry + rowH / 2 - 3, 7, 6, rgb(area.color), iconAlpha);
         float switchX = x0 + rowW - pad - ui::switchWidth;
         std::string far;
         if (spot && spot->dimension == state.dimension)
             far = ui::translated("waypoint.meters", static_cast<int>(std::lround(areaDistance(area))));
         float farW = far.empty() ? 0 : ui::textWidthScaled(context, far, .75f);
-        ui::label(context, x + 11, ry + inset, switchX - farW - 4 - x - 11, area.name, area.visible ? ui::palette::text : ui::palette::faint);
+        ui::label(context, rowX + 11, ry + inset, switchX - farW - 4 - rowX - 11, area.name, area.visible ? ui::palette::text : ui::palette::faint);
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, area.visible);
         state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, -2, area.key));
@@ -2157,15 +2159,16 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         bool selected = state.rows.contains(mark), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, index, mark));
+        float const rowX = x + rowIndent;
         auto const& p = set.waypoints[static_cast<size_t>(index)];
         if (Rgb const color = rgb(waypointColors[static_cast<size_t>(clampColor(p.color))]); p.death)
-            cross(context, x + 4, ry + rowH / 2, color, p.visible ? 1.f : .4f);
-        else drawWaypointDiamond(context, x + 4, ry + rowH / 2, 7, color, {p.visible ? 1.f : .4f, p.temporary});
+            cross(context, rowX + 4, ry + rowH / 2, color, p.visible ? 1.f : .4f);
+        else drawWaypointDiamond(context, rowX + 4, ry + rowH / 2, 7, color, {p.visible ? 1.f : .4f, p.temporary});
         float switchX = x0 + rowW - pad - ui::switchWidth;
         std::string far;
         if (spot && spot->dimension == state.dimension) far = ui::translated("waypoint.meters", static_cast<int>(std::lround(distance(index))));
         float farW = far.empty() ? 0 : ui::textWidthScaled(context, far, .75f);
-        ui::label(context, x + 11, ry + inset, switchX - farW - 4 - x - 11, p.name, p.visible ? ui::palette::text : ui::palette::faint);
+        ui::label(context, rowX + 11, ry + inset, switchX - farW - 4 - rowX - 11, p.name, p.visible ? ui::palette::text : ui::palette::faint);
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, p.visible);
         state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, index, mark));

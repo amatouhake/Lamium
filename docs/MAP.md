@@ -235,8 +235,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   "All" as a fourth mode with a small list symbol, then the three with their symbols and counts. Selecting a mark shows its layer (in All, unfolds its
   kind); "+" adds a waypoint, in the waypoint list and in All.
 - All (L-489): the kinds with marks in order, nearest first under each, under a heading with the kind's symbol where a row's symbol is, its white name,
-  faint count and a chevron at the right; a gap of 3 before every heading but the top one. Scrolled into a kind, its heading stays pinned on top. A
-  click on a heading folds its rows (`State::folded`, kept while the game runs, not saved). A kind switched off on the map has a faint heading.
+  faint count and a chevron at the right; a gap of 3 before every heading but the top one. Rows under a heading are indented 4, their backgrounds,
+  hits, distances and switches undisturbed. Scrolled into a kind, its heading stays pinned on top. A click folds it (`State::folded`, session-only). A kind off on the map is faint.
 - The list's height is fixed: the panel minus a waypoint's details, the tallest (`world_layout::listRoom`), so no row moves when the selection
   changes; under a placement's or shape's details the rest stays empty. Nothing selected: one hint line.
 - Placement and shape rows match waypoint rows (symbol in the mark's color, name, distance, nearest first, switch); a click centers and selects (a
