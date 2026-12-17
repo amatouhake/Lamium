@@ -1015,7 +1015,10 @@ and `selection_box` (LineColor.h), and that `renderEntityEffects` runs once
 per frame with the world matrix stack set up, and that `minecraft:redstone_wire`'s
 `VanillaStates::RedstoneSignal` follows the server on the client (seen
 2026-12-08, L-414; the redstone overlay reads it), and that the Ender
-Dragon's eight part members hold world-space boxes on the client (L-30).
+Dragon's eight part members hold world-space boxes on the client (L-30),
+and that the client level's `getChunkTickRange()` gives the simulation
+distance and `BlockSource::getHeightmapPos` the surface (L-249, simulated
+chunks).
 
 ### `src/ui/SettingsScreen.cpp`
 Hooks: `SettingsSceneRender`, `SettingsWorldBackground`, `SettingsSceneExit`, `SettingsSceneEntrance`, `SettingsSearchText`

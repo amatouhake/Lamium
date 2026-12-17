@@ -14,6 +14,7 @@ inline bool toggleAction(Settings& value, Action action) {
     case Action::InfoHud: field = &value.information.hud; break;
     case Action::NightVision: field = &value.lighting.nightVision; break;
     case Action::ChunkBorders: field = &value.overlays.chunkBorders; break;
+    case Action::SimulatedChunks: field = &value.overlays.simulated; break;
     case Action::ToggleShapes: field = &value.overlays.shapes; break;
     case Action::HideOffhand: field = &value.visuals.hideOffhand; break;
     case Action::HideWeather: field = &value.visuals.hideWeather; break;

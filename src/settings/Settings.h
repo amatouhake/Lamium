@@ -298,6 +298,8 @@ struct Settings {
         float lightRange = 16; // Radius in blocks, sideways and up/down.
         overlay::LightFacing lightFacing = overlay::LightFacing::View;
         bool redstone = false; // L-414: dust power digits
+        bool simulated = false; // L-249: the edge of the chunks the game ticks around you
+        bool simulatedOthers = false; // L-249: other known players' too, merged into one area
         float redstoneRange = 16; // Radius in blocks, sideways and up/down.
         float hitboxDistance = 64.f;
     } overlays;

@@ -32,7 +32,7 @@ inline constexpr std::string_view look[] = {"nightVision", "hideOffhand", "hideE
 inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", "paperDoll", "automationStatus"};
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
-inline constexpr std::string_view inWorld[] = {"chunkBorders", "hitboxes", "lightOverlay", "redstoneOverlay", "shapes", "blockHighlight", "entityHighlight"};
+inline constexpr std::string_view inWorld[] = {"chunkBorders", "simulatedChunks", "hitboxes", "lightOverlay", "redstoneOverlay", "shapes", "blockHighlight", "entityHighlight"};
 inline constexpr std::string_view map[] = {"minimap", "mapMarks", "radar", "slimeChunks", "waypoints", "worldMap"};
 inline constexpr std::string_view schematics[] = {"schematic", "schematicMenu", "schematicRepeat", "schematicLook", "schematicCheck", "schematicAssist", "schematicHud",
     "schematicMove", "schematicPlacement", "schematicLayers", "schematicShow", "schematicSave", "schematicScreen"};
@@ -131,6 +131,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"saturation", "feature.saturation", "help.saturation", "information.saturation", false, input::Action::ToggleSaturation},
     {"debugView", "feature.debugView", "help.debugView", "information.debug", false, input::Action::DebugView},
     {"chunkBorders", "feature.chunkBorders", "help.chunkBorders", "overlays.chunkBorders", false, input::Action::ChunkBorders},
+    {"simulatedChunks", "feature.simulatedChunks", "help.simulatedChunks", "overlays.simulated", false, input::Action::SimulatedChunks},
     {"hitboxes", "feature.hitboxes", "help.hitboxes", "overlays.hitboxes", false, input::Action::Hitboxes},
     {"lightOverlay", "feature.lightOverlay", "help.lightOverlay", "overlays.light", false, input::Action::LightOverlay},
     {"redstoneOverlay", "feature.redstoneOverlay", "help.redstoneOverlay", "overlays.redstone", false, input::Action::RedstoneOverlay},

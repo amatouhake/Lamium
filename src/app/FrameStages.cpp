@@ -148,6 +148,7 @@ void report(double seconds) {
     flag(settings->overlays.redstone, "redstone");
     flag(settings->overlays.hitboxes, "hitboxes");
     flag(settings->overlays.chunkBorders, "borders");
+    flag(settings->overlays.simulated, "simulated");
     std::string hud;
     char const* const parts[] = {"game", "map", "status", "target", "durability", "inventory", "schematic", "toast", "info"};
     for (int i = 0; i < 9; ++i) hud += std::format("{}{} {:.2f}", i ? ", " : "", parts[i], ms(hudPart(i)));

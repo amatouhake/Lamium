@@ -161,6 +161,8 @@ int main() try {
     lightOverlayTests();
     extern void redstoneOverlayTests();
     redstoneOverlayTests();
+    extern void simulatedChunksTests();
+    simulatedChunksTests();
     extern void shapeEditorTests();
     shapeEditorTests();
     extern void settingsTableTests();
