@@ -304,11 +304,13 @@ void worldMapMenus() {
           "waypoint: Rename first, Delete last, after a line");
     check(items(waypointMenu(false)) == std::vector<I>{I::Rename, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
           "a waypoint without teleport keeps Delete last");
-    auto area = areaMenu(true);
-    check(items(area) == std::vector<I>{I::Select, I::Rename, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete}
-              && lines(area) == std::vector<bool>{false, false, false, false, false, false, true},
-          "a placement or a shape: chosen, renamed after Select (L-489), shown, travelled to, copied, opened, Delete last");
-    check(items(areaMenu(false)) == std::vector<I>{I::Select, I::Rename, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
+    auto placement = areaMenu(true, true);
+    check(items(placement) == std::vector<I>{I::UseMoveTarget, I::Rename, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete}
+              && lines(placement) == std::vector<bool>{false, false, false, false, false, false, true},
+          "a placement: its move-target action, renamed, shown, travelled to, copied, opened, Delete last");
+    check(items(areaMenu(true, false)) == std::vector<I>{I::Rename, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete},
+          "a shape has no schematic move-target action");
+    check(items(areaMenu(false, false)) == std::vector<I>{I::Rename, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
           "an area without teleport keeps its copied center and Delete last");
     check(areaCenter(10, 11) == 10 && areaCenter(10, 12) == 10 && areaCenter(-12, -11) == -12 && areaCenter(-12, -10) == -12,
           "a footprint's middle block, the lower one of an even width, negative coordinates included");
@@ -901,9 +903,9 @@ void layout() {
 void sideList() {
     using namespace world_layout;
     Rect frame{100, 20, 60, kindMenuHeight(12)};
-    check(kindMenuRow(frame, 12, 0).y == 21 && kindMenuRow(frame, 12, 1).y == 34 && kindMenuRow(frame, 12, 3).y == 58
+    check(kindMenuRow(frame, 12, 0).y == 21 && kindMenuRow(frame, 12, 1).y == 33 && kindMenuRow(frame, 12, 3).y == 57
               && kindMenuRow(frame, 12, 3).y + 12 <= frame.y + frame.h && kindMenuOrder[0] == allKinds && kindMenuOrder[1] == 0,
-          "the layer menu has All on top, a line under it, then the three layers inside its frame");
+          "the layer menu has All on top as a fourth mode, then the three layers inside its frame");
 
     using L = ListLine;
     auto all = listLines({2, 0, 1}, allKinds, {false, false, false});
@@ -945,10 +947,11 @@ void sideList() {
     Rect const narrow = sidePanel(300, 14, 200);
     float const inner = narrow.w - 8, x = narrow.x + 4;
     auto fits = heading(x, inner, 46, 11);
-    check(narrow.w == 124 && fits.titleW == 46 && fits.countX == x + 9 + 46 + 4 && fits.countX + 11 <= x + inner,
-          "at 124 a heading's name and count fit side by side");
+    check(narrow.w == 124 && fits.titleW == 46 && fits.countX == x + 11 + 46 + 4 && fits.countX + 11 <= fits.chevronX
+              && fits.chevronX == x + inner - 6,
+          "at 124 a heading's name and count fit before the chevron");
     auto cut = heading(x, inner, 140, 16);
-    check(cut.titleW < 140 && cut.countX + 16 <= x + inner + .01f && cut.titleX == x + 9,
+    check(cut.titleW < 140 && cut.countX + 16 <= cut.chevronX + .01f && cut.titleX == x + 11,
           "a long name gives way so the count stays whole");
 }
 }

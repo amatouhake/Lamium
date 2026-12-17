@@ -904,7 +904,8 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
     auto const* w = ground ? nullptr : waypointOf(set, menu.mark);
     auto const* area = ground ? nullptr : areaOf(menu.mark);
     bool const visible = (w && w->visible) || (area && area->visible);
-    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : menu.kind == MenuKind::Waypoint ? waypointMenu(teleport) : areaMenu(teleport)) {
+    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : menu.kind == MenuKind::Waypoint ? waypointMenu(teleport)
+                                                                                                          : areaMenu(teleport, menu.kind == MenuKind::Placement)) {
         std::string text;
         switch (entry.item) {
         case MenuItem::AddWaypoint: text = ui::translated("worldMap.addHere"); break;
@@ -913,7 +914,7 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
         case MenuItem::CopySeed: text = ui::translated("worldMap.copySeed"); break;
         case MenuItem::OpenSeedMap: text = ui::translated(wkdChosen() ? "worldMap.openWkd" : "worldMap.openSeedMap"); break;
         case MenuItem::Rename: text = ui::translated("worldMap.rename"); break;
-        case MenuItem::Select: text = ui::translated("worldMap.select"); break;
+        case MenuItem::UseMoveTarget: text = ui::translated("worldMap.useMoveTarget"); break;
         case MenuItem::ToggleVisible: text = ui::translated(visible ? "worldMap.hide" : "worldMap.show"); break;
         case MenuItem::OpenScreen: text = ui::translated(openScreenKey(menu.mark.layer)); break;
         case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), ui::confirmDelete(), menu.armed); break;
@@ -961,12 +962,18 @@ Request chooseMenu(int index) {
         break;
     case MenuItem::CopySeed: copySeed(); break;
     case MenuItem::OpenSeedMap: openSeedMap(menu.worldX, menu.worldZ); break;
+    case MenuItem::UseMoveTarget:
+        if (selectPlacement(menu.mark)) {
+            setPanelOpen(true);
+            select(menu.mark, false);
+            if (area) say(ui::translated("schematic.menu.moveTarget") + ": " + area->name);
+        }
+        break;
     case MenuItem::Rename:
-    case MenuItem::Select:
         selectPlacement(menu.mark); // The schematic's chosen one too; other marks are left alone.
         setPanelOpen(true);
         select(menu.mark, false);
-        if (item == MenuItem::Rename) beginName(); // the name field, the whole name selected (L-489)
+        beginName(); // the name field, the whole name selected (L-489)
         break;
     case MenuItem::ToggleVisible:
         if (w) changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; });
@@ -1523,6 +1530,13 @@ void layerSymbol(MinecraftUIRenderContext& context, int kind, float x, float cy,
         ui::fill(context, x + 4, cy, 3, 3, rgb(slimeColor), alpha);
     } else if (kind == 1) footprintIcon(context, x, cy, rgb(placementColor), alpha);
     else shapeIcon(context, x, cy, rgb(shapeSymbolColor), alpha);
+}
+// The All list's symbol in the layer menu: three small list rows.
+void allLayersSymbol(MinecraftUIRenderContext& context, float x, float cy, float alpha) {
+    for (float dy : {-3.f, 0.f, 3.f}) {
+        ui::fill(context, x, cy + dy, 1, 1, ui::palette::text, alpha);
+        ui::fill(context, x + 2, cy + dy, 5, 1, ui::palette::text, alpha);
+    }
 }
 std::optional<Target> infoRowAt(float x, float y) {
     if (!state.infoPanel) return std::nullopt;
@@ -2105,19 +2119,19 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         constexpr std::array<std::string_view, 3> emptyTexts{"worldMap.noWaypoints", "worldMap.noPlacements", "worldMap.noShapes"};
         ui::label(context, x, y + 2, inner, ui::translated(all ? emptyTexts[0] : emptyTexts[static_cast<size_t>(kind)]), ui::palette::faint);
     }
-    // A heading (L-489): like the settings screen's category rows, the fold
-    // chevron and the kind's name in accent, its count in faint, an accent rule under it.
+    // A heading (L-489): the kind's symbol where a row's symbol is, its name
+    // and count, and the fold chevron at the right. A kind hidden on the map is faint.
     auto drawHeading = [&](int k, float ry) {
         auto name = ui::translated(kindNames[static_cast<size_t>(k)]);
         auto number = std::to_string(state.kindCounts[static_cast<size_t>(k)]);
         float const numberW = ui::textWidth(context, number);
         auto const parts = world_layout::heading(x, rowW - 2 * pad, ui::textWidth(context, name), numberW);
-        Rgb const color = kindHidden(k) ? ui::palette::faint : ui::palette::accent;
+        bool const hidden = kindHidden(k);
         if (overRow(ry)) ui::fill(context, x0 + 1, ry, rowW - 1, rowH, ui::palette::white, .05f);
-        ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], color);
-        ui::label(context, parts.titleX, ry + inset, parts.titleW, name, color);
+        layerSymbol(context, k, parts.iconX, ry + rowH / 2, hidden ? .45f : 1.f);
+        ui::label(context, parts.titleX, ry + inset, parts.titleW, name, hidden ? ui::palette::faint : ui::palette::text);
         ui::label(context, parts.countX, ry + inset, numberW + 2, number, ui::palette::faint);
-        ui::fill(context, x0 + 1, ry + rowH - 1, rowW - 1, 1, ui::palette::accent, .3f);
+        ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], hidden ? ui::palette::faint : ui::palette::dim);
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Heading, k));
     };
     auto drawAreaRow = [&](AreaMark const& area, float ry) {
@@ -2388,8 +2402,7 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
     Rect const frame{x, y, w, world_layout::kindMenuHeight(rowH)};
     ui::fill(context, x, y, w, frame.h, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, w, frame.h, ui::palette::keyEdge);
-    // "All" on top, over a line (L-489).
-    ui::fill(context, x + 1, y + 1 + rowH, w - 2, 1, ui::palette::white, .14f);
+    // "All" is a fourth list mode with its own list symbol (L-489).
     for (size_t r = 0; r < world_layout::kindMenuOrder.size(); ++r) {
         int const i = world_layout::kindMenuOrder[r];
         Rect const row = world_layout::kindMenuRow(frame, rowH, r);
@@ -2398,7 +2411,8 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
         if (current) ui::fill(context, x + 1, ry, w - 2, rowH, ui::palette::accent, .16f);
         else if (over) ui::fill(context, x + 1, ry, w - 2, rowH, ui::palette::white, .07f);
         bool const all = i == allKinds;
-        if (!all) layerSymbol(context, i, x + 3, ry + rowH / 2, 1.f);
+        if (all) allLayersSymbol(context, x + 3, ry + rowH / 2, 1.f);
+        else layerSymbol(context, i, x + 3, ry + rowH / 2, 1.f);
         auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2]
                                         : state.kindCounts[static_cast<size_t>(i)]);
         float countW = ui::textWidth(context, count);

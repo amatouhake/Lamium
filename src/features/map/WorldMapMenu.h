@@ -8,12 +8,13 @@ namespace lamium::map {
 // The world map's right-click menus on the ground and on a mark (L-460),
 // by what each item is, never by position. Order: the "here" actions lead,
 // the two copies sit side by side, the outside seed map goes last on the
-// ground and Delete last on a mark. Every mark can be chosen, renamed, shown
-// or hidden, opened in its own screen and deleted (L-486; Rename chooses the
-// mark and types in its name field, L-489). A line goes only before the items
+// ground and Delete last on a mark. Marks are renamed, shown or hidden,
+// opened in their own screen and deleted (L-486; Rename chooses the mark and
+// types in its name field, L-489); a placement also has its explicit
+// move-target action. A line goes only before the items
 // that leave the game or cannot be undone, and only between shown items.
 // Pure.
-enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Rename, Select, ToggleVisible, OpenScreen, Delete };
+enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Rename, UseMoveTarget, ToggleVisible, OpenScreen, Delete };
 struct MenuEntry {
     MenuItem item;
     bool lineBefore = false;
@@ -43,9 +44,13 @@ inline std::vector<MenuEntry> waypointMenu(bool teleport) {
     return detail::withLines(items);
 }
 // A placed schematic or a shape is travelled to and copied as the middle of
-// its footprint, not as a point inside the thing itself.
-inline std::vector<MenuEntry> areaMenu(bool teleport) {
-    std::vector<MenuItem> items{MenuItem::Select, MenuItem::Rename, MenuItem::ToggleVisible};
+// its footprint, not as a point inside the thing itself. Only a placement can
+// be made the schematic move target.
+inline std::vector<MenuEntry> areaMenu(bool teleport, bool placement) {
+    std::vector<MenuItem> items;
+    if (placement) items.push_back(MenuItem::UseMoveTarget);
+    items.push_back(MenuItem::Rename);
+    items.push_back(MenuItem::ToggleVisible);
     if (teleport) items.push_back(MenuItem::Teleport);
     items.push_back(MenuItem::CopyCoordinates);
     items.push_back(MenuItem::OpenScreen);

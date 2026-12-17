@@ -261,11 +261,11 @@ inline MenuLayout contextMenu(float x, float y, float width, float height, float
 inline Rect menuRow(Rect frame, float rowH, size_t index) {
     return {frame.x, frame.y + 1 + static_cast<float>(index) * rowH, frame.w, rowH};
 }
-// The layer menu (L-489): "All" first, a line, then the three layers.
+// The layer menu (L-489): "All" first, then the three layers.
 // `index` counts the drawn rows from the top.
-inline constexpr float kindMenuHeight(float rowH) { return 4 * rowH + 3; }
+inline constexpr float kindMenuHeight(float rowH) { return 4 * rowH + 2; }
 inline Rect kindMenuRow(Rect frame, float rowH, size_t index) {
-    return {frame.x, frame.y + 1 + static_cast<float>(index) * rowH + (index > 0 ? 1.f : 0.f), frame.w, rowH};
+    return {frame.x, frame.y + 1 + static_cast<float>(index) * rowH, frame.w, rowH};
 }
 // The list value each drawn row of the layer menu stands for.
 inline constexpr std::array<int, 4> kindMenuOrder{allKinds, 0, 1, 2};
@@ -355,15 +355,17 @@ inline float listRoom(float listTop, float panelBottom, float details, float row
     constexpr float rule = 6; // the gap, the rule and the gap under the list
     return std::max(static_cast<float>(minRows) * rowH, std::floor((panelBottom - listTop - rule - details) / rowH) * rowH);
 }
-// A heading's parts (L-489): the fold chevron, the kind's name, then its count
-// in faint. The name gives way first; the count stays whole inside `inner`.
+// A heading's parts (L-489): the kind's symbol where a row's symbol is, its
+// white name and count, then the fold chevron at the right. The name gives way
+// first; the count stays whole before the chevron.
 struct HeadingLayout {
-    float chevronX = 0, titleX = 0, titleW = 0, countX = 0;
+    float iconX = 0, titleX = 0, titleW = 0, countX = 0, chevronX = 0;
 };
 inline HeadingLayout heading(float x, float inner, float titleW, float countW) {
-    float const titleX = x + 9;
-    float const room = std::max(0.f, x + inner - titleX - 4 - countW);
+    float const titleX = x + 11;
+    float const chevronX = x + std::max(0.f, inner - 6);
+    float const room = std::max(0.f, chevronX - titleX - 4 - countW);
     float const w = std::min(titleW, room);
-    return {x, titleX, w, titleX + w + 4};
+    return {x + 1, titleX, w, titleX + w + 4, chevronX};
 }
 }

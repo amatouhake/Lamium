@@ -2274,7 +2274,7 @@ window.LAMIUM_DATA = {
  "worldMap.hide": ["Hide","隠す","隐藏","隱藏"],
  "worldMap.show": ["Show","表示する","显示","顯示"],
  "worldMap.delete": ["Delete","削除","删除","刪除"],
- "worldMap.select": ["Select","選択","选择","選擇"],
+ "worldMap.useMoveTarget": ["Use as move target","動かす対象にする","设为移动目标","設為移動目標"],
  "worldMap.openPlaced": ["Open in Placed","配置タブで開く","在“放置”中打开","在「已放置」中開啟"],
  "worldMap.openShapes": ["Open in Shapes","形状画面で開く","在形状界面中打开","在「形狀」中開啟"],
  "worldMap.areaSize": ["{} x {} blocks","{} × {} ブロック","{} × {} 格","{} x {} 格"],

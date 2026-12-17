@@ -1258,7 +1258,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"worldMap.hide", "隱藏"},
     {"worldMap.show", "顯示"},
     {"worldMap.delete", "刪除"},
-    {"worldMap.select", "選擇"},
+    {"worldMap.useMoveTarget", "設為移動目標"},
     {"worldMap.openPlaced", "在「已放置」中開啟"},
     {"worldMap.openShapes", "在「形狀」中開啟"},
     {"worldMap.areaSize", "{} x {} 格"},

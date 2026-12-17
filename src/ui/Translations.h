@@ -1267,7 +1267,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"worldMap.hide", "Hide", "隠す"},
     {"worldMap.show", "Show", "表示する"},
     {"worldMap.delete", "Delete", "削除"},
-    {"worldMap.select", "Select", "選択"},
+    {"worldMap.useMoveTarget", "Use as move target", "動かす対象にする"},
     {"worldMap.openPlaced", "Open in Placed", "配置タブで開く"},
     {"worldMap.openShapes", "Open in Shapes", "形状画面で開く"},
     {"worldMap.areaSize", "{} x {} blocks", "{} × {} ブロック"},

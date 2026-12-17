@@ -190,9 +190,10 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   encoding waits for stb (~4 s at the limit) and writes nothing.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's), Teleport here, Copy coordinates (`x y z`; `x ~
   z` unrecorded), Copy the seed, a line, the seed map (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport, Copy coordinates,
-  Open in Waypoints, a line, Delete (two presses); placement or shape = Select, Rename, hide/show, Teleport, Copy coordinates, its own screen,
-  a line, Delete. A footprint's Teleport and copied coordinates are the middle X/Z of its footprint at the recorded surface height (the cave band's
-  height in the Nether, the player's height when no column is recorded). Rename selects the
+  Open in Waypoints, a line, Delete (two presses); placement = Use as move target, Rename, hide/show, Teleport, Copy coordinates, its own screen,
+  a line, Delete; shape = the same without Use as move target. A footprint's Teleport and copied coordinates are the middle X/Z of its footprint at the recorded surface height (the cave band's
+  height in the Nether, the player's height when no column is recorded). Use as move target selects the placement in the panel and the notice names
+  the target. Rename selects the
   mark and types in its name field in the panel, the whole name selected; a right click on a side panel row opens its mark's menu (L-489). Teleport is
   gated by permissions and commands (the ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
   "Teleporting to x, y, z" shows (L-484).
@@ -235,10 +236,10 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 ### World map side panel lists
 
 - The panel lists one layer (`worldMapList` 0-2: waypoints, placed schematics, shapes) or all three (3, "All", L-489); its header (layer and count, a
-  down arrow) opens a menu with "All" on top over a line, then the three with symbols and counts (maintainer: tabs side by side do not fit). Selecting
+  down arrow) opens a menu with "All" as a fourth mode with a small list symbol, then the three with their symbols and counts (maintainer: tabs side by side do not fit). Selecting
   a mark on the map shows its layer (in All, unfolds its kind); "+" adds a waypoint, in the waypoint list and in All.
-- All (L-489): the kinds with marks in order, each under a heading like the settings screen's category rows (accent chevron and name, the count faint,
-  an accent rule; no symbol, no striping), a gap of 3 before every heading but the top one, nearest first under each. Scrolled into a kind, its
+- All (L-489): the kinds with marks in order, each under a heading with the kind's symbol where a row's symbol is, its white name, faint count and a
+  chevron at the right; a gap of 3 before every heading but the top one, nearest first under each. Scrolled into a kind, its
   heading stays pinned on top. A click on a heading folds its rows (`State::folded`, kept while the game runs, not saved). A kind switched off on the
   map has a faint heading.
 - The list's height is fixed: the panel minus a waypoint's details, the tallest (`world_layout::listRoom`), so no row moves when the selection
