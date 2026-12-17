@@ -188,13 +188,11 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   name, a server as the saved-data list shows it; file-safe, 40 bytes; left out when unknown), then the notice offers
   "Open folder" (a toast if the map closed). World exit, a clear or a dimension change drops it; a drop during
   encoding waits for stb (~4 s at the limit) and writes nothing.
-- Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's),
-  Teleport here, Copy coordinates (`x y z`; `x ~ z` unrecorded), Copy the seed, a line, the seed map
-  (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport,
-  Copy coordinates, Open in Waypoints, a line, Delete (two presses); placement or shape = Select, Rename, hide/show, its own screen, a line, Delete.
-  Rename selects the mark and types in its name field in the panel, the whole name selected (L-489). A right click on
-  a side panel row opens the same menu as on its mark. Teleport is gated by permissions and commands (the
-  ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
+- Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's), Teleport here, Copy coordinates (`x y z`; `x ~
+  z` unrecorded), Copy the seed, a line, the seed map (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport, Copy coordinates,
+  Open in Waypoints, a line, Delete (two presses); placement or shape = Select, Rename, hide/show, its own screen, a line, Delete. Rename selects the
+  mark and types in its name field in the panel, the whole name selected; a right click on a side panel row opens its mark's menu (L-489). Teleport is
+  gated by permissions and commands (the ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
   "Teleporting to x, y, z" shows (L-484).
 - Side panel ("List", remembered): rows move the map; clicking a marker
   selects it; editor with name (typed on the map, as typed; a placement's and a shape's too, L-489), X/Y/Z steppers, Move to feet
@@ -234,29 +232,22 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 
 ### World map side panel lists
 
-- The panel lists one layer (`worldMapList` 0-2): waypoints, placed
-  schematics or shapes, or all three (3, "All", L-489); its header (layer and count, a down arrow) opens a
-  menu with "All" on top over a line, then the three with symbols and counts (maintainer: tabs side by side
-  do not fit). Selecting a mark on the map shows its layer (in All, unfolds its kind); "+" adds a waypoint,
-  in the waypoint list and in All.
-- All (L-489): the kinds with marks in order (waypoints, schematics, shapes), each under a heading like the
-  settings screen's category rows (accent chevron and name, the count in faint, an accent rule under it; no
-  symbol, no striping), a gap of 3 before every heading but the top one, nearest first under each. Scrolled
-  into a kind, its heading stays pinned at the top. A click on a heading folds its rows; folded kinds are kept
-  while the game runs (`State::folded`), not saved. A kind switched off on the map has a faint heading.
-- The list's height is fixed: the panel minus the tallest details, a waypoint's
-  (`world_layout::listRoom`, `waypointDetailsHeight`), so no row moves when the selection changes; under a
-  placement's or shape's details the rest stays empty. Nothing selected: one hint line under the list.
-- Placement and shape rows match waypoint rows (symbol in the mark's color,
-  name, distance, nearest first, switch); a click centers and selects (a
+- The panel lists one layer (`worldMapList` 0-2: waypoints, placed schematics, shapes) or all three (3, "All", L-489); its header (layer and count, a
+  down arrow) opens a menu with "All" on top over a line, then the three with symbols and counts (maintainer: tabs side by side do not fit). Selecting
+  a mark on the map shows its layer (in All, unfolds its kind); "+" adds a waypoint, in the waypoint list and in All.
+- All (L-489): the kinds with marks in order, each under a heading like the settings screen's category rows (accent chevron and name, the count faint,
+  an accent rule; no symbol, no striping), a gap of 3 before every heading but the top one, nearest first under each. Scrolled into a kind, its
+  heading stays pinned on top. A click on a heading folds its rows (`State::folded`, kept while the game runs, not saved). A kind switched off on the
+  map has a faint heading.
+- The list's height is fixed: the panel minus a waypoint's details, the tallest (`world_layout::listRoom`), so no row moves when the selection
+  changes; under a placement's or shape's details the rest stays empty. Nothing selected: one hint line.
+- Placement and shape rows match waypoint rows (symbol in the mark's color, name, distance, nearest first, switch); a click centers and selects (a
   placement also becomes the schematic's selected one), details, "Open" and Delete below.
-- Several rows (L-190): Ctrl/Shift + click keeps the map still;
-  the selection pane (DESIGN "Several rows") replaces the details, the list
-  keeps its height; selected marks are ringed white; a layer or dimension
-  change drops them (in All they may be of every kind, and a fold keeps them); Ctrl + A takes the rows shown;
-  Ctrl + click on a mark toggles it. An area chosen with Shift + drag takes every kind's marks while All is listed.
-- Only the dimension shown. A layer switched off keeps its list
-  (`State::allAreas`) with a faint "Hidden on the map" line on top (in All, when any kind with rows is off).
+- Several rows (L-190): Ctrl/Shift + click keeps the map still; the selection pane (DESIGN "Several rows") replaces the details, the list keeps its
+  height; selected marks are ringed white; a layer or dimension change drops them (in All they may be of every kind, and a fold keeps them); Ctrl + A
+  takes the rows shown; Ctrl + click on a mark toggles it; an area chosen with Shift + drag takes every kind's marks while All is listed.
+- Only the dimension shown. A layer switched off keeps its list (`State::allAreas`) with a faint "Hidden on the map" line on top (in All, when any
+  kind with rows is off).
 
 ### Cave and Nether terrain reference
 
@@ -385,17 +376,14 @@ Under `src/features/map/` unless stated; pure parts tested in
 
 ## Tried
 
-- Vanilla map item palette: unlike the world. Transparent unloaded fill:
-  looked wrong. Compass letters inside the map: hard to read.
+- Vanilla map item palette: unlike the world. Transparent unloaded fill: looked wrong. Compass letters inside the map: hard to read.
 - Cave view redrawn on every one-block height change: restless.
-- Shallow cave window (5 above to 24 below): deep lava in or out by height;
-  wall/drop patterns, stand-in color, unknown hatch, checker/dot dimming:
+- Shallow cave window (5 above to 24 below): deep lava in or out by height; wall/drop patterns, stand-in color, unknown hatch, checker/dot dimming:
   removed for the three reads.
 - Resumable ring-walk scan: left arcs and wedges when the player moved.
 - Full pass over ~30,000 cells per frame to pick chunks: ate the budget.
 - Retrying incomplete chunks nearest first without turns: held the budget.
-- Whole-chunk retries with long backoff: specks; retries now probe a few
-  columns, every fourth a whole scan (a try cap at 8 made all later retries
+- Whole-chunk retries with long backoff: specks; retries now probe a few columns, every fourth a whole scan (a try cap at 8 made all later retries
   probes and left holes, L-225).
 - Interpolation alone against dot wobble: terrain and dots snapped apart.
 - Opening caves at the raw eye height: empty boundary bands, `+` snapping back.

@@ -789,6 +789,7 @@ void skinGeometry() {
     check(face && face->width == 8 && face->height == 8 && channel(face->pixels[0], 0) == 200 && (face->pixels[63] >> 24),
           "the face comes from the geometry's place, the outer layer over it");
 }
+void sideList();
 void layout() {
     using namespace world_layout;
     std::vector<Hit> hits{hit({0, 0, 20, 20}, Target::Panel), hit({5, 5, 4, 4}, Target::Row, 3, waypointKey(7))};
