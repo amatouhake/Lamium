@@ -805,16 +805,41 @@ void copySeed() {
     if (!seed) { say(ui::translated("worldMap.noSeed")); return; }
     say(ui::translated(copyText(seedText(*seed)) ? "worldMap.seedCopied" : "worldMap.copyFailed", seedText(*seed)));
 }
-// Where the menu's teleport goes, when the world lets this player use /tp.
-std::optional<TeleportTarget> menuTeleportTarget(Menu const& menu, WaypointSet const& set) {
-    if (!state.client || menu.kind == MenuKind::Placement || menu.kind == MenuKind::Shape) return std::nullopt;
-    int dimension = state.dimension, x = menu.worldX, y = menu.worldY, z = menu.worldZ;
+struct MenuCoordinates {
+    int x, y, z;
+    bool heightKnown;
+};
+// The place a menu's Teleport and Copy coordinates mean. A footprint has no
+// saved point of its own: its middle X/Z, at the recorded surface outside
+// the Nether (whose map is its cave bands). With no recorded column the same
+// fallback as the ground menu is the player's height.
+std::optional<MenuCoordinates> menuCoordinates(Menu const& menu, WaypointSet const& set) {
+    if (menu.kind == MenuKind::Ground) return {{menu.worldX, menu.worldY, menu.worldZ, menu.known}};
     if (menu.kind == MenuKind::Waypoint) {
         auto const* w = waypointOf(set, menu.mark);
         if (!w) return std::nullopt;
-        dimension = w->dimension; x = w->x; y = w->y; z = w->z;
+        return {{w->x, w->y, w->z, true}};
     }
-    return teleportTarget(*state.client, x, y, z, dimension);
+    auto const* area = areaOf(menu.mark);
+    if (!area) return std::nullopt;
+    int const x = areaCenter(area->area.x0, area->area.x1), z = areaCenter(area->area.z0, area->area.z1);
+    auto const layer = state.dimension == 1 ? shownLayer() : surfaceLayer(state.dimension);
+    if (auto column = store::column(layer, x, z)) return {{x, column->height + 1, z, true}};
+    if (auto spot = playerSpot()) return {{x, blockFloor(spot->y), z, false}};
+    return std::nullopt;
+}
+// Where the menu's teleport goes, when the world lets this player use /tp.
+std::optional<TeleportTarget> menuTeleportTarget(Menu const& menu, WaypointSet const& set) {
+    if (!state.client) return std::nullopt;
+    auto place = menuCoordinates(menu, set);
+    if (!place) return std::nullopt;
+    int dimension = state.dimension;
+    if (menu.kind == MenuKind::Waypoint) {
+        auto const* w = waypointOf(set, menu.mark);
+        if (!w) return std::nullopt;
+        dimension = w->dimension;
+    }
+    return teleportTarget(*state.client, place->x, place->y, place->z, dimension);
 }
 // A row of the open menu, by what it is (WorldMapMenu.h).
 struct MenuRow {
@@ -879,7 +904,7 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
     auto const* w = ground ? nullptr : waypointOf(set, menu.mark);
     auto const* area = ground ? nullptr : areaOf(menu.mark);
     bool const visible = (w && w->visible) || (area && area->visible);
-    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : menu.kind == MenuKind::Waypoint ? waypointMenu(teleport) : areaMenu()) {
+    for (auto const& entry : ground ? groundMenu(teleport, seedLinks()) : menu.kind == MenuKind::Waypoint ? waypointMenu(teleport) : areaMenu(teleport)) {
         std::string text;
         switch (entry.item) {
         case MenuItem::AddWaypoint: text = ui::translated("worldMap.addHere"); break;
@@ -932,8 +957,7 @@ Request chooseMenu(int index) {
             say(ui::translated("worldMap.teleported", target->x, target->y, target->z));
         break;
     case MenuItem::CopyCoordinates:
-        if (w) copyCoordinates(w->x, w->y, w->z, true);
-        else copyCoordinates(menu.worldX, menu.worldY, menu.worldZ, menu.known);
+        if (auto place = menuCoordinates(menu, set)) copyCoordinates(place->x, place->y, place->z, place->heightKnown);
         break;
     case MenuItem::CopySeed: copySeed(); break;
     case MenuItem::OpenSeedMap: openSeedMap(menu.worldX, menu.worldZ); break;

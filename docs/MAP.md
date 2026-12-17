@@ -190,7 +190,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   encoding waits for stb (~4 s at the limit) and writes nothing.
 - Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's), Teleport here, Copy coordinates (`x y z`; `x ~
   z` unrecorded), Copy the seed, a line, the seed map (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport, Copy coordinates,
-  Open in Waypoints, a line, Delete (two presses); placement or shape = Select, Rename, hide/show, its own screen, a line, Delete. Rename selects the
+  Open in Waypoints, a line, Delete (two presses); placement or shape = Select, Rename, hide/show, Teleport, Copy coordinates, its own screen,
+  a line, Delete. A footprint's Teleport and copied coordinates are the middle X/Z of its footprint at the recorded surface height (the cave band's
+  height in the Nether, the player's height when no column is recorded). Rename selects the
   mark and types in its name field in the panel, the whole name selected; a right click on a side panel row opens its mark's menu (L-489). Teleport is
   gated by permissions and commands (the ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves and
   "Teleporting to x, y, z" shows (L-484).

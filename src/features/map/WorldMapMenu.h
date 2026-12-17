@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <format>
 #include <string>
 #include <vector>
@@ -41,9 +42,19 @@ inline std::vector<MenuEntry> waypointMenu(bool teleport) {
     items.push_back(MenuItem::Delete);
     return detail::withLines(items);
 }
-// A placed schematic or a shape: no one point to teleport to or to copy.
-inline std::vector<MenuEntry> areaMenu() {
-    return detail::withLines({MenuItem::Select, MenuItem::Rename, MenuItem::ToggleVisible, MenuItem::OpenScreen, MenuItem::Delete});
+// A placed schematic or a shape is travelled to and copied as the middle of
+// its footprint, not as a point inside the thing itself.
+inline std::vector<MenuEntry> areaMenu(bool teleport) {
+    std::vector<MenuItem> items{MenuItem::Select, MenuItem::Rename, MenuItem::ToggleVisible};
+    if (teleport) items.push_back(MenuItem::Teleport);
+    items.push_back(MenuItem::CopyCoordinates);
+    items.push_back(MenuItem::OpenScreen);
+    items.push_back(MenuItem::Delete);
+    return detail::withLines(items);
+}
+// The block whose center best stands for a footprint [v0, v1) on one axis.
+inline int areaCenter(int v0, int v1) {
+    return static_cast<int>(std::floor((v0 + v1 - 1) / 2.0));
 }
 // What "Copy coordinates" puts on the clipboard: ready for /tp, with "~"
 // where the map has no height for the place.

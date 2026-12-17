@@ -304,9 +304,14 @@ void worldMapMenus() {
           "waypoint: Rename first, Delete last, after a line");
     check(items(waypointMenu(false)) == std::vector<I>{I::Rename, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
           "a waypoint without teleport keeps Delete last");
-    check(items(areaMenu()) == std::vector<I>{I::Select, I::Rename, I::ToggleVisible, I::OpenScreen, I::Delete}
-              && lines(areaMenu()) == std::vector<bool>{false, false, false, false, true},
-          "a placement or a shape: chosen, renamed after Select (L-489), shown, opened, and Delete last after a line");
+    auto area = areaMenu(true);
+    check(items(area) == std::vector<I>{I::Select, I::Rename, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete}
+              && lines(area) == std::vector<bool>{false, false, false, false, false, false, true},
+          "a placement or a shape: chosen, renamed after Select (L-489), shown, travelled to, copied, opened, Delete last");
+    check(items(areaMenu(false)) == std::vector<I>{I::Select, I::Rename, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
+          "an area without teleport keeps its copied center and Delete last");
+    check(areaCenter(10, 11) == 10 && areaCenter(10, 12) == 10 && areaCenter(-12, -11) == -12 && areaCenter(-12, -10) == -12,
+          "a footprint's middle block, the lower one of an even width, negative coordinates included");
     check(coordinatesText(-875, 63, 1374, true) == "-875 63 1374" && coordinatesText(-875, 0, 1374, false) == "-875 ~ 1374",
           "copied coordinates are ready for /tp, ~ for an unknown height");
 }
