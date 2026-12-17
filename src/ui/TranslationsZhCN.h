@@ -451,7 +451,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"mapWaypointsWorld", "在世界中显示: {}"},
     {"help.map.waypointsWorld", "在每个路径点的方向上显示一个菱形和距离；准星靠近时显示名称。按住下方“按住时反转”的按键时，开启则隐藏，关闭则显示。"},
     {"mapWaypointBeam", "光柱: {}"},
-    {"help.map.waypointBeam", "从世界中显示的每个路径点升起一道淡淡的光柱，颜色与路径点相同，远处也能找到。它与菱形遵循相同的规则：显示距离、按住时反转的按键和换算显示。死亡点和临时路径点的光柱更淡。"},
+    {"help.map.waypointBeam", "从世界中显示的每个路径点升起一道淡淡的光柱，颜色与路径点相同，远处也能找到。它与菱形遵循相同的规则：显示距离、按住时反转的按键和换算显示。临时路径点的光柱更淡。"},
     {"mapWaypointMeasure", "距离: {}"},
     {"help.map.waypointMeasure", "路径点距离的计算方式：3D 包含高度，水平则不计高度。列表、世界标记及其显示范围都按此计算。临时路径点始终按 3D 距离判定到达。"},
     {"waypointMeasure.3d", "3D"},

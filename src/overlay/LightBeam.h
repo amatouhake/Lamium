@@ -7,17 +7,19 @@
 
 // Waypoint light beams (BACKLOG L-483): a translucent column at a waypoint,
 // one block wide in world space and never thinner than two screen pixels,
-// from the waypoint's Y to the build limit, fading out near the top. It is a
-// flat strip turned toward the eye about its vertical axis, so it reads as a
-// round column from every side: a faint middle between two brighter edges.
+// from the waypoint's Y to the build limit, fading in at the bottom and out
+// near the top. It is a flat strip turned toward the eye about its vertical
+// axis, so it reads as a round column from every side: a faint middle between
+// two brighter edges.
 namespace lamium::overlay::beam {
-inline constexpr double width = 1;          // blocks, near the eye
-inline constexpr double minPixels = 2;      // never thinner on screen
-inline constexpr double edgeShare = .14;    // each bright edge's part of the width
-inline constexpr double fadeBlocks = 48;    // the top part that fades out
-inline constexpr float faceAlpha = .32f;    // the middle (Fancy's blended material)
-inline constexpr float edgeAlpha = .55f;    // the edges
-inline constexpr float quietShare = .45f;   // death points and temporary waypoints
+inline constexpr double width = 1;           // blocks, near the eye
+inline constexpr double minPixels = 2;       // never thinner on screen
+inline constexpr double edgeShare = .14;     // each bright edge's part of the width
+inline constexpr double fadeBlocks = 48;     // the top part that fades out
+inline constexpr double bottomFadeBlocks = 8; // the bottom part that fades in
+inline constexpr float faceAlpha = .32f;     // the middle (Fancy's blended material)
+inline constexpr float edgeAlpha = .55f;     // the edges
+inline constexpr float quietShare = .45f;    // temporary waypoints
 inline constexpr float throughShare = .3f;  // the pass drawn through blocks
 inline constexpr size_t maxBeams = 128;     // the nearest ones, to bound the work
 
@@ -39,8 +41,9 @@ inline double widthAt(double distance, double pixel) {
     return std::max(width, minPixels * pixel * std::max(0.0, distance));
 }
 // The strips of one column seen from `eye`, up to `top`: the left edge, the
-// middle and the right edge, each split where the fade starts. Alphas are the
-// column's own (strength applied); the caller scales them per pass.
+// middle and the right edge, each split where the bottom fade ends and the
+// top fade starts. Alphas are the column's own (strength applied); the caller
+// scales them per pass.
 inline std::vector<Quad> columnQuads(Column const& column, double top, Point eye, double drawnWidth) {
     std::vector<Quad> quads;
     if (!(top > column.bottom) || !std::isfinite(top) || !std::isfinite(column.bottom) || !finite(eye)
@@ -51,7 +54,9 @@ inline std::vector<Quad> columnQuads(Column const& column, double top, Point eye
     double rx = 1, rz = 0;
     if (length > 1e-6) rx = -dz / length, rz = dx / length;
     double const half = drawnWidth / 2;
-    double const fadeFrom = std::max(column.bottom, top - std::min(fadeBlocks, (top - column.bottom) / 2));
+    double const height = top - column.bottom;
+    double const fadeInTo = column.bottom + std::min(bottomFadeBlocks, height / 2);
+    double const fadeFrom = top - std::min(fadeBlocks, height / 2);
     float const face = faceAlpha * column.strength, edge = edgeAlpha * column.strength;
     double const edgeWidth = drawnWidth * edgeShare;
     struct Strip { double from, to; float alpha; };
@@ -59,11 +64,14 @@ inline std::vector<Quad> columnQuads(Column const& column, double top, Point eye
                                        {half - edgeWidth, half, edge}}};
     auto at = [&](double across, double y) { return Point{column.x + rx * across, y, column.z + rz * across}; };
     for (auto const& strip : strips) {
-        if (fadeFrom > column.bottom)
-            quads.push_back({{at(strip.from, column.bottom), at(strip.to, column.bottom), at(strip.to, fadeFrom), at(strip.from, fadeFrom)},
-                             {strip.alpha, strip.alpha, strip.alpha, strip.alpha}});
-        quads.push_back({{at(strip.from, fadeFrom), at(strip.to, fadeFrom), at(strip.to, top), at(strip.from, top)},
-                         {strip.alpha, strip.alpha, 0.f, 0.f}});
+        auto part = [&](double y0, double y1, float a0, float a1) {
+            if (y1 > y0)
+                quads.push_back({{at(strip.from, y0), at(strip.to, y0), at(strip.to, y1), at(strip.from, y1)},
+                                 {a0, a0, a1, a1}});
+        };
+        part(column.bottom, fadeInTo, 0.f, strip.alpha);
+        part(fadeInTo, fadeFrom, strip.alpha, strip.alpha);
+        part(fadeFrom, top, strip.alpha, 0.f);
     }
     return quads;
 }

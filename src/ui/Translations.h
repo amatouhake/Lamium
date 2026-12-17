@@ -455,7 +455,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"mapWaypointsWorld", "Show in the world: {}", "ワールドに表示: {}"},
     {"help.map.waypointsWorld", "A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. The key of \"Flip while held\" below hides them while this is on and shows them while it is off.", "ウェイポイントの方向にひし形と距離を表示します。照準を近づけると名前を表示します。下の「押している間は逆にする」のキーを押している間は、オンなら隠し、オフなら表示します。"},
     {"mapWaypointBeam", "Light beam: {}", "光の柱: {}"},
-    {"help.map.waypointBeam", "A faint column of light rises from each waypoint shown in the world, in its color, so you can find it from far away. It follows the same rules as the diamonds: the distance limit, the held key and the converted display. Death and temporary waypoints get a fainter one.", "ワールドに表示しているウェイポイントから、その色の薄い光の柱を立てます。遠くからでも場所がわかります。ひし形と同じく、表示する距離、押している間は逆にするキー、換算表示に従います。死亡地点と使い捨てのものは薄く表示します。"},
+    {"help.map.waypointBeam", "A faint column of light rises from each waypoint shown in the world, in its color, so you can find it from far away. It follows the same rules as the diamonds: the distance limit, the held key and the converted display. Temporary waypoints get a fainter one.", "ワールドに表示しているウェイポイントから、その色の薄い光の柱を立てます。遠くからでも場所がわかります。ひし形と同じく、表示する距離、押している間は逆にするキー、換算表示に従います。使い捨てのものは薄く表示します。"},
     {"mapWaypointMeasure", "Distance: {}", "距離: {}"},
     {"help.map.waypointMeasure", "How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance.", "ウェイポイントの距離の測り方です。3D は高さも含め、水平は高さを数えません。一覧、ワールド内の目印、表示する距離がこれに従います。使い捨てウェイポイントは、いつも 3D の距離で到達します。"},
     {"waypointMeasure.3d", "3D", "3D"},

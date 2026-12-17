@@ -863,7 +863,7 @@ void drawWaypointBeams(BaseActorRenderContext& context, IClientInstance& client,
         if (!(mark.y < top)) continue;
         auto const color = map::waypointColors[static_cast<size_t>(map::clampColor(mark.color))];
         columns.push_back({mark.x, mark.z, mark.y, map::channel(color, 0) / 255.f, map::channel(color, 1) / 255.f,
-                           map::channel(color, 2) / 255.f, mark.cross || mark.temporary ? beam::quietShare : 1.f,
+                           map::channel(color, 2) / 255.f, mark.temporary ? beam::quietShare : 1.f,
                            std::hypot(mark.x - eye.x, mark.z - eye.z)});
     }
     if (columns.empty()) return;

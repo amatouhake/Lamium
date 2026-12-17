@@ -488,7 +488,7 @@ Mark places and see them on the maps and in the world. The key adds one where yo
 |---|---|---|
 | Show in the world | On | A diamond in each waypoint's direction with its distance; the name appears when the crosshair is near. The key of "Flip while held" below hides them while this is on and shows them while it is off. |
 | Flip while held | — | While held, the waypoints' markers in the world hide if "Show in the world" is on and show if it is off. Nothing is saved. Active while the key is held. |
-| Light beam | Off | A faint column of light rises from each waypoint shown in the world, in its color, so you can find it from far away. It follows the same rules as the diamonds: the distance limit, the held key and the converted display. Death and temporary waypoints get a fainter one. |
+| Light beam | Off | A faint column of light rises from each waypoint shown in the world, in its color, so you can find it from far away. It follows the same rules as the diamonds: the distance limit, the held key and the converted display. Temporary waypoints get a fainter one. |
 | Distance | 3D | How waypoint distances are measured: 3D includes height, Horizontal leaves it out. The lists, the world markers and their distance limit follow it. Temporary waypoints are always reached by 3D distance. |
 | Show up to | Unlimited | World markers farther than this are hidden. "Unlimited", at the right end, shows them at any distance. Range: 100 to 10000 |
 | Remove temporary ones within | 6 blocks | A temporary waypoint is removed when you come this close, height included. "Never", at the left end, keeps it until you delete it. Range: 0 to 32 |
