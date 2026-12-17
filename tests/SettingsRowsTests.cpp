@@ -646,8 +646,9 @@ void settingsRowsTests() {
             check(!at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
                   && at("inventory.enchantOrderAnvilChoose")->under && at("inventory.enchantOrderAnvilMarks")->under
                   && !at("inventory.enchantOrderAnvilChoose")->lastChild && at("inventory.enchantOrderAnvilMarks")->lastChild
-                  && key(input::Action::HideWaypoints)->under && key(input::Action::HideWaypoints)->lastChild
+                  && key(input::Action::HideWaypoints)->under && !key(input::Action::HideWaypoints)->lastChild
                   && key(input::Action::HideWaypoints)->guidePasses && !key(input::Action::AddWaypoint)->under
+                  && at("map.waypointBeam")->under && at("map.waypointBeam")->lastChild
                   && key(input::Action::MinimapZoomIn)->under && !key(input::Action::MinimapZoomIn)->lastChild
                   && key(input::Action::MinimapZoomOut)->lastChild,
                   "the row under two rows, two rows under one, a key under its row, two keys under one");
