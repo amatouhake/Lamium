@@ -205,7 +205,8 @@ add no lines. Along each chunk side with no area chunk beyond it, a curtain
 line at 0.85; each block step stands on the higher of the two columns
 beside the line (the heightmap; in the Nether the first floor within 32
 blocks below 8 above the player), steps at one height joined and the foot
-climbing between them; columns not loaded are left out. A faint copy (0.3)
+climbing between them; columns not loaded and empty columns (the End's void)
+are left out. A faint copy (0.3)
 moved in front of the terrain along its rays is drawn first, then the
 curtain depth-tested; the foot line is depth-tested only. Rebuilt when the
 area changes and every 2 seconds; the faces are submitted each frame. Code:

@@ -893,7 +893,12 @@ void drawSimulatedChunks(BaseActorRenderContext& context, IClientInstance& clien
         int const level = static_cast<int>(std::floor(body.y));
         auto ground = [&](int x, int z) -> std::optional<int> {
             if (!region.getChunkAt(BlockPos{x, std::clamp(0, minY, maxY - 1), z})) return std::nullopt;
-            if (!roofed) return std::clamp(region.getHeightmapPos(BlockPos{x, 0, z}).y, minY, maxY);
+            if (!roofed) {
+                // An empty column (the End's void) has no surface: no curtain there.
+                int const top = region.getHeightmapPos(BlockPos{x, 0, z}).y;
+                if (top <= minY || top > maxY || region.getBlock(BlockPos{x, top - 1, z}).isAir()) return std::nullopt;
+                return top;
+            }
             int const top = std::min(level + 8, maxY - 1);
             for (int y = top; y > std::max(minY, top - 32); --y)
                 if (region.getBlock(BlockPos{x, y, z}).isAir() && !region.getBlock(BlockPos{x, y - 1, z}).isAir()) return y;
