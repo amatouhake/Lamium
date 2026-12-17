@@ -12,6 +12,28 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## PRs 106 to 108 in one build (2026-12-17, L-483, L-249, L-489)
+
+`28a6f3f5` on `integration/pr-106-108` (DLL SHA-256
+`ba97c4537d6f7d34545b502e35ae33868384df3a812816fafb64cd13a0e9d586`), the heads
+`2f506a47`, `b9cd604d` and `42f934ed` merged; 1.26.60.05 Dev, by the maintainer,
+in Japanese:
+- L-483: all five checks passed. The maintainer questioned the beam's hard lower
+  end and a permanent death point being faint only because it is a death point.
+- L-249: all seven checks passed. The maintainer found the ground curtain hard to
+  read below it and especially in the Nether, questioned the through-blocks pass,
+  preferred "Other players too" on by default, and noted that players outside
+  entity range are lost even though the map's locator state can know some of them.
+- L-489: checks 13 to 19 passed. The checklist's Shift + drag item was answered as
+  click and Shift + click range selection, so cross-kind Shift + drag selection
+  remains unseen. The maintainer questioned the green folding headings, Select in
+  the area menus, and All having no symbol above a separator.
+- Light beams and simulated chunks drew together, and the settings screen, HUD,
+  world map and existing overlays looked as before.
+
+Not seen: cross-kind Shift + drag selection as itemized, other languages, narrow
+windows, servers.
+
 ## Popover rows and the close button (2026-12-16, after L-487)
 
 `e725a941` (DLL SHA-256
