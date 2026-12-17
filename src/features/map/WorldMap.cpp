@@ -217,6 +217,7 @@ struct State {
     std::array<bool, 3> folded{};  // "All": kinds folded under their headings, kept while the game runs (L-489)
     ui::BulkArm bulk;
     int listFirst = 0;
+    int listStep = 3; // lines a wheel notch scrolls: three, or the rows drawn under a pinned heading (L-489)
     bool deleteArmed = false;
     bool moveArmed = false;
     bool editingName = false;
@@ -2000,9 +2001,15 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (all || k == kind)
             for (int r = 0; r < state.kindCounts[static_cast<size_t>(k)]; ++r) state.allOrder.push_back(markOf(k, r));
     // Several rows stay those of the listed kinds (another layer or dimension drops them; a fold keeps them).
+    // A Delete armed for the rows dropped this way is disarmed.
     if (state.rows.several()) {
+        auto const before = state.rows.keys.size();
         state.rows.retain([](MarkKey mark) { return std::ranges::find(state.allOrder, mark) != state.allOrder.end(); });
         state.selected = state.rows.single();
+        if (state.rows.keys.size() != before) {
+            state.bulk.disarm();
+            state.deleteArmed = false;
+        }
     }
 
     // The header names the listed layer, or All, and opens the menu of layers.
@@ -2058,6 +2065,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     ui::scroll_drag::follow(static_cast<float>(state.pointer.y));
     window = world_layout::listWindow(lines, state.listFirst, room, rowH, headingGap);
     state.listFirst = window.first;
+    state.listStep = world_layout::wheelStep(window);
     bool const scrolls = window.lastFirst > 0;
     if (scrolls) {
         auto bar = listBar();
@@ -2565,6 +2573,9 @@ Request press(float x, float y, bool right) {
     }
     if (hit && hit->target == Target::PanelKindItem) {
         if (!right && hit->item != shownList()) {
+            // Another list: a Delete armed for the rows of this one is disarmed.
+            state.bulk.disarm();
+            state.deleteArmed = false;
             setShownList(hit->item);
             if (hit->item != allKinds && state.selected && listKind(state.selected->layer) != hit->item) select(std::nullopt, false);
         }
@@ -2645,8 +2656,10 @@ void release() {
             // No range and no box; the map stays and no placement is picked,
             // as for Ctrl + click in the list.
             commitName();
+            // With All, rows under a folded heading stay selected: they are
+            // listed, only hidden; the heading opens to show the mark (L-489).
             bool listed = std::ranges::find(state.listOrder, mark) != state.listOrder.end();
-            state.rows.toggleListed(mark, state.listOrder);
+            state.rows.toggleListed(mark, state.allOrder);
             if (!listed) reveal(mark);
             state.selected = state.rows.single();
             state.bulk.disarm();
@@ -2664,7 +2677,7 @@ void wheel(int direction) {
     state.menu.reset();
     auto p = state.pointer;
     if (state.panelWidth > 0 && p.x >= state.view.width - state.panelWidth) {
-        if (p.y >= state.listTop && p.y < state.listBottom) state.listFirst = std::max(0, state.listFirst - direction * 3);
+        if (p.y >= state.listTop && p.y < state.listBottom) state.listFirst = std::max(0, state.listFirst - direction * state.listStep);
         return;
     }
     // Wheel events carry no position (it reads as the top-left corner), so

@@ -919,6 +919,8 @@ void sideList() {
     auto scrolled = listWindow(all, 2, 44, 11, 3);
     check(scrolled.pinned == 0 && scrolled.first == 2 && scrolled.tops.front() == 11 && (scrolled.lines == std::vector<int>{2, 3}),
           "scrolled into the waypoints, their heading stays pinned and the rows start under it");
+    check(wheelStep(top) == 3 && wheelStep(scrolled) == 2 && wheelStep(listWindow({}, 0, 44, 11, 3)) == 1,
+          "a wheel notch scrolls three lines, or the two rows drawn under a pinned heading");
     auto end = listWindow(all, 99, 44, 11, 3);
     check(end.first == end.lastFirst && end.lastFirst == 3 && end.pinned < 0 && (end.lines == std::vector<int>{3, 4}),
           "scrolled to the end, the list stops where its last lines fill the room");

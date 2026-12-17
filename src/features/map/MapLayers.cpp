@@ -109,9 +109,11 @@ bool remove(std::vector<MarkKey> const& keys) {
 bool rename(MarkKey key, std::string const& name) {
     if (key.layer == MarkLayer::Placement)
         return schematic::session::change([&](schematic::PlacementSet& set) {
+            // A placement keeps 64 bytes, cut between characters (the field takes 128).
+            auto fitted = schematic::fittedPlacementName(name);
             int index = indexOfId(set.placements, key.id);
-            if (index < 0 || set.placements[static_cast<size_t>(index)].name == name) return false;
-            set.placements[static_cast<size_t>(index)].name = name;
+            if (index < 0 || set.placements[static_cast<size_t>(index)].name == fitted) return false;
+            set.placements[static_cast<size_t>(index)].name = std::move(fitted);
             return true;
         });
     if (key.layer == MarkLayer::Shape) {

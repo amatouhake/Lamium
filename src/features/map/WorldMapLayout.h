@@ -337,6 +337,11 @@ inline ListWindow listWindow(std::vector<ListLine> const& lines, int first, floa
     out.lastFirst = last;
     return out;
 }
+// The lines a wheel notch scrolls: three, or fewer when fewer rows are drawn
+// (under a pinned heading), so none is skipped.
+inline int wheelStep(ListWindow const& window, int notch = 3) {
+    return std::clamp(static_cast<int>(window.lines.size()), 1, notch);
+}
 // The tallest details, a waypoint's (L-489): its name field, its place, the
 // three axes, Move to feet, Teleport, Shown, Temporary, the colors, and Open
 // with Delete (on two rows when the two labels do not fit side by side).
