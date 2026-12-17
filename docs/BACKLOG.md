@@ -206,7 +206,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Three choices open; the Plan-only paused notice is fixed in code, not seen in game
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
-- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Ready): Built, waiting for the follow-up in-game check; decided with the mockup (maintainer 2026-12-16), the first check's look and player-position changes chosen 2026-12-17
+- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Ready): Built and checked in game (2026-12-18); merge and the move to done are left
 - [L-490](backlog/L-490.md) Show simulation distance on the maps (Design): Open, recorded only (maintainer 2026-12-17); not to build now
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
@@ -239,9 +239,10 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Ready): Built, waiting for the follow-up in-game check; decided with the mockup (maintainer 2026-12-16), the first check's look changes chosen 2026-12-17
+- [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Ready): Built and checked in game (2026-12-18); merge and the move to done are left
 - [L-488](backlog/L-488.md) HUD layout editor: a link to the Game HUD settings (Ready): Open, not started (agreed with the maintainer 2026-12-16)
-- [L-489](backlog/L-489.md) World map side panel: all marks in one list, renaming, a taller list (Ready): Built, waiting for the follow-up in-game check; decided with the mockup (maintainer 2026-12-16), the first check's menu and heading changes chosen 2026-12-17
+- [L-489](backlog/L-489.md) World map side panel: all marks in one list, renaming, a taller list (Ready): Built and checked in game (2026-12-18); merge and the move to done are left, the list-opening question is L-491
+- [L-491](backlog/L-491.md) World map area selection: which list opens and where it scrolls (Design): Open, recorded from the follow-up check (maintainer 2026-12-18); can wait until after PRs #106-#108 merge
 
 ## Later / parked
 

@@ -12,6 +12,35 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## PRs 106 to 108 follow-up checks (2026-12-18, L-483, L-249, L-489)
+
+`a8bd9be6` on `integration/pr-106-108` (DLL SHA-256
+`1c6d922c074797412a0983d3c965fcfcd7cfbaf21e610fc66e1f4e5ceb669b94`), 1.26.60.05
+Dev, by the maintainer, in Japanese. The three checklist items passed: All's
+headings have no kind symbol and a left chevron, read as headings and still
+fold and pin; Shift + drag selection no longer depends on the side list's
+kind, opens All for mixed kinds or the one kind selected, and leaves kinds
+hidden on the map unselected; nothing else regressed. The maintainer then
+questioned whether selection should change the listed kind at all, and noted
+that the selected rows are not scrolled into view; recorded as L-491 and left
+until after the PRs merge.
+
+Earlier in the same follow-up round: `29bda701` (DLL SHA-256
+`f99a25af2dd10504b84152a6d76619ec505a97a6c46bc0fbad9b9ecf21a07a49`) showed the
+beam's bottom fade, footprint-center teleport, the sparse simulated-chunk
+lattice and the first revised headings. The beam and lattice drew no objection;
+the heading still read as a row, footprint teleport's height needed a rule, and
+Shift + drag was misunderstood and selected nothing in the attempted use.
+`78444012` (DLL SHA-256 `cd38289cf42a3624fbd02f6ee7837a21a6586aee96727e5eb3af843a9b378092`)
+added the row indent, the recorded-floor-or-player-height rule and footprint
+overlap selection. The indent was better but still weak; overlapped footprints
+were selected, while the dependence on the open side list was convenient but
+hard to predict.
+
+Not seen: teleporting or copying at the End void and at cave wall/drop columns,
+locator-based players outside entity range for simulated chunks, Vibrant
+Visuals, other languages, narrow windows, servers.
+
 ## PRs 106 to 108 in one build (2026-12-17, L-483, L-249, L-489)
 
 `28a6f3f5` on `integration/pr-106-108` (DLL SHA-256
