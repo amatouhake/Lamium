@@ -2262,7 +2262,7 @@ window.LAMIUM_DATA = {
  "worldMap.teleportHere": ["Teleport here","ここにテレポート","传送到此处","傳送到此處"],
  "worldMap.teleport": ["Teleport","テレポート","传送","傳送"],
  "worldMap.teleported": ["Teleporting to {}, {}, {}","{}, {}, {} にテレポートします","正在传送到 {}, {}, {}","正在傳送到 {}, {}, {}"],
- "worldMap.edit": ["Edit...","編集…","编辑...","編輯..."],
+ "worldMap.rename": ["Rename","名前を変更","重命名","重新命名"],
  "worldMap.hide": ["Hide","隠す","隐藏","隱藏"],
  "worldMap.show": ["Show","表示する","显示","顯示"],
  "worldMap.delete": ["Delete","削除","删除","刪除"],

@@ -3,6 +3,7 @@
 #include "features/map/WorldMapView.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -33,7 +34,8 @@ enum class Target {
     // The side panel: its background, header buttons, list and editor.
     Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Teleport, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
-    Bulk // A button of the selection pane shown while several rows are selected (L-190).
+    Bulk, // A button of the selection pane shown while several rows are selected (L-190).
+    Heading // A kind's heading in the "All" list, which folds it (L-489).
 };
 struct Hit {
     float x, y, w, h;
@@ -258,5 +260,105 @@ inline MenuLayout contextMenu(float x, float y, float width, float height, float
 // The layer menu under the side panel's header: rows begin one unit into it.
 inline Rect menuRow(Rect frame, float rowH, size_t index) {
     return {frame.x, frame.y + 1 + static_cast<float>(index) * rowH, frame.w, rowH};
+}
+// The layer menu (L-489): "All" first, a line, then the three layers.
+// `index` counts the drawn rows from the top.
+inline constexpr float kindMenuHeight(float rowH) { return 4 * rowH + 3; }
+inline Rect kindMenuRow(Rect frame, float rowH, size_t index) {
+    return {frame.x, frame.y + 1 + static_cast<float>(index) * rowH + (index > 0 ? 1.f : 0.f), frame.w, rowH};
+}
+// The list value each drawn row of the layer menu stands for.
+inline constexpr std::array<int, 4> kindMenuOrder{allKinds, 0, 1, 2};
+
+// ---- The side panel's list (L-489) ----
+// One line of the list: a kind's heading (only in "All") or a row, counted
+// within its kind's rows, nearest first.
+struct ListLine {
+    bool heading = false;
+    int kind = 0;
+    int row = -1;
+    friend bool operator==(ListLine const&, ListLine const&) = default;
+};
+// One kind's rows; or with `shown` "All", the kinds that have rows in order
+// (waypoints, schematics, shapes), each under its heading, a folded one with
+// its heading alone.
+inline std::vector<ListLine> listLines(std::array<int, 3> counts, int shown, std::array<bool, 3> folded) {
+    std::vector<ListLine> out;
+    auto rows = [&](int kind) {
+        for (int r = 0; r < counts[static_cast<size_t>(kind)]; ++r) out.push_back({false, kind, r});
+    };
+    if (shown != allKinds) {
+        rows(clampListKind(shown));
+        return out;
+    }
+    for (int kind = 0; kind < 3; ++kind) {
+        if (counts[static_cast<size_t>(kind)] <= 0) continue;
+        out.push_back({true, kind, -1});
+        if (!folded[static_cast<size_t>(kind)]) rows(kind);
+    }
+    return out;
+}
+// The lines drawn from `first` in the list's fixed room. A heading has a gap
+// above it unless it is the top line. Scrolled into a kind's rows, that kind's
+// heading stays pinned at the top and the rows start under it.
+struct ListWindow {
+    int first = 0;         // the first line drawn under the pinned heading, if any
+    int lastFirst = 0;     // the largest `first`: the end of the list fills the room
+    int pinned = -1;       // the kind whose heading is pinned, or -1
+    std::vector<int> lines;  // the lines drawn, in order
+    std::vector<float> tops; // each one's top, from the room's top
+};
+namespace detail {
+inline ListWindow fill(std::vector<ListLine> const& lines, int first, float room, float rowH, float gap) {
+    ListWindow out;
+    out.first = first;
+    bool const headed = std::ranges::any_of(lines, [](ListLine const& l) { return l.heading; });
+    float y = 0;
+    if (headed && first < static_cast<int>(lines.size()) && !lines[static_cast<size_t>(first)].heading) {
+        out.pinned = lines[static_cast<size_t>(first)].kind;
+        y = rowH;
+    }
+    for (int i = first; i < static_cast<int>(lines.size()); ++i) {
+        float top = y + (lines[static_cast<size_t>(i)].heading && (i != first || out.pinned >= 0) ? gap : 0);
+        if (top + rowH > room + .01f) break;
+        out.lines.push_back(i);
+        out.tops.push_back(top);
+        y = top + rowH;
+    }
+    return out;
+}
+}
+inline ListWindow listWindow(std::vector<ListLine> const& lines, int first, float room, float rowH, float gap) {
+    int const count = static_cast<int>(lines.size());
+    int last = std::max(0, count - 1);
+    for (int f = 0; f < count; ++f)
+        if (static_cast<int>(detail::fill(lines, f, room, rowH, gap).lines.size()) == count - f) { last = f; break; }
+    auto out = detail::fill(lines, std::clamp(first, 0, last), room, rowH, gap);
+    out.lastFirst = last;
+    return out;
+}
+// The tallest details, a waypoint's (L-489): its name field, its place, the
+// three axes, Move to feet, Teleport, Shown, Temporary, the colors, and Open
+// with Delete (on two rows when the two labels do not fit side by side).
+inline constexpr float waypointDetailsHeight(bool openOnTwoRows) {
+    return 14 + 9 + 3 * 12 + 13 + 13 + 12 + 12 + 12 + (openOnTwoRows ? 26.f : 13.f);
+}
+// The list's fixed height: from its top down to the rule over the details,
+// which leaves the tallest details room, so no row moves when the selection
+// changes. At least `minRows` rows.
+inline float listRoom(float listTop, float panelBottom, float details, float rowH, int minRows = 3) {
+    constexpr float rule = 6; // the gap, the rule and the gap under the list
+    return std::max(static_cast<float>(minRows) * rowH, std::floor((panelBottom - listTop - rule - details) / rowH) * rowH);
+}
+// A heading's parts (L-489): the fold chevron, the kind's name, then its count
+// in faint. The name gives way first; the count stays whole inside `inner`.
+struct HeadingLayout {
+    float chevronX = 0, titleX = 0, titleW = 0, countX = 0;
+};
+inline HeadingLayout heading(float x, float inner, float titleW, float countW) {
+    float const titleX = x + 9;
+    float const room = std::max(0.f, x + inner - titleX - 4 - countW);
+    float const w = std::min(titleW, room);
+    return {x, titleX, w, titleX + w + 4};
 }
 }

@@ -106,6 +106,24 @@ bool remove(std::vector<MarkKey> const& keys) {
     }
     return saved;
 }
+bool rename(MarkKey key, std::string const& name) {
+    if (key.layer == MarkLayer::Placement)
+        return schematic::session::change([&](schematic::PlacementSet& set) {
+            int index = indexOfId(set.placements, key.id);
+            if (index < 0 || set.placements[static_cast<size_t>(index)].name == name) return false;
+            set.placements[static_cast<size_t>(index)].name = name;
+            return true;
+        });
+    if (key.layer == MarkLayer::Shape) {
+        auto definition = overlay::shapes::find(key.id);
+        if (!definition || definition->name == name) return false;
+        try {
+            overlay::shapes::rename(key.id, name);
+            return true;
+        } catch (std::exception const&) { return false; }
+    }
+    return false;
+}
 bool selectPlacement(MarkKey key) {
     if (key.layer != MarkLayer::Placement) return false;
     if (!schematic::session::change([&](schematic::PlacementSet& set) {

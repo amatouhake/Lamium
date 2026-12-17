@@ -40,6 +40,9 @@ bool setVisible(std::vector<MarkKey> const& keys, bool visible);
 // Deletes several waypoints, placements and shapes, one save per kind (the
 // side panel's Delete for several rows); false when a save failed.
 bool remove(std::vector<MarkKey> const& keys);
+// Renames a placement or a shape (L-489); false when it is gone, the name is
+// the same or the save failed. Waypoints are renamed through their own set.
+bool rename(MarkKey key, std::string const& name);
 // Makes a placement the schematic's selected one (keys, HUD, Check tab).
 bool selectPlacement(MarkKey key);
 }

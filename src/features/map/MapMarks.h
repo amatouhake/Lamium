@@ -44,10 +44,12 @@ enum class Blocked { No, HeadingOff, MinimapOnly };
 inline constexpr Blocked worldMapBlocked(bool heading, int shownOn) {
     return !heading ? Blocked::HeadingOff : !onWorldMap(shownOn) ? Blocked::MinimapOnly : Blocked::No;
 }
-// The world map's side panel lists one layer at a time (L-204): 0 waypoints,
-// 1 schematic placements, 2 shapes.
+// The world map's side panel lists one layer (L-204): 0 waypoints,
+// 1 schematic placements, 2 shapes; or all three under headings (L-489).
 inline constexpr int listKind(MarkLayer layer) { return pointLayer(layer) ? 0 : layer == MarkLayer::Placement ? 1 : 2; }
 inline constexpr int clampListKind(int kind) { return kind < 0 || kind > 2 ? 0 : kind; }
+inline constexpr int allKinds = 3;
+inline constexpr int clampShownList(int kind) { return kind < 0 || kind > allKinds ? 0 : kind; }
 
 // A mark as last drawn on the world map, in screen units: a point (its
 // center twice) or a footprint (its rectangle as drawn).

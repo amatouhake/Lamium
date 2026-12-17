@@ -299,14 +299,14 @@ void worldMapMenus() {
               && lines(groundMenu(false, false)) == std::vector<bool>{false, false},
           "without teleport and seed items the ground menu has no line");
     auto waypoint = waypointMenu(true);
-    check(items(waypoint) == std::vector<I>{I::Edit, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete}
+    check(items(waypoint) == std::vector<I>{I::Rename, I::ToggleVisible, I::Teleport, I::CopyCoordinates, I::OpenScreen, I::Delete}
               && lines(waypoint) == std::vector<bool>{false, false, false, false, false, true},
-          "waypoint: Delete last, after a line");
-    check(items(waypointMenu(false)) == std::vector<I>{I::Edit, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
+          "waypoint: Rename first, Delete last, after a line");
+    check(items(waypointMenu(false)) == std::vector<I>{I::Rename, I::ToggleVisible, I::CopyCoordinates, I::OpenScreen, I::Delete},
           "a waypoint without teleport keeps Delete last");
-    check(items(areaMenu()) == std::vector<I>{I::Select, I::ToggleVisible, I::OpenScreen, I::Delete}
-              && lines(areaMenu()) == std::vector<bool>{false, false, false, true},
-          "a placement or a shape: chosen, shown, opened, and Delete last after a line");
+    check(items(areaMenu()) == std::vector<I>{I::Select, I::Rename, I::ToggleVisible, I::OpenScreen, I::Delete}
+              && lines(areaMenu()) == std::vector<bool>{false, false, false, false, true},
+          "a placement or a shape: chosen, renamed after Select (L-489), shown, opened, and Delete last after a line");
     check(coordinatesText(-875, 63, 1374, true) == "-875 63 1374" && coordinatesText(-875, 0, 1374, false) == "-875 ~ 1374",
           "copied coordinates are ready for /tp, ~ for an unknown height");
 }
@@ -848,6 +848,7 @@ void layout() {
           "a menu row leaves room for its separating line");
     Rect kindRow = menuRow({100, 20, 40, 38}, 12, 2);
     check(kindRow.x == 100 && kindRow.y == 45 && kindRow.w == 40 && kindRow.h == 12, "a layer menu row is counted inside its frame");
+    sideList();
 
     check(topBarShape(230, 20, 60, 0, 30, 40, 50, 30) == 2 && topBarShape(210, 20, 60, 0, 30, 40, 50, 30) == 1
               && topBarShape(200, 20, 60, 0, 30, 40, 50, 30) == 0 && topBarShape(160, 20, 60, 0, 30, 40, 50, 30) == -1,
@@ -890,6 +891,58 @@ void layout() {
     check(twoRows.top == 28 && twoRows.switches[0].x == 4 && twoRows.switches[0].y == 16,
           "a narrow top bar puts its switches on a second row");
 }
+}
+// L-489: the side panel's list of all three kinds, its fixed height and its pinned heading.
+void sideList() {
+    using namespace world_layout;
+    Rect frame{100, 20, 60, kindMenuHeight(12)};
+    check(kindMenuRow(frame, 12, 0).y == 21 && kindMenuRow(frame, 12, 1).y == 34 && kindMenuRow(frame, 12, 3).y == 58
+              && kindMenuRow(frame, 12, 3).y + 12 <= frame.y + frame.h && kindMenuOrder[0] == allKinds && kindMenuOrder[1] == 0,
+          "the layer menu has All on top, a line under it, then the three layers inside its frame");
+
+    using L = ListLine;
+    auto all = listLines({2, 0, 1}, allKinds, {false, false, false});
+    check((all == std::vector<L>{{true, 0, -1}, {false, 0, 0}, {false, 0, 1}, {true, 2, -1}, {false, 2, 0}}),
+          "All: each kind with rows under its heading, in kind order; a kind with none has no heading");
+    check((listLines({2, 0, 1}, allKinds, {true, false, false}) == std::vector<L>{{true, 0, -1}, {true, 2, -1}, {false, 2, 0}}),
+          "a folded kind keeps its heading alone");
+    check((listLines({2, 3, 1}, 1, {true, true, true}) == std::vector<L>{{false, 1, 0}, {false, 1, 1}, {false, 1, 2}}),
+          "one kind lists its rows without a heading, folded or not");
+    check(listLines({0, 0, 0}, allKinds, {}).empty(), "All with nothing has no lines");
+
+    // 11-unit lines and a 3-unit gap before every heading but the top one.
+    auto top = listWindow(all, 0, 44, 11, 3);
+    check(top.pinned < 0 && (top.lines == std::vector<int>{0, 1, 2}) && top.tops[2] == 22,
+          "a heading at the top has no gap; the next one with its gap does not fit in four lines");
+    check(listWindow(all, 0, 55, 11, 3).lines.size() == 4 && listWindow(all, 0, 55, 11, 3).tops[3] == 36,
+          "the second heading starts three units lower than a row would");
+    auto scrolled = listWindow(all, 2, 44, 11, 3);
+    check(scrolled.pinned == 0 && scrolled.first == 2 && scrolled.tops.front() == 11 && (scrolled.lines == std::vector<int>{2, 3}),
+          "scrolled into the waypoints, their heading stays pinned and the rows start under it");
+    auto end = listWindow(all, 99, 44, 11, 3);
+    check(end.first == end.lastFirst && end.lastFirst == 3 && end.pinned < 0 && (end.lines == std::vector<int>{3, 4}),
+          "scrolled to the end, the list stops where its last lines fill the room");
+    auto rows = listLines({20, 0, 0}, 0, {});
+    auto plain = listWindow(rows, 30, 55, 11, 3);
+    check(plain.pinned < 0 && plain.lastFirst == 15 && plain.first == 15 && plain.lines.size() == 5,
+          "one kind's rows scroll as before, with no heading to pin");
+
+    // The list's height does not depend on what is selected.
+    float const room = listRoom(30, 330, waypointDetailsHeight(false), 11);
+    check(room == 154 && std::fmod(room, 11.f) == 0 && 30 + room + 6 + waypointDetailsHeight(false) <= 330,
+          "the list leaves the tallest details their room below it, in whole rows");
+    check(listRoom(30, 330, waypointDetailsHeight(true), 11) == 143, "Open and Delete on two rows take one row from the list");
+    check(listRoom(30, 120, waypointDetailsHeight(false), 11) == 33, "a short panel keeps three rows");
+
+    // The narrowest panel (124): a heading's count stays whole and inside.
+    Rect const narrow = sidePanel(300, 14, 200);
+    float const inner = narrow.w - 8, x = narrow.x + 4;
+    auto fits = heading(x, inner, 46, 11);
+    check(narrow.w == 124 && fits.titleW == 46 && fits.countX == x + 9 + 46 + 4 && fits.countX + 11 <= x + inner,
+          "at 124 a heading's name and count fit side by side");
+    auto cut = heading(x, inner, 140, 16);
+    check(cut.titleW < 140 && cut.countX + 16 <= x + inner + .01f && cut.titleX == x + 9,
+          "a long name gives way so the count stays whole");
 }
 void worldMapTests() {
     layout();
