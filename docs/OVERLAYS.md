@@ -222,6 +222,19 @@ icon is the type's spawn egg or item, as on the target card. A model
 outline or glow is not taken up
 ([L-461](backlog/L-461.md)).
 
+### Waypoint light beam (L-483)
+
+"Light beam" (`map.waypointBeam`, off, under the Waypoints' "Show in the
+world"): for each waypoint whose diamond shows (`WaypointMarkers::shown()`,
+so the same range, held flip key, cross-dimension scale and F1), a
+translucent column in the waypoint's color from its Y to the dimension's
+build limit, fading near the top. It is 1 block wide and never under 2
+pixels, built by `overlay/LightBeam.h` as three strips (edge, face, edge)
+turned toward the eye, the edges brighter. A faint copy (0.3) moved in front
+of the terrain with `throughWall` is drawn first, then the column
+depth-tested. Death points and temporary waypoints draw at 0.45; the nearest
+128 columns only, rebuilt every frame.
+
 ### Line drawing
 
 Chunk borders and Hitboxes submit grouped per-color line batches through the

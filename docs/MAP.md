@@ -124,14 +124,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   the crosshair is within 20 x 30 units; far ones first; on whole screen
   pixels. "Show in the world" is a switch; the held key of "Flip the world display
   while held" shows them while it is off (L-471). "Show up to": 0 = any, 100-10000 by 100.
-  "Light beam" (off, under "Show in the world", L-483): a translucent column
-  in the waypoint's color from its Y to the build limit, fading near the top,
-  1 block wide and never under 2 pixels, brighter edges, a faint copy through
-  blocks; death points and temporary ones at 0.45. It shows exactly where a
-  diamond shows (the same list).
-  Distance, range and order (also the lists and the map panel) use the rendered
-  FreeCamera eye, else the feet (L-199), as "Distance: 3D / Horizontal" says
-  (L-350, default 3D; arrival always 3D; placements and shapes horizontal).
+  "Light beam" (off, L-483): [OVERLAYS.md](OVERLAYS.md#waypoint-light-beam-l-483). Distance, range and
+  order (also the lists and the map panel) use the rendered FreeCamera eye, else the feet (L-199), as
+  "Distance: 3D / Horizontal" says (L-350, default 3D; arrival always 3D; placements and shapes horizontal).
 - Optional (off): Overworld waypoints in the Nether at 1/8 X and Z, Nether
   ones in the Overworld at 8x; Y is kept and counts in a 3D distance.
 - Waypoints screen, built like Shapes (list and detail, dock button, "Show
