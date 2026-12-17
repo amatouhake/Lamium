@@ -176,6 +176,15 @@ while it shows.
 
 ## World
 
+### Simulated chunks
+
+The edge of the chunks the game simulates around you (where mobs, crops and
+redstone run), as a curtain standing on the ground along the chunk lines,
+with a faint copy through blocks. It uses the simulation distance the game
+reports, and draws nothing when the game reports none. "Other players too"
+adds the areas around the other players the game sends positions for (those
+nearby), merged with yours. It does not need Chunk borders on.
+
 ### Light level overlay
 
 Red: monsters can spawn at any time; yellow: only at night. A large range

@@ -16,6 +16,8 @@ Settings and keys:
   beacon's range an ordinary Box shape, sized by the pyramid level the client
   reads: the aimed beacon up to the render distance, else the nearest ([L-173](backlog/done/L-173.md)).
 - Chunk borders: default off, `chunkborders` key, default `F3+G`.
+- Simulated chunks: its own feature right after Chunk borders, default off,
+  `simulatedchunks` key (unbound); child "Other players too", default off.
 - Hitboxes: `hitboxes` key, default `F3+B`.
 
 ## Behavior
@@ -189,6 +191,27 @@ height range: moving inside a chunk reuses them; crossing a boundary or a
 height change rebuilds. Inputs are validated on cache hits too, and a failed
 generation keeps the last valid entry. Meshes are temporary;
 camera-relative vertices are submitted each frame.
+
+### Simulated chunks (L-249)
+
+The outer edge of the chunks the game ticks: the client level's
+`getChunkTickRange()` (it follows the game's simulation distance; 0 or more
+than 32 reads as unknown and nothing is drawn), around the player's chunk
+by the rule read in game, |dx|, |dz| <= r and |dx| + |dz| <= r + 1. With
+"Other players too", the chunks of the nearest 64 players in the client's
+actor list in the same dimension are added and the areas merged, so overlaps
+add no lines. Along each chunk side with no area chunk beyond it, a curtain
+14 blocks high in the info color, 0.3 at the foot fading to 0, and a foot
+line at 0.85; each block step stands on the higher of the two columns
+beside the line (the heightmap; in the Nether the first floor within 32
+blocks below 8 above the player), steps at one height joined and the foot
+climbing between them; columns not loaded and empty columns (the End's void)
+are left out. A faint copy (0.3)
+moved in front of the terrain along its rays is drawn first, then the
+curtain depth-tested; the foot line is depth-tested only. Rebuilt when the
+area changes and every 2 seconds; the faces are submitted each frame. Code:
+`overlay/SimulatedChunks.h` (pure, SimulatedChunksTests),
+`drawSimulatedChunks` in `overlay/WorldOverlay.cpp`.
 
 ### Hitboxes
 

@@ -560,6 +560,8 @@ inline constexpr auto options = std::to_array<Option>({
         [](Settings& s, int direction) { s.interaction.elytraReturnSeconds += direction * .5f; s.normalize(); },
         NumericOption{0, 10, [](Settings& s, float v) { s.interaction.elytraReturnSeconds = v; }, .5f}},
     toggle<&Settings::overlays, &Settings::Overlays::chunkBorders>("overlays.chunkBorders", "chunkBorders", "chunkBorders"),
+    toggle<&Settings::overlays, &Settings::Overlays::simulated>("overlays.simulated", "simulatedChunks", "simulatedChunks"),
+    toggle<&Settings::overlays, &Settings::Overlays::simulatedOthers>("overlays.simulatedOthers", "simulatedChunks", "simulatedOthers"),
     toggle<&Settings::overlays, &Settings::Overlays::shapes>("overlays.shapes", "shapes", "shapeRendering"),
     choice<&Settings::camera, &Settings::Camera::zoomToggle, activationLabels>("camera.zoomActivation", "zoom", "zoomActivation"),
     choice<&Settings::camera, &Settings::Camera::freelookToggle, activationLabels>("camera.freelookActivation", "freelook", "freelookActivation"),

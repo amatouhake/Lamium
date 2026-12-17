@@ -250,7 +250,8 @@ Json encode(Settings const& settings) {
                      {"hideDistanceFog", settings.visuals.hideDistanceFog},
                      {"hidePortal", settings.visuals.hidePortal},
                      {"skipServerPacks", settings.visuals.skipServerPacks}}},
-        {"overlays", {{"chunkBorders", settings.overlays.chunkBorders}, {"hitboxes", settings.overlays.hitboxes}, {"shapes", settings.overlays.shapes},
+        {"overlays", {{"chunkBorders", settings.overlays.chunkBorders}, {"simulated", settings.overlays.simulated},
+                      {"simulatedOthers", settings.overlays.simulatedOthers}, {"hitboxes", settings.overlays.hitboxes}, {"shapes", settings.overlays.shapes},
                       {"light", settings.overlays.light},
                       {"lightValue", overlay::lightValueNames[static_cast<size_t>(settings.overlays.lightValue)]},
                       {"lightRange", settings.overlays.lightRange},
@@ -619,6 +620,8 @@ Settings decodeSettings(std::string_view text) {
     if (data.contains("overlays") && data.at("overlays").is_object()) {
         auto const& overlays = data.at("overlays");
         value.overlays.chunkBorders = settingsValue(overlays, "chunkBorders", value.overlays.chunkBorders);
+        value.overlays.simulated = settingsValue(overlays, "simulated", value.overlays.simulated);
+        value.overlays.simulatedOthers = settingsValue(overlays, "simulatedOthers", value.overlays.simulatedOthers);
         value.overlays.hitboxes = settingsValue(overlays, "hitboxes", value.overlays.hitboxes);
         value.overlays.shapes = settingsValue(overlays, "shapes", value.overlays.shapes);
         value.overlays.light = settingsValue(overlays, "light", value.overlays.light);
