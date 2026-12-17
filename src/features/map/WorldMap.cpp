@@ -811,8 +811,8 @@ struct MenuCoordinates {
 };
 // The place a menu's Teleport and Copy coordinates mean. A footprint has no
 // saved point of its own: its middle X/Z, at the recorded surface outside
-// the Nether (whose map is its cave bands). With no recorded column the same
-// fallback as the ground menu is the player's height.
+// the Nether (whose map is its cave bands). With no recorded floor (unknown,
+// a wall or a drop) the fallback is the player's height.
 std::optional<MenuCoordinates> menuCoordinates(Menu const& menu, WaypointSet const& set) {
     if (menu.kind == MenuKind::Ground) return {{menu.worldX, menu.worldY, menu.worldZ, menu.known}};
     if (menu.kind == MenuKind::Waypoint) {
@@ -824,7 +824,7 @@ std::optional<MenuCoordinates> menuCoordinates(Menu const& menu, WaypointSet con
     if (!area) return std::nullopt;
     int const x = areaCenter(area->area.x0, area->area.x1), z = areaCenter(area->area.z0, area->area.z1);
     auto const layer = state.dimension == 1 ? shownLayer() : surfaceLayer(state.dimension);
-    if (auto column = store::column(layer, x, z)) return {{x, column->height + 1, z, true}};
+    if (auto column = store::column(layer, x, z); column && columnHasFloor(*column)) return {{x, column->height + 1, z, true}};
     if (auto spot = playerSpot()) return {{x, blockFloor(spot->y), z, false}};
     return std::nullopt;
 }
@@ -995,7 +995,7 @@ void openMenu(float x, float y) {
     Menu menu{MenuKind::Ground, x, y};
     menu.worldX = wx;
     menu.worldZ = wz;
-    if (auto column = store::column(shownLayer(), wx, wz)) {
+    if (auto column = store::column(shownLayer(), wx, wz); column && columnHasFloor(*column)) {
         menu.worldY = column->height + 1;
         menu.known = true;
     } else if (auto spot = playerSpot()) menu.worldY = blockFloor(spot->y);

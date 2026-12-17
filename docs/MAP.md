@@ -188,11 +188,12 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   name, a server as the saved-data list shows it; file-safe, 40 bytes; left out when unknown), then the notice offers
   "Open folder" (a toast if the map closed). World exit, a clear or a dimension change drops it; a drop during
   encoding waits for stb (~4 s at the limit) and writes nothing.
-- Right-click (order and lines L-460): ground = Add here (Y the recorded surface, else the player's), Teleport here, Copy coordinates (`x y z`; `x ~
-  z` unrecorded), Copy the seed, a line, the seed map (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport, Copy coordinates,
+- Right-click (order and lines L-460): ground = Add here (Y the recorded floor, else the player's), Teleport here, Copy coordinates (`x y z`; `x ~
+  z` without one), Copy the seed, a line, the seed map (ChunkBase or WKD, a setting; L-82); waypoint = Rename, hide/show, Teleport, Copy coordinates,
   Open in Waypoints, a line, Delete (two presses); placement = Use as move target, Rename, hide/show, Teleport, Copy coordinates, its own screen,
-  a line, Delete; shape = the same without Use as move target. A footprint's Teleport/copy is its middle X/Z at the recorded surface height (the cave
-  band's height in the Nether, the player's height when no column is recorded). Use as move target selects the placement in the panel and the notice
+  a line, Delete; shape = the same without Use as move target. A footprint's Teleport/copy is its middle X/Z at the recorded floor height (the cave
+  band in the Nether, the player's height when no floor is recorded or the column is a wall, a drop or the End's void). Use as move target selects
+  the placement in the panel and the notice
   names the target. Rename selects the mark and types in its panel name field with the whole name selected; a right click on a row opens its menu.
   Teleport is gated by permissions and commands (the ordinary command; server acceptance not assumed, L-104); the screen stays open, the arrow moves
   and "Teleporting to x, y, z" shows (L-484).

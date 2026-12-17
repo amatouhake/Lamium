@@ -501,9 +501,13 @@ void cave() {
     pit[26] = true;
     auto deep = caveColumn(caveFloor(pit, 66, 64), 64, stone);
     check(deep.height == 40 && channel(deep.color, 0) < 100, "a lower floor is darker");
-    check(caveFloor(std::array<bool, 5>{}, 66, 64).kind == CaveHit::Kind::Drop
-          && caveColumn(caveFloor(std::array<bool, 5>{}, 66, 64), 64, stone).color == caveDeep,
+    auto drop = caveColumn(caveFloor(std::array<bool, 5>{}, 66, 64), 64, stone);
+    check(caveFloor(std::array<bool, 5>{}, 66, 64).kind == CaveHit::Kind::Drop && drop.color == caveDeep,
           "open all the way is a drop");
+    check(columnHasFloor(floor) && !columnHasFloor(drop)
+              && !columnHasFloor(caveColumn(caveFloor(rock, 66, 64), 64, stone))
+              && !columnHasFloor({caveDeep, 0}),
+          "wall, drop and End-void columns have no floor to teleport onto");
     // A lava lake 37 blocks under the player is still part of the cavern the
     // broad view shows; the layer view marks it as another height instead.
     std::array<bool, 54> cavern{};
