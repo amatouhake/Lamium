@@ -892,7 +892,6 @@ void layout() {
     check(twoRows.top == 28 && twoRows.switches[0].x == 4 && twoRows.switches[0].y == 16,
           "a narrow top bar puts its switches on a second row");
 }
-}
 // L-489: the side panel's list of all three kinds, its fixed height and its pinned heading.
 void sideList() {
     using namespace world_layout;
@@ -944,6 +943,7 @@ void sideList() {
     auto cut = heading(x, inner, 140, 16);
     check(cut.titleW < 140 && cut.countX + 16 <= x + inner + .01f && cut.titleX == x + 9,
           "a long name gives way so the count stays whole");
+}
 }
 void worldMapTests() {
     layout();
