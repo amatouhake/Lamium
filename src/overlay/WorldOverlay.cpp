@@ -12,6 +12,7 @@
 #include "overlay/SimulatedChunks.h"
 #include "overlay/ShapeSession.h"
 #include "overlay/ShapeWorkspace.h"
+#include "features/map/PlayerPositions.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/WaypointMarkers.h"
 #include "overlay/LightBeam.h"
@@ -242,7 +243,7 @@ void drawLines(BaseActorRenderContext& context, std::span<LineBatch const> batch
         lines::colored(screen, group.r, group.g, group.b, [&] {
             mesh.renderMesh(screen, material, gsl::span<mce::ClientTexture const*>{}, 0,
                 static_cast<uint>(count * 2), OffscreenCaptureDescription{}, nullptr);
-        });
+        }, group.a);
     }
 }
 // L-30: the Ender Dragon's eight damage boxes in world space, head first.
@@ -905,118 +906,55 @@ void drawWaypointBeams(BaseActorRenderContext& context, IClientInstance& client,
         }, "Lamium waypoint beams");
     });
 }
-// Simulated chunks (BACKLOG L-249): the curtain along the outer edge of the
-// chunks the game ticks around the player (and, with the child switch, the
-// other players the client knows, merged into one area). The geometry is
-// rebuilt when the area changes, and every two seconds for the terrain under
-// it; the faces are submitted each frame: a faint copy moved in front of the
-// terrain first (as Block highlight's through walls), then the curtain
-// depth-tested over it, and its foot line.
+// Simulated chunks (BACKLOG L-249): a sparse lattice along the outer edge of
+// the chunks the game ticks around the player (and, with the child switch,
+// the other players the client knows, merged into one area). It is independent
+// of the terrain and depth-tested only; the geometry is rebuilt when the area
+// changes.
 struct SimulatedView {
-    int dimension = 0, range = 0;
+    int dimension = 0, range = 0, minY = 0, maxY = 0;
     std::vector<simulated::Chunk> players;
-    std::chrono::steady_clock::time_point builtAt{};
-    simulated::Curtain curtain;
+    simulated::Lattice lattice;
     bool built = false;
 };
 SimulatedView simulatedView;
 void releaseSimulated() { simulatedView = {}; }
-void drawSimulatedChunks(BaseActorRenderContext& context, IClientInstance& client, LocalPlayer& player, Settings::Overlays const& preferences) {
+void drawSimulatedChunks(BaseActorRenderContext& context, LocalPlayer& player, Settings::Overlays const& preferences) {
     if (!context.mImpl) return;
     // The client level follows the game's simulation distance (L-249 "Known"); none, nothing drawn.
     auto const range = simulated::knownRange(static_cast<long long>(player.getLevel().getChunkTickRange()));
     if (!range) { if (simulatedView.built) releaseSimulated(); return; }
-    auto const& dimension = player.getDimension();
     Vec3 const body = player.getPosition();
     if (!std::isfinite(body.x) || !std::isfinite(body.z)) return;
     std::vector<simulated::Chunk> players{simulated::chunkAt(body.x, body.z)};
     if (preferences.simulatedOthers) {
-        // Only players whose positions the client gets; the nearest maxPlayers of them.
-        std::vector<std::pair<double, simulated::Chunk>> others;
-        for (auto* actor : player.getLevel().getRuntimeActorList()) {
-            if (!actor || actor == &player || !actor->hasType(ActorType::Player) || &actor->getDimension() != &dimension) continue;
-            Vec3 const at = actor->getPosition();
-            if (!std::isfinite(at.x) || !std::isfinite(at.z)) continue;
-            double const dx = at.x - body.x, dz = at.z - body.z;
-            others.push_back({dx * dx + dz * dz, simulated::chunkAt(at.x, at.z)});
-        }
-        std::sort(others.begin(), others.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+        auto others = map::otherPlayerChunks(player);
+        std::sort(others.begin(), others.end(), [](auto const& a, auto const& b) { return a.distance2 < b.distance2; });
         if (others.size() > simulated::maxPlayers) others.resize(simulated::maxPlayers);
-        for (auto const& other : others) players.push_back(other.second);
+        for (auto const& other : others) players.push_back(other.chunk);
     }
     std::sort(players.begin(), players.end());
     players.erase(std::unique(players.begin(), players.end()), players.end());
     int const dimensionId = static_cast<int>(player.getDimensionId());
-    auto const now = std::chrono::steady_clock::now();
+    auto& region = player.getDimensionBlockSource();
+    int const minY = region.getMinHeight(), maxY = region.getMaxHeight();
     if (!simulatedView.built || simulatedView.dimension != dimensionId || simulatedView.range != *range
-        || simulatedView.players != players || now - simulatedView.builtAt > std::chrono::seconds(2)) {
-        auto& region = player.getDimensionBlockSource();
-        int const minY = region.getMinHeight(), maxY = region.getMaxHeight();
-        // Under the Nether's roof the heightmap is the roof: there the first floor below the player's level.
-        bool const roofed = dimensionId == 1;
-        int const level = static_cast<int>(std::floor(body.y));
-        auto ground = [&](int x, int z) -> std::optional<int> {
-            if (!region.getChunkAt(BlockPos{x, std::clamp(0, minY, maxY - 1), z})) return std::nullopt;
-            if (!roofed) {
-                // An empty column (the End's void) has no surface: no curtain there.
-                int const top = region.getHeightmapPos(BlockPos{x, 0, z}).y;
-                if (top <= minY || top > maxY || region.getBlock(BlockPos{x, top - 1, z}).isAir()) return std::nullopt;
-                return top;
-            }
-            int const top = std::min(level + 8, maxY - 1);
-            for (int y = top; y > std::max(minY, top - 32); --y)
-                if (region.getBlock(BlockPos{x, y, z}).isAir() && !region.getBlock(BlockPos{x, y - 1, z}).isAir()) return y;
-            return std::nullopt;
-        };
+        || simulatedView.players != players || simulatedView.minY != minY || simulatedView.maxY != maxY) {
         auto const edges = simulated::outerEdges(simulated::area(players, *range));
-        simulatedView.curtain = simulated::curtain(edges, ground);
+        simulatedView.lattice = simulated::lattice(edges, minY, maxY);
         simulatedView.dimension = dimensionId;
         simulatedView.range = *range;
         simulatedView.players = std::move(players);
-        simulatedView.builtAt = now;
+        simulatedView.minY = minY;
+        simulatedView.maxY = maxY;
         simulatedView.built = true;
     }
-    auto const& curtain = simulatedView.curtain;
-    if (curtain.faces.empty() && curtain.foot.empty()) return;
+    auto const& lattice = simulatedView.lattice;
+    if (lattice.rings.empty() && lattice.posts.empty()) return;
     auto const color = ui::palette::info;
-    auto const material = faceMaterial(client);
-    Vec3 const camera = context.mImpl->mCameraPosition;
-    Point const eye{camera.x, camera.y, camera.z};
-    if (material.material.mRenderMaterialInfoPtr && !curtain.faces.empty()) {
-        // Fancy blends (alpha as given); the additive fallbacks add up, so they get the shape faces' share.
-        float const scale = material.variant == 0 ? 1.f : material.alpha / .28f;
-        ScreenContext& screen = context.mScreenContext;
-        size_t const sides = material.twoSided ? 2 : 1;
-        auto const vertices = static_cast<int>(curtain.faces.size() * 4 * sides);
-        auto pass = [&](float share, auto&& place, char const* name) {
-            Tessellator batch(screen.tessellator.mBufferResourceService);
-            batch.begin({}, mce::PrimitiveMode::QuadList, vertices, false);
-            for (auto const& face : curtain.faces) {
-                auto corner = [&](size_t i) {
-                    batch.color(color.r, color.g, color.b, face.alpha[i] * share * scale);
-                    place(batch, face.corners[i]);
-                };
-                for (size_t i = 0; i < 4; ++i) corner(i);
-                if (sides == 2) for (size_t i = 4; i-- > 0;) corner(i);
-            }
-            auto mesh = batch.end(Tessellator::UploadMode::Buffered, name, SupplementaryFieldAutoGenerationMode{});
-            mesh.renderMesh(screen, material.material, gsl::span<mce::ClientTexture const*>{}, 0, static_cast<uint>(vertices),
-                            OffscreenCaptureDescription{}, nullptr);
-        };
-        drawPulled(screen, glm::vec3{0.f}, 1.f, [&] {
-            pass(simulated::throughShare, [&](Tessellator& batch, Point p) {
-                auto q = visuals::highlight::throughWall({p.x - eye.x, p.y - eye.y, p.z - eye.z});
-                batch.vertex(static_cast<float>(q.x), static_cast<float>(q.y), static_cast<float>(q.z));
-            }, "Lamium simulated chunks through");
-        });
-        drawPulled(screen, glm::vec3{0.f}, depth::facePull, [&] {
-            pass(1.f, [&](Tessellator& batch, Point p) {
-                batch.vertex(static_cast<float>(p.x - eye.x), static_cast<float>(p.y - eye.y), static_cast<float>(p.z - eye.z));
-            }, "Lamium simulated chunks");
-        });
-    }
-    std::array<LineBatch, 1> foot{{{curtain.foot, color.r, color.g, color.b, simulated::footAlpha}}};
-    drawLines(context, foot);
+    std::array<LineBatch, 2> lines{{{lattice.rings, color.r, color.g, color.b, simulated::ringAlpha},
+                                     {lattice.posts, color.r, color.g, color.b, simulated::postAlpha}}};
+    drawLines(context, lines);
 }
 LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$renderEntityEffects, void, BaseActorRenderContext& context) {
@@ -1135,7 +1073,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
         if (glowShown) drawHighlightGlow(context, client, *player, visuals);
         if (entitiesShown) drawEntityHighlight(context, client, *player, visuals);
         if (beamsShown) drawWaypointBeams(context, client, *player, settings->map);
-        if (preferences.simulated) drawSimulatedChunks(context, client, *player, preferences);
+        if (preferences.simulated) drawSimulatedChunks(context, *player, preferences);
         if (preferences.chunkBorders) {
             auto const& range = dimension.mHeightRange;
             Vec3 const position = player->getPosition();

@@ -334,11 +334,11 @@ Show current chunk edges and 16-block layers. Each press turns it on or off.
 
 State: Off
 
-The edge of the chunks the game simulates around you (where mobs, crops and redstone run), as a curtain on the ground along the chunk lines. It uses the simulation distance the game reports; when the game reports none, nothing is drawn. Chunk borders need not be on.
+The edge of the chunks the game simulates around you (where mobs, crops and redstone run), as lines independent of the terrain: vertical lines at its chunk corners and the edge itself every 16 blocks up the world. It uses the simulation distance the game reports; when the game reports none, nothing is drawn. Chunk borders need not be on.
 
 | Setting | Default | Description |
 |---|---|---|
-| Other players too | Off | Also the areas around other players, merged with yours into one area. Only players whose positions the game sends you (those nearby) are counted. |
+| Other players too | On | Also the areas around other players, merged with yours into one area. Only players whose positions the client knows are counted: loaded players exactly, others at the positions the game's locator state last sent. Hidden or never-sent positions are unknown. |
 
 #### Hitboxes
 

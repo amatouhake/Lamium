@@ -16,9 +16,9 @@ inline mce::MaterialPtr material() {
     if (!material.mRenderMaterialInfoPtr) material = mce::MaterialPtr(mce::RenderMaterialGroup::common(), HashedString{"debug"});
     return material;
 }
-// Runs `draw` with the current shader color set to (r, g, b), then restores it.
+// Runs `draw` with the current shader color set to (r, g, b, a), then restores it.
 template <class Draw>
-void colored(ScreenContext& screen, float r, float g, float b, Draw&& draw) {
+void colored(ScreenContext& screen, float r, float g, float b, Draw&& draw, float a = 1.f) {
     auto& shaderColor = static_cast<ShaderColor&>(screen.currentShaderColor);
     struct Restore {
         ShaderColor& color;
@@ -28,7 +28,7 @@ void colored(ScreenContext& screen, float r, float g, float b, Draw&& draw) {
             color.dirty = true;
         }
     } restore{shaderColor, shaderColor.color};
-    shaderColor.color = mce::Color{r, g, b, 1.f};
+    shaderColor.color = mce::Color{r, g, b, a};
     shaderColor.dirty = true;
     draw();
 }

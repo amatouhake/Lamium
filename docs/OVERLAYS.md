@@ -17,7 +17,7 @@ Settings and keys:
   reads: the aimed beacon up to the render distance, else the nearest ([L-173](backlog/done/L-173.md)).
 - Chunk borders: default off, `chunkborders` key, default `F3+G`.
 - Simulated chunks: its own feature right after Chunk borders, default off,
-  `simulatedchunks` key (unbound); child "Other players too", default off.
+  `simulatedchunks` key (unbound); child "Other players too", default on.
 - Hitboxes: `hitboxes` key, default `F3+B`.
 
 ## Behavior
@@ -198,19 +198,18 @@ The outer edge of the chunks the game ticks: the client level's
 `getChunkTickRange()` (it follows the game's simulation distance; 0 or more
 than 32 reads as unknown and nothing is drawn), around the player's chunk
 by the rule read in game, |dx|, |dz| <= r and |dx| + |dz| <= r + 1. With
-"Other players too", the chunks of the nearest 64 players in the client's
-actor list in the same dimension are added and the areas merged, so overlaps
-add no lines. Along each chunk side with no area chunk beyond it, a curtain
-14 blocks high in the info color, 0.3 at the foot fading to 0, and a foot
-line at 0.85; each block step stands on the higher of the two columns
-beside the line (the heightmap; in the Nether the first floor within 32
-blocks below 8 above the player), steps at one height joined and the foot
-climbing between them; columns not loaded and empty columns (the End's void)
-are left out. A faint copy (0.3)
-moved in front of the terrain along its rays is drawn first, then the
-curtain depth-tested; the foot line is depth-tested only. Rebuilt when the
-area changes and every 2 seconds; the faces are submitted each frame. Code:
+"Other players too", the nearest 64 known players join the area: loaded
+players exactly, unloaded ones at the last X/Z of the locator state the map
+also uses (L-89), absent or hidden positions unknown. The areas merge, so
+overlaps add no lines.
+
+The edge is a sparse lattice independent of terrain and player height:
+full-height lines at its chunk corners (0.65) and the edge itself in the
+info color every 16 blocks of height (0.4), with touching sides joined.
+It is depth-tested only, so blocks hide it. The lattice is rebuilt when the
+area changes; the lines are submitted each frame. Code:
 `overlay/SimulatedChunks.h` (pure, SimulatedChunksTests),
+`features/map/PlayerPositions.*` for the known-player positions, and
 `drawSimulatedChunks` in `overlay/WorldOverlay.cpp`.
 
 ### Hitboxes

@@ -1,24 +1,25 @@
 #pragma once
 #include "overlay/Geometry.h"
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdlib>
+#include <map>
 #include <optional>
 #include <set>
 #include <span>
+#include <tuple>
 #include <vector>
 
 // Simulated chunks (BACKLOG L-249): the outer edge of the chunks the game
-// ticks around players, as a curtain standing on the ground along the chunk
-// lines. Pure: the area's shape, its outer edge and the curtain's pieces.
+// ticks around players, as a sparse lattice independent of the terrain:
+// vertical lines at the edge's chunk corners and the edge redrawn every 16
+// blocks of height. Pure: the area's shape, its outer edge and the lattice.
 namespace lamium::overlay::simulated {
-inline constexpr double curtainHeight = 14; // blocks above the ground
-inline constexpr float curtainAlpha = .3f;  // at the foot, fading to 0 at the top
-inline constexpr float footAlpha = .85f;    // the solid line at the foot
-inline constexpr float throughShare = .3f;  // the pass drawn through blocks
-inline constexpr int maxRange = 32;         // a larger number reads as unknown
-inline constexpr size_t maxPlayers = 64;    // the nearest other players' areas
+inline constexpr int levelSpacing = 16; // blocks between the horizontal lines
+inline constexpr float ringAlpha = .4f;  // the horizontal edge lines
+inline constexpr float postAlpha = .65f; // the vertical corner lines
+inline constexpr int maxRange = 32;      // a larger number reads as unknown
+inline constexpr size_t maxPlayers = 64; // the nearest other players' areas
 
 struct Chunk {
     int x, z;
@@ -69,56 +70,56 @@ inline std::vector<Edge> outerEdges(std::set<Chunk> const& chunks) {
     }
     return edges;
 }
-struct Face {
-    std::array<Point, 4> corners; // foot start, foot end, top end, top start
-    std::array<float, 4> alpha;
+struct Lattice {
+    std::vector<Line> rings; // the outer edge at each 16-block level
+    std::vector<Line> posts; // full-height lines at its chunk corners
+    bool operator==(Lattice const&) const = default;
 };
-struct Curtain {
-    std::vector<Face> faces;
-    std::vector<Line> foot;
-    bool operator==(Curtain const&) const = default;
-};
-// The curtain along the edges. `ground(x, z)` gives the height a block
-// column's surface stands at (the Y of the space above its top block), or
-// nothing where the column is not known (not loaded). Each block step of a
-// line stands on the higher of the two columns beside it, so the curtain
-// follows slopes and cliff tops; steps at one height are joined into one
-// face, and the foot line climbs between steps.
-template <class Ground>
-Curtain curtain(std::span<Edge const> edges, Ground&& ground) {
-    Curtain out;
+// The heights of the horizontal lines: multiples of 16 inside [minY, maxY].
+inline std::vector<int> latticeLevels(int minY, int maxY) {
+    std::vector<int> levels;
+    if (maxY < minY) return levels;
+    int const first = static_cast<int>(std::ceil(minY / double(levelSpacing))) * levelSpacing;
+    for (int y = first; y <= maxY; y += levelSpacing) levels.push_back(y);
+    return levels;
+}
+// The lattice along the edges. Touching pieces of a straight side join, so a
+// long boundary does not redraw every chunk seam at every height.
+inline Lattice lattice(std::span<Edge const> edges, int minY, int maxY) {
+    Lattice out;
+    auto const levels = latticeLevels(minY, maxY);
+    std::map<std::tuple<bool, int, int>, std::vector<std::pair<int, int>>> pieces;
+    std::set<std::pair<int, int>> corners;
     for (auto const& edge : edges) {
-        auto at = [&](int step, double y) {
-            return edge.alongX ? Point{double(edge.x + step), y, double(edge.z)} : Point{double(edge.x), y, double(edge.z + step)};
-        };
-        auto base = [&](int step) -> std::optional<int> {
-            int const along = (edge.alongX ? edge.x : edge.z) + step;
-            int const line = edge.alongX ? edge.z : edge.x;
-            int const in = edge.inside > 0 ? line : line - 1, out = edge.inside > 0 ? line - 1 : line;
-            auto a = edge.alongX ? ground(along, in) : ground(in, along);
-            auto b = edge.alongX ? ground(along, out) : ground(out, along);
-            if (a && b) return std::max(*a, *b);
-            return a ? a : b;
-        };
-        std::optional<int> runY;
-        int runStart = 0;
-        auto close = [&](int end) {
-            if (!runY) return;
-            double const y = *runY;
-            out.faces.push_back({{at(runStart, y), at(end, y), at(end, y + curtainHeight), at(runStart, y + curtainHeight)},
-                                 {curtainAlpha, curtainAlpha, 0.f, 0.f}});
-            out.foot.push_back({at(runStart, y), at(end, y)});
-        };
-        for (int step = 0; step < 16; ++step) {
-            auto y = base(step);
-            if (y != runY) {
-                close(step);
-                if (y && runY) out.foot.push_back({at(step, *runY), at(step, *y)});
-                runY = y, runStart = step;
-            }
-        }
-        close(16);
+        int const fixed = edge.alongX ? edge.z : edge.x;
+        int const start = edge.alongX ? edge.x : edge.z;
+        for (int y : levels) pieces[{edge.alongX, fixed, y}].push_back({start, start + 16});
+        corners.insert({edge.x, edge.z});
+        corners.insert({edge.alongX ? edge.x + 16 : edge.x, edge.alongX ? edge.z : edge.z + 16});
     }
+    for (auto& [key, runs] : pieces) {
+        std::sort(runs.begin(), runs.end());
+        int start = 0, end = 0;
+        bool open = false;
+        auto close = [&] {
+            if (!open) return;
+            auto const [alongX, fixed, y] = key;
+            if (alongX) out.rings.push_back({{double(start), double(y), double(fixed)}, {double(end), double(y), double(fixed)}});
+            else out.rings.push_back({{double(fixed), double(y), double(start)}, {double(fixed), double(y), double(end)}});
+        };
+        for (auto [from, to] : runs) {
+            if (open && from <= end) {
+                end = std::max(end, to);
+                continue;
+            }
+            close();
+            start = from;
+            end = to;
+            open = true;
+        }
+        close();
+    }
+    for (auto [x, z] : corners) out.posts.push_back({{double(x), double(minY), double(z)}, {double(x), double(maxY), double(z)}});
     return out;
 }
 } // namespace lamium::overlay::simulated

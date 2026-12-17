@@ -1,6 +1,7 @@
 #include "overlay/SimulatedChunks.h"
 #include <algorithm>
 #include <map>
+#include <set>
 void check(bool, char const*);
 void simulatedChunksTests() {
     using namespace lamium::overlay;
@@ -33,32 +34,30 @@ void simulatedChunksTests() {
     for (auto const& [chunk, count] : sides) open += count;
     check(edges.size() == open, "one edge for each chunk side with nothing beyond it; none inside the merged area");
 
+    auto overworld = latticeLevels(-64, 320);
+    check(overworld.size() == 25 && overworld.front() == -64 && overworld.back() == 320,
+          "horizontal lines at every 16-block boundary inside the dimension");
+    auto offset = latticeLevels(-63, 319);
+    check(offset.front() == -48 && offset.back() == 304, "the levels stay on 16-block boundaries outside round limits");
+    check(latticeLevels(10, 0).empty(), "an empty height range has no lines");
+
     std::set<Chunk> single{{0, 0}};
     auto square = outerEdges(single);
     check(square.size() == 4, "a lone chunk has four sides");
-    auto flat = curtain(square, [](int, int) -> std::optional<int> { return 64; });
-    check(flat.faces.size() == 4 && flat.foot.size() == 4, "flat ground: one face and one foot line a side");
-    for (auto const& face : flat.faces) {
-        check(face.corners[0].y == 64 && face.corners[2].y == 64 + curtainHeight, "the curtain rises from the ground");
-        check(face.alpha[0] == curtainAlpha && face.alpha[2] == 0, "and fades toward its top");
-    }
-    auto north = std::find_if(square.begin(), square.end(), [](Edge const& e) { return e.alongX && e.inside == 1; });
-    check(north != square.end() && north->z == 0 && north->x == 0, "the side at the smaller z has the chunk beyond it");
+    auto box = lattice(square, 0, 32);
+    check(box.rings.size() == 12 && box.posts.size() == 4, "four sides at three heights and four full-height posts");
+    for (auto const& post : box.posts) check(post.from.y == 0 && post.to.y == 32 && post.from.x == post.to.x && post.from.z == post.to.z,
+                                             "a post runs the dimension's whole height at one chunk corner");
+    int atZero = 0;
+    for (auto const& line : box.rings) if (line.from.y == 0) ++atZero;
+    check(atZero == 4, "one horizontal line on each side at a level");
 
-    // A cliff along the north side: the area's column (z 0) at 80, outside (z -1) at 64; the curtain stands on top.
-    Edge northOnly[] = {*north};
-    auto cliff = curtain(northOnly, [](int, int z) -> std::optional<int> { return z >= 0 ? 80 : 64; });
-    check(cliff.faces.size() == 1 && cliff.faces[0].corners[0].y == 80, "it stands on the higher side of the line");
-    // A slope: x 0-7 at 64, x 8-15 at 66; the foot climbs at x 8.
-    auto slope = curtain(northOnly, [](int x, int) -> std::optional<int> { return x < 8 ? 64 : 66; });
-    check(slope.faces.size() == 2 && slope.foot.size() == 3 && slope.faces[1].corners[0].x == 8 && slope.faces[1].corners[0].y == 66,
-          "steps at one height join; the foot line climbs between them");
-    // Columns not known yet: those steps are left out, the known beside them still drawn.
-    auto partly = curtain(northOnly, [](int x, int) -> std::optional<int> { if (x < 4) return std::nullopt; return 70; });
-    check(partly.faces.size() == 1 && partly.faces[0].corners[0].x == 4 && partly.faces[0].corners[1].x == 16,
-          "unknown columns leave a gap");
-    auto halfKnown = curtain(northOnly, [](int, int z) -> std::optional<int> { if (z < 0) return std::nullopt; return 70; });
-    check(halfKnown.faces.size() == 1 && halfKnown.faces[0].corners[0].y == 70, "one known side is enough");
-    auto none = curtain(northOnly, [](int, int) -> std::optional<int> { return std::nullopt; });
-    check(none.faces.empty() && none.foot.empty(), "nothing where nothing is known");
+    std::set<Chunk> pair{{0, 0}, {1, 0}};
+    auto rectangle = lattice(outerEdges(pair), 0, 16);
+    check(rectangle.rings.size() == 8, "touching pieces of a straight side join into one line at each height");
+    check(rectangle.posts.size() == 6, "posts stay at every chunk corner, also along a straight side");
+    bool north = false;
+    for (auto const& line : rectangle.rings)
+        if (line.from.z == 0 && line.to.z == 0 && line.from.y == 0 && line.from.x == 0 && line.to.x == 32) north = true;
+    check(north, "two chunks side by side make one 32-block north line");
 }
