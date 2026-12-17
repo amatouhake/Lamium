@@ -207,6 +207,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Three choices open; the Plan-only paused notice is fixed in code, not seen in game
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
 - [L-249](backlog/L-249.md) Show the chunks within simulation distance (Ready): Built, waiting for the follow-up in-game check; decided with the mockup (maintainer 2026-12-16), the first check's look and player-position changes chosen 2026-12-17
+- [L-490](backlog/L-490.md) Show simulation distance on the maps (Design): Open, recorded only (maintainer 2026-12-17); not to build now
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
 - [L-470](backlog/done/L-470.md) The panels' background opacity in the Panel layout editor (Ready): Built (2026-12-10), not seen in game
