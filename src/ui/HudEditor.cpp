@@ -281,12 +281,13 @@ void drawIdlePanel(MinecraftUIRenderContext& context, float px, float py) {
     // The legend (L-334): the line is the state (dashed shows by situation,
     // the gray hatching is switched off), light blue (info) is the game's own HUD.
     std::string situational = translated("hudEditor.situational"), hidden = translated("hudEditor.switchedOff");
-    std::string game = translated("hudEditor.gameHud");
+    std::string game = translated("hudEditor.gameHud"), gameSettings = translated("hudEditor.gameHudSettings");
     constexpr float swatchW = 12, swatchH = 7, swatchGap = 4, pairGap = 16, legendTop = 4, legendBottom = 6;
     float legend = 2 * (swatchW + swatchGap) + textWidth(context, situational) + pairGap + textWidth(context, hidden);
     float gameLegend = swatchW + swatchGap + textWidth(context, game);
-    float w = std::max({buttons, textWidth(context, title), textWidth(context, hint), textWidth(context, freeHint), legend, gameLegend}) + 2 * edge;
-    float h = edge + 5 * rowH + legendTop + legendBottom + itemHeight + edge;
+    float gameSettingsW = textWidth(context, gameSettings) + 8;
+    float w = std::max({buttons, textWidth(context, title), textWidth(context, hint), textWidth(context, freeHint), legend, gameLegend, gameSettingsW}) + 2 * edge;
+    float h = edge + 6 * rowH + legendTop + legendBottom + itemHeight + edge;
     Box box = idlePanel(w, h, screenW, screenH);
     panel(context, box.x, box.y, box.w, box.h, opacity::screen);
     frame(context, box.x, box.y, box.w, box.h, palette::white, .14f);
@@ -315,11 +316,15 @@ void drawIdlePanel(MinecraftUIRenderContext& context, float px, float py) {
         lx += swatchW + swatchGap;
         label(context, lx, ly, textWidth(context, game) + 2, game, palette::dim, Align::Left);
     }
-    float y = box.y + edge + 5 * rowH + legendTop + legendBottom, x = box.x + (box.w - buttons) / 2;
+    Box gameSettingsBox{box.x + (box.w - gameSettingsW) / 2, box.y + edge + 5 * rowH + legendTop, gameSettingsW, rowH};
+    if (hovering(gameSettingsBox, px, py)) fill(context, gameSettingsBox.x, gameSettingsBox.y, gameSettingsBox.w, gameSettingsBox.h, palette::white, opacity::hover);
+    label(context, gameSettingsBox.x, gameSettingsBox.y + 1, gameSettingsBox.w, gameSettings, palette::accent, Align::Center);
+    float y = box.y + edge + 6 * rowH + legendTop + legendBottom, x = box.x + (box.w - buttons) / 2;
     Box resetBox{x, y, resetW, itemHeight}, doneBox{x + resetW + gap, y, doneW, itemHeight};
     drawDangerButton(context, resetBox.x, resetBox.y, resetBox.w, resetBox.h, reset, hovering(resetBox, px, py), resetArmed);
     drawButton(context, doneBox.x, doneBox.y, doneBox.w, doneBox.h, done, hovering(doneBox, px, py), ButtonKind::Primary);
     controls.push_back({box, Command::Panel});
+    controls.push_back({gameSettingsBox, Command::Settings});
     controls.push_back({resetBox, Command::ResetAll});
     controls.push_back({doneBox, Command::Done});
 }

@@ -522,7 +522,7 @@ void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::Contents
     for (auto const& row : layout.rows) {
         auto i = static_cast<size_t>(row.index);
         if (i >= names.size() || i >= on.size() || names[i].empty()) continue;
-        if (row.row.contains(pointerX, pointerY)) fill(context, row.row.x, row.row.y, row.row.w, row.row.h, palette::white, .06f);
+        if (row.row.contains(pointerX, pointerY)) fill(context, row.row.x, row.row.y, row.row.w, row.row.h, palette::white, opacity::hover);
         toggleSwitch(context, row.switchAt.x, row.switchAt.y, on[i]);
         label(context, row.labelAt.x, row.labelAt.y, row.labelWidth, names[i], palette::text);
         if (row.up) triangle(row.upAt, true, row.canUp ? palette::dim : palette::off);
@@ -535,7 +535,7 @@ void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::Contents
     }
     if (layout.rule) fill(context, b.x + 1, *layout.rule, b.w - 2, 1, palette::white, .14f);
     auto const& l = layout.link;
-    if (l.contains(pointerX, pointerY)) fill(context, l.x, l.y, l.w, l.h, palette::white, .06f);
+    if (l.contains(pointerX, pointerY)) fill(context, l.x, l.y, l.w, l.h, palette::white, opacity::hover);
     label(context, l.x + 4, l.y + 1, l.w - 8, link, palette::accent);
 }
 void drawLookPopover(MinecraftUIRenderContext& context, hud_editor::Box box, std::vector<LookPopoverRow> const& rows,
@@ -544,7 +544,7 @@ void drawLookPopover(MinecraftUIRenderContext& context, hud_editor::Box box, std
     frame(context, box.x, box.y, box.w, box.h, palette::keyEdge);
     for (auto const& r : rows) {
         auto const& item = r.item;
-        if (item.row.contains(pointerX, pointerY)) fill(context, item.row.x, item.row.y, item.row.w, item.row.h, palette::white, .06f);
+        if (item.row.contains(pointerX, pointerY)) fill(context, item.row.x, item.row.y, item.row.w, item.row.h, palette::white, opacity::hover);
         if (item.kind == hud_editor::LookRow::Background) {
             label(context, item.labelAt.x, item.labelAt.y, item.labelWidth, r.name, palette::text);
             drawStepper(context, item.stepper.x, item.stepper.y, item.stepper.w, item.stepper.h, false, r.value,
