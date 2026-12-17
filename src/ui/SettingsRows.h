@@ -357,6 +357,7 @@ inline constexpr auto rowsUnder = std::to_array<RowUnder>({
     {"information.biomeDisplay", "information.biome", "information.dimension"},
     {"information.realTimeDisplay", "information.realTime"},
     {"hidewaypoints", "map.waypointsWorld"},
+    {"map.waypointBeam", "map.waypointsWorld"},
     {"map.waypointsDeathTemporary", "map.waypointsDeath"},
     {"inventory.enchantOrderAnvilChoose", "inventory.enchantOrderAnvil"},
     {"inventory.enchantOrderAnvilMarks", "inventory.enchantOrderAnvil"},

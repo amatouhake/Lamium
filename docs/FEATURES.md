@@ -274,6 +274,11 @@ only the markers, use "Show in the world" and the Map marks layer.
   last choice) are drawn hollow, disappear when you get within a set
   distance (0 keeps them) and are deleted with one
   click. One you are already near counts once you have moved away.
+- "Light beam" (off by default, under "Show in the world") raises a faint
+  column of light in the waypoint's color from each waypoint shown in the
+  world up to the build limit, so you can find it from far away; a faint
+  copy shows through blocks. It follows the diamonds: the same range, held
+  key and converted display. Death points and temporary ones are fainter.
 
 #### World map
 

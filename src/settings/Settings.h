@@ -235,6 +235,7 @@ struct Settings {
         bool radarKindOutline = false; // Faces ringed in their dot's color, not black (L-458).
         bool waypoints = true; // All waypoint markers.
         bool waypointsWorld = true; // Markers in the world; the held key flips them (L-471).
+        bool waypointBeam = false; // A column of light over each marker shown in the world (L-483).
         int waypointMeasure = 0; // L-350: waypoint distances in 3D (0) or horizontally (1).
         float waypointDistance = 0; // World markers up to this many blocks away; 0 shows all.
         bool waypointsDeath = true; // Record the last death point.

@@ -81,6 +81,8 @@ LL_TYPE_INSTANCE_HOOK(CameraPositionHook, ll::memory::HookPriority::Normal, Leve
     } catch (...) {}
 }
 bool positionHooked = false;
+// One screen pixel's size one block from the eye, from the last HUD frame; 1080 pixels at 70 degrees until then.
+std::atomic<double> pixelSize{2 / (1.428 * 1080)};
 ui::Rgb rgb(std::uint32_t color) { return {channel(color, 0) / 255.f, channel(color, 1) / 255.f, channel(color, 2) / 255.f}; }
 void cross(MinecraftUIRenderContext& context, float cx, float cy, ui::Rgb color) {
     for (int pass = 0; pass < 2; ++pass)
@@ -102,38 +104,51 @@ std::optional<CameraView> lastCamera() {
     view.z = cameraWorld->z;
     return view;
 }
-void draw(MinecraftUIRenderContext& context, float width, float height, Settings::Map const& settings) {
-    if (!settings.waypoints || !worldMarkersShown(settings.waypointsWorld, held.load())) return;
-    if (context.mClient.getOptions().getHideHud() || camera::freeCameraHide::hudHidden()) return;
-    auto* player = context.mClient.getLocalPlayer();
-    if (!player) return;
+std::vector<WorldMark> shown(IClientInstance& client, Settings::Map const& settings) {
+    std::vector<WorldMark> marks;
+    if (!settings.waypoints || !worldMarkersShown(settings.waypointsWorld, held.load())) return marks;
+    if (client.getOptions().getHideHud() || camera::freeCameraHide::hudHidden()) return marks;
+    auto* player = client.getLocalPlayer();
+    if (!player) return marks;
     auto view = lastCamera();
-    if (!view) return;
+    if (!view) return marks;
     auto feet = player->getFeetPos();
     bool free = CameraSessions::instance().blocksPerspective();
     double distanceX = free ? view->x : feet.x, distanceY = free ? view->y : feet.y, distanceZ = free ? view->z : feet.z;
     bool const horizontal = settings.waypointMeasure == 1;
     int dimension = static_cast<int>(player->getDimensionId());
     auto set = waypoints::current();
-    struct Marker { double sx, sy, distance; std::string name; int color; bool temporary, cross; };
-    std::vector<Marker> shownMarkers;
-    auto consider = [&](double x, double y, double z, std::string name, int color, bool temporary, bool cross) {
-        double distance = waypointDistance(x - distanceX, y - distanceY, z - distanceZ, horizontal);
-        if (settings.waypointDistance > 0 && distance > settings.waypointDistance) return;
-        // Aim at the middle of the block above the marked one, at eye level.
-        if (auto p = project(*view, x, y + 1.5, z, width, height, 12))
-            shownMarkers.push_back({p->x, p->y, distance, std::move(name), color, temporary, cross});
-    };
     for (auto const& w : set.waypoints) {
         if (!w.visible) continue;
-        if (auto at = shownPosition(w.x, w.y, w.z, w.dimension, dimension, settings.waypointsCrossScale))
-            consider(at->x, at->y, at->z, w.name, w.color, w.temporary, w.death);
+        auto at = shownPosition(w.x, w.y, w.z, w.dimension, dimension, settings.waypointsCrossScale);
+        if (!at) continue;
+        double distance = waypointDistance(at->x - distanceX, at->y - distanceY, at->z - distanceZ, horizontal);
+        if (settings.waypointDistance > 0 && distance > settings.waypointDistance) continue;
+        marks.push_back({at->x, at->y, at->z, distance, w.name, w.color, w.temporary, w.death});
     }
+    return marks;
+}
+double pixelAtUnitDistance() { return pixelSize.load(); }
+void draw(MinecraftUIRenderContext& context, float width, float height, Settings::Map const& settings) {
+    float pixel = context.mClient.getGuiData()->mInvGuiScale;
+    if (!(pixel > 0) || !std::isfinite(pixel)) pixel = 1;
+    if (auto view = lastCamera(); view && height > 0) {
+        double size = 2 / (view->scaleY * (height / pixel));
+        if (std::isfinite(size) && size > 0) pixelSize = size;
+    }
+    auto marks = shown(context.mClient, settings);
+    if (marks.empty()) return;
+    auto view = lastCamera();
+    if (!view) return;
+    struct Marker { double sx, sy, distance; std::string name; int color; bool temporary, cross; };
+    std::vector<Marker> shownMarkers;
+    for (auto& m : marks)
+        // Aim at the middle of the block above the marked one, at eye level.
+        if (auto p = project(*view, m.x, m.y + 1.5, m.z, width, height, 12))
+            shownMarkers.push_back({p->x, p->y, m.distance, std::move(m.name), m.color, m.temporary, m.cross});
     // Far ones first, so nearer markers sit on top.
     std::sort(shownMarkers.begin(), shownMarkers.end(), [](Marker const& a, Marker const& b) { return a.distance > b.distance; });
     constexpr float textScale = .75f;
-    float pixel = context.mClient.getGuiData()->mInvGuiScale;
-    if (!(pixel > 0) || !std::isfinite(pixel)) pixel = 1;
     auto snap = [pixel](float v) { return std::round(v / pixel) * pixel; };
     for (auto const& m : shownMarkers) {
         // Whole screen pixels, not GUI units: a unit is several pixels, and

@@ -16,7 +16,7 @@ Settings (World > Map, `Settings::Map`): "Minimap" (switch, key; range and its
 zoom keys, heading up, round, Cave view, Nether view, its text rows: compass; below
 the map coordinates, scaled ones behind the destination's block, "Chunk x, z (x, z)",
 biome; the two from #80 off; enlarge key, layout link); "Radar" (switch, kinds, invisible, faces and their held swap); "Waypoints"
-(switch, Show in the world, its held flip key, Distance, Show up to, arrival distance,
+(switch, Show in the world, its held flip key, Light beam, Distance, Show up to, arrival distance,
 cross-dimension scale, Record the death point, Temporary death point, add
 key, open-screen key); "World map" (switch = Record, open
 key `M`, seed link, saved map size with a two-press clear); "Map marks" and
@@ -124,9 +124,9 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   the crosshair is within 20 x 30 units; far ones first; on whole screen
   pixels. "Show in the world" is a switch; the held key of "Flip the world display
   while held" shows them while it is off (L-471). "Show up to": 0 = any, 100-10000 by 100.
-  Distance, range and order (also the lists and the map panel) use the rendered
-  FreeCamera eye, else the feet (L-199), as "Distance: 3D / Horizontal" says
-  (L-350, default 3D; arrival always 3D; placements and shapes horizontal).
+  "Light beam" (off, L-483): [OVERLAYS.md](OVERLAYS.md#waypoint-light-beam-l-483). Distance, range and
+  order (also the lists and the map panel) use the rendered FreeCamera eye, else the feet (L-199), as
+  "Distance: 3D / Horizontal" says (L-350, default 3D; arrival always 3D; placements and shapes horizontal).
 - Optional (off): Overworld waypoints in the Nether at 1/8 X and Z, Nether
   ones in the Overworld at 8x; Y is kept and counts in a 3D distance.
 - Waypoints screen, built like Shapes (list and detail, dock button, "Show

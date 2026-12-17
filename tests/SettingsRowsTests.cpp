@@ -585,9 +585,9 @@ void settingsRowsTests() {
             check(!ui::underItsRow(apart, 2) && ui::underItsRow(pair, 1) && ui::underItsRow(pair, 2),
                   "a row between breaks it, but for the same row's other key");
             // The orders read through with the maintainer (2026-12-09).
-            check(ids("waypoints") == Order{"map.waypointsWorld", "hidewaypoints", "map.waypointMeasure", "map.waypointDistance", "map.waypointArrival",
+            check(ids("waypoints") == Order{"map.waypointsWorld", "hidewaypoints", "map.waypointBeam", "map.waypointMeasure", "map.waypointDistance", "map.waypointArrival",
                       "map.waypointsCrossScale", "map.waypointsDeath", "map.waypointsDeathTemporary", "addwaypoint", "openwaypoints"},
-                  "Waypoints: the world display and its key, the three distances, the converted display, the death points, the commands");
+                  "Waypoints: the world display, its key and its light beam, the three distances, the converted display, the death points, the commands");
             check(ids("freecamera") == Order{"camera.freecameraActivation", "camera.freeCameraLeaveOnHit", "camera.freeCameraWorldFixed",
                       "camera.freeCameraSpeed", "freecameraspeedup", "freecameraspeeddown", "camera.freeCameraHide", "camera.freeCameraUndergroundHold"},
                   "FreeCamera: how it starts and ends, how it moves, what is drawn");
@@ -646,8 +646,9 @@ void settingsRowsTests() {
             check(!at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
                   && at("inventory.enchantOrderAnvilChoose")->under && at("inventory.enchantOrderAnvilMarks")->under
                   && !at("inventory.enchantOrderAnvilChoose")->lastChild && at("inventory.enchantOrderAnvilMarks")->lastChild
-                  && key(input::Action::HideWaypoints)->under && key(input::Action::HideWaypoints)->lastChild
+                  && key(input::Action::HideWaypoints)->under && !key(input::Action::HideWaypoints)->lastChild
                   && key(input::Action::HideWaypoints)->guidePasses && !key(input::Action::AddWaypoint)->under
+                  && at("map.waypointBeam")->under && at("map.waypointBeam")->lastChild
                   && key(input::Action::MinimapZoomIn)->under && !key(input::Action::MinimapZoomIn)->lastChild
                   && key(input::Action::MinimapZoomOut)->lastChild,
                   "the row under two rows, two rows under one, a key under its row, two keys under one");

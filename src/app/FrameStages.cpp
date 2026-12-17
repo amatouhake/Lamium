@@ -146,6 +146,7 @@ void report(double seconds) {
     flag(settings->overlays.shapes, "shapes");
     flag(settings->overlays.light, "light");
     flag(settings->overlays.redstone, "redstone");
+    flag(settings->map.waypoints && settings->map.waypointBeam, "beams");
     flag(settings->overlays.hitboxes, "hitboxes");
     flag(settings->overlays.chunkBorders, "borders");
     std::string hud;

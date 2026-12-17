@@ -12,6 +12,8 @@
 #include "overlay/ShapeSession.h"
 #include "overlay/ShapeWorkspace.h"
 #include "features/map/WaypointSession.h"
+#include "features/map/WaypointMarkers.h"
+#include "overlay/LightBeam.h"
 #include "features/recipes/RecipeState.h"
 #include "features/interaction/BreakingRestriction.h"
 #include "features/visuals/BlockHighlightHooks.h"
@@ -840,6 +842,68 @@ void drawRedstoneOverlay(BaseActorRenderContext& context, IClientInstance& clien
             }, depth::linePull);
     }
 }
+// Waypoint light beams (BACKLOG L-483): a column at each waypoint whose
+// diamond shows, by the diamonds' own rules. Turned toward the eye, so rebuilt
+// every frame; the nearest maxBeams only. A faint copy moved in front of the
+// terrain along its rays is drawn first (as Block highlight's through walls),
+// then the column depth-tested at full strength over it.
+void drawWaypointBeams(BaseActorRenderContext& context, IClientInstance& client, LocalPlayer& player, Settings::Map const& waypointSettings) {
+    if (!context.mImpl) return;
+    auto marks = map::markers::shown(client, waypointSettings);
+    if (marks.empty()) return;
+    auto const material = faceMaterial(client);
+    if (!material.material.mRenderMaterialInfoPtr) return;
+    Vec3 const camera = context.mImpl->mCameraPosition;
+    Point const eye{camera.x, camera.y, camera.z};
+    double const top = static_cast<double>(player.getDimension().mHeightRange->mMax);
+    std::vector<beam::Column> columns;
+    columns.reserve(marks.size());
+    for (auto const& mark : marks) {
+        if (!(mark.y < top)) continue;
+        auto const color = map::waypointColors[static_cast<size_t>(map::clampColor(mark.color))];
+        columns.push_back({mark.x, mark.z, mark.y, map::channel(color, 0) / 255.f, map::channel(color, 1) / 255.f,
+                           map::channel(color, 2) / 255.f, mark.cross || mark.temporary ? beam::quietShare : 1.f,
+                           std::hypot(mark.x - eye.x, mark.z - eye.z)});
+    }
+    if (columns.empty()) return;
+    beam::keepNearest(columns);
+    // Fancy blends (alpha as given); the additive fallbacks add up, so they get the shape faces' share.
+    float const scale = material.variant == 0 ? 1.f : material.alpha / .28f;
+    double const pixel = map::markers::pixelAtUnitDistance();
+    std::vector<std::pair<beam::Quad, std::array<float, 3>>> quads;
+    for (auto const& column : columns)
+        for (auto const& quad : beam::columnQuads(column, top, eye, beam::widthAt(column.distance, pixel)))
+            quads.push_back({quad, {column.r, column.g, column.b}});
+    if (quads.empty()) return;
+    ScreenContext& screen = context.mScreenContext;
+    size_t const sides = material.twoSided ? 2 : 1;
+    auto pass = [&](float share, auto&& place, char const* name) {
+        Tessellator batch(screen.tessellator.mBufferResourceService);
+        batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads.size() * 4 * sides), false);
+        for (auto const& [quad, rgb] : quads) {
+            auto corner = [&](size_t i) {
+                batch.color(rgb[0], rgb[1], rgb[2], quad.alpha[i] * share * scale);
+                place(batch, quad.corners[i]);
+            };
+            for (size_t i = 0; i < 4; ++i) corner(i);
+            if (sides == 2) for (size_t i = 4; i-- > 0;) corner(i);
+        }
+        auto mesh = batch.end(Tessellator::UploadMode::Buffered, name, SupplementaryFieldAutoGenerationMode{});
+        mesh.renderMesh(screen, material.material, gsl::span<mce::ClientTexture const*>{}, 0,
+                        static_cast<uint>(quads.size() * 4 * sides), OffscreenCaptureDescription{}, nullptr);
+    };
+    drawPulled(screen, glm::vec3{0.f}, 1.f, [&] {
+        pass(beam::throughShare, [&](Tessellator& batch, Point p) {
+            auto q = visuals::highlight::throughWall({p.x - eye.x, p.y - eye.y, p.z - eye.z});
+            batch.vertex(static_cast<float>(q.x), static_cast<float>(q.y), static_cast<float>(q.z));
+        }, "Lamium waypoint beams through");
+    });
+    drawPulled(screen, glm::vec3{0.f}, depth::facePull, [&] {
+        pass(1.f, [&](Tessellator& batch, Point p) {
+            batch.vertex(static_cast<float>(p.x - eye.x), static_cast<float>(p.y - eye.y), static_cast<float>(p.z - eye.z));
+        }, "Lamium waypoint beams");
+    });
+}
 LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$renderEntityEffects, void, BaseActorRenderContext& context) {
     origin(context);
@@ -864,8 +928,9 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     bool const storesShown = stores && !stores->empty();
     bool const entitiesShown = visuals.entityHighlight && !visuals.highlightEntities.empty();
     if (!entitiesShown) entityCaps = {};
+    bool const beamsShown = settings->map.waypointBeam && settings->map.waypoints;
     if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !preferences.redstone && !breaking && !shapesShown && !glowShown && !storesShown
-        && !entitiesShown) return;
+        && !entitiesShown && !beamsShown) return;
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
     if (!player) return;
@@ -954,6 +1019,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
         if (preferences.redstone) drawRedstoneOverlay(context, client, *player, preferences);
         if (glowShown) drawHighlightGlow(context, client, *player, visuals);
         if (entitiesShown) drawEntityHighlight(context, client, *player, visuals);
+        if (beamsShown) drawWaypointBeams(context, client, *player, settings->map);
         if (preferences.chunkBorders) {
             auto const& range = dimension.mHeightRange;
             Vec3 const position = player->getPosition();
