@@ -357,17 +357,16 @@ inline float listRoom(float listTop, float panelBottom, float details, float row
     constexpr float rule = 6; // the gap, the rule and the gap under the list
     return std::max(static_cast<float>(minRows) * rowH, std::floor((panelBottom - listTop - rule - details) / rowH) * rowH);
 }
-// A heading's parts (L-489): the kind's symbol where a row's symbol is, its
-// white name and count, then the fold chevron at the right. The name gives way
-// first; the count stays whole before the chevron.
+// A heading's parts (L-489): the fold chevron at the left, then the white
+// name and count. The name gives way first; the count stays whole.
 struct HeadingLayout {
-    float iconX = 0, titleX = 0, titleW = 0, countX = 0, chevronX = 0;
+    float chevronX = 0, titleX = 0, titleW = 0, countX = 0;
 };
 inline HeadingLayout heading(float x, float inner, float titleW, float countW) {
-    float const titleX = x + 11;
-    float const chevronX = x + std::max(0.f, inner - 6);
-    float const room = std::max(0.f, chevronX - titleX - 4 - countW);
+    float const titleX = x + 10;
+    float const end = x + std::max(0.f, inner);
+    float const room = std::max(0.f, end - titleX - 4 - countW);
     float const w = std::min(titleW, room);
-    return {x + 1, titleX, w, titleX + w + 4, chevronX};
+    return {x + 1, titleX, w, titleX + w + 4};
 }
 }

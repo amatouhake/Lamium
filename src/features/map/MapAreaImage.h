@@ -132,9 +132,9 @@ struct WorldMark {
     double x0 = 0, z0 = 0, x1 = 0, z1 = 0;
 };
 // The marks the area takes into the side list's selection (L-190): a point
-// inside it, a footprint it overlaps. Those of the listed layer, or when it
-// has none there, of the first layer that has; every layer's while the list
-// shows all three (L-489).
+// inside it, a footprint it overlaps, of every kind the caller included. The
+// list then shows their kind, or all three when they are mixed; only an empty
+// area keeps the list it had (L-489).
 struct Taken {
     int listKind = 0;
     std::vector<MarkKey> keys;
@@ -144,19 +144,14 @@ inline Taken marksInside(std::span<WorldMark const> marks, Area a, int listed) {
         if (pointLayer(m.key.layer)) return a.contains(m.x0, m.z0);
         return m.x0 < a.x1 && m.z0 < a.z1 && m.x1 > a.x0 && m.z1 > a.z0;
     };
-    auto of = [&](int kind) {
-        Taken taken{kind, {}};
-        for (auto const& m : marks)
-            if ((kind == allKinds || listKind(m.key.layer) == kind) && inside(m)
-                && std::find(taken.keys.begin(), taken.keys.end(), m.key) == taken.keys.end())
-                taken.keys.push_back(m.key);
-        return taken;
-    };
-    if (listed == allKinds) return of(allKinds);
-    auto taken = of(clampListKind(listed));
-    for (int kind = 0; kind < 3 && taken.keys.empty(); ++kind)
-        if (kind != clampListKind(listed)) taken = of(kind);
-    if (taken.keys.empty()) taken.listKind = clampListKind(listed);
+    Taken taken{clampShownList(listed), {}};
+    for (auto const& m : marks)
+        if (inside(m) && std::find(taken.keys.begin(), taken.keys.end(), m.key) == taken.keys.end())
+            taken.keys.push_back(m.key);
+    if (taken.keys.empty()) return taken;
+    int const first = listKind(taken.keys.front().layer);
+    bool const one = std::ranges::all_of(taken.keys, [&](MarkKey key) { return listKind(key.layer) == first; });
+    taken.listKind = one ? first : allKinds;
     return taken;
 }
 }

@@ -70,20 +70,19 @@ void marks() {
                                {placementKey(3), 1, 1, 9, 9}, {placementKey(4), 8, 8, 20, 20}, {shapeKey(5), 2, 2, 4, 4},
                                {shapeKey(6), 10, 2, 12, 4}};
     Area a{0, 0, 10, 10};
+    std::vector<MarkKey> mixed{waypointKey(1), placementKey(3), placementKey(4), shapeKey(5)};
     auto taken = marksInside(all, a, 0);
-    check(taken.listKind == 0 && taken.keys == std::vector<MarkKey>{waypointKey(1)}, "the listed layer's marks inside are taken");
+    check(taken.listKind == allKinds && taken.keys == mixed,
+          "the current list does not filter the drag area; mixed kinds switch to All");
     taken = marksInside(all, a, 1);
+    check(taken.listKind == allKinds && taken.keys == mixed,
+          "a footprint the area overlaps is taken, even when only partly inside; an edge outside is not");
+    std::vector<WorldMark> placements{all[2], all[3]};
+    taken = marksInside(placements, a, 0);
     check(taken.listKind == 1 && taken.keys == std::vector<MarkKey>{placementKey(3), placementKey(4)},
-          "a footprint the area overlaps is taken, even when only partly inside");
-    std::vector<WorldMark> noPoints{all[2], all[4]};
-    taken = marksInside(noPoints, a, 0);
-    check(taken.listKind == 1 && taken.keys.size() == 1, "with none of the listed layer, the first layer that has some");
-    taken = marksInside(noPoints, {100, 100, 110, 110}, 2);
+          "one kind alone switches the list to that kind");
+    taken = marksInside(all, {100, 100, 110, 110}, 2);
     check(taken.listKind == 2 && taken.keys.empty(), "an empty area keeps the listed layer");
-    taken = marksInside(all, a, allKinds);
-    check(taken.listKind == allKinds
-              && taken.keys == std::vector<MarkKey>{waypointKey(1), placementKey(3), placementKey(4), shapeKey(5)},
-          "listing all three, every layer's marks inside or overlapped are taken (L-489)");
 }
 }
 void mapAreaImageTests() {

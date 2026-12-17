@@ -235,16 +235,17 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
 - The panel lists one layer (`worldMapList` 0-2: waypoints, placed schematics, shapes) or all three (3, "All", L-489); its header opens a menu with
   "All" as a fourth mode with a small list symbol, then the three with their symbols and counts. Selecting a mark shows its layer (in All, unfolds its
   kind); "+" adds a waypoint, in the waypoint list and in All.
-- All (L-489): the kinds with marks in order, nearest first under each, under a heading with the kind's symbol where a row's symbol is, its white name,
-  faint count and a chevron at the right; a gap of 3 before every heading but the top one. Rows under a heading are indented 4, their backgrounds,
-  hits, distances and switches undisturbed. Scrolled into a kind, its heading stays pinned on top. A click folds it (`State::folded`, session-only). A kind off on the map is faint.
+- All (L-489): the kinds with marks in order, nearest first under each, under a heading with the fold chevron at the left, its white name and faint
+  count, no kind symbol; a gap of 3 before every heading but the top one. Rows under a heading are indented 4, their backgrounds, hits, distances
+  and switches undisturbed. Scrolled into a kind, its heading stays pinned on top. A click folds it (`State::folded`, session-only). A kind off on the map is faint.
 - The list's height is fixed: the panel minus a waypoint's details, the tallest (`world_layout::listRoom`), so no row moves when the selection
   changes; under a placement's or shape's details the rest stays empty. Nothing selected: one hint line.
 - Placement and shape rows match waypoint rows (symbol in the mark's color, name, distance, nearest first, switch); a click centers and selects (a
   placement also becomes the schematic's selected one), details, "Open" and Delete below.
 - Several rows (L-190): Ctrl/Shift + click keeps the map still; the selection pane (DESIGN "Several rows") replaces the details, the list keeps its
   height; selected marks are ringed white; a layer or dimension change drops them (in All they may be of every kind, and a fold keeps them); Ctrl + A
-  takes the rows shown; Ctrl + click on a mark toggles it; a Shift + drag area takes every kind's points inside it and footprints it overlaps while All is listed.
+  takes the rows shown; Ctrl + click on a mark toggles it; a Shift + drag area takes the shown kinds' points inside it and footprints it overlaps,
+  whatever list is open, then opens their kind or All when mixed.
 - Only the dimension shown. A layer switched off keeps its list (`State::allAreas`) with a faint "Hidden on the map" line on top (in All, when any
   kind with rows is off).
 

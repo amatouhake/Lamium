@@ -2119,8 +2119,8 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         constexpr std::array<std::string_view, 3> emptyTexts{"worldMap.noWaypoints", "worldMap.noPlacements", "worldMap.noShapes"};
         ui::label(context, x, y + 2, inner, ui::translated(all ? emptyTexts[0] : emptyTexts[static_cast<size_t>(kind)]), ui::palette::faint);
     }
-    // A heading (L-489): the kind's symbol where a row's symbol is, its name
-    // and count, and the fold chevron at the right. A kind hidden on the map is faint.
+    // A heading (L-489): the fold chevron and the kind's name and count, as
+    // the settings screen's opening rows. A kind hidden on the map is faint.
     auto drawHeading = [&](int k, float ry) {
         auto name = ui::translated(kindNames[static_cast<size_t>(k)]);
         auto number = std::to_string(state.kindCounts[static_cast<size_t>(k)]);
@@ -2128,10 +2128,9 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         auto const parts = world_layout::heading(x, rowW - 2 * pad, ui::textWidth(context, name), numberW);
         bool const hidden = kindHidden(k);
         if (overRow(ry)) ui::fill(context, x0 + 1, ry, rowW - 1, rowH, ui::palette::white, .05f);
-        layerSymbol(context, k, parts.iconX, ry + rowH / 2, hidden ? .45f : 1.f);
+        ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], hidden ? ui::palette::faint : ui::palette::dim);
         ui::label(context, parts.titleX, ry + inset, parts.titleW, name, hidden ? ui::palette::faint : ui::palette::text);
         ui::label(context, parts.countX, ry + inset, numberW + 2, number, ui::palette::faint);
-        ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], hidden ? ui::palette::faint : ui::palette::dim);
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Heading, k));
     };
     float const rowIndent = all ? world_layout::allRowIndent : 0.f;

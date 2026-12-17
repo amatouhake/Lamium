@@ -947,11 +947,11 @@ void sideList() {
     Rect const narrow = sidePanel(300, 14, 200);
     float const inner = narrow.w - 8, x = narrow.x + 4;
     auto fits = heading(x, inner, 46, 11);
-    check(narrow.w == 124 && fits.titleW == 46 && fits.countX == x + 11 + 46 + 4 && fits.countX + 11 <= fits.chevronX
-              && fits.chevronX == x + inner - 6,
-          "at 124 a heading's name and count fit before the chevron");
+    check(narrow.w == 124 && fits.titleW == 46 && fits.countX == x + 10 + 46 + 4 && fits.countX + 11 <= x + inner
+              && fits.chevronX == x + 1,
+          "at 124 a heading's chevron, name and count fit inside");
     auto cut = heading(x, inner, 140, 16);
-    check(cut.titleW < 140 && cut.countX + 16 <= cut.chevronX + .01f && cut.titleX == x + 11,
+    check(cut.titleW < 140 && cut.countX + 16 <= x + inner + .01f && cut.titleX == x + 10,
           "a long name gives way so the count stays whole");
 }
 }
