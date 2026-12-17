@@ -330,6 +330,16 @@ Key: `F3+G` · State: Off
 
 Show current chunk edges and 16-block layers. Each press turns it on or off.
 
+#### Simulated chunks
+
+State: Off
+
+The edge of the chunks the game simulates around you (where mobs, crops and redstone run), as a curtain on the ground along the chunk lines. It uses the simulation distance the game reports; when the game reports none, nothing is drawn. Chunk borders need not be on.
+
+| Setting | Default | Description |
+|---|---|---|
+| Other players too | Off | Also the areas around other players, merged with yours into one area. Only players whose positions the game sends you (those nearby) are counted. |
+
 #### Hitboxes
 
 Key: `F3+B` · State: Off
