@@ -78,6 +78,9 @@ void marks() {
     check(taken.listKind == 1 && taken.keys.size() == 1, "with none of the listed layer, the first layer that has some");
     taken = marksInside(noPoints, {100, 100, 110, 110}, 2);
     check(taken.listKind == 2 && taken.keys.empty(), "an empty area keeps the listed layer");
+    taken = marksInside(all, a, allKinds);
+    check(taken.listKind == allKinds && taken.keys == std::vector<MarkKey>{waypointKey(1), placementKey(3), shapeKey(5)},
+          "listing all three, every layer's marks inside are taken (L-489)");
 }
 }
 void mapAreaImageTests() {

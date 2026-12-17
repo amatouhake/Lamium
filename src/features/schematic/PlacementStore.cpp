@@ -71,7 +71,7 @@ bool safeSchematicPath(std::string_view relative) {
 void normalize(PlacementSet& set) {
     if (set.placements.size() > maxPlacements) set.placements.resize(maxPlacements);
     for (auto& p : set.placements) {
-        if (p.name.size() > maxPlacementName) p.name.resize(maxPlacementName);
+        p.name = fittedPlacementName(std::move(p.name));
         p.placement.rotation = quarterTurns(p.placement.rotation);
         auto& o = p.placement.origin;
         o.x = std::clamp(o.x, -coordinateLimit, coordinateLimit);

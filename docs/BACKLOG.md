@@ -240,7 +240,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Ready): Built, waiting for the in-game check; decided with the mockup (maintainer 2026-12-16)
 - [L-488](backlog/L-488.md) HUD layout editor: a link to the Game HUD settings (Ready): Open, not started (agreed with the maintainer 2026-12-16)
-- [L-489](backlog/L-489.md) World map side panel: all marks in one list, renaming, a taller list (Ready): Open, not started; decided with the mockup (maintainer 2026-12-16)
+- [L-489](backlog/L-489.md) World map side panel: all marks in one list, renaming, a taller list (Ready): Built, waiting for the in-game check; decided with the mockup (maintainer 2026-12-16)
 
 ## Later / parked
 

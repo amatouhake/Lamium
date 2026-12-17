@@ -1321,6 +1321,14 @@ void placementDocuments() {
     normalize(custom);
     check(custom.placements[0].dimension == 5 && decodePlacements(encodePlacements(custom)).placements.at(0).dimension == 5,
           "a placement in a custom dimension keeps its dimension (GitHub issue #93)");
+    // 63 ASCII bytes and a three-byte character: cut before the character, not inside it (L-489).
+    std::string const longName = std::string(63, 'a') + "\xe6\x9d\xb1";
+    auto cut = set;
+    cut.placements[0].name = longName;
+    normalize(cut);
+    check(fittedPlacementName(longName) == std::string(63, 'a') && cut.placements[0].name == std::string(63, 'a')
+              && fittedPlacementName("hut") == "hut",
+          "a placement name past 64 bytes is cut between characters");
     auto remembered = set;
     remembered.placements[0].layers.lastShown = LayerMode::UpTo;
     check(encodePlacements(remembered) == encodePlacements(set), "mode memory is not written to the placement document");

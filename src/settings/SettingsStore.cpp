@@ -761,7 +761,7 @@ Settings decodeSettings(std::string_view text) {
         value.map.worldMapSchematics = settingsValue(map, "worldMapSchematics", value.map.worldMapSchematics);
         value.map.worldMapShapes = settingsValue(map, "worldMapShapes", value.map.worldMapShapes);
         value.map.worldMapSlime = settingsValue(map, "worldMapSlime", value.map.worldMapSlime);
-        value.map.worldMapList = std::clamp(settingsValue(map, "worldMapList", value.map.worldMapList), 0, 2);
+        value.map.worldMapList = std::clamp(settingsValue(map, "worldMapList", value.map.worldMapList), 0, 3);
     }
     if (data.contains("schematic") && data.at("schematic").is_object()) {
         auto const& schematic = data.at("schematic");

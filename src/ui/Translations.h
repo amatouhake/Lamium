@@ -1263,7 +1263,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"worldMap.teleportHere", "Teleport here", "ここにテレポート"},
     {"worldMap.teleport", "Teleport", "テレポート"},
     {"worldMap.teleported", "Teleporting to {}, {}, {}", "{}, {}, {} にテレポートします"},
-    {"worldMap.edit", "Edit...", "編集…"},
+    {"worldMap.rename", "Rename", "名前を変更"},
     {"worldMap.hide", "Hide", "隠す"},
     {"worldMap.show", "Show", "表示する"},
     {"worldMap.delete", "Delete", "削除"},

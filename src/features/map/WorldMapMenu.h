@@ -7,12 +7,12 @@ namespace lamium::map {
 // The world map's right-click menus on the ground and on a mark (L-460),
 // by what each item is, never by position. Order: the "here" actions lead,
 // the two copies sit side by side, the outside seed map goes last on the
-// ground and Delete last on a mark. Every mark can be chosen, shown or
-// hidden, opened in its own screen and deleted (L-486; a waypoint's Edit
-// chooses it). A line goes only before the items
+// ground and Delete last on a mark. Every mark can be chosen, renamed, shown
+// or hidden, opened in its own screen and deleted (L-486; Rename chooses the
+// mark and types in its name field, L-489). A line goes only before the items
 // that leave the game or cannot be undone, and only between shown items.
 // Pure.
-enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Edit, Select, ToggleVisible, OpenScreen, Delete };
+enum class MenuItem { AddWaypoint, Teleport, CopyCoordinates, CopySeed, OpenSeedMap, Rename, Select, ToggleVisible, OpenScreen, Delete };
 struct MenuEntry {
     MenuItem item;
     bool lineBefore = false;
@@ -34,7 +34,7 @@ inline std::vector<MenuEntry> groundMenu(bool teleport, bool seedItems) {
     return detail::withLines(items);
 }
 inline std::vector<MenuEntry> waypointMenu(bool teleport) {
-    std::vector<MenuItem> items{MenuItem::Edit, MenuItem::ToggleVisible};
+    std::vector<MenuItem> items{MenuItem::Rename, MenuItem::ToggleVisible};
     if (teleport) items.push_back(MenuItem::Teleport);
     items.push_back(MenuItem::CopyCoordinates);
     items.push_back(MenuItem::OpenScreen);
@@ -43,7 +43,7 @@ inline std::vector<MenuEntry> waypointMenu(bool teleport) {
 }
 // A placed schematic or a shape: no one point to teleport to or to copy.
 inline std::vector<MenuEntry> areaMenu() {
-    return detail::withLines({MenuItem::Select, MenuItem::ToggleVisible, MenuItem::OpenScreen, MenuItem::Delete});
+    return detail::withLines({MenuItem::Select, MenuItem::Rename, MenuItem::ToggleVisible, MenuItem::OpenScreen, MenuItem::Delete});
 }
 // What "Copy coordinates" puts on the clipboard: ready for /tp, with "~"
 // where the map has no height for the place.

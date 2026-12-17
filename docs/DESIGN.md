@@ -319,7 +319,8 @@ dark look. No control plays a sound.
   share their header (`drawToolHeader`) and, docked, their frame
   (`drawDockedFrame`).
 - **Between screens** (maintainer 2026-12-16, L-486): a thing the player made (waypoint, placement, shape) can be selected, shown or hidden,
-  deleted and opened in its own screen in every list, side panel and right-click menu that shows it; position, size and look are edited in
+  deleted and opened in its own screen in every list, side panel and right-click menu that shows it; its name can be changed in its own
+  screen and on the map's side panel (right-click menu "Rename", L-489); position, size and look are edited in
   its own screen (the map also edits waypoints). Esc and the header button go back one step, to where the screen was opened from, and the
   button says so; the Settings key closes every Lamium screen at once, except while text or a number is typed and in the radial menu. A
   button that opens another screen names it ("Open in Shapes"). Settings stay in the settings table; a screen links to its own there (L-487).

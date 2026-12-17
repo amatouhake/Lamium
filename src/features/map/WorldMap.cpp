@@ -210,11 +210,14 @@ struct State {
     float panelWidth = 0;  // The side panel as last drawn; 0 when closed.
     std::optional<MarkKey> selected; // Side panel: a waypoint, a placement or a shape; rows' row while it is alone.
     // What the side list has selected (L-190), in its drawn order; several
-    // rows are always of the listed layer and dimension.
+    // rows are always of the listed kinds and dimension.
     ui::RowSelection<MarkKey> rows;
     std::vector<MarkKey> listOrder;
+    std::vector<MarkKey> allOrder; // every row of the listed kinds, folded ones too (L-489)
+    std::array<bool, 3> folded{};  // "All": kinds folded under their headings, kept while the game runs (L-489)
     ui::BulkArm bulk;
     int listFirst = 0;
+    int listStep = 3; // lines a wheel notch scrolls: three, or the rows drawn under a pinned heading (L-489)
     bool deleteArmed = false;
     bool moveArmed = false;
     bool editingName = false;
@@ -518,7 +521,7 @@ void toggleRecording() {
     if (!Runtime::instance().save(value)) log("could not save the recording switch");
 }
 bool panelOpen() { return Runtime::instance().snapshot()->map.worldMapPanel; }
-int shownList() { return clampListKind(Runtime::instance().snapshot()->map.worldMapList); }
+int shownList() { return clampShownList(Runtime::instance().snapshot()->map.worldMapList); }
 void setShownList(int kind) {
     auto value = Runtime::instance().preferences();
     if (value.map.worldMapList == kind) return;
@@ -549,12 +552,18 @@ void commitCoordinate() {
     changeSelected([&](Waypoint& w) { (axis == 0 ? w.x : axis == 1 ? w.y : w.z) = static_cast<int>(*value); });
 }
 // Ends whatever is being typed in the side panel, keeping it.
-// The typed name goes to the selected waypoint as it is typed, like a shape's
-// (L-418); an empty name keeps the old one.
+// The typed name goes to the selected mark as it is typed (L-418; placements
+// and shapes too, L-489); an empty name keeps the old one.
 void saveName() {
     auto text = state.name.value();
     auto mark = state.selected;
-    if (text.find_first_not_of(' ') == std::string::npos || !mark || mark->layer != MarkLayer::Waypoint) return;
+    if (text.find_first_not_of(' ') == std::string::npos || !mark) return;
+    if (!pointLayer(mark->layer)) {
+        if (auto const* area = areaOf(*mark); area && area->name != text && !map::rename(*mark, text))
+            say(ui::translated("waypoint.saveError"));
+        return;
+    }
+    if (mark->layer != MarkLayer::Waypoint) return;
     auto const now = waypoints::current();
     if (auto const* w = waypointOf(now, *mark); !w || w->name == text) return;
     if (!waypoints::change([&](WaypointSet& set) {
@@ -590,6 +599,11 @@ void focus(double x, double z) {
     state.view.centerX = x + state.panelWidth / 2 / state.view.scale();
     state.view.centerZ = z;
 }
+// Shows a mark's row: its kind's list, or in "All" its kind unfolded (L-489).
+void reveal(MarkKey mark) {
+    if (shownList() == allKinds) state.folded[static_cast<size_t>(listKind(mark.layer))] = false;
+    else setShownList(listKind(mark.layer));
+}
 void select(std::optional<MarkKey> mark, bool move) {
     commitName();
     state.selected = mark;
@@ -598,7 +612,7 @@ void select(std::optional<MarkKey> mark, bool move) {
     state.bulk.disarm();
     state.deleteArmed = false;
     state.moveArmed = false;
-    if (mark) setShownList(listKind(mark->layer));
+    if (mark) reveal(*mark);
     if (!move || !mark) return;
     auto set = waypoints::current();
     if (auto const* w = waypointOf(set, *mark)) {
@@ -637,6 +651,20 @@ Request openScreenRequest(std::optional<MarkKey> mark) {
         : mark->layer == MarkLayer::Placement ? Request::Kind::OpenSchematic : Request::Kind::OpenShape;
     request.mark = mark;
     return request;
+}
+// Types in the selected mark's name field, the whole name selected.
+void beginName() {
+    if (!state.selected || state.editingName) return;
+    auto set = waypoints::current();
+    std::string current;
+    if (auto const* w = waypointOf(set, *state.selected)) current = w->name;
+    else if (auto const* area = areaOf(*state.selected)) current = area->name;
+    else return;
+    state.editingName = true;
+    state.nameOrigin = current;
+    state.name.clear();
+    state.name.append(current);
+    state.name.selectAll();
 }
 Request panelAction(Hit const& hit) {
     Request request;
@@ -678,14 +706,9 @@ Request panelAction(Hit const& hit) {
         if (pointLayer(hit.mark.layer)) changeWaypoint(hit.mark, [](Waypoint& w) { w.visible = !w.visible; });
         else toggleVisible(hit.mark);
         break;
-    case Target::Name:
-        if (auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr; w && !state.editingName) {
-            state.editingName = true;
-            state.nameOrigin = w->name;
-            state.name.clear();
-            state.name.append(w->name);
-            state.name.selectAll();
-        }
+    case Target::Name: beginName(); break;
+    case Target::Heading:
+        if (hit.item >= 0 && hit.item < 3) state.folded[static_cast<size_t>(hit.item)] = !state.folded[static_cast<size_t>(hit.item)];
         break;
     case Target::Coordinate:
         if (auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr; w && state.editingAxis != hit.item) {
@@ -835,6 +858,7 @@ void takeAreaMarks() {
     commitName();
     setPanelOpen(true);
     setShownList(taken.listKind);
+    for (auto key : taken.keys) state.folded[static_cast<size_t>(listKind(key.layer))] = false;
     state.rows.selectAll(taken.keys);
     state.selected = state.rows.single();
     state.bulk.disarm();
@@ -863,7 +887,7 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
         case MenuItem::CopyCoordinates: text = ui::translated("worldMap.copyCoordinates"); break;
         case MenuItem::CopySeed: text = ui::translated("worldMap.copySeed"); break;
         case MenuItem::OpenSeedMap: text = ui::translated(wkdChosen() ? "worldMap.openWkd" : "worldMap.openSeedMap"); break;
-        case MenuItem::Edit: text = ui::translated("worldMap.edit"); break;
+        case MenuItem::Rename: text = ui::translated("worldMap.rename"); break;
         case MenuItem::Select: text = ui::translated("worldMap.select"); break;
         case MenuItem::ToggleVisible: text = ui::translated(visible ? "worldMap.hide" : "worldMap.show"); break;
         case MenuItem::OpenScreen: text = ui::translated(openScreenKey(menu.mark.layer)); break;
@@ -913,11 +937,12 @@ Request chooseMenu(int index) {
         break;
     case MenuItem::CopySeed: copySeed(); break;
     case MenuItem::OpenSeedMap: openSeedMap(menu.worldX, menu.worldZ); break;
-    case MenuItem::Edit:
+    case MenuItem::Rename:
     case MenuItem::Select:
         selectPlacement(menu.mark); // The schematic's chosen one too; other marks are left alone.
         setPanelOpen(true);
         select(menu.mark, false);
+        if (item == MenuItem::Rename) beginName(); // the name field, the whole name selected (L-489)
         break;
     case MenuItem::ToggleVisible:
         if (w) changeWaypoint(menu.mark, [](Waypoint& v) { v.visible = !v.visible; });
@@ -1941,46 +1966,57 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
 
     // Rows: this dimension's waypoints, nearest first.
     std::vector<int> entries; // into the set
-    std::vector<int> listed;
     for (size_t i = 0; i < set.waypoints.size(); ++i)
-        if (set.waypoints[i].dimension == state.dimension) listed.push_back(static_cast<int>(i));
+        if (set.waypoints[i].dimension == state.dimension) entries.push_back(static_cast<int>(i));
     auto distance = [&](int i) {
         auto const& p = set.waypoints[static_cast<size_t>(i)];
         return spot && spot->dimension == state.dimension ? waypointDistance(p, spot->x, spot->y, spot->z, horizontal) : 0.0;
     };
-    std::stable_sort(listed.begin(), listed.end(), [&](int a, int b) { return distance(a) < distance(b); });
-    entries.insert(entries.end(), listed.begin(), listed.end());
+    std::stable_sort(entries.begin(), entries.end(), [&](int a, int b) { return distance(a) < distance(b); });
     state.rows.retain([&](MarkKey mark) { return !pointLayer(mark.layer) || waypointOf(set, mark); });
     state.selected = state.rows.single();
-    // Or this dimension's placements or shapes (L-204), nearest first.
+    // This dimension's placements and shapes (L-204), nearest first.
     int const kind = shownList();
+    bool const all = kind == allKinds;
     auto areaDistance = [&](AreaMark const& area) {
         return spot && spot->dimension == state.dimension
             ? std::hypot((area.area.x0 + area.area.x1) / 2.0 - spot->x, (area.area.z0 + area.area.z1) / 2.0 - spot->z) : 0.0;
     };
-    std::vector<AreaMark const*> areaRows;
-    state.kindCounts = {static_cast<int>(listed.size()), 0, 0};
-    for (auto const& area : state.allAreas) {
-        int k = listKind(area.key.layer);
-        ++state.kindCounts[static_cast<size_t>(k)];
-        if (k == kind) areaRows.push_back(&area);
-    }
-    std::stable_sort(areaRows.begin(), areaRows.end(),
-                     [&](AreaMark const* a, AreaMark const* b) { return areaDistance(*a) < areaDistance(*b); });
-    int const rows = kind == 0 ? static_cast<int>(entries.size()) : static_cast<int>(areaRows.size());
+    std::array<std::vector<AreaMark const*>, 2> areaRows; // placements, shapes
+    for (auto const& area : state.allAreas) areaRows[static_cast<size_t>(listKind(area.key.layer) == 1 ? 0 : 1)].push_back(&area);
+    for (auto& kindRows : areaRows)
+        std::stable_sort(kindRows.begin(), kindRows.end(),
+                         [&](AreaMark const* a, AreaMark const* b) { return areaDistance(*a) < areaDistance(*b); });
+    state.kindCounts = {static_cast<int>(entries.size()), static_cast<int>(areaRows[0].size()), static_cast<int>(areaRows[1].size())};
+    // The lines: one kind's rows, or with "All" the three under headings (L-489).
+    auto const lines = world_layout::listLines(state.kindCounts, kind, state.folded);
+    auto markOf = [&](int k, int row) {
+        return k == 0 ? waypointKey(set.waypoints[static_cast<size_t>(entries[static_cast<size_t>(row)])].id)
+                      : areaRows[static_cast<size_t>(k - 1)][static_cast<size_t>(row)]->key;
+    };
     state.listOrder.clear();
-    if (kind == 0) for (int index : entries) state.listOrder.push_back(waypointKey(set.waypoints[static_cast<size_t>(index)].id));
-    else for (auto const* area : areaRows) state.listOrder.push_back(area->key);
-    // Several rows stay those the list shows (another layer or dimension drops them).
+    state.allOrder.clear();
+    for (auto const& line : lines) if (!line.heading) state.listOrder.push_back(markOf(line.kind, line.row));
+    for (int k = 0; k < 3; ++k)
+        if (all || k == kind)
+            for (int r = 0; r < state.kindCounts[static_cast<size_t>(k)]; ++r) state.allOrder.push_back(markOf(k, r));
+    // Several rows stay those of the listed kinds (another layer or dimension drops them; a fold keeps them).
+    // A Delete armed for the rows dropped this way is disarmed.
     if (state.rows.several()) {
-        state.rows.retain([](MarkKey mark) { return std::ranges::find(state.listOrder, mark) != state.listOrder.end(); });
+        auto const before = state.rows.keys.size();
+        state.rows.retain([](MarkKey mark) { return std::ranges::find(state.allOrder, mark) != state.allOrder.end(); });
         state.selected = state.rows.single();
+        if (state.rows.keys.size() != before) {
+            state.bulk.disarm();
+            state.deleteArmed = false;
+        }
     }
 
-    // The header names the listed layer and opens the menu of layers.
+    // The header names the listed layer, or All, and opens the menu of layers.
     constexpr std::array<std::string_view, 3> kindNames{"nav.waypoints", "nav.schematics", "nav.shapes"};
-    auto title = ui::translated(kindNames[static_cast<size_t>(kind)]);
-    auto count = std::to_string(state.kindCounts[static_cast<size_t>(kind)]);
+    auto title = ui::translated(all ? std::string_view{"nav.all"} : kindNames[static_cast<size_t>(kind)]);
+    auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2]
+                                    : state.kindCounts[static_cast<size_t>(kind)]);
     float headW = std::min(ui::textWidth(context, title) + 4 + ui::textWidth(context, count) + 14, inner - 30);
     bool headOver = hovering(x - 2, y, headW, buttonHeight);
     Rgb headColor = ui::drawButtonBox(context, x - 2, y, headW, buttonHeight, headOver,
@@ -1995,43 +2031,72 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     float bx = x0 + w - pad - 11;
     button(context, bx, y, ">", Target::PanelClose, false, hovering(bx, y, 11, buttonHeight));
     bx -= 3 + ui::textWidth(context, "+") + 8;
-    if (kind == 0) button(context, bx, y, "+", Target::PanelAdd, true, false);
+    if (kind == 0 || all) button(context, bx, y, "+", Target::PanelAdd, true, false); // adds a waypoint, in All too (L-489)
     y += buttonHeight + 3;
     ui::fill(context, x0 + 1, y, w - 1, 1, ui::palette::white, .14f);
     y += 1;
-    // A layer switched off on the map keeps its list, where it is found.
-    if (!layerShown(layers(), kind == 0 ? MarkLayer::Waypoint : kind == 1 ? MarkLayer::Placement : MarkLayer::Shape)) {
+    constexpr std::array<MarkLayer, 3> kindLayers{MarkLayer::Waypoint, MarkLayer::Placement, MarkLayer::Shape};
+    auto kindHidden = [&](int k) { return !layerShown(layers(), kindLayers[static_cast<size_t>(k)]); };
+    // A layer switched off on the map keeps its list, where it is found; in
+    // All, when a kind with rows is off (its heading is faint).
+    bool hiddenLine = all ? std::ranges::any_of(std::array{0, 1, 2}, [&](int k) { return state.kindCounts[static_cast<size_t>(k)] > 0 && kindHidden(k); })
+                          : kindHidden(kind);
+    if (hiddenLine) {
         // Its own line, clear of the first row's highlight.
         ui::labelScaled(context, x, y + 3, inner, ui::translated("worldMap.hiddenOnMap"), .75f, ui::palette::faint);
         y += 13;
     }
 
-    int maxRows = std::max(3, static_cast<int>((bottom - y) * .4f / rowH));
-    state.listFirst = std::clamp(state.listFirst, 0, std::max(0, rows - maxRows));
+    // The list's height is fixed: the panel minus the tallest details, a
+    // waypoint's, so no row moves when the selection changes (L-489).
+    auto const removeLabel = ui::translated("worldMap.delete");
+    bool const openOnTwoRows = ui::textWidth(context, ui::translated(openScreenKey(MarkLayer::Waypoint))) + 8
+        > inner - ui::armedWidth(context, removeLabel, ui::confirmDelete(), 8) - 3;
+    constexpr float headingGap = 3;
+    float const room = world_layout::listRoom(y, bottom, world_layout::waypointDetailsHeight(openOnTwoRows), rowH);
+    int const lineCount = static_cast<int>(lines.size());
+    auto window = world_layout::listWindow(lines, state.listFirst, room, rowH, headingGap);
+    state.listFirst = window.first;
     state.listTop = y;
-    state.listBottom = y + maxRows * rowH;
-    state.listRows = rows;
-    state.listVisible = maxRows;
+    state.listBottom = y + room;
+    state.listRows = lineCount;
+    state.listVisible = lineCount - window.lastFirst;
     state.listBarX = x0 + w - 3;
     ui::scroll_drag::follow(static_cast<float>(state.pointer.y));
-    state.listFirst = std::clamp(state.listFirst, 0, std::max(0, rows - maxRows));
-    if (rows > maxRows) {
+    window = world_layout::listWindow(lines, state.listFirst, room, rowH, headingGap);
+    state.listFirst = window.first;
+    state.listStep = world_layout::wheelStep(window);
+    bool const scrolls = window.lastFirst > 0;
+    if (scrolls) {
         auto bar = listBar();
         ui::drawScrollbar(context, bar.x, bar.top, bar.track, bar.thumbTop(), bar.thumb,
             ui::scroll_drag::holding(&state.listFirst) || onListBar(static_cast<float>(state.pointer.x), static_cast<float>(state.pointer.y)));
     }
     // Rows and their switches end short of the bar while it shows.
-    float const gutter = rows > maxRows ? ui::rowBarGutter : 0, rowW = w - gutter;
+    float const gutter = scrolls ? ui::rowBarGutter : 0, rowW = w - gutter;
     auto overRow = [&](float ry) {
         return hovering(x0, ry, rowW, rowH) && !onListBar(static_cast<float>(state.pointer.x), static_cast<float>(state.pointer.y));
     };
-    if (!rows) {
+    if (lines.empty()) {
         constexpr std::array<std::string_view, 3> emptyTexts{"worldMap.noWaypoints", "worldMap.noPlacements", "worldMap.noShapes"};
-        ui::label(context, x, y + 2, inner, ui::translated(emptyTexts[static_cast<size_t>(kind)]), ui::palette::faint);
+        ui::label(context, x, y + 2, inner, ui::translated(all ? emptyTexts[0] : emptyTexts[static_cast<size_t>(kind)]), ui::palette::faint);
     }
-    for (int r = 0; kind != 0 && r < maxRows && state.listFirst + r < rows; ++r) {
-        auto const& area = *areaRows[static_cast<size_t>(state.listFirst + r)];
-        float ry = y + r * rowH;
+    // A heading (L-489): like the settings screen's category rows, the fold
+    // chevron and the kind's name in accent, its count in faint, an accent rule under it.
+    auto drawHeading = [&](int k, float ry) {
+        auto name = ui::translated(kindNames[static_cast<size_t>(k)]);
+        auto number = std::to_string(state.kindCounts[static_cast<size_t>(k)]);
+        float const numberW = ui::textWidth(context, number);
+        auto const parts = world_layout::heading(x, rowW - 2 * pad, ui::textWidth(context, name), numberW);
+        Rgb const color = kindHidden(k) ? ui::palette::faint : ui::palette::accent;
+        if (overRow(ry)) ui::fill(context, x0 + 1, ry, rowW - 1, rowH, ui::palette::white, .05f);
+        ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], color);
+        ui::label(context, parts.titleX, ry + inset, parts.titleW, name, color);
+        ui::label(context, parts.countX, ry + inset, numberW + 2, number, ui::palette::faint);
+        ui::fill(context, x0 + 1, ry + rowH - 1, rowW - 1, 1, ui::palette::accent, .3f);
+        state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Heading, k));
+    };
+    auto drawAreaRow = [&](AreaMark const& area, float ry) {
         bool selected = state.rows.contains(area.key), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, -2, area.key));
@@ -2048,11 +2113,9 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, area.visible);
         state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, -2, area.key));
-    }
-    for (int r = 0; kind == 0 && r < maxRows && state.listFirst + r < rows; ++r) {
-        int index = entries[static_cast<size_t>(state.listFirst + r)];
+    };
+    auto drawWaypointRow = [&](int index, float ry) {
         auto mark = waypointKey(set.waypoints[static_cast<size_t>(index)].id);
-        float ry = y + r * rowH;
         bool selected = state.rows.contains(mark), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, index, mark));
@@ -2068,6 +2131,14 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, p.visible);
         state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, index, mark));
+    };
+    if (window.pinned >= 0) drawHeading(window.pinned, y); // the kind at the top keeps its heading while scrolled
+    for (size_t i = 0; i < window.lines.size(); ++i) {
+        auto const& line = lines[static_cast<size_t>(window.lines[i])];
+        float const ry = y + window.tops[i];
+        if (line.heading) drawHeading(line.kind, ry);
+        else if (line.kind == 0) drawWaypointRow(entries[static_cast<size_t>(line.row)], ry);
+        else drawAreaRow(*areaRows[static_cast<size_t>(line.kind - 1)][static_cast<size_t>(line.row)], ry);
     }
     y = state.listBottom + 2;
     ui::fill(context, x0 + 1, y, w - 1, 1, ui::palette::white, .14f);
@@ -2085,7 +2156,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         std::vector<ui::SelectedName> names;
         std::vector<MarkKey> marks;
         size_t shown = 0;
-        for (auto const& mark : state.rows.inOrder(state.listOrder)) {
+        for (auto const& mark : state.rows.inOrder(state.allOrder)) {
             bool visible = false;
             std::string name, far;
             if (auto const* p = waypointOf(set, mark)) {
@@ -2156,9 +2227,12 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit({sx, sy, width, buttonHeight}, target, 0));
     };
     if (auto const* area = state.selected ? areaOf(*state.selected) : nullptr) {
-        // A placement or a shape: what it covers, shown or not, its own screen and Delete.
-        ui::label(context, x, y + inset, inner, area->name);
-        y += 12;
+        // A placement or a shape: its name to type (L-489), what it covers,
+        // shown or not, its own screen and Delete.
+        ui::drawTextField(context, x, y, inner, 12, state.editingName, &state.name, area->name);
+        state.hits.push_back(world_layout::hit({x, y, inner, 12}, Target::Name));
+        state.namePosition = {x + 4, y};
+        y += 14;
         auto const& a = area->area;
         ui::labelScaled(context, x, y, inner, std::format("X {}..{}  Z {}..{}", a.x0, a.x1 - 1, a.z0, a.z1 - 1), .75f, ui::palette::dim);
         y += 9;
@@ -2287,19 +2361,25 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
     constexpr float rowH = 12;
     constexpr std::array<std::string_view, 3> names{"nav.waypoints", "nav.schematics", "nav.shapes"};
     float x = state.kindX, y = state.kindY + 1, w = state.kindW;
-    Rect const frame{x, y, w, 3 * rowH + 2};
+    Rect const frame{x, y, w, world_layout::kindMenuHeight(rowH)};
     ui::fill(context, x, y, w, frame.h, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, x, y, w, frame.h, ui::palette::keyEdge);
-    for (int i = 0; i < 3; ++i) {
-        Rect const row = world_layout::menuRow(frame, rowH, static_cast<size_t>(i));
+    // "All" on top, over a line (L-489).
+    ui::fill(context, x + 1, y + 1 + rowH, w - 2, 1, ui::palette::white, .14f);
+    for (size_t r = 0; r < world_layout::kindMenuOrder.size(); ++r) {
+        int const i = world_layout::kindMenuOrder[r];
+        Rect const row = world_layout::kindMenuRow(frame, rowH, r);
         float ry = row.y;
         bool current = i == shownList(), over = hovering(row.x, row.y, row.w, row.h);
         if (current) ui::fill(context, x + 1, ry, w - 2, rowH, ui::palette::accent, .16f);
         else if (over) ui::fill(context, x + 1, ry, w - 2, rowH, ui::palette::white, .07f);
-        layerSymbol(context, i, x + 3, ry + rowH / 2, 1.f);
-        auto count = std::to_string(state.kindCounts[static_cast<size_t>(i)]);
+        bool const all = i == allKinds;
+        if (!all) layerSymbol(context, i, x + 3, ry + rowH / 2, 1.f);
+        auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2]
+                                        : state.kindCounts[static_cast<size_t>(i)]);
         float countW = ui::textWidth(context, count);
-        ui::label(context, x + 14, ry + 1 + ui::boxTextInset(), w - 20 - countW, ui::translated(names[static_cast<size_t>(i)]),
+        ui::label(context, x + 14, ry + 1 + ui::boxTextInset(), w - 20 - countW,
+                  ui::translated(all ? std::string_view{"nav.all"} : names[static_cast<size_t>(i)]),
                   current || over ? ui::palette::text : ui::palette::dim);
         ui::label(context, x + w - 4 - countW, ry + 1 + ui::boxTextInset(), countW + 2, count, ui::palette::faint);
         state.hits.push_back(world_layout::hit(row, Target::PanelKindItem, i));
@@ -2493,8 +2573,11 @@ Request press(float x, float y, bool right) {
     }
     if (hit && hit->target == Target::PanelKindItem) {
         if (!right && hit->item != shownList()) {
+            // Another list: a Delete armed for the rows of this one is disarmed.
+            state.bulk.disarm();
+            state.deleteArmed = false;
             setShownList(hit->item);
-            if (state.selected && listKind(state.selected->layer) != hit->item) select(std::nullopt, false);
+            if (hit->item != allKinds && state.selected && listKind(state.selected->layer) != hit->item) select(std::nullopt, false);
         }
         return request;
     }
@@ -2514,6 +2597,8 @@ Request press(float x, float y, bool right) {
                 down.item = (hit->target == Target::Step ? hit->item / 2 : hit->item) * 2;
                 return panelAction(down);
             }
+            // On a list row, the same menu as on its mark (L-489).
+            if (hit->target == Target::Row || hit->target == Target::RowVisible) state.menu = Menu{menuKind(hit->mark), x, y, hit->mark};
             return request;
         }
         return panelAction(*hit);
@@ -2571,9 +2656,11 @@ void release() {
             // No range and no box; the map stays and no placement is picked,
             // as for Ctrl + click in the list.
             commitName();
+            // With All, rows under a folded heading stay selected: they are
+            // listed, only hidden; the heading opens to show the mark (L-489).
             bool listed = std::ranges::find(state.listOrder, mark) != state.listOrder.end();
-            state.rows.toggleListed(mark, state.listOrder);
-            if (!listed) setShownList(listKind(mark.layer));
+            state.rows.toggleListed(mark, state.allOrder);
+            if (!listed) reveal(mark);
             state.selected = state.rows.single();
             state.bulk.disarm();
             state.deleteArmed = false;
@@ -2590,7 +2677,7 @@ void wheel(int direction) {
     state.menu.reset();
     auto p = state.pointer;
     if (state.panelWidth > 0 && p.x >= state.view.width - state.panelWidth) {
-        if (p.y >= state.listTop && p.y < state.listBottom) state.listFirst = std::max(0, state.listFirst - direction * 3);
+        if (p.y >= state.listTop && p.y < state.listBottom) state.listFirst = std::max(0, state.listFirst - direction * state.listStep);
         return;
     }
     // Wheel events carry no position (it reads as the top-left corner), so

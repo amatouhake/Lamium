@@ -256,7 +256,7 @@ struct Settings {
         int marksShownOn = 0, radarShownOn = 0;
         bool worldMapSlime = false; // Slime chunks (L-232): the heading's switch.
         int slimeShownOn = 1;
-        int worldMapList = 0; // The side panel's list (L-204): 0 waypoints, 1 schematics, 2 shapes.
+        int worldMapList = 0; // The side panel's list (L-204): 0 waypoints, 1 schematics, 2 shapes, 3 all (L-489).
     } map;
     struct Schematic {
         bool enabled = false; // Ghosts and outlines of the placements (L-93, experimental).

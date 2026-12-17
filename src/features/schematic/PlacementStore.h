@@ -12,6 +12,14 @@
 // world's Lamium folder or per server address and port in the config folder.
 namespace lamium::schematic {
 inline constexpr size_t maxPlacements = 64, maxPlacementName = 64, maxFileBytes = 260;
+// A name cut to the saved limit on a UTF-8 character boundary.
+inline std::string fittedPlacementName(std::string name) {
+    if (name.size() <= maxPlacementName) return name;
+    size_t end = maxPlacementName;
+    while (end > 0 && (static_cast<unsigned char>(name[end]) & 0xc0) == 0x80) --end;
+    name.resize(end);
+    return name;
+}
 
 struct SavedPlacement {
     std::string name;

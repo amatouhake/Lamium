@@ -131,9 +131,10 @@ struct WorldMark {
     MarkKey key;
     double x0 = 0, z0 = 0, x1 = 0, z1 = 0;
 };
-// The marks the area takes into the side list's selection (L-190, which
-// holds one layer): a point inside it, a footprint wholly inside. Those of the
-// listed layer, or when it has none there, of the first layer that has.
+// The marks the area takes into the side list's selection (L-190): a point
+// inside it, a footprint wholly inside. Those of the listed layer, or when it
+// has none there, of the first layer that has; every layer's while the list
+// shows all three (L-489).
 struct Taken {
     int listKind = 0;
     std::vector<MarkKey> keys;
@@ -146,11 +147,12 @@ inline Taken marksInside(std::span<WorldMark const> marks, Area a, int listed) {
     auto of = [&](int kind) {
         Taken taken{kind, {}};
         for (auto const& m : marks)
-            if (listKind(m.key.layer) == kind && inside(m)
+            if ((kind == allKinds || listKind(m.key.layer) == kind) && inside(m)
                 && std::find(taken.keys.begin(), taken.keys.end(), m.key) == taken.keys.end())
                 taken.keys.push_back(m.key);
         return taken;
     };
+    if (listed == allKinds) return of(allKinds);
     auto taken = of(clampListKind(listed));
     for (int kind = 0; kind < 3 && taken.keys.empty(); ++kind)
         if (kind != clampListKind(listed)) taken = of(kind);

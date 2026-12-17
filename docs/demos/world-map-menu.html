@@ -52,7 +52,8 @@ function text(id, kind) {
     case 'open': return state.site === 'wkd' ? Lamium.t('worldMap.openWkd') : Lamium.t('worldMap.openSeedMap');
     case 'seed': return Lamium.t('worldMap.copySeed');
     case 'teleport': return Lamium.t(kind === 'ground' ? 'worldMap.teleportHere' : 'worldMap.teleport');
-    case 'edit': return Lamium.t('worldMap.edit');
+    // The label of the time; the item is Rename since L-489.
+    case 'edit': return Lamium.pick(Lamium.text(['Edit...', '編集…', '编辑...', '編輯...']));
     case 'hide': return Lamium.t('worldMap.hide');
     case 'delete': return Lamium.t('worldMap.delete');
   }

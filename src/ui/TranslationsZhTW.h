@@ -1254,7 +1254,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"worldMap.teleportHere", "傳送到此處"},
     {"worldMap.teleport", "傳送"},
     {"worldMap.teleported", "正在傳送到 {}, {}, {}"},
-    {"worldMap.edit", "編輯..."},
+    {"worldMap.rename", "重新命名"},
     {"worldMap.hide", "隱藏"},
     {"worldMap.show", "顯示"},
     {"worldMap.delete", "刪除"},

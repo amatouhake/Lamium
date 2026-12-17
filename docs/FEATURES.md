@@ -299,7 +299,8 @@ or per server address and port.
 
 - Zooms out until everything explored fits on the screen.
 - A dimension an add-on adds gets a tab of its own once part of it is recorded.
-- A side panel lists waypoints, placed schematics and shapes.
+- A side panel lists waypoints, placed schematics and shapes, one kind or all
+  three under headings that fold. Names of all three can be changed there.
 - Right-click a place or a waypoint to add a waypoint, teleport (where
   allowed) or copy its coordinates; on the ground also copy the seed or
   open the place in an outside seed map, ChunkBase or WKD World Explorer.
