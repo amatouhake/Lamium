@@ -450,6 +450,8 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"mapWaypoints", "路徑點: {}"},
     {"mapWaypointsWorld", "在世界中顯示: {}"},
     {"help.map.waypointsWorld", "在每個路徑點的方向顯示一個菱形和距離；準心靠近時顯示名稱。按住下方「按住時反轉」的按鍵時，開啟則隱藏，關閉則顯示。"},
+    {"mapWaypointBeam", "光柱: {}"},
+    {"help.map.waypointBeam", "從世界中顯示的每個路徑點升起一道淡淡的光柱，顏色與路徑點相同，遠處也能找到。它與菱形遵循相同的規則：顯示距離、按住時反轉的按鍵和換算顯示。死亡點和臨時路徑點的光柱更淡。"},
     {"mapWaypointMeasure", "距離: {}"},
     {"help.map.waypointMeasure", "路徑點距離的計算方式：3D 包含高度，水平則不計高度。清單、世界標記及其顯示範圍都依此計算。臨時路徑點一律以 3D 距離判定抵達。"},
     {"waypointMeasure.3d", "3D"},
