@@ -41,7 +41,7 @@ packed src/features/map/Waypoints.h 12
 primary src/features/map/WaypointsView.cpp 1
 opacity src/features/map/WaypointsView.cpp 10
 primary src/features/map/WorldMap.cpp 7
-opacity src/features/map/WorldMap.cpp 18
+opacity src/features/map/WorldMap.cpp 21
 primary src/features/recipes/BandEditorDraw.cpp 1
 opacity src/features/recipes/BandEditorDraw.cpp 6
 opacity src/features/recipes/BandPages.cpp 2
