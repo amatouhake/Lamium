@@ -132,7 +132,7 @@ struct WorldMark {
     double x0 = 0, z0 = 0, x1 = 0, z1 = 0;
 };
 // The marks the area takes into the side list's selection (L-190): a point
-// inside it, a footprint wholly inside. Those of the listed layer, or when it
+// inside it, a footprint it overlaps. Those of the listed layer, or when it
 // has none there, of the first layer that has; every layer's while the list
 // shows all three (L-489).
 struct Taken {
@@ -142,7 +142,7 @@ struct Taken {
 inline Taken marksInside(std::span<WorldMark const> marks, Area a, int listed) {
     auto inside = [&](WorldMark const& m) {
         if (pointLayer(m.key.layer)) return a.contains(m.x0, m.z0);
-        return m.x0 >= a.x0 && m.z0 >= a.z0 && m.x1 <= a.x1 && m.z1 <= a.z1;
+        return m.x0 < a.x1 && m.z0 < a.z1 && m.x1 > a.x0 && m.z1 > a.z0;
     };
     auto of = [&](int kind) {
         Taken taken{kind, {}};

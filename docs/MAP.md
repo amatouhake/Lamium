@@ -244,7 +244,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   placement also becomes the schematic's selected one), details, "Open" and Delete below.
 - Several rows (L-190): Ctrl/Shift + click keeps the map still; the selection pane (DESIGN "Several rows") replaces the details, the list keeps its
   height; selected marks are ringed white; a layer or dimension change drops them (in All they may be of every kind, and a fold keeps them); Ctrl + A
-  takes the rows shown; Ctrl + click on a mark toggles it; an area chosen with Shift + drag takes every kind's marks while All is listed.
+  takes the rows shown; Ctrl + click on a mark toggles it; a Shift + drag area takes every kind's points inside it and footprints it overlaps while All is listed.
 - Only the dimension shown. A layer switched off keeps its list (`State::allAreas`) with a faint "Hidden on the map" line on top (in All, when any
   kind with rows is off).
 
