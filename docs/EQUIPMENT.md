@@ -63,7 +63,8 @@ except armor stands), the hotbar item with the highest attack damage plus
 the vanilla Sharpness/Smite/Bane bonus against that target is selected
 before the attack runs. Boats and minecarts, with their variants (L-495),
 are chosen for the same way on attack damage alone, without the enchantment
-bonus; other entities (armor stands, paintings, item frames, end crystals)
+bonus; they are told by their boat or minecart type family, add-ons' too,
+else by the game's vehicle types; other entities (armor stands, paintings, item frames, end crystals)
 do not switch. The held item stays on a tie; otherwise a sword wins
 over an equal non-sword. No switch back.
 

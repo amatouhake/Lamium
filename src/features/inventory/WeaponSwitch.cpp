@@ -10,6 +10,7 @@
 #include "ll/api/service/TargetedBedrock.h"
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
+#include "mc/deps/core/string/HashedString.h"
 #include "mc/world/actor/ActorType.h"
 #include "mc/world/gamemode/GameMode.h"
 #include "mc/world/gamemode/SurvivalMode.h"
@@ -73,7 +74,13 @@ void reportSelection(LocalPlayer& player, int slot) {
 bool living(Actor const& target) {
     return target.hasType(ActorType::Mob) && !target.isType(ActorType::ArmorStand);
 }
-bool vehicle(Actor const& target) { return isVehicleTarget(target.getTypeName()); }
+// A boat or a minecart (L-495): by its type families, so an add-on's counts
+// too; else by the game's own vehicle types, for a client that has no
+// definition for the entity. Anything else is left alone.
+bool vehicle(Actor const& target) {
+    if (hasVehicleFamily([&](char const* family) { return target.hasFamily(HashedString{family}); })) return true;
+    return target.hasType(ActorType::Minecart) || target.isType(ActorType::BoatRideable) || target.isType(ActorType::ChestBoatRideable);
+}
 void choose(Player& player, Actor const& target) {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || !runtime.snapshot()->inventory.weaponSwitch || ui::ownsInput()) return;

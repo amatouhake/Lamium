@@ -3,7 +3,6 @@
 #include <array>
 #include <cmath>
 #include <optional>
-#include <string_view>
 namespace lamium::inventory {
 // Damage an item adds to a hit on this target (attack damage plus target
 // enchantment bonuses); zero for anything that is not a weapon.
@@ -20,10 +19,13 @@ inline float meleeBonus(MeleeEnchants levels, bool undead, bool arthropod) {
 // (maintainer 2026-12-18). Melee enchantment bonuses are not counted
 // against them. Other targets that are not creatures (armor stands,
 // paintings, item frames, end crystals) are left alone.
-inline bool isVehicleTarget(std::string_view typeName) {
-    constexpr std::string_view vehicles[] = {"minecraft:boat", "minecraft:chest_boat", "minecraft:minecart",
-        "minecraft:chest_minecart", "minecraft:hopper_minecart", "minecraft:tnt_minecart", "minecraft:command_block_minecart"};
-    return std::ranges::find(vehicles, typeName) != std::ranges::end(vehicles);
+// They are told by their type families, which entity definitions declare
+// (vanilla boats and chest boats: boat; every vanilla minecart: minecart),
+// so an add-on's boat or minecart counts too; no entity identifier is
+// listed (L-495, the same reason custom dimensions are not listed by name).
+inline constexpr std::array<char const*, 2> vehicleFamilies{"boat", "minecart"};
+template <class HasFamily> bool hasVehicleFamily(HasFamily&& hasFamily) {
+    return std::ranges::any_of(vehicleFamilies, [&](char const* family) { return hasFamily(family); });
 }
 inline bool isWeapon(WeaponCandidate weapon) { return std::isfinite(weapon.damage) && weapon.damage > 0; }
 // L-67: the hotbar weapon that hits hardest. The held item stays on a tie; among
