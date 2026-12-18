@@ -151,7 +151,10 @@ from the file); never restate them here.
    L-436 target card ignore list is parked; L-435 smooth camera turning, L-447
    paper doll always visible, L-449 entity highlight, L-448 bundle
    contents, L-484 waypoint teleport button and L-485 Move to feet
-   confirmation are done. Agree open choices before building.
+   confirmation are done. Agree open choices before building. Feedback
+   of 2026-12-18 added L-493 fastest breaking, L-494 a shulker box's item in
+   its slot corner, L-495 weapon switch for boats and minecarts and a vote
+   for L-59 held placement.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -198,6 +201,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
+- [L-492](backlog/L-492.md) Schematic ghosts vanish at 100% opacity with the Arke shader pack (Bug / Research): Open, not reproduced (player feedback relayed by the maintainer 2026-12-18)
 
 ## Feature work and research
 
@@ -243,6 +247,9 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-488](backlog/L-488.md) HUD layout editor: a link to the Game HUD settings (Ready): Open, not started (agreed with the maintainer 2026-12-16)
 - [L-489](backlog/L-489.md) World map side panel: all marks in one list, renaming, a taller list (Ready): Built and checked in game (2026-12-18); merge and the move to done are left, the list-opening question is L-491
 - [L-491](backlog/L-491.md) World map area selection: which list opens and where it scrolls (Design): Open, recorded from the follow-up check (maintainer 2026-12-18); can wait until after PRs #106-#108 merge
+- [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Research): Open, not started (player feedback relayed by the maintainer 2026-12-18)
+- [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
+- [L-495](backlog/L-495.md) Weapon switch for boats and minecarts (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
 
 ## Later / parked
 
