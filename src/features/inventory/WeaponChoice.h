@@ -27,6 +27,14 @@ inline constexpr std::array<char const*, 2> vehicleFamilies{"boat", "minecart"};
 template <class HasFamily> bool hasVehicleFamily(HasFamily&& hasFamily) {
     return std::ranges::any_of(vehicleFamilies, [&](char const* family) { return hasFamily(family); });
 }
+// What Weapon switch does on a hit: a boat or minecart first, since an
+// add-on vehicle may have the Mob type too and must still be rated on attack
+// damage alone; then a creature (a Mob, not an armor stand); else nothing.
+enum class WeaponTarget { None, Creature, Vehicle };
+inline WeaponTarget weaponTarget(bool vehicle, bool mob, bool armorStand) {
+    if (vehicle) return WeaponTarget::Vehicle;
+    return mob && !armorStand ? WeaponTarget::Creature : WeaponTarget::None;
+}
 inline bool isWeapon(WeaponCandidate weapon) { return std::isfinite(weapon.damage) && weapon.damage > 0; }
 // L-67: the hotbar weapon that hits hardest. The held item stays on a tie; among
 // equal others a sword wins (an axe loses 2 durability per hit), then the
