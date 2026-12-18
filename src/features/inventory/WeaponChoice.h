@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <optional>
+#include <string_view>
 namespace lamium::inventory {
 // Damage an item adds to a hit on this target (attack damage plus target
 // enchantment bonuses); zero for anything that is not a weapon.
@@ -13,6 +14,16 @@ struct WeaponCandidate { float damage = 0; bool sword = false; };
 struct MeleeEnchants { int sharpness = 0, smite = 0, bane = 0; };
 inline float meleeBonus(MeleeEnchants levels, bool undead, bool arthropod) {
     return 1.25f * levels.sharpness + (undead ? 2.5f * levels.smite : 0.f) + (arthropod ? 2.5f * levels.bane : 0.f);
+}
+// L-495: boats and minecarts, with their variants, break sooner under a
+// stronger hit (Bedrock 26.40 and later), so Weapon switch covers them too
+// (maintainer 2026-12-18). Melee enchantment bonuses are not counted
+// against them. Other targets that are not creatures (armor stands,
+// paintings, item frames, end crystals) are left alone.
+inline bool isVehicleTarget(std::string_view typeName) {
+    constexpr std::string_view vehicles[] = {"minecraft:boat", "minecraft:chest_boat", "minecraft:minecart",
+        "minecraft:chest_minecart", "minecraft:hopper_minecart", "minecraft:tnt_minecart", "minecraft:command_block_minecart"};
+    return std::ranges::find(vehicles, typeName) != std::ranges::end(vehicles);
 }
 inline bool isWeapon(WeaponCandidate weapon) { return std::isfinite(weapon.damage) && weapon.damage > 0; }
 // L-67: the hotbar weapon that hits hardest. The held item stays on a tie; among

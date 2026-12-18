@@ -19,6 +19,12 @@ void weaponChoiceTests() {
     check(!chooseHotbarWeapon(hotbar,0), "non-finite damage cannot drive selection");
     check(!chooseHotbarWeapon(hotbar,-1) && !chooseHotbarWeapon(hotbar,9), "selection outside the hotbar never changes");
 
+    check(isVehicleTarget("minecraft:boat") && isVehicleTarget("minecraft:chest_boat"), "boats are vehicle targets");
+    check(isVehicleTarget("minecraft:minecart") && isVehicleTarget("minecraft:hopper_minecart") && isVehicleTarget("minecraft:tnt_minecart"),
+        "minecarts and their variants are vehicle targets");
+    check(!isVehicleTarget("minecraft:armor_stand") && !isVehicleTarget("minecraft:painting") && !isVehicleTarget("minecraft:boats")
+        && !isVehicleTarget(""), "other entities are not vehicle targets");
+
     check(meleeBonus({},true,true) == 0, "no enchantments add nothing");
     check(meleeBonus({4,0,0},false,false) == 5, "Sharpness counts against anything");
     check(meleeBonus({0,5,0},true,false) == 12.5f && meleeBonus({0,5,0},false,true) == 0, "Smite counts only against undead");

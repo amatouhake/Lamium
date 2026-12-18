@@ -1966,7 +1966,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"toolDrop.toast", "工具掉落优先: {}"},
     {"help.inventory.toolSwitchDrop", "速度：选择最快的工具。时运和精准采集：在会改变掉落物的方块上选择带该附魔的工具，即使更慢。同等的工具中选择最后使用的。"},
     {"weaponSwitch", "武器切换: {}"},
-    {"help.weaponSwitch", "攻击生物时，选择快捷栏中对它伤害最高的武器。"},
+    {"help.weaponSwitch", "攻击生物、船或矿车时，选择快捷栏中对它伤害最高的武器。"},
     {"weaponSwitchInventory", "从物品栏取出: {}"},
     {"fetchSlot", "取出到: {}"},
     {"fetchSlot.selected", "当前选中槽位"},

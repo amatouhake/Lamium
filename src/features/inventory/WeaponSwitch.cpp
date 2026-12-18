@@ -50,13 +50,14 @@ MeleeEnchants meleeEnchants(ItemStack const& stack) {
         }
     return levels;
 }
-// Attack damage plus Sharpness, Smite and Bane of Arthropods against this
-// target (decided 2026-10-02; nothing else counts).
-WeaponCandidate rate(ItemStack const& stack, Actor const& target) {
+// Attack damage plus Sharpness, Smite and Bane of Arthropods against a
+// creature (decided 2026-10-02; nothing else counts); attack damage alone
+// against a boat or a minecart (L-495).
+WeaponCandidate rate(ItemStack const& stack, Actor const& target, bool vehicle) {
     if (stack.isNull() || !stack.mItem) return {};
     float damage = static_cast<float>(stack.mItem->getAttackDamage());
     if (damage <= 0) return {};
-    damage += meleeBonus(meleeEnchants(stack),target.hasType(ActorType::Undead),target.hasType(ActorType::Arthropod));
+    if (!vehicle) damage += meleeBonus(meleeEnchants(stack),target.hasType(ActorType::Undead),target.hasType(ActorType::Arthropod));
     return {damage, stack.mItem->hasTag(VanillaItemTags::Sword())};
 }
 // The client reports its selected slot from its tick, after this attack's
@@ -72,12 +73,15 @@ void reportSelection(LocalPlayer& player, int slot) {
 bool living(Actor const& target) {
     return target.hasType(ActorType::Mob) && !target.isType(ActorType::ArmorStand);
 }
+bool vehicle(Actor const& target) { return isVehicleTarget(target.getTypeName()); }
 void choose(Player& player, Actor const& target) {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || !runtime.snapshot()->inventory.weaponSwitch || ui::ownsInput()) return;
     auto client = ll::service::getClientInstance();
     auto* local = client ? client->getLocalPlayer() : nullptr;
-    if (!local || local != &player || player.isCreative() || player.isSpectator() || !living(target)) return;
+    if (!local || local != &player || player.isCreative() || player.isSpectator()) return;
+    bool const creature = living(target), onVehicle = !creature && vehicle(target);
+    if (!creature && !onVehicle) return;
     auto* supplies = player.mInventory.get();
     if (!supplies || supplies->mSelectedContainerId != ContainerID::Inventory) return;
     int selected = supplies->mSelected;
@@ -86,7 +90,7 @@ void choose(Player& player, Actor const& target) {
     std::array<WeaponCandidate,36> candidates;
     for (int slot=0; slot<(fetch ? 36 : 9); ++slot) {
         auto const& stack = player.getInventory().getItem(slot);
-        candidates[slot] = rate(stack,target);
+        candidates[slot] = rate(stack,target,onVehicle);
         // Never fetch a weapon that is about to break (Tool Protection would swap it back).
         if (slot >= 9 && candidates[slot].damage > 0 && aboutToBreak(stack.mItem->getMaxDamage(),stack.getDamageValue()))
             candidates[slot] = {};

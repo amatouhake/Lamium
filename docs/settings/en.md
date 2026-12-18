@@ -912,7 +912,7 @@ Choose a hotbar tool when mining; keep an effective held tool. Blocks that drop 
 
 State: Off
 
-When you hit a creature, choose the hotbar weapon that deals the most damage to it.
+When you hit a creature, a boat or a minecart, choose the hotbar weapon that deals the most damage to it.
 
 | Setting | Default | Description |
 |---|---|---|
