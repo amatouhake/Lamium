@@ -35,6 +35,10 @@ release. Look at an entry when its feature misbehaves or is changed.
 
 ### Built after 0.11.0
 
+- Game HUD settings link (L-488; the idle panel's footer link with nothing
+  selected, with Game HUD off, the way back and a short screen seen in
+  Japanese 2026-12-18, `d1a76ffd`), not seen: the other languages, Pocket UI
+  and other GUI scales, servers.
 - Beacon range key (L-173; the aimed and the nearest beacon, the second
   press, Shape rendering off seen in Japanese 2026-12-16, `7db016d4`,
   `e1ca4c39`), not seen: the other languages, servers, a hidden shape

@@ -285,7 +285,13 @@ void showFeature(std::string_view featureId, bool temporary) {
 }
 void openElementSettings() {
     auto const element = hud_editor::selection();
-    if (!element) return;
+    if (!element) {
+        EditorLink const link{std::nullopt, editorReturn, directTool};
+        hud_editor::reset();
+        showFeature("gameHud", link.direct);
+        editorLink = link;
+        return;
+    }
     // The scale is the one option every element has, under its feature.
     auto const* option = settings::find("hud." + std::string(hudElementKey(*element)) + ".scale");
     if (!option) return;

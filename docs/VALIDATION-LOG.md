@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The Game HUD settings link (2026-12-18, L-488)
+
+`d1a76ffd` on `devin/1797504003-l488-game-hud-settings-link` (DLL SHA-256
+`67aefd0273bfc4c1edb3a171945fd10bad2102956f35df43057904797ae827d3`), 1.26.60.05
+Dev, by the maintainer, in Japanese. All four checklist items passed: with
+nothing selected the idle panel shows "Game HUD settings >" as an accent footer
+row of its own just above Reset layout / Done; with Game HUD off the link is
+still there and opens the Game HUD feature row; Esc and the header button
+return to the editor with nothing selected, while an element's "More settings >"
+still returns with that element selected; on a short screen the taller idle
+panel leaves the boss bar preview and the buttons usable.
+
+Not seen: other languages, Pocket UI and other GUI scales, servers.
+
 ## PRs 106 to 108 follow-up checks (2026-12-18, L-483, L-249, L-489)
 
 `a8bd9be6` on `integration/pr-106-108` (DLL SHA-256
