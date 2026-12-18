@@ -1,5 +1,8 @@
 #include "features/inventory/WeaponChoice.h"
+#include <algorithm>
+#include <initializer_list>
 #include <limits>
+#include <string_view>
 void check(bool, char const*);
 void weaponChoiceTests() {
     using namespace lamium::inventory;
@@ -19,11 +22,14 @@ void weaponChoiceTests() {
     check(!chooseHotbarWeapon(hotbar,0), "non-finite damage cannot drive selection");
     check(!chooseHotbarWeapon(hotbar,-1) && !chooseHotbarWeapon(hotbar,9), "selection outside the hotbar never changes");
 
-    check(isVehicleTarget("minecraft:boat") && isVehicleTarget("minecraft:chest_boat"), "boats are vehicle targets");
-    check(isVehicleTarget("minecraft:minecart") && isVehicleTarget("minecraft:hopper_minecart") && isVehicleTarget("minecraft:tnt_minecart"),
-        "minecarts and their variants are vehicle targets");
-    check(!isVehicleTarget("minecraft:armor_stand") && !isVehicleTarget("minecraft:painting") && !isVehicleTarget("minecraft:boats")
-        && !isVehicleTarget(""), "other entities are not vehicle targets");
+    // Families as the vanilla definitions give them (bedrock-samples, 2026-12-18).
+    auto families = [](std::initializer_list<std::string_view> list) {
+        return [list](char const* family) { return std::ranges::find(list, std::string_view{family}) != list.end(); };
+    };
+    check(hasVehicleFamily(families({"boat", "inanimate"})) && hasVehicleFamily(families({"minecart", "inanimate"})),
+        "boats, chest boats and every minecart are told by their family");
+    check(!hasVehicleFamily(families({"armor_stand", "inanimate", "mob"})) && !hasVehicleFamily(families({"inanimate"}))
+        && !hasVehicleFamily(families({})), "other entities, and one with no families, are not vehicle targets");
 
     check(meleeBonus({},true,true) == 0, "no enchantments add nothing");
     check(meleeBonus({4,0,0},false,false) == 5, "Sharpness counts against anything");
