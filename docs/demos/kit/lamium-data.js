@@ -1587,6 +1587,7 @@ window.LAMIUM_DATA = {
  "hudEditor.situational": ["Shown by situation","状況で表示","视情况显示","視情況顯示"],
  "hudEditor.switchedOff": ["Hidden","非表示","隐藏","隱藏"],
  "hudEditor.gameHud": ["The game's HUD","ゲームの HUD","游戏自带的 HUD","遊戲本身的 HUD"],
+ "hudEditor.gameHudSettings": ["Game HUD settings >","ゲーム HUD の設定 >","游戏 HUD 设置 >","遊戲 HUD 設定 >"],
  "key.Lamium.bossbarposition": ["Toggle boss bar placement","ボスバーの配置変更を切り替え","切换 Boss 血条位置","切換 Boss 血條位置"],
  "feature.statusEffects": ["Status effects HUD","状態効果 HUD","状态效果 HUD","狀態效果 HUD"],
  "help.statusEffects": ["Shows active effects with their level and remaining time, or as icons only. Placement, size and background are set in HUD layout.","いま掛かっている効果を、レベルと残り時間つきで、またはアイコンだけで表示します。位置・大きさ・背景は HUD レイアウトで変えます。","显示当前生效的效果及其等级和剩余时间，或只显示图标。位置、大小和背景在 HUD 布局中设置。","顯示目前生效的效果及其等級和剩餘時間，或只顯示圖示。位置、大小和背景在 HUD 版面配置中設定。"],

@@ -571,6 +571,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"hudEditor.situational", "视情况显示"},
     {"hudEditor.switchedOff", "隐藏"},
     {"hudEditor.gameHud", "游戏自带的 HUD"},
+    {"hudEditor.gameHudSettings", "游戏 HUD 设置 >"},
     {"key.Lamium.bossbarposition", "切换 Boss 血条位置"},
     {"feature.statusEffects", "状态效果 HUD"},
     {"help.statusEffects", "显示当前生效的效果及其等级和剩余时间，或只显示图标。位置、大小和背景在 HUD 布局中设置。"},
