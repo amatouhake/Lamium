@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Idle panel click-through and the snap deadzone (2026-12-18, PR #114)
+
+`72c951c0`, PR #114 merged with main `db29b2bd` (DLL SHA-256
+`7b6d873536a0f618926a0c8a8c9968b8c28d0652b27324ea5d8db982bc1597f1`), 1.26.60.05
+Dev, by the maintainer, in Japanese. All four checklist items passed: a HUD
+element behind the idle panel is selected by a click through the panel's title,
+hint, legend or empty space; the panel's "Game HUD settings >" link and Done
+button still answer as before; an element placed slightly off a snap line does
+not move on a click or a sub-unit movement, while a real drag moves and snaps
+as before; nothing else regressed. The merge kept L-488's settings link
+clickable while removing the passive click capture.
+
+Not seen: Pocket UI and other GUI scales.
+
 ## The Game HUD settings link (2026-12-18, L-488)
 
 `d1a76ffd` on `devin/1797504003-l488-game-hud-settings-link` (DLL SHA-256

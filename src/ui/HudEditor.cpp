@@ -32,7 +32,7 @@ namespace {
 // Everything clickable is laid out while drawing and hit-tested on the next
 // press, so drawing and hit testing can never disagree.
 enum class Command { Done, Reset, ResetAll, OpenSnap, OpenContents, OpenLook, Snap, ScaleDown, ScaleUp, ScaleEdit, Background, Shadow,
-                     StandardText, ContentSwitch, LineUp, LineDown, Shown, Panel, Settings };
+                     StandardText, ContentSwitch, LineUp, LineDown, Shown, Settings };
 struct Control { Box box; Command command; int arg = 0; std::string line; };
 enum class Popover { None, Snap, Contents, Look };
 // `under` is what lay under the press; `cycle` when the pressed element was
@@ -324,7 +324,8 @@ void drawIdlePanel(MinecraftUIRenderContext& context, float px, float py) {
     Box resetBox{x, y, resetW, itemHeight}, doneBox{x + resetW + gap, y, doneW, itemHeight};
     drawDangerButton(context, resetBox.x, resetBox.y, resetBox.w, resetBox.h, reset, hovering(resetBox, px, py), resetArmed);
     drawButton(context, doneBox.x, doneBox.y, doneBox.w, doneBox.h, done, hovering(doneBox, px, py), ButtonKind::Primary);
-    controls.push_back({box, Command::Panel});
+    // Only the controls take a press: the panel's passive parts let it reach
+    // an element placed behind them.
     controls.push_back({gameSettingsBox, Command::Settings});
     controls.push_back({resetBox, Command::ResetAll});
     controls.push_back({doneBox, Command::Done});
@@ -563,7 +564,8 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
     if (drag) {
         drag->free = drag->free || screen::heldAlt();
         auto next = dragBox(pointerX, pointerY, drag->grabX, drag->grabY, drag->w, drag->h, width, height, drag->free);
-        if (std::abs(next.box.x - drag->startX) >= 1 || std::abs(next.box.y - drag->startY) >= 1) drag->moved = true;
+        if (dragMoved(pointerX, pointerY, drag->startX + drag->grabX, drag->startY + drag->grabY,
+                      next.box, drag->startX, drag->startY)) drag->moved = true;
         if (drag->moved) {
             drag->drop = next;
             auto& element = layoutElement(preview.layout, drag->id);
