@@ -936,6 +936,14 @@ void sideList() {
     check(plain.pinned < 0 && plain.lastFirst == 15 && plain.first == 15 && plain.lines.size() == 5,
           "one kind's rows scroll as before, with no heading to pin");
 
+    // L-491: the first selected line scrolls into view, and only when it is not drawn.
+    check(revealLine(all, 2, 0, 44, 11, 3) == 0, "a line already drawn leaves the list where it is");
+    check(revealLine(all, 4, 0, 44, 11, 3) == 3, "a line below is drawn at the bottom");
+    check(revealLine(all, 1, 3, 44, 11, 3) == 0, "a line above comes to the top with its heading");
+    check(revealLine(rows, 12, 0, 55, 11, 3) == 8 && revealLine(rows, 3, 10, 55, 11, 3) == 3,
+          "one kind's rows: the smallest scroll down, or the row at the top going up");
+    check(revealLine(rows, 99, 4, 55, 11, 3) == 4, "no line to show leaves the list where it is");
+
     // The list's height does not depend on what is selected.
     float const room = listRoom(30, 330, waypointDetailsHeight(false), 11);
     check(room == 154 && std::fmod(room, 11.f) == 0 && 30 + room + 6 + waypointDetailsHeight(false) <= 330,

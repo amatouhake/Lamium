@@ -81,6 +81,8 @@ void marks() {
     taken = marksInside(placements, a, 0);
     check(taken.listKind == 1 && taken.keys == std::vector<MarkKey>{placementKey(3), placementKey(4)},
           "one kind alone switches the list to that kind");
+    check(marksInside(placements, a, 1).listKind == 1, "a list that can show every selected mark stays (L-491)");
+    check(marksInside(placements, a, allKinds).listKind == allKinds, "All stays All, even when one kind was selected (L-491)");
     taken = marksInside(all, {100, 100, 110, 110}, 2);
     check(taken.listKind == 2 && taken.keys.empty(), "an empty area keeps the listed layer");
 }
