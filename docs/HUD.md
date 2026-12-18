@@ -106,9 +106,8 @@ to the screen edges and is not an element.
   like a binding row's Reset (the Info HUD's also restores its line order);
   "Reset layout" (every element and the info-line order) is destructive: the
   first press arms it in red, the second resets. "Done (Esc)" is a primary (green) button.
-  Both sit in a small titled panel (title, one hint line, a legend) above
-  the crosshair, shown only while nothing is selected. Only its controls take
-  a click; passive parts let it reach an element behind them.
+  Both sit in a small titled panel (title, one hint line, a legend) above the crosshair,
+  shown only while nothing is selected. Only its controls take a click; passive parts let it reach an element behind them.
 
 ### Showing, hiding and names (L-334, decided 2026-11-14)
 
