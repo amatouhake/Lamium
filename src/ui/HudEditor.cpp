@@ -558,7 +558,8 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
     if (drag) {
         drag->free = drag->free || screen::heldAlt();
         auto next = dragBox(pointerX, pointerY, drag->grabX, drag->grabY, drag->w, drag->h, width, height, drag->free);
-        if (std::abs(next.box.x - drag->startX) >= 1 || std::abs(next.box.y - drag->startY) >= 1) drag->moved = true;
+        if (dragMoved(pointerX, pointerY, drag->startX + drag->grabX, drag->startY + drag->grabY,
+                      next.box, drag->startX, drag->startY)) drag->moved = true;
         if (drag->moved) {
             drag->drop = next;
             auto& element = layoutElement(preview.layout, drag->id);

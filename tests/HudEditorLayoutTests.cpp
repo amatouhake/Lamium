@@ -25,6 +25,11 @@ void hudEditorLayoutTests() {
     check(dragged.box.x == 5 && !dragged.lineX && !dragged.lineY, "with Alt nothing snaps (L-384)");
     dragged = dragBox(-100, 400, 10, 5, 40, 20, 640, 360, true);
     check(dragged.box.x == 8 - 40 && dragged.box.y == 360 - 8, "with Alt an element goes past the edge but for 8 units");
+    dragged = dragBox(12, 110, 10, 10, 40, 20, 640, 360);
+    check(dragged.box.x == 0 && !dragMoved(12, 110, 12, 110, dragged.box, 2, 100)
+          && !dragMoved(12.5f, 110, 12, 110, dragged.box, 2, 100),
+          "a click near a snap line does not become a drag");
+    check(dragMoved(13, 110, 12, 110, dragged.box, 2, 100), "a pointer move past the deadzone starts the drag");
 
     Boxes boxes;
     boxes[static_cast<size_t>(HudElementId::Status)] = Box{0, 0, 100, 100};

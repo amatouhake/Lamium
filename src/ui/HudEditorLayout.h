@@ -56,6 +56,12 @@ inline Drop dragBox(float px, float py, float grabX, float grabY, float w, float
     auto mx = magnet(x, w, screenW), my = magnet(y, h, screenH);
     return {{mx.position, my.position, w, h}, mx.line, my.line};
 }
+// Whether the press has become a drag. Both the pointer and the element use
+// the one-unit deadzone: a snap inside it must not move an element on a click.
+inline bool dragMoved(float px, float py, float pressX, float pressY, Box next, float startX, float startY) {
+    if (std::abs(px - pressX) < 1 && std::abs(py - pressY) < 1) return false;
+    return std::abs(next.x - startX) >= 1 || std::abs(next.y - startY) >= 1;
+}
 // The element under the pointer; the one drawn last wins.
 inline std::optional<HudElementId> topmost(Boxes const& boxes, float px, float py) {
     for (auto it = drawOrder.rbegin(); it != drawOrder.rend(); ++it) {
