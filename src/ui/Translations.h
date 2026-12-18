@@ -575,6 +575,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"hudEditor.situational", "Shown by situation", "状況で表示"},
     {"hudEditor.switchedOff", "Hidden", "非表示"},
     {"hudEditor.gameHud", "The game's HUD", "ゲームの HUD"},
+    {"hudEditor.gameHudSettings", "Game HUD settings >", "ゲーム HUD の設定 >"},
     {"key.Lamium.bossbarposition", "Toggle boss bar placement", "ボスバーの配置変更を切り替え"},
     {"feature.statusEffects", "Status effects HUD", "状態効果 HUD"},
     {"help.statusEffects", "Shows active effects with their level and remaining time, or as icons only. Placement, size and background are set in HUD layout.", "いま掛かっている効果を、レベルと残り時間つきで、またはアイコンだけで表示します。位置・大きさ・背景は HUD レイアウトで変えます。"},

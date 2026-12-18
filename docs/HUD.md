@@ -14,9 +14,9 @@ Elements: **Info lines**, **Target**, **Status**, **Toast**, **Zoom
 magnification**, **Durability**, **Minimap**, **Schematic HUD**, **Player
 list**, **Inventory**, **Used slots HUD** and **Status effects** are Lamium's;
 **Chat**, **Paper doll**, **Scoreboard** and **Boss bars** are the game's own
-parts, in the editor only while Game HUD places them. Feature
-documents describe the contents of the latter elements. The **Debug** panel
-is fixed to the screen edges and is not an element.
+parts, in the editor only while Game HUD places them. Feature documents
+describe the contents of the latter elements. The **Debug** panel is fixed
+to the screen edges and is not an element.
 
 ## Placement (every element)
 
@@ -55,10 +55,9 @@ is fixed to the screen edges and is not an element.
 - The editor shows the live HUD (sample content for empty elements). The
   HUD is hidden while the settings screen is open; the editor shows it on purpose.
 - Click selects, drag moves, arrows nudge (Shift: 10; Alt: past the edge,
-  shown on the idle panel), Esc deselects then
-  leaves. A click on the selected element's place selects the element below
-  it; the selected element can be dragged even under another. A dashed guide
-  joins the anchor point and the selected element.
+  shown on the idle panel), Esc deselects then leaves. A click on the
+  selected element's place selects the element below it; the selected element
+  can be dragged even under another. A dashed guide joins the anchor point and the selected element.
 - The selected (or dragged) element is drawn last, on top, with a darker
   ground where it lies on another element; in play the draw order is
   unchanged. Overlap matters only in the editor, so there are no overlap
@@ -67,6 +66,8 @@ is fixed to the screen edges and is not an element.
   when there is no room): snap-to 3x3, scale, a "Look" popover (below), a
   "Contents" popover (below), then a divider and Reset. Game parts have no Look.
   Contents ends with "More settings >" (L-487): the element's row in the settings; Esc there comes back to it.
+- With nothing selected, the idle panel links "Game HUD settings >" to the
+  Game HUD feature's row; Esc and the header button return with nothing selected (L-488).
 - Look and Contents rows read as settings rows: the name on the left, the
   switch (or Look's background stepper) at the right end; the Info lines'
   arrows sit before the switch. A scale handle follows the box drawn at the
@@ -103,11 +104,10 @@ is fixed to the screen edges and is not an element.
   that fits and scroll when there is not enough room.
 - Resets (decided 2026-11-11): the selected element's Reset applies at once,
   like a binding row's Reset (the Info HUD's also restores its line order);
-  "Reset layout" (every element and the info-line order) is a destructive
-  button: the first press arms it in red, the second resets. "Done (Esc)"
-  is a primary (green) button. Both sit in a small titled panel (title,
-  one hint line, a legend) above the crosshair, shown only while nothing is
-  selected.
+  "Reset layout" (every element and the info-line order) is destructive: the
+  first press arms it in red, the second resets. "Done (Esc)" is a primary (green) button.
+  Both sit in a small titled panel (title, one hint line, a legend) above the crosshair,
+  shown only while nothing is selected. Only its controls take a click; passive parts let it reach an element behind them.
 
 ### Showing, hiding and names (L-334, decided 2026-11-14)
 
