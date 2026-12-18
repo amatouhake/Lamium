@@ -3,6 +3,9 @@
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
 - [L-488](backlog/done/L-488.md) HUD layout editor: a link to the Game HUD settings
+- [L-489](backlog/done/L-489.md) World map side panel: all marks in one list, renaming, a taller list
+- [L-483](backlog/done/L-483.md) Waypoint vertical light beam in the world
+- [L-249](backlog/done/L-249.md) Show the chunks within simulation distance
 - [L-487](backlog/done/L-487.md) Links from a screen to its settings
 - [L-486](backlog/done/L-486.md) The same actions and the same way back on every screen
 - [L-173](backlog/done/L-173.md) Quick shapes: a beacon's range at a glance, shapes that are not saved

@@ -146,12 +146,15 @@ from the file); never restate them here.
    movement, L-287 minimap arrow look) wait for their item's resume
    condition. What waits for more game symbols is collected in L-315.
 2. **Player requests** (maintainer 2026-12-04): each release takes one or
-   two of the asked-for items: L-414 redstone power (being built); L-483
-   waypoint vertical light beam;
-   L-436 target card ignore list is parked; L-435 smooth camera turning, L-447
+   two of the asked-for items: L-414 redstone power (being built);
+   L-436 target card ignore list is parked; L-483 waypoint light beam,
+   L-435 smooth camera turning, L-447
    paper doll always visible, L-449 entity highlight, L-448 bundle
    contents, L-484 waypoint teleport button and L-485 Move to feet
-   confirmation are done. Agree open choices before building.
+   confirmation are done. Agree open choices before building. Feedback
+   of 2026-12-18 added L-493 fastest breaking, L-494 a shulker box's item in
+   its slot corner, L-495 weapon switch for boats and minecarts and a vote
+   for L-59 held placement.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -165,8 +168,8 @@ from the file); never restate them here.
    key help button's press (L-477), the panel editor's switched-off
    pages (L-478) and its own panel tidied (L-479).
 5. **Other small and medium work** (before large features, maintainer
-   2026-10-10): L-249 simulation distance is decided and ready to build
-   (2026-12-16); L-168 trade finder and L-169 transfer extensions wait for
+   2026-10-10): L-249 simulation distance is done
+   (2026-12-18); L-168 trade finder and L-169 transfer extensions wait for
    the maintainer to choose what to build.
 6. **Schematic follow-ups:** choose among L-114 3D previews, L-115 entity
    ghosts as models, L-184 inspect ghost data, L-185 instant load, L-186
@@ -198,6 +201,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
+- [L-492](backlog/L-492.md) Schematic ghosts vanish at 100% opacity with the Arke shader pack (Bug / Research): Open, not reproduced (player feedback relayed by the maintainer 2026-12-18)
 
 ## Feature work and research
 
@@ -206,7 +210,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
 - [L-450](backlog/L-450.md) Recipes and the plan: questions left from the 0.8.0 review (Design): Three choices open; the Plan-only paused notice is fixed in code, not seen in game
 - [L-315](backlog/L-315.md) Finish what waits for more game symbols (Blocked on a symbol request): Parked until the maintainer files one request to `LiteLDev/mcapi-requests` (not now, 2026-11-06: keep requests to LiteLDev infrequent). Nothing here is urgent.
-- [L-249](backlog/L-249.md) Show the chunks within simulation distance (Ready): Built and checked in game (2026-12-18); merge and the move to done are left
 - [L-490](backlog/L-490.md) Show simulation distance on the maps (Design): Open, recorded only (maintainer 2026-12-17); not to build now
 - [L-421](backlog/L-421.md) Schematic ghost look and aiming by what is drawn (Design): On hold (saved looks undecided); L-423's menu-to-keys work, better translucent ghosts (L-186) and the look settings (L-424) landed
 - [L-414](backlog/L-414.md) Redstone power level overlay (Ready): Built and seen in game, the grey 0 included (2026-12-08); a server check left; a player request (BACKLOG order 2)
@@ -239,9 +242,10 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-483](backlog/L-483.md) Waypoint vertical light beam in the world (Ready): Built and checked in game (2026-12-18); merge and the move to done are left
-- [L-489](backlog/L-489.md) World map side panel: all marks in one list, renaming, a taller list (Ready): Built and checked in game (2026-12-18); merge and the move to done are left, the list-opening question is L-491
 - [L-491](backlog/L-491.md) World map area selection: which list opens and where it scrolls (Design): Open, recorded from the follow-up check (maintainer 2026-12-18); can wait until after PRs #106-#108 merge
+- [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Research): Open, not started (player feedback relayed by the maintainer 2026-12-18)
+- [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
+- [L-495](backlog/L-495.md) Weapon switch for boats and minecarts (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
 
 ## Later / parked
 
