@@ -71,9 +71,6 @@ void reportSelection(LocalPlayer& player, int slot) {
     player.mSentSelectedSlot = slot;
     player.mSentInventoryItem = held;
 }
-bool living(Actor const& target) {
-    return target.hasType(ActorType::Mob) && !target.isType(ActorType::ArmorStand);
-}
 // A boat or a minecart (L-495): by its type families, so an add-on's counts
 // too; else by the game's own vehicle types, for a client that has no
 // definition for the entity. Anything else is left alone.
@@ -87,8 +84,9 @@ void choose(Player& player, Actor const& target) {
     auto client = ll::service::getClientInstance();
     auto* local = client ? client->getLocalPlayer() : nullptr;
     if (!local || local != &player || player.isCreative() || player.isSpectator()) return;
-    bool const creature = living(target), onVehicle = !creature && vehicle(target);
-    if (!creature && !onVehicle) return;
+    auto const kind = weaponTarget(vehicle(target), target.hasType(ActorType::Mob), target.isType(ActorType::ArmorStand));
+    if (kind == WeaponTarget::None) return;
+    bool const onVehicle = kind == WeaponTarget::Vehicle;
     auto* supplies = player.mInventory.get();
     if (!supplies || supplies->mSelectedContainerId != ContainerID::Inventory) return;
     int selected = supplies->mSelected;

@@ -31,6 +31,13 @@ void weaponChoiceTests() {
     check(!hasVehicleFamily(families({"armor_stand", "inanimate", "mob"})) && !hasVehicleFamily(families({"inanimate"}))
         && !hasVehicleFamily(families({})), "other entities, and one with no families, are not vehicle targets");
 
+    check(weaponTarget(true, true, false) == WeaponTarget::Vehicle,
+        "an add-on vehicle with the Mob type is still a vehicle, rated without enchantment bonuses");
+    check(weaponTarget(true, false, false) == WeaponTarget::Vehicle && weaponTarget(false, true, false) == WeaponTarget::Creature,
+        "a boat or minecart is a vehicle; a mob is a creature");
+    check(weaponTarget(false, true, true) == WeaponTarget::None && weaponTarget(false, false, false) == WeaponTarget::None,
+        "an armor stand, and anything that is neither, is left alone");
+
     check(meleeBonus({},true,true) == 0, "no enchantments add nothing");
     check(meleeBonus({4,0,0},false,false) == 5, "Sharpness counts against anything");
     check(meleeBonus({0,5,0},true,false) == 12.5f && meleeBonus({0,5,0},false,true) == 0, "Smite counts only against undead");
