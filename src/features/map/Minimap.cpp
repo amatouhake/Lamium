@@ -241,6 +241,14 @@ struct State {
         std::vector<SimulatedSegment> simSegments;
         bool operator==(Overlay const&) const = default;
     } shown;
+    // Simulation distance edges in chunk coordinates (L-490), rebuilt only when
+    // the players' chunks or the range change; projection stays per frame.
+    struct SimCache {
+        bool built = false;
+        int dimension = 0, range = 0;
+        std::vector<overlay::simulated::Chunk> exact, locator;
+        std::vector<overlay::simulated::MapEdge> edges;
+    } simCache;
     unsigned composes = 0;
     double evictedAt = 0;
     bool uploaded = false, failed = false, everUploaded = false;
@@ -281,6 +289,7 @@ void forget() {
     state.image.clear();
     state.composed = {};
     state.shown = {};
+    state.simCache = {};
     ++state.revision;
 }
 // How a block shows on the map, by block state. Texture averages are cached
@@ -1000,11 +1009,25 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                         if (others.size() > sim::maxPlayers) others.resize(sim::maxPlayers);
                         for (auto const& other : others) (other.locator ? locator : exact).push_back(other.chunk);
                     }
+                    std::sort(exact.begin(), exact.end());
+                    exact.erase(std::unique(exact.begin(), exact.end()), exact.end());
+                    std::sort(locator.begin(), locator.end());
+                    locator.erase(std::unique(locator.begin(), locator.end()), locator.end());
+                    auto& cache = state.simCache;
+                    if (!cache.built || cache.dimension != view->dimension || cache.range != *range
+                        || cache.exact != exact || cache.locator != locator) {
+                        cache.edges = sim::mapOuterEdges(exact, locator, *range);
+                        cache.dimension = view->dimension;
+                        cache.range = *range;
+                        cache.exact = std::move(exact);
+                        cache.locator = std::move(locator);
+                        cache.built = true;
+                    }
                     auto onMap = [&](double x, double z) {
                         auto p = worldToPixel(transform, centerX, centerZ, x, z, blocks, pixels);
                         return Point{std::round(p.x * 4) / 4, std::round(p.y * 4) / 4};
                     };
-                    for (auto const& e : sim::mapOuterEdges(exact, locator, *range))
+                    for (auto const& e : cache.edges)
                         overlay.simSegments.push_back({onMap(e.x0 * 16.0, e.z0 * 16.0), onMap(e.x1 * 16.0, e.z1 * 16.0), e.locator});
                 }
             }
