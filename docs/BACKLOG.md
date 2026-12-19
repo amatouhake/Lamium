@@ -222,7 +222,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
 - [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
 - [L-132](backlog/L-132.md) Move while the inventory screen is open (Research): Parked 2026-10-10 after eight trial rounds without smooth movement; resume from Next
-- [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design done; Research first): Planned, nothing built; no step starts until the maintainer says so
+- [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): Traced and delay-scale prototype tried on branch `l59-fast-placement-proto` (`a5bddb31`, unmerged); paused until L-15's restriction redesign clarifies how speed and restrictions fit together
 - [L-15](backlog/L-15.md) Breaking and placement restrictions (Design): Breaking shipped in 0.1.8 and stays until replaced; the whole plan is reopened for redesign before placement is built
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
