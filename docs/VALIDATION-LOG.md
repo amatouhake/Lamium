@@ -12,7 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
-## Playtest of three PRs: 100% ghosts, mining timing, shulker slot item (2026-12-19, L-492, L-493, L-494)
+## Mining cooldown measurement (2026-12-19, L-493)
+
+`c975113a` on `l493-mining-timing-trace` with `mining_timing_trace` (DLL SHA-256
+`08B630418EA5983DD37F2FF80622176AC14FF497986EDE6B5A60D821D31E9956`),
+1.26.60.05 Dev, by the maintainer, in Japanese: stationary survival holds,
+timed single clicks and re-presses on a stone row, plus a creative row. The
+mechanism behind the timed-click gain is now known. Breaking a block sets
+`GameMode::mNoDestroyUntil` to now + 250 ms (the configured creative
+destruction tick delay, applied in survival); while it is positive no
+progress accrues. Every release of the attack button
+(`stopDestroyBlock`, 19 of 19 log lines) clears the cooldown completely,
+so a click per block pays nothing while holding pays 250 ms per block.
+Releasing mid-break resets progress to zero. In creative the same reset
+lets re-presses instant-break a row in 160-190 ms steps. Servers not
+checked.
+
+# Playtest of three PRs: 100% ghosts, mining timing, shulker slot item (2026-12-19, L-492, L-493, L-494)
 
 Playtest commit `92fb068a` (main plus PR #118 L-492, PR #119 L-493, PR #120
 L-494; local build with `mining_timing_trace`, DLL SHA-256
