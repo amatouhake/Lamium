@@ -245,7 +245,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-491](backlog/L-491.md) World map area selection: which list opens and where it scrolls (Design): Open, recorded from the follow-up check (maintainer 2026-12-18); can wait until after PRs #106-#108 merge
 - [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Research): Open, not started (player feedback relayed by the maintainer 2026-12-18)
 - [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
-- [L-495](backlog/L-495.md) Weapon switch for boats and minecarts (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
+- [L-495](backlog/L-495.md) Weapon switch for boats and minecarts (Ready): Built, not checked in game (decided with the maintainer 2026-12-18)
 
 ## Later / parked
 

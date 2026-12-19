@@ -1,5 +1,8 @@
 #include "features/inventory/WeaponChoice.h"
+#include <algorithm>
+#include <initializer_list>
 #include <limits>
+#include <string_view>
 void check(bool, char const*);
 void weaponChoiceTests() {
     using namespace lamium::inventory;
@@ -18,6 +21,22 @@ void weaponChoiceTests() {
     hotbar[5] = {std::numeric_limits<float>::quiet_NaN(),true};
     check(!chooseHotbarWeapon(hotbar,0), "non-finite damage cannot drive selection");
     check(!chooseHotbarWeapon(hotbar,-1) && !chooseHotbarWeapon(hotbar,9), "selection outside the hotbar never changes");
+
+    // Families as the vanilla definitions give them (bedrock-samples, 2026-12-18).
+    auto families = [](std::initializer_list<std::string_view> list) {
+        return [list](char const* family) { return std::ranges::find(list, std::string_view{family}) != list.end(); };
+    };
+    check(hasVehicleFamily(families({"boat", "inanimate"})) && hasVehicleFamily(families({"minecart", "inanimate"})),
+        "boats, chest boats and every minecart are told by their family");
+    check(!hasVehicleFamily(families({"armor_stand", "inanimate", "mob"})) && !hasVehicleFamily(families({"inanimate"}))
+        && !hasVehicleFamily(families({})), "other entities, and one with no families, are not vehicle targets");
+
+    check(weaponTarget(true, true, false) == WeaponTarget::Vehicle,
+        "an add-on vehicle with the Mob type is still a vehicle, rated without enchantment bonuses");
+    check(weaponTarget(true, false, false) == WeaponTarget::Vehicle && weaponTarget(false, true, false) == WeaponTarget::Creature,
+        "a boat or minecart is a vehicle; a mob is a creature");
+    check(weaponTarget(false, true, true) == WeaponTarget::None && weaponTarget(false, false, false) == WeaponTarget::None,
+        "an armor stand, and anything that is neither, is left alone");
 
     check(meleeBonus({},true,true) == 0, "no enchantments add nothing");
     check(meleeBonus({4,0,0},false,false) == 5, "Sharpness counts against anything");

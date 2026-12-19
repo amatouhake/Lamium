@@ -2000,7 +2000,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"toolDrop.toast", "Tool switch drop priority: {}", "道具のドロップ優先: {}"},
     {"help.inventory.toolSwitchDrop", "Speed takes the fastest tool. Fortune and Silk Touch take a tool with that enchantment where it changes the drop, even when slower. Among equal tools, the last used.", "速さは最も速い道具を選びます。幸運とシルクタッチは、ドロップが変わるブロックで、遅くてもそのエンチャントの付いた道具を選びます。同じくらいなら最後に使ったものです。"},
     {"weaponSwitch", "Weapon switch: {}", "武器の自動切り替え: {}"},
-    {"help.weaponSwitch", "When you hit a creature, choose the hotbar weapon that deals the most damage to it.", "生き物を攻撃したとき、その相手に一番ダメージを与えられるホットバーの武器を選びます。"},
+    {"help.weaponSwitch", "When you hit a creature, a boat or a minecart, choose the hotbar weapon that deals the most damage to it.", "生き物、ボート、トロッコを攻撃したとき、その相手に一番ダメージを与えられるホットバーの武器を選びます。"},
     {"weaponSwitchInventory", "Fetch from inventory: {}", "インベントリからも持ってくる: {}"},
     {"fetchSlot", "Fetch into: {}", "持ってくる先: {}"},
     {"fetchSlot.selected", "Selected slot", "選択中のスロット"},

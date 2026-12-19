@@ -14,6 +14,27 @@ struct MeleeEnchants { int sharpness = 0, smite = 0, bane = 0; };
 inline float meleeBonus(MeleeEnchants levels, bool undead, bool arthropod) {
     return 1.25f * levels.sharpness + (undead ? 2.5f * levels.smite : 0.f) + (arthropod ? 2.5f * levels.bane : 0.f);
 }
+// L-495: boats and minecarts, with their variants, break sooner under a
+// stronger hit (Bedrock 26.40 and later), so Weapon switch covers them too
+// (maintainer 2026-12-18). Melee enchantment bonuses are not counted
+// against them. Other targets that are not creatures (armor stands,
+// paintings, item frames, end crystals) are left alone.
+// They are told by their type families, which entity definitions declare
+// (vanilla boats and chest boats: boat; every vanilla minecart: minecart),
+// so an add-on's boat or minecart counts too; no entity identifier is
+// listed (L-495, the same reason custom dimensions are not listed by name).
+inline constexpr std::array<char const*, 2> vehicleFamilies{"boat", "minecart"};
+template <class HasFamily> bool hasVehicleFamily(HasFamily&& hasFamily) {
+    return std::ranges::any_of(vehicleFamilies, [&](char const* family) { return hasFamily(family); });
+}
+// What Weapon switch does on a hit: a boat or minecart first, since an
+// add-on vehicle may have the Mob type too and must still be rated on attack
+// damage alone; then a creature (a Mob, not an armor stand); else nothing.
+enum class WeaponTarget { None, Creature, Vehicle };
+inline WeaponTarget weaponTarget(bool vehicle, bool mob, bool armorStand) {
+    if (vehicle) return WeaponTarget::Vehicle;
+    return mob && !armorStand ? WeaponTarget::Creature : WeaponTarget::None;
+}
 inline bool isWeapon(WeaponCandidate weapon) { return std::isfinite(weapon.damage) && weapon.damage > 0; }
 // L-67: the hotbar weapon that hits hardest. The held item stays on a tie; among
 // equal others a sword wins (an axe loses 2 durability per hit), then the
