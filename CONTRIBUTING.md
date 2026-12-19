@@ -53,8 +53,9 @@ from a malformed file can be reported as an ordinary bug.
 | Larger features | A pull request is fine, but opening an issue first saves wasted work. The maintainer may rework a feature to fit the rest of Lamium, or decline it |
 | Dependencies or build settings | Not accepted unless discussed first: they change the distribution contract ([Distribution](docs/DISTRIBUTION.md)) |
 
-Keep one change per pull request. CI builds every pull request and runs
-`LamiumTests`, `LamiumNativeTests` and the package checks. Run
+Keep one change per pull request. CI builds every pull request that changes
+code and runs `LamiumTests`, `LamiumNativeTests` and the package checks; one
+that changes only documents runs the document checks. Run
 `xmake build LamiumTests && xmake run LamiumTests` locally if you can; build
 steps are in the [README](README.md#build).
 

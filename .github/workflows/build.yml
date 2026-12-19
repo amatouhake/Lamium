@@ -1,7 +1,12 @@
 name: Build and test
 
+# Pushes build main and release tags only; a pull request builds through
+# its pull_request run, so a push to a PR branch no longer builds twice. A
+# branch without a PR builds with `gh workflow run build.yml --ref <branch>`.
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -13,7 +18,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows-client:
+  # Decides whether a pull request needs the Windows build. One that only
+  # changes text the build never reads runs the no-build checks instead.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo code=true >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          # Text the build never reads. The translations (src/ui/Translations*.h)
+          # are compiled into the DLL, so they count as code.
+          text='^(docs/|\.github/ISSUE_TEMPLATE/|\.github/pull_request_template\.md$|[^/]+\.md$)'
+          # Text a build step checks: the generated settings list and mockup
+          # data, and the notices Check-Package reads.
+          built='^(docs/settings/|docs/demos/kit/lamium-data\.js$|THIRD_PARTY_NOTICES\.md$)'
+          other=$(printf '%s\n' "$changed" | grep -Ev "$text" || true)
+          generated=$(printf '%s\n' "$changed" | grep -E "$built" || true)
+          if [ -n "$other$generated" ]; then code=true; else code=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Windows build needed: $code" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 60
     defaults:
@@ -27,6 +69,21 @@ jobs:
       - uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1
         with:
           xmake-version: '3.1.1'
+      # The SDK packages took most of the configure step; xmake's compile
+      # cache keeps objects by content, so a fresh checkout still hits it.
+      - name: Cache xmake packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~\AppData\Local\.xmake\packages
+          key: xmake-packages-${{ hashFiles('xmake-requires.lock') }}
+      - name: Cache compiled objects
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build/.build_cache
+          key: xmake-objects-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            xmake-objects-${{ github.ref }}-
+            xmake-objects-refs/heads/main-
       - name: Configure client release
         run: xmake f -a x64 -m release -p windows --target_type=client -y
       - name: Build mod
@@ -79,6 +136,10 @@ jobs:
         run: ./scripts/New-ReleaseArchive.ps1
       - name: Ensure dependency lock was preserved
         run: git diff --exit-code -- xmake-requires.lock
+      - name: Write the DLL hash to the summary
+        run: |
+          $hash = (Get-FileHash bin/Lamium/Lamium.dll -Algorithm SHA256).Hash
+          "Lamium.dll SHA-256: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
       - name: Upload development package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -95,11 +156,46 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  docs:
+    needs: changes
+    if: needs.changes.outputs.code == 'false'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run every check that needs no build
+        run: ./scripts/Check-All.ps1
+
+  # The check main's ruleset requires. It passes when the build or the docs
+  # checks passed and the other was skipped, so a text-only pull request
+  # does not wait for a build that never starts.
+  windows-client:
+    needs: [changes, build, docs]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every needed job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "A needed job ended as $result."; exit 1 ;;
+            esac
+          done
+
   # A tag push leaves a draft release with the assets this run built from
   # the tag. Publishing (and the release notes) stays a manual step; the
   # write token lives only in this job, which runs no build code.
   draft-release:
-    needs: windows-client
+    needs: build
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

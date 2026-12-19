@@ -172,7 +172,10 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
   email. A run that is still going holds nothing: push, deploy and report
   without waiting for it (a newer push cancels the older run, so only the
   newest run's result counts). A night or other branch is merged only
-  while its CI is green.
+  while its CI is green. Pushes build only main and tags: a branch without
+  a pull request builds with `gh workflow run build.yml --ref <branch>`. A
+  pull request that changes only documents runs the no-build checks instead
+  of the build.
 - Other sessions may share this checkout: stage only your own files and
   hunks (never `git add -A`), and before a deploy make sure no other
   session deployed minutes ago, so one build does not overwrite another's.
