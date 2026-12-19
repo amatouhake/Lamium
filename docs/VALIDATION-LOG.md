@@ -12,7 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
-## Mining cooldown measurement (2026-12-19, L-493)
+## Swift mining checked in game (2026-12-19, L-493)
+
+`2e435443` on `l493-mining-timing-trace`, clean build (DLL SHA-256
+`4B805CBC8147B6CD1D98A1E197762C2EAB7DE6E4A40A8C673C4B7E81DAF8DC95` is the
+same build; the in-game check ran on the same code with
+`mining_timing_trace`, SHA-256 `26CD9B95A9016DFA9DD46EA4D6FC65D1F06C6066A51BF750CC88EA0F523D5828`),
+1.26.60.05 Dev, by the maintainer: survival stone rows and creative breaking
+are faster, survival dirt instant-breaking unchanged — as expected. Two
+build-time findings were needed to get there. First, the game reads button
+state per tick, so the release of the re-press spans two tick boundaries; a
+release and press inside one input update never reach the game (trace: the
+pair was emitted after every break and no stop or start call followed).
+Second, survival instant breaks set no cooldown (`mNoDestroyUntil` stays
+elapsed), so swift mining skips them — re-pressing cost about 100 ms a
+block where vanilla chains them in one tick. Measured intervals with the
+feature on: instant blocks about 100 ms in creative (survival untouched),
+stone about 200 ms down from 350-400. Servers not checked.
+
+# Mining cooldown measurement (2026-12-19, L-493)
 
 `c975113a` on `l493-mining-timing-trace` with `mining_timing_trace` (DLL SHA-256
 `08B630418EA5983DD37F2FF80622176AC14FF497986EDE6B5A60D821D31E9956`),
