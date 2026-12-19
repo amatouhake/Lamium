@@ -283,6 +283,7 @@ Json encode(Settings const& settings) {
                         {"shulkerPreviews", settings.inspection.shulkerPreviews},
                         {"bundlePreviews", settings.inspection.bundlePreviews},
                         {"emptyPreviews", settings.inspection.emptyPreviews},
+                        {"shulkerSlotItem", settings.inspection.shulkerSlotItem},
                         // Merged into emptyPreviews, and the contents text is always replaced (L-448, L-463).
                         {"emptyShulkerPreviews", nullptr}, {"emptyBundlePreviews", nullptr}, {"hideShulkerContents", nullptr},
                         {"itemTooltip", settings.inspection.itemTooltip},
@@ -816,6 +817,7 @@ Settings decodeSettings(std::string_view text) {
         value.inspection.englishSearch = settingsValue(data.at("inspection"), "englishSearch", value.inspection.englishSearch);
         value.inspection.shulkerPreviews = settingsValue(data.at("inspection"), "shulkerPreviews", value.inspection.shulkerPreviews);
         value.inspection.bundlePreviews = settingsValue(data.at("inspection"), "bundlePreviews", value.inspection.bundlePreviews);
+        value.inspection.shulkerSlotItem = settingsValue(data.at("inspection"), "shulkerSlotItem", value.inspection.shulkerSlotItem);
         // An older file's two "Show empty" switches: empty ones stay hidden if either kind hid them.
         bool const emptyShulker = settingsValue(data.at("inspection"), "emptyShulkerPreviews", value.inspection.emptyPreviews);
         bool const emptyBundle = settingsValue(data.at("inspection"), "emptyBundlePreviews", value.inspection.emptyPreviews);

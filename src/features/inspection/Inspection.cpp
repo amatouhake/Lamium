@@ -6,6 +6,7 @@
 #include "features/information/SaturationHud.h"
 #include "features/inspection/TooltipGlyphs.h"
 #include "features/inspection/ItemDetails.h"
+#include "features/inspection/ShulkerSlotItem.h"
 #include "ui/Widgets.h"
 #include "ui/VanillaFrame.h"
 #include <format>
@@ -367,9 +368,11 @@ LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &
 }
 LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTextRenderer, &HoverTextRenderer::$render,
     void, MinecraftUIRenderContext& context, IClientInstance& client, UIControl& owner, int pass) {
-    if (!replayingTooltip && deferTooltip) {
-        bool defer = false;
-        try { defer = deferTooltip(); } catch (...) {}
+    // Held back too while a shulker box's slot item waits to be drawn after the screen (L-494): the tooltip stays
+    // over it.
+    if (!replayingTooltip && (deferTooltip || slot_item::pending())) {
+        bool defer = slot_item::pending();
+        if (!defer) try { defer = deferTooltip(); } catch (...) {}
         if (defer && heldTooltips.size() < 8) { heldTooltips.push_back({this, &context, &client, &owner, pass}); return; }
     }
     if (beforeTooltip && !replayingTooltip) try { beforeTooltip(context); } catch (...) {}
@@ -621,6 +624,7 @@ bool start() {
         // container preview, which keeps clear of the tooltip's box, after that.
         renderListener = bus.emplaceListener<ll::event::AfterUIRenderEvent>([](auto& event) {
             unsigned const frame = uiFrame;
+            try { slot_item::drawPending(event.uiRenderContext()); } catch (...) {}
             bool const pointerFree = replayHeldTooltips(event.uiRenderContext());
             ++uiFrame;
             if (!pointerFree) return;
@@ -663,7 +667,8 @@ bool start() {
             if (tooltipBox && tooltipBox->frame == frame) hoverText = tooltipBox->box;
             renderer.render(event.screenView(), event.uiRenderContext(), *contents, hoverText);
         }, ll::event::EventPriority::Lowest);
-        exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { cache.clear(); });
+        exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { cache.clear(); slot_item::forget(); });
+        slot_item::start();
         return true;
     } catch (std::exception const& error) {
         Runtime::instance().self().getLogger().error("Item inspection initialization failed: {}", error.what());
@@ -676,6 +681,7 @@ void stop() {
     for (auto* listener : {&renderListener, &exitListener}) {
         if (*listener) { bus.removeListener(*listener); listener->reset(); }
     }
+    slot_item::stop();
     capabilities::stop(capabilities::Id::BundlePanel);
     capabilities::detachHook<BundlePanelHide>(bundlePanelHookInstalled, {capabilities::Id::BundlePanel});
     bundleBox.reset();

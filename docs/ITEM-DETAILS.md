@@ -160,6 +160,19 @@ long as the button is).
   leaves out the game's contents list and appends `tooltip::gridLines`
   (rows of the food line's placeholder glyph, `TooltipGlyphs.h`), which
   come before Lamium's detail lines.
+- A shulker box's only item in its slot (L-494), Container previews' too:
+  `inspection.shulkerSlotItem`, on by default, under the main switch.
+  `slot_item::shownFor` (`ShulkerSlotItem.cpp`) reads the box's `Items`
+  tags: one kind is one id and data value, so one icon
+  (`slot_item::oneKind`, `SlotItem.h`, tested in `tests/SlotItemTests.cpp`);
+  names, enchantments and counts are not looked at. One decoded stack per
+  kind is kept until the world is left. The icon is half the slot icon, in
+  its bottom-right corner (`slot_item::corner`). The game's slots:
+  `ShulkerSlotCorner` on `InventoryItemRenderer::render` records each box's
+  control box after the game draws it (capability `ShulkerSlotItem`), and
+  Inspection's last after-render listener draws them before a held tooltip
+  is replayed; the tooltip is held back while any wait, so it stays on top.
+  The Inventory HUD draws them after its own slots.
 
 ## Known
 
