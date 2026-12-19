@@ -26,7 +26,7 @@ hides it everywhere, same-id items with different enchantments or names
 still show, and the corner position holds across GUI scales. Bundles,
 servers and other containers (hoppers, ender chest) not checked.
 
-# Swift mining checked in game (2026-12-19, L-493)
+## Swift mining checked in game (2026-12-19, L-493)
 
 `2e435443` on `l493-mining-timing-trace`, clean build (DLL SHA-256
 `4B805CBC8147B6CD1D98A1E197762C2EAB7DE6E4A40A8C673C4B7E81DAF8DC95` is the
@@ -44,7 +44,7 @@ block where vanilla chains them in one tick. Measured intervals with the
 feature on: instant blocks about 100 ms in creative (survival untouched),
 stone about 200 ms down from 350-400. Servers not checked.
 
-# Mining cooldown measurement (2026-12-19, L-493)
+## Mining cooldown measurement (2026-12-19, L-493)
 
 `c975113a` on `l493-mining-timing-trace` with `mining_timing_trace` (DLL SHA-256
 `08B630418EA5983DD37F2FF80622176AC14FF497986EDE6B5A60D821D31E9956`),
@@ -60,7 +60,7 @@ Releasing mid-break resets progress to zero. In creative the same reset
 lets re-presses instant-break a row in 160-190 ms steps. Servers not
 checked.
 
-# Playtest of three PRs: 100% ghosts, mining timing, shulker slot item (2026-12-19, L-492, L-493, L-494)
+## Playtest of three PRs: 100% ghosts, mining timing, shulker slot item (2026-12-19, L-492, L-493, L-494)
 
 Playtest commit `92fb068a` (main plus PR #118 L-492, PR #119 L-493, PR #120
 L-494; local build with `mining_timing_trace`, DLL SHA-256
@@ -89,7 +89,7 @@ L-494; local build with `mining_timing_trace`, DLL SHA-256
   item, so a box's contents cannot be read there and nothing is ever
   recorded. The slot needs its real stack another way.
 
-# Simulated chunks on the maps follow-up (2026-12-19, L-490)
+## Simulated chunks on the maps follow-up (2026-12-19, L-490)
 
 `034c1fc6` on `l490-map-sim-distance` (DLL SHA-256
 `5895BEE2092F97CE62C3B2F2273723E4B25331C27C038A234736A5AC704F76E5`), 1.26.60.05
