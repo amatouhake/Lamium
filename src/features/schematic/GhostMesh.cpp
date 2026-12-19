@@ -46,10 +46,10 @@ Outline markOf(glm::vec3 low, glm::vec3 high, ui::Rgb c) { return {low, high, c.
 // a little there like real blocks do (decided 2026-10-09: true, ghosts
 // flickered more than real blocks).
 constexpr bool pairAllGhostFaces = true;
-// L-492 trial: 100% ghosts drawn as below 100%, through the blended mesh at
-// full alpha. With the Arke shader pack 100% ghosts vanished while below 100%
-// drew; the alpha-tested faces in the opaque pass are the suspect. False puts
-// 100% ghosts back on that pass, as does a blended pass that does not run.
+// L-492: 100% ghosts drawn as below 100%, through the blended mesh at full
+// alpha; the alpha-tested opaque pass vanishes under some shader packs (Arke
+// among them, seen in game 2026-12-19). False puts 100% ghosts back on that
+// pass, as does a blended pass that does not run.
 constexpr bool fullOpacityBlended = true;
 // Light UVs and colors: the in-world mesh carries both, but fill when absent.
 void finishColors(Tessellator& batch, float r, float g, float b) {
@@ -563,7 +563,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     auto const tint = faces::ghostTint(look.ghostTint);
     // L-424: size and opacity. A shrunk ghost keeps every face, since its
     // neighbors no longer touch it; a see-through one goes into the blended
-    // mesh, and so does a 100% one while the L-492 trial is on.
+    // mesh, and so does a 100% one (L-492).
     float const shrink = faces::ghostScale(look.ghostSize);
     bool const translucent = look.ghostOpacity < 100 || (fullOpacityBlended && blendedPassRuns());
     Block const* airCell = nullptr;
