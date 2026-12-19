@@ -522,7 +522,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
             return plan;
         }
         if (explain && plan.difference.empty())
-            plan.difference = predictedName != plan.wantName ? predictedName : firstDifference(predictedStates, plan.wantStates);
+            plan.difference = !sameBlockKind(predictedName, plan.wantName) ? predictedName : firstDifference(predictedStates, plan.wantStates);
     }
     plan.verdict = Plan::NoWay;
     plan.why = !inReach ? (outOfReach ? Plan::TooFar : Plan::NoNeighbor) : noSupport ? Plan::NoSupport : Plan::State;
@@ -959,7 +959,7 @@ void readBack() {
                     refused = Refused{it->cell, "", std::chrono::steady_clock::now()};
                     log(std::format("{},{},{} holds {} after the placement, not the ghost's {} ({}; clicked {},{},{}; {}{})",
                                     it->cell.x, it->cell.y, it->cell.z, name, it->wantName,
-                                    name == it->wantName ? firstDifference(states, it->wantStates) : "other block", it->from.x,
+                                    sameBlockKind(name, it->wantName) ? firstDifference(states, it->wantStates) : "other block", it->from.x,
                                     it->from.y, it->from.z, distances, it->swapped ? "; after a swap" : ""));
                 }
 #ifdef LAMIUM_ASSIST_TRACE

@@ -164,4 +164,83 @@ void assistPlanTests() {
         check(recordedOutline(boxes, {4, 70, -3}, &grassBlock) == &boxes[0], "assist aim: the box of the aimed ghost's block is taken");
         check(!recordedOutline(boxes, {4, 70, -3}, &stoneBlock), "assist aim: a box of another block (stale, another placement) is not taken");
     }
+
+    // L-496: on/off block names are one kind, and states the world or a
+    // later use changes never refuse the placement.
+    States litTorch{{"torch_facing_direction", "west"}};
+    States unlitTorch{{"torch_facing_direction", "west"}};
+    check(placesAs("minecraft:redstone_torch", litTorch, "minecraft:unlit_redstone_torch", unlitTorch)
+              && placesFirst("minecraft:redstone_torch", litTorch, "minecraft:unlit_redstone_torch", unlitTorch),
+        "L-496: an unlit torch ghost takes the lit torch it places");
+    States otherTorch{{"torch_facing_direction", "east"}};
+    check(!placesAs("minecraft:redstone_torch", otherTorch, "minecraft:unlit_redstone_torch", unlitTorch)
+              && !placesFirst("minecraft:redstone_torch", otherTorch, "minecraft:unlit_redstone_torch", unlitTorch),
+        "L-496: the torch's facing still decides");
+
+    States dropper{{"facing_direction", "1"}, {"triggered_bit", "0"}};
+    States ghostDropper{{"facing_direction", "1"}, {"triggered_bit", "1"}};
+    check(placesAs("minecraft:dropper", dropper, "minecraft:dropper", ghostDropper)
+              && placesFirst("minecraft:dropper", dropper, "minecraft:dropper", ghostDropper),
+        "L-496: an untriggered dropper counts as the triggered ghost");
+    check(!placesAs("minecraft:dropper", {{"facing_direction", "0"}, {"triggered_bit", "0"}}, "minecraft:dropper", ghostDropper),
+        "L-496: the dropper's facing still decides");
+
+    States crafter{{"orientation", "down_east"}, {"crafting", "0"}, {"triggered_bit", "0"}};
+    States ghostCrafter{{"orientation", "down_east"}, {"crafting", "1"}, {"triggered_bit", "1"}};
+    check(placesAs("minecraft:crafter", crafter, "minecraft:crafter", ghostCrafter)
+              && placesFirst("minecraft:crafter", crafter, "minecraft:crafter", ghostCrafter),
+        "L-496: a quiet crafter counts as the crafting ghost");
+    check(!placesAs("minecraft:crafter", {{"orientation", "up_north"}, {"crafting", "0"}, {"triggered_bit", "0"}},
+                    "minecraft:crafter", ghostCrafter),
+        "L-496: the crafter's orientation still decides");
+
+    check(placesFirst("minecraft:unpowered_repeater", repeater, "minecraft:powered_repeater", slowRepeater)
+              && !placesAs("minecraft:unpowered_repeater", repeater, "minecraft:powered_repeater", slowRepeater)
+              && usesAfter("minecraft:unpowered_repeater", repeater, "minecraft:powered_repeater", slowRepeater)
+              && nextFinish("minecraft:unpowered_repeater", repeater, "minecraft:powered_repeater", slowRepeater).kind
+                  == FinishStep::Use,
+        "L-496: a powered slow repeater is placed unpowered, then used");
+    check(nextFinish("minecraft:unpowered_repeater", slowRepeater, "minecraft:powered_repeater", slowRepeater).kind
+                  == FinishStep::Done
+              && nextFinish("minecraft:powered_repeater", slowRepeater, "minecraft:powered_repeater", slowRepeater).kind
+                  == FinishStep::Done
+              && placesAs("minecraft:unpowered_repeater", slowRepeater, "minecraft:powered_repeater", slowRepeater),
+        "L-496: either form at the ghost's delay is done");
+    check(placesFirst("minecraft:unpowered_comparator", comparator, "minecraft:powered_comparator", subtract)
+              && usesAfter("minecraft:unpowered_comparator", comparator, "minecraft:powered_comparator", subtract)
+              && nextFinish("minecraft:unpowered_comparator", comparator, "minecraft:powered_comparator", subtract).kind
+                  == FinishStep::Use,
+        "L-496: a powered subtracting comparator is placed unpowered, then used");
+    check(placesAs("minecraft:redstone_lamp", {}, "minecraft:lit_redstone_lamp", {}),
+        "L-496: a lit lamp ghost takes the lamp it places");
+
+    check(placesFirst("minecraft:daylight_detector", {}, "minecraft:daylight_detector_inverted", {})
+              && !placesAs("minecraft:daylight_detector", {}, "minecraft:daylight_detector_inverted", {})
+              && usesAfter("minecraft:daylight_detector", {}, "minecraft:daylight_detector_inverted", {})
+              && nextFinish("minecraft:daylight_detector", {}, "minecraft:daylight_detector_inverted", {}).kind
+                  == FinishStep::Use
+              && nextFinish("minecraft:daylight_detector_inverted", {}, "minecraft:daylight_detector_inverted", {}).kind
+                  == FinishStep::Done,
+        "L-496: an inverted detector is placed normal, then inverted by use");
+
+    States rail{{"rail_direction", "0"}, {"rail_data_bit", "0"}};
+    States poweredRail{{"rail_direction", "0"}, {"rail_data_bit", "1"}};
+    check(placesAs("minecraft:golden_rail", rail, "minecraft:golden_rail", poweredRail)
+              && placesFirst("minecraft:golden_rail", rail, "minecraft:golden_rail", poweredRail),
+        "L-496: an unpowered rail counts as the powered ghost");
+    check(!placesAs("minecraft:golden_rail", {{"rail_direction", "1"}, {"rail_data_bit", "0"}}, "minecraft:golden_rail",
+                    poweredRail),
+        "L-496: the rail's direction still decides");
+
+    check(placesAs("minecraft:cauldron", {{"cauldron_liquid", "water"}, {"fill_level", "0"}}, "minecraft:cauldron",
+                   {{"cauldron_liquid", "lava"}, {"fill_level", "6"}})
+              && placesAs("minecraft:campfire", {{"extinguished", "0"}}, "minecraft:campfire", {{"extinguished", "1"}})
+              && placesAs("minecraft:copper_bulb", {{"lit", "0"}, {"powered_bit", "0"}}, "minecraft:copper_bulb",
+                          {{"lit", "1"}, {"powered_bit", "1"}})
+              && placesAs("minecraft:oak_leaves", {{"persistent_bit", "1"}}, "minecraft:oak_leaves",
+                          {{"persistent_bit", "0"}}),
+        "L-496: contents, fire, power and leaves decay are fixed after placing");
+    check(!placesAs("minecraft:oak_log", {{"pillar_axis", "x"}}, "minecraft:oak_log", {{"pillar_axis", "y"}})
+              && !placesFirst("minecraft:oak_log", {{"pillar_axis", "x"}}, "minecraft:oak_log", {{"pillar_axis", "y"}}),
+        "L-496: the log's axis is the placement's");
 }

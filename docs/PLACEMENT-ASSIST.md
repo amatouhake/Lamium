@@ -94,8 +94,13 @@ Decided by the maintainer on 2026-11-28.
 - **Finishing the state** (L-437, maintainer 2026-11-30). The press that
   places the block also brings it to the ghost's state by hand's means:
   using it (a repeater's delay, a comparator's mode, open on doors,
-  trapdoors and gates; not iron) or placing more of the item into the cell
+  trapdoors and gates; not iron, a daylight detector's inversion) or
+  placing more of the item into the cell
   (the other slab, candles, sea pickles, turtle eggs, snow layers).
+  A ghost saved in a block's on form (a powered repeater, a lit lamp, an
+  inverted daylight detector: the Check's Lit name pairs in
+  `CheckRules.h`) is placed in its off form and left to power, or used
+  once for the daylight detector (L-496).
   `placesFirst` lets the placement start such a ghost, `nextFinish` names
   each next step from the block now in the cell; each waits until the block
   is seen to change (8 auth inputs at most, 10 steps). A block already in
@@ -129,9 +134,12 @@ Decided by the maintainer on 2026-11-28.
   side faces clicked at a quarter and three quarters high, top and bottom
   in the middle) under thirteen looks (the player's own, then the four
   facings level, looking down and looking up), unfaked ones first;
-  `placesAs`, the ghost match that leaves derived states (a stair's
-  corner, wall connections, open, powered, growth) to the neighbors and
-  later use; `turnedMove`/`keysOf`/`viewOf` for the faked auth input.
+  `placesAs`, the ghost match that treats the Check's Lit on/off name
+  pairs as one block (`sameBlockKind`) and leaves derived states (a
+  stair's corner, wall connections, open, powered, signal, crafting,
+  contents and fill, growth) to the neighbors, the world and later use,
+  while facing, axis, half, hinge and counts stay the placement's;
+  `turnedMove`/`keysOf`/`viewOf` for the faked auth input.
 - `src/features/schematic/PlacementAssist.cpp` (game glue, the `Placement
   assist` feature row): `takePress` (from the build hooks and from
   `useItem` with no block hit) finds the ghost with the ghost pick's ray

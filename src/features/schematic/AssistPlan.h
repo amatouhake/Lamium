@@ -13,6 +13,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "features/schematic/CheckRules.h"
 
 namespace lamium::schematic::assist {
 // Faces as the game numbers them: 0 down, 1 up, 2 north (-z), 3 south (+z),
@@ -95,18 +96,45 @@ inline bool clickInReach(std::array<double, 3> eye, std::array<int, 3> neighbor,
 }
 
 using States = std::map<std::string, std::string>;
+// On/off forms of one block (the check's Lit name rules) count as the same
+// block: power or use changes one into the other, never a replace.
+inline bool sameBlockKind(std::string_view actualName, std::string_view ghostName) {
+    return rules::sameType(actualName, ghostName, rules::Lit);
+}
+// The one Lit pair whose on form is not power but a use: a daylight
+// detector inverted by hand.
+inline bool needsInvert(std::string_view actualName, std::string_view ghostName) {
+    return actualName == "minecraft:daylight_detector" && ghostName == "minecraft:daylight_detector_inverted";
+}
 // States a placement does not decide: the neighbors set them (a stair's
-// corner, a wall's connections), or later use and redstone do (open,
-// powered, signal, growth). A ghost differing only in these still counts as
+// corner, a wall's connections), later use and redstone do (open, powered,
+// signal, crafting), or contents, growth and the world change them without
+// breaking the block. A ghost differing only in these still counts as
 // placed; the Check judges them as usual.
 inline bool derivedState(std::string_view name) {
+    // The check's signal and growth states: power and time, never placement.
+    if (rules::ignoredState(name, rules::Signal | rules::Growth)) return true;
     static constexpr std::string_view names[] = {
+        // Neighbor connections and post-placement shape.
         "minecraft:corner", "wall_post_bit", "wall_connection_type_east", "wall_connection_type_north",
-        "wall_connection_type_south", "wall_connection_type_west", "redstone_signal", "powered_bit", "open_bit",
-        "in_wall_bit", "toggle_bit", "output_lit_bit", "output_subtract_bit", "age", "growth", "age_bit",
-        "attached_bit", "disarmed_bit", "suspended_bit", "button_pressed_bit", "occupied_bit",
+        "wall_connection_type_south", "wall_connection_type_west", "open_bit", "in_wall_bit", "toggle_bit",
+        "output_subtract_bit", "attached_bit", "disarmed_bit", "suspended_bit", "occupied_bit",
         // A fence's connections follow its neighbors (2026-11-28 run).
-        "minecraft:connection_east", "minecraft:connection_north", "minecraft:connection_south", "minecraft:connection_west"};
+        "minecraft:connection_east", "minecraft:connection_north", "minecraft:connection_south",
+        "minecraft:connection_west",
+        // Mechanism, power and world state the placement does not set.
+        "crafting", "lit", "active", "bloom", "can_summon", "creaking_heart_state", "natural", "ominous",
+        "trial_spawner_state", "vault_state", "conditional_bit", "stability", "stability_check", "update_bit",
+        "persistent_bit", "covered_bit", "drag_down", "explode_bit", "infiniburn_bit",
+        // Contents, fill, charge, moisture, fire and wear changed later.
+        "fill_level", "cauldron_liquid", "composter_fill_level", "bookshelf_occupied_slots",
+        "brewing_stand_slot_a_bit", "brewing_stand_slot_b_bit", "brewing_stand_slot_c_bit", "honey_level",
+        "respawn_anchor_charge", "end_portal_eye_bit", "extinguished", "bite_counter", "moisturized_amount",
+        "brushed_progress", "rehydration_level", "cracked_state", "item_frame_map_bit", "item_frame_photo_bit",
+        // Plants and dripstone the neighbors or the world shape.
+        "dripstone_thickness", "big_dripleaf_head", "big_dripleaf_tilt", "tip",
+        "pale_moss_carpet_side_east", "pale_moss_carpet_side_north", "pale_moss_carpet_side_south",
+        "pale_moss_carpet_side_west"};
     for (auto n : names)
         if (n == name) return true;
     return false;
@@ -123,7 +151,7 @@ inline bool ignoredState(std::string_view ghostName, std::string_view state) {
 // Whether `predicted` (what the placement would make) counts as the ghost's
 // block: the same block, and every state the placement decides equal.
 inline bool placesAs(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
-    if (predictedName != ghostName) return false;
+    if (!sameBlockKind(predictedName, ghostName) || needsInvert(predictedName, ghostName)) return false;
     for (auto const& [name, value] : ghost) {
         if (ignoredState(ghostName, name)) continue;
         auto found = predicted.find(name);
@@ -175,7 +203,7 @@ inline std::optional<CountState> countState(std::string_view block, States const
 // every state the placement decides equal, a count not above the ghost's.
 inline bool placesFirst(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
     if (doubleSlab(ghostName)) return predictedName == singleSlabOf(ghostName);
-    if (predictedName != ghostName) return false;
+    if (!sameBlockKind(predictedName, ghostName)) return false;
     auto const count = countState(predictedName, predicted), wanted = countState(ghostName, ghost);
     if (count.has_value() != wanted.has_value() || (count && count->value > wanted->value)) return false;
     for (auto const& [name, value] : ghost) {
@@ -202,7 +230,8 @@ inline std::pair<int, int> itemsInCell(std::string_view blockName, States const&
 }
 // Whether the press uses the block after placing it.
 inline bool usesAfter(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
-    if (predictedName != ghostName) return false;
+    if (!sameBlockKind(predictedName, ghostName)) return false;
+    if (needsInvert(predictedName, ghostName)) return true;
     for (auto const& [name, value] : ghost)
         if (usedLater(ghostName, name)) {
             auto found = predicted.find(name);
@@ -224,10 +253,10 @@ inline FinishStep nextFinish(std::string_view blockName, States const& block, st
         // The second slab goes on the first's open side.
         return {FinishStep::Add, static_cast<unsigned char>(half != block.end() && half->second == "top" ? 0 : 1)};
     }
-    if (blockName != ghostName) return {FinishStep::Stuck};
+    if (!sameBlockKind(blockName, ghostName)) return {FinishStep::Stuck};
     auto const count = countState(blockName, block), wanted = countState(ghostName, ghost);
     if (count.has_value() != wanted.has_value()) return {FinishStep::Stuck};
-    bool use = false;
+    bool use = needsInvert(blockName, ghostName);
     for (auto const& [name, value] : ghost) {
         auto found = block.find(name);
         bool const same = found != block.end() && found->second == value;
