@@ -200,6 +200,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Bugs
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
+- [L-496](backlog/L-496.md) Placement assist refuses some redstone parts depending on their power (Bug / Research): Open, not reproduced (player feedback relayed by the maintainer 2026-12-19)
+- [L-497](backlog/L-497.md) Schematic ghost of a lava cauldron looks like water (Bug / Research): Open, not reproduced (player feedback relayed by the maintainer 2026-12-19)
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
 - [L-492](backlog/L-492.md) Schematic ghosts vanish at 100% opacity with the Arke shader pack (Bug / Research): Open, not reproduced (player feedback relayed by the maintainer 2026-12-18)
 
