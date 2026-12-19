@@ -73,6 +73,8 @@
 #include "features/inspection/render/ItemIcon.h"
 #include "features/information/PlayerList.h"
 #include "features/information/InventoryHud.h"
+#include "features/inspection/ShulkerSlotItem.h"
+#include "features/inspection/SlotItem.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/PlayerInventory.h"
 #include "features/map/RadarFaces.h"
@@ -1413,6 +1415,17 @@ std::optional<ui::hud_editor::Box> drawInventoryGrid(MinecraftUIRenderContext& c
         }
     inspection::render::drawItemIcons(context, icons, 17);
     for (auto [stack, icon] : drawn) slotDecorations(context, *stack, icon, z);
+    // A shulker box's only kind of item in its corner, as in the game's slots (L-494).
+    auto const snapshot = Runtime::instance().snapshot();
+    if (snapshot->inspection.containerPreviews && snapshot->inspection.shulkerSlotItem) {
+        std::vector<inspection::render::IconAt> corners;
+        for (auto [stack, icon] : drawn)
+            if (auto const* inside = inspection::slot_item::shownFor(*stack)) {
+                auto const at = inspection::slot_item::corner(icon.x, icon.y, icon.w, icon.h);
+                corners.push_back({inside, at.x, at.y, at.size / 16});
+            }
+        if (!corners.empty()) inspection::render::drawItemIcons(context, corners, 17);
+    }
     context.flushText(0, std::nullopt);
     return ui::hud_editor::Box{placement.x, placement.y, boxW, boxH};
 }

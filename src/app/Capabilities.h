@@ -14,7 +14,7 @@ enum class Id {
     SchematicBlend, SchematicActorLight, SchematicCreativePick,
     InventoryDiagnostics, LanguageDiagnostics, SneakPlacement, NoteBlockSounds,
     NoteBlockInstrument, BookPastePages, BlockHighlight, PaperDollPosition, ScoreboardPosition, EnchantOrder, BossBarPosition,
-    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, SwiftMining, Count
+    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, SwiftMining, ShulkerSlotItem, Count
 };
 enum class Impact { None, Partly, Fully };
 enum class Stage : std::uint8_t { Waiting, Ready, Stopped, Failed };
@@ -93,6 +93,8 @@ inline constexpr auto definitions = std::to_array<Definition>({
     {Id::BeaconLevels, "Beacon range (a beacon's pyramid level)", "shapes", "capability.BeaconLevels", Impact::Partly, true, true},
     // Read straight from GameMode's member (L-493); without it breaking stays at the game's pace.
     {Id::SwiftMining, "Swift mining (post-break cooldown)", "swiftMining", "capability.SwiftMining", Impact::Fully, true, true},
+    // Read straight from InventoryItemRenderer and its UIControl (L-494); without it no slot shows a box's item.
+    {Id::ShulkerSlotItem, "Shulker box item in its slot (slot item renderers)", "previews", "capability.ShulkerSlotItem", Impact::Partly, true, true},
 });
 inline constexpr size_t count = static_cast<size_t>(Id::Count);
 static_assert(definitions.size() == count);

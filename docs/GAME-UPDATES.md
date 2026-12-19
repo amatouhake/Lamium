@@ -145,6 +145,7 @@ the package/SDK loader-policy alignment in CI.
 | Hitboxes (Ender Dragon parts) | `WorldOverlay.cpp` `dragonParts` (`EnderDragon::mHead`, `mNeck`, `mBody`, `mTail1`..`mTail3`, `mWing1`, `mWing2`, world-space boxes, L-30) | the dragon drawn as one white box with an eye and look line | every other hitbox |
 | Beacon range (a beacon's pyramid level) | `BeaconRange.cpp` (`BeaconBlockActor::mNumLevels`; the nearest one from `BlockSource::fetchBlockEntities`, L-173) | the Beacon range key makes no shape and says the level can't be read | Shapes, every other key |
 | Swift mining (post-break cooldown) | `MiningSession.cpp` `destroyCooldownImposed` (`GameMode::mNoDestroyUntil` read as the post-break cooldown, L-493) | breaking stays at the game's pace, Swift mining does nothing | the destroy calls themselves (Tool switch, Tool protection, Breaking restriction) |
+| Shulker box item in its slot (slot item renderers) | `ShulkerSlotItem.cpp` `ShulkerSlotCorner` (`InventoryItemRenderer::mItemInstance` as the drawn item's kind; the owner `UIControl`'s `mCachedPosition`, `mSize`, `findAllCollectionIndices` and `findCollectionIndex`; the real stack from `ContainerManagerController::getItemStack` or the player's inventory, L-494) | no corner icon in the game's slots | the Inventory HUD's corner icons, every preview |
 | Item details (item data reads) | `Inspection.cpp` (`Item::mTags`, `ItemStackBase::mUserData`, `Item::mMaxUseDuration`, burn and use times in the item's components, `getCooldownDuration`, the suspicious stew's effect) | the tooltip has no stew effect, property values, ID, tags or NBT lines | the game's tooltip, durability numbers, food values; the work penalty line has its own row |
 | Map colors of add-on blocks (block material instances) | `Minimap.cpp` `topMaterial` (the game's `type_id<void, BlockMaterialInstancesComponent>` id, resolved by name with `SymbolView`, `BlockComponentStorage::_findComponentBase` on the state then the type, `mMaterials` "up"/"*" and their `mTextureName` and `mTintMethod`, resolved with `BlockGraphics::getTextureUVCoordinateSet`) | an add-on block whose `BlockGraphics` texture is missing is drawn in the game's map color | every other map color, vanilla blocks |
 | English Search (enchanted books' enchantments) | `EnglishSearch.cpp` `storedEnchantNames` (`constructItemEnchantsFromUserData`, `Enchant::mEnchants`, `mEnchantType`, `mDescription`, `mStringId`) | Creative search does not find an enchanted book by its enchantments' names | English names and IDs of items, the book's own name |
@@ -447,6 +448,18 @@ its own name and ID only.
 Hooks: `ContainerSlotHoveredHook`, `CraftingSlotHoveredHook`, `ContainerSlotUnhoveredHook`, `ContainerScreenLeaveHook`
 Meaning: hover events arrive per slot with the container's collection names.
 
+### `src/features/inspection/ShulkerSlotItem.cpp`
+Hooks: `ShulkerSlotCorner`
+Meaning: every item in a game slot (the HUD's hotbar, inventory and
+container screens) is drawn by an `InventoryItemRenderer`, in its owner
+control's cached box, a shulker box in pass 0 of one; its `mItemInstance`
+names the item but carries no user data (seen 2026-12-19). After the
+game's call, a slot drawing a shulker box records that box with the
+collection and index its control or a parent knows; Inspection's last
+after-render listener reads the real stack there and draws the corners.
+The box's `Items` tags are read as the container previews read them
+(`Name`, `Damage`).
+
 ### `src/features/inspection/Inspection.cpp`
 Hooks: `ShulkerContentsText`, `DurabilityHovertext`, `TooltipFontDraw`, `TooltipPainter`, `BundlePanelHide`
 Meaning: the hover text's line layout and the placeholder glyph line the
@@ -460,7 +473,8 @@ and `mBoxDimensions`; the bundle's own tooltip is the panel named
 `bundle_cursor_tooltip`. While the recipe list shows, `TooltipPainter`
 skips the game's call and makes it again with the same renderer, control
 and pass from the last after-render listener of that screen: a later call
-in the same frame is taken to draw the same tooltip. `BundlePanelHide`
+in the same frame is taken to draw the same tooltip; so does it while a
+shulker box's slot item waits to be drawn after the screen (L-494). `BundlePanelHide`
 makes `bundle_cursor_tooltip` invisible for a container screen's
 `ScreenView::render` and restores it; Lamium's box in its place reads
 `ActiveBundleData::mSelectedCollectionIndex` as a cell of the panel's grid

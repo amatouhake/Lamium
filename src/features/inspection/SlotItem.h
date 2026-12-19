@@ -1,0 +1,32 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <span>
+#include <string_view>
+
+// L-494: a shulker box that holds one kind of item shows that item small in the corner of its slot.
+namespace lamium::inspection::slot_item {
+// One stack the box's `Items` list stores: its id and data value, which choose its icon.
+struct Stored {
+    std::string_view name;
+    int damage = 0;
+};
+// Every stored stack is one kind: the same id and data value, so the same icon. Names, enchantments and counts are
+// not looked at. An empty box, or an entry with no id, shows nothing.
+inline bool oneKind(std::span<Stored const> stored) {
+    if (stored.empty()) return false;
+    auto const& first = stored.front();
+    return std::all_of(stored.begin(), stored.end(), [&](Stored const& s) {
+        return !s.name.empty() && s.name == first.name && s.damage == first.damage;
+    });
+}
+struct Corner {
+    float x, y, size;
+};
+// Half the slot icon's box, in its bottom-right corner, where a stack's count goes (a box never stacks). Whole GUI
+// units, as slot icons are drawn.
+inline Corner corner(float x, float y, float width, float height) {
+    float const size = std::max(1.f, std::round(std::min(width, height) / 2));
+    return {std::round(x + width) - size, std::round(y + height) - size, size};
+}
+}

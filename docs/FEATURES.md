@@ -399,11 +399,16 @@ build them.
 
 Inside the game's item tooltip. With Item details off the tooltip is the game's own and
 its switches keep their values; a Shulker Box's contents grid still shows then. Container
-previews has three switches: Shulker Box previews, Bundle previews and one "Show empty
-ones" for both.
+previews has four switches: Shulker Box previews, Bundle previews, one "Show empty
+ones" for both, and a Shulker Box's only item in its slot.
 
 - A Shulker Box's contents inside the game's tooltip, under its text, as the box's 3 x 9
   grid in place of the game's list.
+- A Shulker Box that holds one kind of item shows that item small in the bottom-right
+  corner of its slot, so it reads without hovering: in the hotbar, the game's inventory
+  and container screens, and the Inventory HUD. An empty box, or one with two kinds or
+  more, shows nothing there. On a game version Lamium has not checked, only the
+  Inventory HUD shows it.
 - A Bundle: one box in the place of the game's bundle panel, as it looks (name line,
   cells, fullness bar and the chosen item's name above), with every stack, newest first.
   The wheel still chooses the stack the next right click takes out, among the stacks the

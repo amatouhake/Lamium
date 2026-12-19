@@ -685,6 +685,7 @@ Inspect shulker box or bundle contents on hover.
 | Shulker box previews | On | Show a shulker box's contents inside its tooltip, in place of the game's list. |
 | Bundle previews | On | Show a bundle's contents inside its tooltip, in place of the game's own box. |
 | Show empty ones | On | Show the empty cells of an empty shulker box or Bundle too. |
+| Shulker box's only item in its slot | On | When a shulker box holds only one kind of item, show that item small in the bottom-right corner of its slot: in the hotbar, the game's inventory and container screens, and the Inventory HUD. |
 
 #### Item details
 
