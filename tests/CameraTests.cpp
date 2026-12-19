@@ -21,6 +21,10 @@ int main() try {
     automationInputTests();
     extern void autoClickTests();
     autoClickTests();
+    extern void swiftMiningTests();
+    swiftMiningTests();
+    extern void miningTimingTests();
+    miningTimingTests();
     extern void detachedLookTests();
     detachedLookTests();
     extern void detachedCameraMotionTests();

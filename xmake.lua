@@ -225,6 +225,12 @@ option("assist_timing_trace")
     set_description("L-440 research: log each placement assist press's time to the hand, the send and the block seen")
 option_end()
 
+option("mining_timing_trace")
+    set_default(false)
+    set_showmenu(true)
+    set_description("L-493 research: log each block mined, its time from the first start to the break, its starts and attack presses, the tool, effects and Auto attack mode")
+option_end()
+
 option("camera_position_probe")
     set_default(false)
     set_showmenu(true)
@@ -256,6 +262,7 @@ target("Lamium")
     if has_config("placement_trace") then add_defines("LAMIUM_PLACEMENT_TRACE") end
     if has_config("assist_trace") then add_defines("LAMIUM_ASSIST_TRACE") end
     if has_config("assist_timing_trace") then add_defines("LAMIUM_ASSIST_TIMING") end
+    if has_config("mining_timing_trace") then add_defines("LAMIUM_MINING_TIMING") end
     if has_config("sneak_trace") then add_defines("LAMIUM_SNEAK_TRACE") end
     if has_config("research_trace") then add_defines("LAMIUM_RESEARCH_TRACE") end
     if has_config("world_probe") then add_defines("LAMIUM_WORLD_PROBE") end

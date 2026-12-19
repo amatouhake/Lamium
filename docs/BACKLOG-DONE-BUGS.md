@@ -2,6 +2,7 @@
 
 Finished, closed and parked Bugs items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-492](backlog/done/L-492.md) Schematic ghosts vanish at 100% opacity with the Arke shader pack
 - [L-227](backlog/done/L-227.md) FreeCamera outside the loaded area shows only the sky
 - [L-456](backlog/done/L-456.md) Map faces and rims drawn on whole GUI units
 - [L-446](backlog/done/L-446.md) The player's eye position is 0.1 off the game's pick ray

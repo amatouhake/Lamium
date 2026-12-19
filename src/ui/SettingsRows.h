@@ -42,7 +42,7 @@ inline constexpr std::string_view recipesPlan[] = {"recipes", "plan", "stores", 
 inline constexpr std::string_view handsEquipment[] = {"toolSwitch", "weaponSwitch", "handRestock", "fakeOffhand", "offhandSwap",
     "deathRestore", "toolGuard", "elytraSwap"};
 inline constexpr std::string_view actions[] = {"restrictions", "permanentSneak", "permanentSprint", "edgeGuard", "sneakPlacement",
-    "periodicAttack", "periodicUse"};
+    "periodicAttack", "periodicUse", "swiftMining"};
 inline constexpr std::string_view general[] = {"settings", "gameLanguage", "savedData", "skipServerPacks", "calculator"};
 }
 inline constexpr auto groups = std::to_array<GroupInfo>({
@@ -118,6 +118,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"elytraSwap", "feature.elytraSwap", "help.elytraSwap", "interaction.elytraSwap", false, input::Action::ElytraSwap},
     {"periodicAttack", "feature.periodicAttack", "help.periodicInput", "interaction.autoAttack", false, input::Action::PeriodicAttack},
     {"periodicUse", "feature.periodicUse", "help.periodicInput", "interaction.autoUse", false, input::Action::PeriodicUse},
+    {"swiftMining", "feature.swiftMining", "help.swiftMining", "interaction.swiftMining", false, input::Action::SwiftMining},
     {"infoHud", "feature.infoHud", "help.infoHud", "information.hud", false, input::Action::InfoHud},
     {"targetInfo", "feature.targetInfo", "help.targetInfo", "information.target", false, input::Action::TargetInfo},
     {"playerList", "feature.playerList", "help.playerList", "", false, input::Action::PlayerList},
