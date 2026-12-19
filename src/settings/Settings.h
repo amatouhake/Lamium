@@ -92,6 +92,7 @@ struct Settings {
         bool shulkerPreviews = true;
         bool bundlePreviews = true;
         bool emptyPreviews = true; // One for both kinds (L-448, 2026-12-08)
+        bool shulkerSlotItem = true; // A shulker box's only kind of item in its slot's corner (L-494)
         bool durability = true;
         bool foodValues = true; // Hunger and saturation gain on hovered food (L-64)
         bool workPenalty = true; // An item's anvil work penalty in its tooltip (L-319)
