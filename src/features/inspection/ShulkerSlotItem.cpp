@@ -91,9 +91,12 @@ bool wanted() {
     return settings->inspection.containerPreviews && settings->inspection.shulkerSlotItem;
 }
 // A slot's item is drawn in its renderer's control, whose cached box is where the game places it this frame.
+// Asked by the hook before it reads the renderer's item: on an unverified game nothing of it is read.
+bool recording() {
+    return recorded.size() < recordedLimit && wanted() && versionSensitiveAllowed(capabilities::Id::ShulkerSlotItem);
+}
 void record(ItemStack const& drawn, UIControl& owner) {
-    if (recorded.size() >= recordedLimit || !boxKind(drawn)) return;
-    if (!wanted() || !versionSensitiveAllowed(capabilities::Id::ShulkerSlotItem)) return;
+    if (!boxKind(drawn)) return;
     if (owner.mCachedPositionDirty) owner._setCachedPosition();
     glm::vec2 const at = *owner.mCachedPosition, size = *owner.mSize;
     if (!(size.x > 0 && size.y > 0)) return;
@@ -121,7 +124,7 @@ LL_TYPE_INSTANCE_HOOK(ShulkerSlotCorner, ll::memory::HookPriority::Normal, Inven
     int pass) {
     origin(context, client, owner, pass);
     if (pass != 0) return;
-    try { record(*this->mItemInstance, owner); } catch (...) {}
+    try { if (recording()) record(*this->mItemInstance, owner); } catch (...) {}
 }
 ItemStack const* shownFor(ItemStackBase const& box) {
     if (box.isNull() || !box.mItem || !box.mUserData) return nullptr;
