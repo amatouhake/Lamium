@@ -75,6 +75,8 @@ int main() try {
     playerListTests();
     extern void inventoryHudTests();
     inventoryHudTests();
+    extern void slotItemTests();
+    slotItemTests();
     extern void connectedTexturesTests();
     connectedTexturesTests();
     extern void blockHighlightTests();
