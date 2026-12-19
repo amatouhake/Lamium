@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist with powered redstone parts and on/off pairs checked in game (2026-12-20, L-496)
+
+`fb20b940` on `main`, clean build, DLL SHA-256
+`58E7E6D2CD71F20EF081F10B7E5B54FDBA747898761D97BB7E322156B8648F80`,
+1.26.60.05 Dev, by the maintainer: an unlit redstone torch, a triggered
+crafter, a triggered upward dropper (when standing above it, matching
+vanilla's vertical-facing distance rule, both via creative give and from
+inventory), a powered repeater (delay finished), a powered comparator
+(subtract mode finished), a lit redstone lamp and an inverted daylight
+detector (auto-inverted via Use) all placed; an oak log axis mismatch
+stayed refused until a Z-neighbor was clicked. Servers and multi-aux
+variant picks not re-checked in this run.
+
 ## Cauldron ghost contents checked in game (2026-12-20, L-497)
 
 `7344a7a7` on `main`, clean build, DLL SHA-256
