@@ -21,6 +21,8 @@ int main() try {
     automationInputTests();
     extern void autoClickTests();
     autoClickTests();
+    extern void miningTimingTests();
+    miningTimingTests();
     extern void detachedLookTests();
     detachedLookTests();
     extern void detachedCameraMotionTests();
