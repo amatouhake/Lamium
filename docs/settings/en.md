@@ -882,27 +882,33 @@ While on, a held item used on a chest, door, lever or other interactive block is
 
 State: Off
 
-Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it. Servers may treat very fast input as cheating.
+Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it.
 
 | Setting | Default | Description |
 |---|---|---|
 | Mode | Periodic | Periodic clicks every few ticks. Hold keeps the button pressed. Fast click clicks several times per tick (always, or only while you hold the button). |
 | Periodic interval | 10 tick (0.50 s) | Ticks between Periodic clicks (1 tick = 0.05 s). Range: 1 to 1200 |
-| Clicks per tick | 1 (20/s) | Clicks per tick while Fast click is on and the button is held. Servers may treat very fast input as cheating. Range: 1 to 10 |
+| Clicks per tick | 1 (20/s) | Clicks per tick while Fast click is on and the button is held. Range: 1 to 10 |
 | Fast click only while the button is held | Off | On: Fast click clicks only while you hold the button. Off: it clicks all the time while switched on, like the other modes. |
 
 #### Auto use
 
 State: Off
 
-Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it. Servers may treat very fast input as cheating.
+Clicks automatically in the chosen mode while on; your own clicks take priority and menus pause it.
 
 | Setting | Default | Description |
 |---|---|---|
 | Mode | Periodic | Periodic clicks every few ticks. Hold keeps the button pressed. Fast click clicks several times per tick (always, or only while you hold the button). |
 | Periodic interval | 10 tick (0.50 s) | Ticks between Periodic clicks (1 tick = 0.05 s). Range: 1 to 1200 |
-| Clicks per tick | 1 (20/s) | Clicks per tick while Fast click is on and the button is held. Servers may treat very fast input as cheating. Range: 1 to 10 |
+| Clicks per tick | 1 (20/s) | Clicks per tick while Fast click is on and the button is held. Range: 1 to 10 |
 | Fast click only while the button is held | Off | On: Fast click clicks only while you hold the button. Off: it clicks all the time while switched on, like the other modes. |
+
+#### Swift mining
+
+State: Off
+
+While you hold attack, each broken block is followed by one release and re-press, so the next block starts without the game's usual pause. Also in creative.
 
 ### Hands and equipment
 

@@ -185,6 +185,7 @@ LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
         cooldownLine("start", pos, cdBefore, timingCooldown(*this), before, static_cast<float const&>(mDestroyProgress), destroyed);
     }
     inventory::tools::mined(destroyed);
+    if (destroyed) periodic::swiftMined();
     return result;
 }
 LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMode,
@@ -209,6 +210,7 @@ LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMo
                 static_cast<float const&>(mDestroyProgress), destroyed);
         }
         inventory::tools::mined(destroyed);
+        if (destroyed) periodic::swiftMined();
         return result;
     }
     case Step::Keep: destroyed = false; return true;

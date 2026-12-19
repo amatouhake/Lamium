@@ -5,7 +5,9 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 **Auto attack** and **Auto use** (L-34) press the attack or use button for
 the player: periodically, held down, or as fast clicks. **Permanent sneak**
 and **Permanent sprint** (L-43) keep sneaking or sprinting without holding
-the key. All four ship unbound and without the Experimental badge.
+the key. **Swift mining** (L-493) re-presses once after each broken block
+while the attack button is held. All five ship unbound and without the
+Experimental badge.
 
 | Row | Switch | Keys (action ids) |
 |---|---|---|
@@ -13,6 +15,7 @@ the key. All four ship unbound and without the Experimental badge.
 | Auto use | `interaction.autoUse` (session, never saved) | `periodicuse`, `cycleusemode`, `cycleusetrigger` |
 | Permanent sneak | none saved | `permanentsneak` |
 | Permanent sprint | none saved | `permanentsprint` |
+| Swift mining | `interaction.swiftMining` (saved, default off) | `swiftmining` |
 
 Saved options per action: `attackMode`/`useMode` (by name; an unknown name
 loads as Periodic), `attackTicks`/`useTicks` (1-1200, default 10),
@@ -66,6 +69,21 @@ set of keys.
 - Why this shape: the first version had separate Periodic/Hold/Fast toggles
   plus a parent row without a switch, so it was unclear what was on, and
   stopping on a manual click felt arbitrary.
+
+### Swift mining
+
+Measured in game (L-493, VALIDATION-LOG 2026-12-19): breaking a block sets
+the game's post-break cooldown (`GameMode::mNoDestroyUntil`, now + 250 ms)
+and releasing the attack button clears it. So while the attack button is
+held — physically or by Auto attack — each broken block is followed by one
+release+press pair at the next input update, and continued holding pays no
+cooldown. The pair ends pressed, input a player could produce by hand;
+nothing is held between updates, so nothing can stick. It acts in survival
+and creative, never when the button is not held, and forgets a pending
+re-press with the rest of automation on interrupt. `SwiftMining.h` is the
+pure part (`tests/SwiftMiningTests.cpp`); the pair rides the attack
+button's adapter in `PeriodicInput.cpp` and the break is seen in
+`MiningSession.cpp`, which already hooks the destroy calls.
 
 ### Permanent sneak and sprint
 

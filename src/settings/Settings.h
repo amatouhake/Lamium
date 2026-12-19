@@ -34,6 +34,10 @@ struct Settings {
         // Auto Attack / Auto Use switches: session state, never saved, so a
         // new game never starts clicking by itself.
         bool autoAttack = false, autoUse = false;
+        // Swift mining (L-493): while the attack button is held, a break is
+        // followed by one release+press, clearing the game's post-break
+        // cooldown. Saved: it never holds input by itself.
+        bool swiftMining = false;
         bool breaking = false;
         // Saved, unlike Permanent Sneak: kept through death, dimension
         // changes, world exits and restarts (L-441).

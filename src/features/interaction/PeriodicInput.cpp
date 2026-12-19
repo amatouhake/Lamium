@@ -1,4 +1,5 @@
 #include "features/interaction/PeriodicInput.h"
+#include "features/interaction/SwiftMining.h"
 #include "features/camera/CameraSessions.h"
 #include "features/inventory/FakeOffhand.h"
 #include "app/Runtime.h"
@@ -32,6 +33,7 @@ namespace {
 using Callback = InputHandler::ButtonPressHandler;
 struct Button {
     AutoClick click;
+    SwiftMining swift;
     std::vector<Callback> down, up;
     IClientInstance* client = nullptr;
     unsigned presses = 0, releases = 0;
@@ -43,6 +45,7 @@ ll::event::ListenerPtr tickListener;
 bool enabled = false;
 std::atomic<bool> attackHeld{false};
 std::atomic<unsigned> attackPresses{0};
+std::atomic<bool> swiftBreak{false};
 // Several callbacks may share one press; only an edge counts.
 void attackEdge(bool down) {
     if (attackHeld.exchange(down) != down && down) ++attackPresses;
@@ -119,8 +122,9 @@ LL_TYPE_INSTANCE_HOOK(DestroyOwner, ll::memory::HookPriority::Normal, InputHandl
 }
 void interruptNow() {
     for (auto const& [_, owner] : owners)
-        for (auto& button : owner->buttons) { button.click.forgetHeld(); suspend(button); }
+        for (auto& button : owner->buttons) { button.click.forgetHeld(); suspend(button); button.swift.reset(); }
     attackEdge(false);
+    swiftBreak.store(false);
 }
 // interrupt() arrives from key and mouse events, outside the client tick: the
 // game's callbacks and `owners` wait for the next input update or client tick.
@@ -139,12 +143,17 @@ LL_TYPE_INSTANCE_HOOK(Update, ll::memory::HookPriority::Normal, InputHandler,
     if (found == owners.end()) return;
     auto owner = found->second;
     auto current = ll::service::getClientInstance();
+    if (swiftBreak.exchange(false))
+        for (auto& button : owner->buttons)
+            if (button.attack) button.swift.broken();
     for (auto& button : owner->buttons) {
         auto& click = button.click;
-        if (!click.on() && !click.releaseOwed()) continue;
+        bool serveSwift = button.attack && button.swift.on();
+        if (!click.on() && !click.releaseOwed() && !serveSwift) continue;
         bool owned = current && &current.get() == &primary && button.client == &primary && eligible(primary)
             && primary.getInput() && &primary.getInput()->mInputHandler == this;
         if (!owned) {
+            if (serveSwift) button.swift.reset();
 #ifdef LAMIUM_AUTOMATION_TRACE
             if (!click.isSuspended()) Runtime::instance().self().getLogger().info(
                 "Auto input paused: primary={} armedClient={} eligible={}",
@@ -154,6 +163,8 @@ LL_TYPE_INSTANCE_HOOK(Update, ll::memory::HookPriority::Normal, InputHandler,
             continue;
         }
         for (auto edge : click.update()) emit(button, edge == InputEdge::Press, primary);
+        if (serveSwift)
+            for (auto edge : button.swift.update(attackHeld.load())) emit(button, edge == InputEdge::Press, primary);
     }
 }
 LL_TYPE_INSTANCE_HOOK(ChangeDimension, ll::memory::HookPriority::Normal, LevelRendererPlayer,
@@ -177,7 +188,8 @@ void followSettings() {
             auto& button = owner->buttons[i];
             bool attack = i == 0;
             bool on = enabled && (attack ? value.autoAttack : value.autoUse);
-            if (on && button.client != client) { suspend(button); button.client = client; }
+            if (button.client != client) { suspend(button); button.client = client; }
+            if (attack) button.swift.configure(enabled && value.swiftMining);
             button.click.configure(on, attack ? value.attackMode : value.useMode,
                 static_cast<int>(attack ? value.attackTicks : value.useTicks),
                 static_cast<int>(attack ? value.attackClicks : value.useClicks),
@@ -199,6 +211,7 @@ void endSession() {
     if (!runtime.save(value)) runtime.self().getLogger().error("Could not switch Auto Attack/Use off");
 }
 bool paused(IClientInstance& client) { return !eligible(client); }
+void swiftMined() { swiftBreak.store(true); }
 ButtonState attackButton() { return {attackHeld.load(), attackPresses.load()}; }
 bool sendUseEdge(IClientInstance& client, bool down) {
     auto* input = client.getInput();

@@ -78,4 +78,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Book paste | n/a: ends with the book screen | n/a: ends with the book screen | n/a: one paste |
 | Periodic input | CustomInput | own | CustomInput (presses); the switch stays on, a lock the player set (rule 3) |
 
-Periodic input is started in `Runtime::load()`, outside the table.
+Periodic input is started in `Runtime::load()`, outside the table. Swift
+mining rides on it: its re-press is a release+press pair inside one input
+update, so it never holds input; a pending re-press is forgotten with the
+rest on interrupt.
