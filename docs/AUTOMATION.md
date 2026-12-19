@@ -82,8 +82,12 @@ reads button state per tick, not per input update: the release spans two
 tick boundaries before the press or it is never seen. The pair ends
 pressed, input a player could produce by hand with tick-exact timing. It
 acts in survival and creative, never when the button is not held, forgets a
-pending re-press with the rest of automation on interrupt, and is invisible
-to the press counter, so the breaking restriction keeps its anchor.
+pending re-press with the rest of automation on interrupt — though a pair
+already released always lands its press, unless input ownership is lost,
+where vanilla would not resume either — and is invisible to the press
+counter, so the breaking restriction keeps its anchor. The cooldown read is
+a version-sensitive capability: on an unverified game the feature stays
+off.
 `SwiftMining.h` is the pure part (`tests/SwiftMiningTests.cpp`); the pair
 rides the attack button's adapter in `PeriodicInput.cpp` and the break is
 seen in `MiningSession.cpp`, which already hooks the destroy calls.
