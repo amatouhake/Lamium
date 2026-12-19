@@ -125,6 +125,9 @@ bool liquidShell(BlockTessellator& tessellator, Tessellator& batch, BlockPos con
 // Puts a quad-list batch's quads in `order` (indices of the current quads),
 // moving every vertex stream with its positions.
 void reorderQuads(Tessellator& batch, std::vector<std::uint32_t> const& order);
+// Whether the blended ghost pass is attached and allowed this game version:
+// without it nothing in the blended meshes is drawn.
+bool blendedPassRuns();
 void start();
 void stop();
 // Native language/subpack updates can replace retained resource data.

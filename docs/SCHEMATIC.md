@@ -84,7 +84,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   about the cell's centre (a bed, one model, about its middle), every face kept, aimed at only
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
-  (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. Blended ghosts
+  (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. So do 100% faces whenever the blended pass runs (L-492: the alpha-tested opaque pass vanishes under some shader packs, Arke among them); only without that pass does 100% keep the alpha-tested path. Blended ghosts
   cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity; the three percent sliders step 5% (2026-11-30).
 - Where neighbors' bars meet, only the strongest result's copy is drawn within
   a section, slightly wider to cover the other across sections: wrong block >

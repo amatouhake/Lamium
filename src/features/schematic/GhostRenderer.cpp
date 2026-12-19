@@ -939,7 +939,8 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
 #undef LAMIUM_PERF_LAP
 }
 // The blended meshes (stained glass, honey, slime, liquids, mistake marks,
-// and below 100% opacity every face) in the block entities' alpha pass,
+// and below 100% opacity, or at any while the L-492 trial is on, every
+// face) in the block entities' alpha pass,
 // after the world's own translucent blocks, so those are not lost behind a
 // ghost's depth. Their material culls back faces and writes depth, as the
 // game's own glass, so what lies behind is drawn first: sections far to
@@ -1423,12 +1424,14 @@ LL_TYPE_INSTANCE_HOOK(GhostPass, ll::memory::HookPriority::Normal, LevelRenderer
     try {
         // A new graphics mode rebuilds the sections (mistake faces differ).
         // The graphics mode, the ghost look (tint, outline width, size,
-        // opacity), the mistake marks and the check relaxations are built
-        // into the sections: a change rebuilds them.
+        // opacity), the mistake marks, the check relaxations and whether the
+        // blended pass runs (L-492 trial) are built into the sections: a
+        // change rebuilds them.
         auto const& look = runtime.snapshot()->schematic;
         int graphics = static_cast<int>(client.getOptions().getGraphicsMode());
         if (int mode = (((((graphics * 101 + look.ghostTint) * 6 + look.ghostLineWidth) * 51 + look.ghostSize - 50) * 91
-                         + look.ghostOpacity - 10) * 2 + look.mistakeMarks) * 8 + static_cast<int>(checkRules());
+                         + look.ghostOpacity - 10) * 2 + look.mistakeMarks) * 8 + static_cast<int>(checkRules())
+                       + 64 * static_cast<int>(blendedPassRuns());
             mode != lastGraphicsMode) {
             if (lastGraphicsMode >= 0) release();
             lastGraphicsMode = mode;
@@ -1455,6 +1458,7 @@ LL_TYPE_INSTANCE_HOOK(GhostPass, ll::memory::HookPriority::Normal, LevelRenderer
 }
 }
 
+bool blendedPassRuns() { return entitiesWithBlended(); }
 std::optional<Mismatch> mismatchAt(BlockSource& region, Point world) { return checkedCell(region, world, resolved); }
 std::optional<GhostAt> ghostAlong(BlockSource& region, int dimension, double x, double y, double z, double dx, double dy,
                                   double dz, double reach, bool throughBlocks, std::function<bool(GhostAt const&)> const& accept) {
