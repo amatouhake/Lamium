@@ -110,13 +110,37 @@ void timingEnd() {
     timingLastBroken.reset();
     timingRegion = nullptr;
 }
+// L-493 cooldown research: the game's own rate limit. `mNoDestroyUntil` is
+// the earliest time a destroy may start; negative means elapsed. A `L-493c`
+// line per vanilla call shows it before and after, with the progress.
+TraceBudget cooldownBudget;
+long long timingCooldown(GameMode& mode) {
+    using namespace std::chrono;
+    auto const& until = static_cast<steady_clock::time_point const&>(mode.mNoDestroyUntil);
+    return duration_cast<milliseconds>(until - steady_clock::now()).count();
+}
+void cooldownLine(char const* call, BlockPos const& pos, long long cdBefore, long long cdAfter, float before, float after,
+                  bool destroyed) noexcept {
+    try {
+        traceLog(cooldownBudget, 4000, "L-493c {} at {},{},{} cd {:+}ms -> {:+}ms, progress {:.2f} -> {:.2f}, destroyed {}", call,
+            pos.x, pos.y, pos.z, cdBefore, cdAfter, before, after, destroyed);
+    } catch (...) {}
+}
+void timingDelays(GameMode& mode) noexcept {
+    try {
+        auto ms = [](auto const& v) { return static_cast<std::chrono::milliseconds const&>(v).count(); };
+        traceLog(cooldownBudget, 4000, "L-493 delays: creative destruction {} ms, building {} ms, destroy sound {} ms",
+            ms(mode.creativeDestructionTickDelay), ms(mode.buildingTickDelay), ms(mode.destroySoundDelay));
+    } catch (...) {}
+}
 // Before vanilla's start or continue call.
-void timingBefore(Player& player, BlockPos const& pos) noexcept {
+void timingBefore(GameMode& mode, Player& player, BlockPos const& pos) noexcept {
     try {
         auto const* region = &player.getDimensionBlockSource();
         if (region != timingRegion) {
             timingEnd();
             timingRegion = region;
+            timingDelays(mode);
         }
         if (timing.begins(timingKey(pos), timingNow())) timingPrepare(player, pos);
     } catch (...) {} // Diagnostics must not replace the vanilla result.
@@ -150,9 +174,16 @@ LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
     if (gate == Gate::End) { destroyed = false; return false; }
     session.started();
     [[maybe_unused]] float before = static_cast<float const&>(mDestroyProgress);
-    if constexpr (miningTiming) timingBefore(mPlayer, pos);
+    [[maybe_unused]] long long cdBefore = 0;
+    if constexpr (miningTiming) {
+        timingBefore(*this, mPlayer, pos);
+        cdBefore = timingCooldown(*this);
+    }
     bool result = origin(pos, face, destroyed);
-    if constexpr (miningTiming) timingStarted(pos, before, static_cast<float const&>(mDestroyProgress), destroyed);
+    if constexpr (miningTiming) {
+        timingStarted(pos, before, static_cast<float const&>(mDestroyProgress), destroyed);
+        cooldownLine("start", pos, cdBefore, timingCooldown(*this), before, static_cast<float const&>(mDestroyProgress), destroyed);
+    }
     inventory::tools::mined(destroyed);
     return result;
 }
@@ -164,9 +195,19 @@ LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMo
     if (gate == Gate::Proceed) gate = inventory::tools::continueGate(mPlayer, pos);
     switch (session.next(gate, static_cast<float const&>(mDestroyProgress) > 0.f)) {
     case Step::Vanilla: {
-        if constexpr (miningTiming) timingBefore(mPlayer, pos);
+        [[maybe_unused]] long long cdBefore = 0;
+        [[maybe_unused]] float progressBefore = 0.f;
+        if constexpr (miningTiming) {
+            timingBefore(*this, mPlayer, pos);
+            cdBefore = timingCooldown(*this);
+            progressBefore = static_cast<float const&>(mDestroyProgress);
+        }
         bool result = origin(pos, face, playerPos, destroyed);
-        if constexpr (miningTiming) timingContinued(pos, static_cast<float const&>(mDestroyProgress), destroyed);
+        if constexpr (miningTiming) {
+            timingContinued(pos, static_cast<float const&>(mDestroyProgress), destroyed);
+            cooldownLine("continue", pos, cdBefore, timingCooldown(*this), progressBefore,
+                static_cast<float const&>(mDestroyProgress), destroyed);
+        }
         inventory::tools::mined(destroyed);
         return result;
     }
@@ -195,7 +236,20 @@ LL_TYPE_INSTANCE_HOOK(SessionStop, ll::memory::HookPriority::Highest, GameMode,
         inventory::tools::stopped();
         if constexpr (miningTiming) timingStopped(static_cast<float const&>(mDestroyProgress));
     }
+    [[maybe_unused]] long long cdBefore = 0;
+    [[maybe_unused]] float progressBefore = 0.f;
+    if constexpr (miningTiming) {
+        if (clientPlayer(mPlayer)) {
+            cdBefore = timingCooldown(*this);
+            progressBefore = static_cast<float const&>(mDestroyProgress);
+        }
+    }
     origin(pos);
+    if constexpr (miningTiming) {
+        if (clientPlayer(mPlayer))
+            cooldownLine("stop", pos, cdBefore, timingCooldown(*this), progressBefore,
+                static_cast<float const&>(mDestroyProgress), false);
+    }
 }
 struct Hook { int (*install)(bool); bool (*remove)(bool); bool installed = false; };
 Hook hooks[] = {{SessionStart::hook, SessionStart::unhook}, {SessionContinue::hook, SessionContinue::unhook},
