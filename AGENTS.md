@@ -177,12 +177,25 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
   pull request that changes only documents runs the no-build checks instead
   of the build.
 - To check several pull requests in game at once, give them the `playtest`
-  label. CI rebuilds the throwaway branch `playtest` (main plus every
-  labelled PR, oldest first) and builds it; a PR that conflicts is left out
-  and named in that run's summary, and is fixed on its own branch. Never
-  base work on `playtest`. After the check, fast-forward main to it
-  (`git push origin playtest:main`, only while main has not moved) or merge
-  the PRs one by one.
+  label (`gh pr edit <n> --add-label playtest`; `--remove-label` takes one
+  out). CI rebuilds the throwaway branch `playtest` (main plus every
+  labelled PR, oldest first) whenever one of them or main moves, and starts
+  Build and test on it, whose artifact is the DLL.
+  - What it holds: `git log --oneline --merges origin/main..origin/playtest`.
+    A PR left out for a conflict is named in the summary of the latest
+    Playtest branch run (`gh run list -w playtest.yml`). A conflict with
+    main is fixed on the PR's own branch (merge main into it); one with an
+    earlier labelled PR waits until that PR is merged.
+  - Local build (a trace build too): in a separate detached worktree, so a
+    shared checkout keeps its branch. `git fetch origin playtest`, then
+    `git worktree add --detach ../lamium-playtest origin/playtest` once
+    (later `git -C ../lamium-playtest switch --detach origin/playtest`);
+    configure, build and deploy there as usual. Never commit there or base
+    work on `playtest`.
+  - The game result in VALIDATION-LOG.md names the playtest commit and its
+    PRs. After the check, fast-forward main to it (`git push origin
+    playtest:main`, only while main has not moved) or merge the PRs one by
+    one.
 - Other sessions may share this checkout: stage only your own files and
   hunks (never `git add -A`), and before a deploy make sure no other
   session deployed minutes ago, so one build does not overwrite another's.
