@@ -165,8 +165,9 @@ long as the button is).
   `slot_item::shownFor` (`ShulkerSlotItem.cpp`) reads the box's `Items`
   tags: one kind is one id and data value, so one icon
   (`slot_item::oneKind`, `SlotItem.h`, tested in `tests/SlotItemTests.cpp`);
-  names, enchantments and counts are not looked at. One decoded stack per
-  kind is kept until the world is left. The icon is half the slot icon, in
+  names, enchantments and counts are not looked at. The first stack is
+  decoded and kept until the world is left, keyed by its id, data value and
+  `tag` hash, so a dyed tunic shows its own color. The icon is half the slot icon, in
   its bottom-right corner (`slot_item::corner`). The game's slots:
   `ShulkerSlotCorner` on `InventoryItemRenderer::render` records each box's
   control box after the game draws it (capability `ShulkerSlotItem`), and

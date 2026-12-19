@@ -87,9 +87,15 @@ ItemStack const* shownFor(ItemStackBase const& box) {
         if (!first) first = &entry;
     }
     if (!first || !oneKind(std::span<Stored const>{stored.data(), count})) return nullptr;
+    // The decoded stack draws with its own data too (a dyed tunic's color, a banner's patterns), so the kept stack is
+    // keyed by that as well; which box shows is still decided by id and data value alone.
     std::string key{stored[0].name};
     key += '#';
     key += std::to_string(stored[0].damage);
+    if (auto data = first->mTags.find("tag"); data != first->mTags.end() && data->second.hold(Tag::Type::Compound)) {
+        key += '#';
+        key += std::to_string(data->second.get().hash());
+    }
     auto found = kinds.find(key);
     if (found == kinds.end()) {
         if (kinds.size() >= kindLimit) return nullptr;
