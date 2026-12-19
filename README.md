@@ -40,6 +40,10 @@ Night vision's light, Edge guard, Connected textures, ghost blocks) stay
 vanilla; the settings screen, toggle toasts and a toast on joining a world
 say which features are paused.
 
+On servers: Lamium runs entirely on your client, and whether a server
+allows automation such as automatic clicking or input assists is between
+the server and you. Check the server's rules before using them there.
+
 ## Install
 
 **LeviLauncher (recommended).**

@@ -27,4 +27,8 @@ bool sendUseEdge(IClientInstance& client, bool down);
 // or from Auto Attack; `press` changes with every new press (L-15).
 struct ButtonState { bool held; unsigned press; };
 ButtonState attackButton();
+// Swift mining (L-493): the client player broke a block. At the next input
+// update, if the attack button is still held, one release+press pair follows,
+// clearing the game's post-break cooldown (SwiftMining.h).
+void swiftMined();
 }

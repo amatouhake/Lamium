@@ -619,7 +619,13 @@ twentieth of a second and may slow you for an instant while walking;
 
 Clicks for you in Periodic, Hold or Fast click mode. Your own clicks take
 priority and it resumes when you let go; menus pause it, and leaving the
-world switches it off. Servers may treat very fast input as cheating.
+world switches it off.
+
+### Swift mining
+
+Holding attack breaks blocks at the fastest pace the game allows: each
+broken block is followed by one release and re-press, skipping the pause
+the game puts after a break. Works in survival and creative.
 
 ### Tool switch and Weapon switch
 
