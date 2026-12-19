@@ -624,7 +624,7 @@ bool start() {
         // container preview, which keeps clear of the tooltip's box, after that.
         renderListener = bus.emplaceListener<ll::event::AfterUIRenderEvent>([](auto& event) {
             unsigned const frame = uiFrame;
-            try { slot_item::drawPending(event.uiRenderContext()); } catch (...) {}
+            try { slot_item::drawPending(event.screenView(), event.uiRenderContext()); } catch (...) {}
             bool const pointerFree = replayHeldTooltips(event.uiRenderContext());
             ++uiFrame;
             if (!pointerFree) return;

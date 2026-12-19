@@ -169,11 +169,15 @@ long as the button is).
   decoded and kept until the world is left, keyed by its id, data value and
   `tag` hash, so a dyed tunic shows its own color. The icon is half the slot icon, in
   its bottom-right corner (`slot_item::corner`). The Inventory HUD draws
-  them after its own slots. The game's slots do not show them: the hook
-  `ShulkerSlotCorner` on `InventoryItemRenderer::render` fires for every
-  slot, but the renderer's `mItemInstance` never carries user data (seen
-  in game 2026-12-19), so no box's contents can be read there and nothing
-  is recorded; how a slot finds its real stack is open (L-494).
+  them after its own slots. The game's slots: the renderer's
+  `mItemInstance` carries no user data (seen in game 2026-12-19), so
+  `ShulkerSlotCorner` on `InventoryItemRenderer::render` (capability
+  `ShulkerSlotItem`) only records a slot that draws a shulker box, with the
+  collection and index its control (or a parent) knows, as Search
+  highlight finds slots (L-378). Inspection's last after-render listener
+  reads the real stack there (the container manager, or for the HUD's
+  hotbar the player's inventory) and draws the corners before a held
+  tooltip is replayed; the tooltip is held back while any wait.
 
 ## Known
 
