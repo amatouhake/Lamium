@@ -168,12 +168,12 @@ long as the button is).
   names, enchantments and counts are not looked at. The first stack is
   decoded and kept until the world is left, keyed by its id, data value and
   `tag` hash, so a dyed tunic shows its own color. The icon is half the slot icon, in
-  its bottom-right corner (`slot_item::corner`). The game's slots:
-  `ShulkerSlotCorner` on `InventoryItemRenderer::render` records each box's
-  control box after the game draws it (capability `ShulkerSlotItem`), and
-  Inspection's last after-render listener draws them before a held tooltip
-  is replayed; the tooltip is held back while any wait, so it stays on top.
-  The Inventory HUD draws them after its own slots.
+  its bottom-right corner (`slot_item::corner`). The Inventory HUD draws
+  them after its own slots. The game's slots do not show them: the hook
+  `ShulkerSlotCorner` on `InventoryItemRenderer::render` fires for every
+  slot, but the renderer's `mItemInstance` never carries user data (seen
+  in game 2026-12-19), so no box's contents can be read there and nothing
+  is recorded; how a slot finds its real stack is open (L-494).
 
 ## Known
 

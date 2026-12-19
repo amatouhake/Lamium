@@ -242,7 +242,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
 - [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Research): Open, not started (player feedback relayed by the maintainer 2026-12-18)
-- [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
+- [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open; the Inventory HUD part works in game, the game's slots cannot work as built (their rendered items carry no NBT) and need a redesign (player feedback relayed by the maintainer 2026-12-18)
 
 ## Later / parked
 
