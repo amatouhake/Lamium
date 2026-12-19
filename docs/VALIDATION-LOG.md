@@ -12,7 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
-## Swift mining checked in game (2026-12-19, L-493)
+## Shulker box corner item in the game's slots checked in game (2026-12-19, L-494)
+
+`cd599d71` on `l494-shulker-slot-item` (main merged in), clean build, DLL
+SHA-256 `CAC6D9F3434D86A78068BE20C788FC995D203D010EF2266B26B31F6F7230B979`,
+1.26.60.05 Dev, by the maintainer: a shulker box holding one kind of item
+shows that item in the corner of its slot on the hotbar, the inventory
+screen and a chest screen — the first build showed it only in the
+Inventory HUD because the rendered slot items carry no NBT; the rebuild
+reads each slot's real stack by its collection and index. Empty and mixed
+boxes and plain items show nothing, the switch under Container previews
+hides it everywhere, same-id items with different enchantments or names
+still show, and the corner position holds across GUI scales. Bundles,
+servers and other containers (hoppers, ender chest) not checked.
+
+# Swift mining checked in game (2026-12-19, L-493)
 
 `2e435443` on `l493-mining-timing-trace`, clean build (DLL SHA-256
 `4B805CBC8147B6CD1D98A1E197762C2EAB7DE6E4A40A8C673C4B7E81DAF8DC95` is the
