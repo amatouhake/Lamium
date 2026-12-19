@@ -42,24 +42,29 @@ void miningTimingTests() {
         auto moved = timing.start(dirt, 450, 1, 0.f, 1.f, true);
         check(moved.left && !moved.left->broken && moved.left->elapsedMs == 400 && moved.left->progress == 0.6f,
             "moving the aim gives the old block up with its progress, timed to its last call");
+        check(moved.left->presses == 0, "the click that starts the next block is not counted on the old one");
         check(moved.broke && moved.broke->elapsedMs == 0 && moved.broke->starts == 1, "an instant break in the start is timed as zero");
         check(!moved.broke->gapMs, "a given-up block sets no gap");
     }
     {
         MiningTiming timing;
-        check(!timing.end(0), "ending without an attempt reports nothing");
+        check(!timing.end(), "ending without an attempt reports nothing");
+        check(timing.begins(stone, 0), "with no attempt any call begins one");
         timing.stop(0, 0.f);
         check(!timing.active(), "a stop without an attempt begins none");
         timing.start(stone, 0, 0, 0.f, 0.f, false);
         timing.next(stone, 50, 0, 0.2f, false);
+        check(!timing.begins(stone, 60) && timing.begins(dirt, 60), "only another block begins a new attempt while mining");
         timing.stop(80, 0.2f);
+        check(!timing.begins(stone, 80 + MiningTiming::pauseMs) && timing.begins(stone, 80 + MiningTiming::pauseMs + 1),
+            "after a stop the same block begins anew only after the pause");
         auto later = timing.start(stone, 80 + MiningTiming::pauseMs + 1, 1, 0.f, 0.f, false);
-        check(later.began && later.left && later.left->elapsedMs == 80 && later.left->stops == 1,
-            "a start long after a stop is a new try on the same block");
-        auto ended = timing.end(1);
+        check(later.began && later.left && later.left->elapsedMs == 80 && later.left->stops == 1 && later.left->presses == 0,
+            "a start long after a stop is a new try on the same block, its click counted there");
+        auto ended = timing.end();
         check(ended && !ended->broken && ended->starts == 1, "ending gives the open attempt up");
         timing.start(stone, 5000, 1, 0.f, 0.f, false);
         timing.clear();
-        check(!timing.active() && !timing.end(1), "clearing forgets the attempt");
+        check(!timing.active() && !timing.end(), "clearing forgets the attempt");
     }
 }

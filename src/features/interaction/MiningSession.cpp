@@ -45,9 +45,13 @@ constexpr bool miningTiming = false;
 #endif
 MiningTiming timing;
 TraceBudget timingBudget;
-// Read when an attempt begins: at the break the block is already gone.
-std::string timingBlock, timingSetup;
+// Read before vanilla's call that begins an attempt: at the break, even an
+// instant one, the block is already gone.
+std::string timingBlock, timingSetup, preparedBlock, preparedSetup;
 std::optional<BlockPos> timingLastBroken;
+// The block source the samples belong to, an identity only (never
+// dereferenced): a world or dimension change ends them.
+BlockSource const* timingRegion = nullptr;
 long long timingNow() {
     using namespace std::chrono;
     return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
@@ -82,12 +86,12 @@ std::string timingAutoAttack() {
     }
     return "?";
 }
-void timingBegan(Player& player, BlockPos const& pos) {
+void timingPrepare(Player& player, BlockPos const& pos) {
     auto& region = player.getDimensionBlockSource();
-    timingBlock = region.getBlock(pos).getTypeName();
+    preparedBlock = region.getBlock(pos).getTypeName();
     // On a server a refused break shows as the block coming back.
     std::string previous = timingLastBroken ? region.getBlock(*timingLastBroken).getTypeName() : "-";
-    timingSetup = std::format("tool {}; effects {}; auto attack {}; previous broken block now {}",
+    preparedSetup = std::format("tool {}; effects {}; auto attack {}; previous broken block now {}",
         timingTool(player), timingEffects(player), timingAutoAttack(), previous);
 }
 void timingReport(std::optional<Attempt> const& attempt) {
@@ -100,24 +104,42 @@ void timingReport(std::optional<Attempt> const& attempt) {
         outcome, timingBlock, attempt->pos.x, attempt->pos.y, attempt->pos.z, attempt->elapsedMs, attempt->continues,
         attempt->starts, attempt->stops, attempt->kept, attempt->reset, attempt->presses, gap, timingSetup);
 }
-void timingEvent(Player& player, BlockPos const& pos, TimingEvent const& event) noexcept {
+void timingEnd() {
+    timingReport(timing.end());
+    timing.clear();
+    timingLastBroken.reset();
+    timingRegion = nullptr;
+}
+// Before vanilla's start or continue call.
+void timingBefore(Player& player, BlockPos const& pos) noexcept {
+    try {
+        auto const* region = &player.getDimensionBlockSource();
+        if (region != timingRegion) {
+            timingEnd();
+            timingRegion = region;
+        }
+        if (timing.begins(timingKey(pos), timingNow())) timingPrepare(player, pos);
+    } catch (...) {} // Diagnostics must not replace the vanilla result.
+}
+void timingEvent(TimingEvent const& event) noexcept {
     try {
         timingReport(event.left);
-        if (event.began) timingBegan(player, pos);
+        if (event.began) {
+            timingBlock = preparedBlock;
+            timingSetup = preparedSetup;
+        }
         timingReport(event.broke);
     } catch (...) {} // Diagnostics must not replace the vanilla result.
 }
-void timingStarted(Player& player, BlockPos const& pos, float before, float after, bool destroyed) noexcept {
-    timingEvent(player, pos, timing.start(timingKey(pos), timingNow(), periodic::attackButton().press, before, after, destroyed));
+void timingStarted(BlockPos const& pos, float before, float after, bool destroyed) noexcept {
+    timingEvent(timing.start(timingKey(pos), timingNow(), periodic::attackButton().press, before, after, destroyed));
 }
-void timingContinued(Player& player, BlockPos const& pos, float progress, bool destroyed) noexcept {
-    timingEvent(player, pos, timing.next(timingKey(pos), timingNow(), periodic::attackButton().press, progress, destroyed));
+void timingContinued(BlockPos const& pos, float progress, bool destroyed) noexcept {
+    timingEvent(timing.next(timingKey(pos), timingNow(), periodic::attackButton().press, progress, destroyed));
 }
 void timingStopped(float progress) noexcept { timing.stop(timingNow(), progress); }
 void timingEnded() noexcept {
-    try { timingReport(timing.end(periodic::attackButton().press)); } catch (...) {}
-    timing.clear();
-    timingLastBroken.reset();
+    try { timingEnd(); } catch (...) {}
 }
 LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
     &GameMode::$startDestroyBlock, bool, BlockPos const& pos, uchar face, bool& destroyed) {
@@ -128,8 +150,9 @@ LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
     if (gate == Gate::End) { destroyed = false; return false; }
     session.started();
     [[maybe_unused]] float before = static_cast<float const&>(mDestroyProgress);
+    if constexpr (miningTiming) timingBefore(mPlayer, pos);
     bool result = origin(pos, face, destroyed);
-    if constexpr (miningTiming) timingStarted(mPlayer, pos, before, static_cast<float const&>(mDestroyProgress), destroyed);
+    if constexpr (miningTiming) timingStarted(pos, before, static_cast<float const&>(mDestroyProgress), destroyed);
     inventory::tools::mined(destroyed);
     return result;
 }
@@ -141,8 +164,9 @@ LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMo
     if (gate == Gate::Proceed) gate = inventory::tools::continueGate(mPlayer, pos);
     switch (session.next(gate, static_cast<float const&>(mDestroyProgress) > 0.f)) {
     case Step::Vanilla: {
+        if constexpr (miningTiming) timingBefore(mPlayer, pos);
         bool result = origin(pos, face, playerPos, destroyed);
-        if constexpr (miningTiming) timingContinued(mPlayer, pos, static_cast<float const&>(mDestroyProgress), destroyed);
+        if constexpr (miningTiming) timingContinued(pos, static_cast<float const&>(mDestroyProgress), destroyed);
         inventory::tools::mined(destroyed);
         return result;
     }

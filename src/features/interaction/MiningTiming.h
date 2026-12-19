@@ -44,16 +44,16 @@ public:
         float made = std::max(before, sinceStop.value_or(0.f));
         if (current->starts > 1 && made > 0.f) (after + 1e-6f >= made ? current->kept : current->reset)++;
         sinceStop.reset();
-        seen(now, after);
-        if (destroyed) event.broke = finish(press, true);
+        seen(now, press, after);
+        if (destroyed) event.broke = finish(true);
         return event;
     }
     // A vanilla continue call and its answer.
     TimingEvent next(BlockKey pos, long long now, unsigned press, float progress, bool destroyed) {
         TimingEvent event = enter(pos, now, press);
         ++current->continues;
-        seen(now, progress);
-        if (destroyed) event.broke = finish(press, true);
+        seen(now, press, progress);
+        if (destroyed) event.broke = finish(true);
         return event;
     }
     // A stop call, with the progress just before it. The attempt stays open:
@@ -62,12 +62,18 @@ public:
         if (!current) return;
         ++current->stops;
         sinceStop = progress;
-        seen(now, progress);
+        last = now;
+        current->progress = progress;
     }
-    // World exit or feature stop: the open attempt, given up.
-    std::optional<Attempt> end(unsigned press) {
+    // World or dimension change, or feature stop: the open attempt, given up.
+    std::optional<Attempt> end() {
         if (!current) return std::nullopt;
-        return finish(press, false);
+        return finish(false);
+    }
+    // Whether a call on `pos` now would begin a new attempt, so the caller
+    // can read the block before vanilla may break it.
+    bool begins(BlockKey pos, long long now) const {
+        return !current || current->pos != pos || (sinceStop && now - last > pauseMs);
     }
     void clear() { current.reset(); sinceStop.reset(); lastBreak.reset(); }
     bool active() const { return current.has_value(); }
@@ -76,32 +82,35 @@ private:
     std::optional<Attempt> current;
     std::optional<float> sinceStop;
     long long first = 0, last = 0;
-    unsigned firstPress = 0;
+    unsigned firstPress = 0, lastPress = 0;
     std::optional<long long> lastBreak;
 
-    void seen(long long now, float progress) {
+    // Presses are counted to the attempt's last call, like its time, so a
+    // click that starts the next block is not counted on this one.
+    void seen(long long now, unsigned press, float progress) {
         last = now;
+        lastPress = press;
         current->progress = progress;
     }
     TimingEvent enter(BlockKey pos, long long now, unsigned press) {
         TimingEvent event;
-        if (current && current->pos == pos && !(sinceStop && now - last > pauseMs)) return event;
-        if (current) event.left = finish(press, false);
+        if (!begins(pos, now)) return event;
+        if (current) event.left = finish(false);
         current.emplace();
         current->pos = pos;
         if (lastBreak) current->gapMs = now - *lastBreak;
         first = last = now;
-        firstPress = press;
+        firstPress = lastPress = press;
         event.began = true;
         return event;
     }
-    Attempt finish(unsigned press, bool broken) {
+    Attempt finish(bool broken) {
         Attempt done = *current;
         current.reset();
         sinceStop.reset();
         done.broken = broken;
         done.elapsedMs = last - first;
-        done.presses = press - firstPress;
+        done.presses = lastPress - firstPress;
         if (broken) lastBreak = last;
         return done;
     }
