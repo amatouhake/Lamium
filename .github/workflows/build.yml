@@ -72,21 +72,12 @@ jobs:
       - uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1
         with:
           xmake-version: '3.1.1'
-      # The SDK packages took most of the configure step; xmake's compile
-      # cache keeps objects by content, so a fresh checkout still hits it.
+      # Downloading the SDK packages took most of the configure step.
       - name: Cache xmake packages
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~\AppData\Local\.xmake\packages
           key: xmake-packages-${{ hashFiles('xmake-requires.lock') }}
-      - name: Cache compiled objects
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: build/.build_cache
-          key: xmake-objects-${{ github.ref }}-${{ github.sha }}
-          restore-keys: |
-            xmake-objects-${{ github.ref }}-
-            xmake-objects-refs/heads/main-
       - name: Configure client release
         run: xmake f -a x64 -m release -p windows --target_type=client -y
       - name: Build mod
