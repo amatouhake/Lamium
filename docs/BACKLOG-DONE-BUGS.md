@@ -2,6 +2,7 @@
 
 Finished, closed and parked Bugs items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-497](backlog/done/L-497.md) Schematic ghost of a lava cauldron looks like water
 - [L-492](backlog/done/L-492.md) Schematic ghosts vanish at 100% opacity with the Arke shader pack
 - [L-227](backlog/done/L-227.md) FreeCamera outside the loaded area shows only the sky
 - [L-456](backlog/done/L-456.md) Map faces and rims drawn on whole GUI units

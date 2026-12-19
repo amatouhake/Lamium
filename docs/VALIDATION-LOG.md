@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Cauldron ghost contents checked in game (2026-12-20, L-497)
+
+`7344a7a7` on `main`, clean build, DLL SHA-256
+`4A476107B41C9E8212A8633C5F000FC88880131B9DF02715028B47EF4688A274`,
+1.26.60.05 Dev, by the maintainer: a schematic ghost of a cauldron draws
+the file's contents — empty, water, lava, powder snow, dyed water and a
+potion each show their real look and color in the world ghosts and in the
+3D preview; real world cauldrons render unchanged after a ghost pass.
+Servers not checked.
+
 ## Shulker box corner item in the game's slots checked in game (2026-12-19, L-494)
 
 `cd599d71` on `l494-shulker-slot-item` (main merged in), clean build, DLL
