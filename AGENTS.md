@@ -176,6 +176,13 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
   a pull request builds with `gh workflow run build.yml --ref <branch>`. A
   pull request that changes only documents runs the no-build checks instead
   of the build.
+- To check several pull requests in game at once, give them the `playtest`
+  label. CI rebuilds the throwaway branch `playtest` (main plus every
+  labelled PR, oldest first) and builds it; a PR that conflicts is left out
+  and named in that run's summary, and is fixed on its own branch. Never
+  base work on `playtest`. After the check, fast-forward main to it
+  (`git push origin playtest:main`, only while main has not moved) or merge
+  the PRs one by one.
 - Other sessions may share this checkout: stage only your own files and
   hunks (never `git add -A`), and before a deploy make sure no other
   session deployed minutes ago, so one build does not overwrite another's.
