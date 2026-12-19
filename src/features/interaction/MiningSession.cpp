@@ -6,6 +6,7 @@
 #include "features/inventory/ToolSwitch.h"
 #include "app/Runtime.h"
 #include "app/TraceLog.h"
+#include "app/Versions.h"
 #include "ll/api/memory/Hook.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "mc/client/game/ClientInstance.h"
@@ -115,6 +116,7 @@ void timingEnd() {
 // do not, so re-pressing after them would only add a wait (L-493, measured
 // 2026-12-19). Creative instant breaks do, and benefit.
 bool destroyCooldownImposed(GameMode& mode) {
+    if (!versionSensitiveAllowed(capabilities::Id::SwiftMining)) return false;
     auto const& until = static_cast<std::chrono::steady_clock::time_point const&>(mode.mNoDestroyUntil);
     return until > std::chrono::steady_clock::now();
 }

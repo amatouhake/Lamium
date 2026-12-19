@@ -55,6 +55,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"capability.BundlePanel", "One box for a bundle's contents", "バンドルの中身を一つの枠に"},
     {"capability.DragonParts", "Ender Dragon part hitboxes", "エンダードラゴンの部位ごとの当たり判定"},
     {"capability.BeaconLevels", "Beacon range key", "ビーコンの範囲キー"},
+    {"capability.SwiftMining", "Swift mining", "高速採掘"},
     {"capability.reason.game", "This Minecraft build has not been verified", "このMinecraftのビルドは未検証です"},
     {"capability.reason.loader", "This LeviLamina version is outside the supported range", "このLeviLaminaのバージョンは対応範囲外です"},
     {"capability.reason.hook", "Could not attach to the required game operation", "必要なゲーム処理に接続できません"},

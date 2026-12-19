@@ -52,6 +52,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"capability.BundlePanel", "收纳袋内容合为一个框"},
     {"capability.DragonParts", "末影龙各部位碰撞箱"},
     {"capability.BeaconLevels", "信标范围按键"},
+    {"capability.SwiftMining", "快速挖掘"},
     {"capability.reason.game", "此Minecraft版本尚未验证"},
     {"capability.reason.loader", "此LeviLamina版本不在支持范围内"},
     {"capability.reason.hook", "无法连接所需的游戏处理"},

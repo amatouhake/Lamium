@@ -14,7 +14,7 @@ enum class Id {
     SchematicBlend, SchematicActorLight, SchematicCreativePick,
     InventoryDiagnostics, LanguageDiagnostics, SneakPlacement, NoteBlockSounds,
     NoteBlockInstrument, BookPastePages, BlockHighlight, PaperDollPosition, ScoreboardPosition, EnchantOrder, BossBarPosition,
-    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, Count
+    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, SwiftMining, Count
 };
 enum class Impact { None, Partly, Fully };
 enum class Stage : std::uint8_t { Waiting, Ready, Stopped, Failed };
@@ -91,6 +91,8 @@ inline constexpr auto definitions = std::to_array<Definition>({
     {Id::DragonParts, "Hitboxes (Ender Dragon parts)", "hitboxes", "capability.DragonParts", Impact::Partly, true, true},
     // Read straight from BeaconBlockActor's members (L-173); without it the Beacon range key makes no shape.
     {Id::BeaconLevels, "Beacon range (a beacon's pyramid level)", "shapes", "capability.BeaconLevels", Impact::Partly, true, true},
+    // Read straight from GameMode's member (L-493); without it breaking stays at the game's pace.
+    {Id::SwiftMining, "Swift mining (post-break cooldown)", "swiftMining", "capability.SwiftMining", Impact::Fully, true, true},
 });
 inline constexpr size_t count = static_cast<size_t>(Id::Count);
 static_assert(definitions.size() == count);

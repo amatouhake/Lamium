@@ -96,6 +96,7 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     case Id::MapMaterialInstances: return s.map.minimap;
     case Id::WorldMapMaterialInstances: return s.map.worldMap;
     case Id::DragonParts: return s.overlays.hitboxes;
+    case Id::SwiftMining: return s.interaction.swiftMining;
     default: return false;
     }
 }
