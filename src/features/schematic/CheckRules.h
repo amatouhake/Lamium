@@ -55,6 +55,14 @@ inline std::string_view canonicalName(std::string_view name, unsigned on) {
         if ((on & r.category) && (r.off == name || r.on == name)) return r.off;
     return name;
 }
+// The obtainable item id for a Lit on/off block pair (L-496): every pair
+// is carried in its off form except the redstone torch, whose lit block
+// (`minecraft:redstone_torch`) is the item.
+inline std::string_view obtainableLitName(std::string_view name) {
+    if (name == "minecraft:unlit_redstone_torch" || name == "minecraft:redstone_torch")
+        return "minecraft:redstone_torch";
+    return canonicalName(name, Lit);
+}
 // For a name in a name rule's pair: whether it is the on form, and the
 // state that names the difference; nothing for other names.
 struct Switched { bool on; std::string_view state; };

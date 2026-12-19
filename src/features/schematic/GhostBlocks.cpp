@@ -179,7 +179,7 @@ ItemInfo describe(Block const& block, std::string_view fallback) {
     out.name = item.getName();
     // The obtainable form's item, for the card, Materials and the toast
     // (L-496): the inverted daylight detector's own id is not carried.
-    if (std::string_view const canon = rules::canonicalName(out.item, rules::Lit); canon != out.item) {
+    if (std::string_view const canon = rules::obtainableLitName(out.item); canon != out.item) {
         out.item = std::string(canon);
         ItemStack canonStack;
         try {

@@ -243,4 +243,18 @@ void assistPlanTests() {
     check(!placesAs("minecraft:oak_log", {{"pillar_axis", "x"}}, "minecraft:oak_log", {{"pillar_axis", "y"}})
               && !placesFirst("minecraft:oak_log", {{"pillar_axis", "x"}}, "minecraft:oak_log", {{"pillar_axis", "y"}}),
         "L-496: the log's axis is the placement's");
+
+    // The item id a Lit pair is carried under: the off form, except the
+    // redstone torch whose lit block is the item.
+    using lamium::schematic::rules::obtainableLitName;
+    check(obtainableLitName("minecraft:redstone_torch") == "minecraft:redstone_torch"
+              && obtainableLitName("minecraft:unlit_redstone_torch") == "minecraft:redstone_torch",
+        "L-496: both torch forms name the carried redstone torch");
+    check(obtainableLitName("minecraft:daylight_detector_inverted") == "minecraft:daylight_detector"
+              && obtainableLitName("minecraft:lit_redstone_lamp") == "minecraft:redstone_lamp"
+              && obtainableLitName("minecraft:lit_furnace") == "minecraft:furnace",
+        "L-496: other Lit pairs name their off-form item");
+    check(obtainableLitName("minecraft:dropper") == "minecraft:dropper"
+              && obtainableLitName("minecraft:stone") == "minecraft:stone",
+        "L-496: a name outside the pairs stays itself");
 }

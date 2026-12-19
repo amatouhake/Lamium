@@ -72,7 +72,8 @@ ItemStack ghostItem(Block const& block) {
     if (item.isNull()) return stack;
     // The obtainable form's name (L-496): an on-form block like the
     // inverted daylight detector is carried as its off-form item.
-    std::string_view const itemName = rules::canonicalName(item.getTypeName(), rules::Lit);
+    std::string const raw = item.getTypeName();
+    std::string_view const itemName = rules::obtainableLitName(raw);
     try { stack.reinit(itemName, 1, item.getAuxValue()); } catch (...) { stack = ItemStack(); }
     return stack;
 }
