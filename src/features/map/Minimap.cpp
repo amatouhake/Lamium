@@ -1064,7 +1064,8 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                     if (state.slime[i]) state.image[i] = washPixel(state.image[i], waypointColors[3], state.slime[i] == slimeBorder ? .55f : .3f);
             if (!overlay.simSegments.empty())
                 drawSimulatedEdges(state.image, pixels, overlay.simSegments, ui::packed(ui::palette::info),
-                                   std::max(1.0, 1.5 * marker), settings.round, 5.0 * marker, 3.0 * marker);
+                                   std::max(1.0, 1.5 * marker), settings.round, 5.0 * marker, 3.0 * marker,
+                                   (pixels * 16.0 / blocks) >= 12.0);
             for (auto const& outline : overlay.outlines) {
                 double width = std::max(1.0, 1.5 * marker);
                 if (!outline.ring.empty()) drawPolygonOutline(state.image, pixels, outline.ring, outline.color, width, settings.round, 0);

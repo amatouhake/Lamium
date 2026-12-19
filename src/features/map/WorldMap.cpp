@@ -1348,6 +1348,10 @@ void drawSimulatedChunks(MinecraftUIRenderContext& context, Settings::Map const&
     auto const& view = state.view;
     auto const infoColor = ui::palette::info;
     auto const black = ui::palette::shade;
+    // Dash locator-only edges only when a chunk is wide enough for uniform
+    // dashes on staircase corners; zoomed out, draw them dimmer and continuous.
+    float const chunkUnits = static_cast<float>(std::abs(view.screenX(16.0) - view.screenX(0.0)));
+    bool const allowDash = chunkUnits >= 12.f;
     auto paint = [&](bool halo) {
         float const thick = halo ? 3.f : 1.f;
         float const offset = halo ? -1.f : 0.f;
@@ -1365,8 +1369,9 @@ void drawSimulatedChunks(MinecraftUIRenderContext& context, Settings::Map const&
                                          : std::min(maxY, static_cast<float>(view.height) + 4.f);
             if (end <= start) continue;
             float const fixed = horizontal ? y0 : x0;
-            float const alphaScale = e.locator ? .75f : 1.f;
-            float const alpha = (halo ? .45f : .95f) * alphaScale;
+            bool const dashed = e.locator && allowDash;
+            float const alphaScale = !e.locator ? 1.f : dashed ? .78f : .55f;
+            float const alpha = (halo ? .38f : .95f) * alphaScale;
             auto const color = halo ? black : infoColor;
             auto span = [&](float a, float b, float spanAlpha) {
                 if (b <= a) return;
@@ -1374,10 +1379,11 @@ void drawSimulatedChunks(MinecraftUIRenderContext& context, Settings::Map const&
                 else ui::fill(context, fixed + offset, a, thick, b - a, color, spanAlpha);
             };
             constexpr float dashOn = 4.f, dashOff = 3.f, period = dashOn + dashOff;
-            if (!e.locator || end - start < 6.f) {
-                span(start, end, alpha);
+            if (!dashed) {
+                // Close the far corner pixel where horizontal and vertical edges meet.
+                span(start, end + 1.f, alpha);
             } else if ((end - start) / period > 128.f) {
-                span(start, end, alpha * .7f);
+                span(start, end + 1.f, alpha * .7f);
             } else {
                 float const origin = horizontal ? minX : minY;
                 float const phase = std::fmod(start - origin, period);
@@ -1988,44 +1994,67 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
 void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     state.infoRows = {};
     if (!state.infoPanel) return;
-    constexpr float w = 160, rowH = 16;
+    constexpr float rowH = 16;
     constexpr std::array<Target, 3> rows{Target::InfoSlime, Target::InfoRadar, Target::InfoSimulated};
+    auto const published = Runtime::instance().snapshot();
+    auto const& map = published->map;
+    struct RowInfo {
+        Target target;
+        std::string label;
+        std::optional<std::string_view> why;
+        std::string hint;
+        float rightW = 0;
+    };
+    std::array<RowInfo, 3> items{};
+    float w = 160.f;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        auto target = rows[i];
+        bool slime = target == Target::InfoSlime;
+        bool sim = target == Target::InfoSimulated;
+        auto& item = items[i];
+        item.target = target;
+        item.label = ui::translated(slime ? "feature.slimeChunks" : sim ? "feature.simulatedChunks" : "feature.radar");
+        item.why = infoBlocked(target);
+        if (item.why) {
+            auto hintKey = !onWorldMap(slime ? map.slimeShownOn : sim ? map.simulatedShownOn : map.radarShownOn)
+                ? "worldMap.minimapOnly"
+                : sim ? "worldMap.rangeUnknown" : "worldMap.overworldOnly";
+            item.hint = ui::translated(hintKey);
+            item.rightW = ui::textWidth(context, item.hint);
+        } else {
+            item.rightW = ui::switchWidth;
+        }
+        // Left pad (5) + icon and gap (12) + label + gap (10) + right control/hint + right pad (5).
+        w = std::max(w, 5.f + 12.f + ui::textWidth(context, item.label) + 10.f + item.rightW + 5.f);
+    }
+    w = std::min(w, std::max(120.f, size.x - 6.f));
     float h = rows.size() * rowH + 2; // rows meet the frame, as in the menus
     Rect const panel = world_layout::popupPanel(state.infoButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, false);
     float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
     ui::frame(context, left, top, w, h, ui::palette::keyEdge);
     state.hits.push_back(world_layout::hit(panel, Target::InfoPanel));
-    auto const published = Runtime::instance().snapshot();
-    auto const& map = published->map;
     float inset = ui::boxTextInset();
-    for (size_t i = 0; i < rows.size(); ++i) {
-        auto target = rows[i];
-        bool slime = target == Target::InfoSlime;
-        bool sim = target == Target::InfoSimulated;
+    for (size_t i = 0; i < items.size(); ++i) {
+        auto const& item = items[i];
+        bool slime = item.target == Target::InfoSlime;
+        bool sim = item.target == Target::InfoSimulated;
         Rect const rowRect = world_layout::panelRow(panel, 1, rowH, i);
         float y = rowRect.y, x = left + 5, cy = y + rowH / 2;
-        auto why = infoBlocked(target);
-        if (!why && hovering(left + 1, y, w - 2, rowH)) ui::fill(context, left + 1, y, w - 2, rowH, ui::palette::white, .07f);
-        float alpha = why ? .35f : 1.f;
+        if (!item.why && hovering(left + 1, y, w - 2, rowH)) ui::fill(context, left + 1, y, w - 2, rowH, ui::palette::white, .07f);
+        float alpha = item.why ? .35f : 1.f;
         if (slime) layerSymbol(context, 3, x, cy, alpha);
         else if (sim) simulatedSymbol(context, x, cy, alpha);
         else radarSymbol(context, x, cy, alpha);
-        ui::label(context, x + 12, y + 3 + inset, w - 60,
-                  ui::translated(slime ? "feature.slimeChunks" : sim ? "feature.simulatedChunks" : "feature.radar"),
-                  why ? ui::palette::faint : ui::palette::text);
-        if (why) {
-            auto hintKey = !onWorldMap(slime ? map.slimeShownOn : sim ? map.simulatedShownOn : map.radarShownOn)
-                ? "worldMap.minimapOnly"
-                : sim ? "worldMap.rangeUnknown" : "worldMap.overworldOnly";
-            auto hint = ui::translated(hintKey);
-            float hw = ui::textWidth(context, hint);
-            ui::label(context, left + w - 5 - hw, y + 3 + inset, hw + 2, hint, ui::palette::faint);
+        float const labelW = std::max(0.f, w - 5.f - 12.f - 8.f - item.rightW - 5.f);
+        ui::label(context, x + 12, y + 3 + inset, labelW, item.label, item.why ? ui::palette::faint : ui::palette::text);
+        if (item.why) {
+            ui::label(context, left + w - 5 - item.rightW, y + 3 + inset, item.rightW + 2, item.hint, ui::palette::faint);
         } else {
             ui::toggleSwitch(context, left + w - 5 - ui::switchWidth, cy - ui::switchHeight / 2,
                              slime ? map.worldMapSlime : sim ? map.mapSimulated : map.radar);
         }
-        state.hits.push_back(world_layout::hit(rowRect, target));
+        state.hits.push_back(world_layout::hit(rowRect, item.target));
         state.infoRows[i] = rowRect;
     }
 }
