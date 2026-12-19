@@ -2,6 +2,8 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-495](backlog/done/L-495.md) Weapon switch for boats and minecarts
+- [L-491](backlog/done/L-491.md) World map area selection: which list opens and where it scrolls
 - [L-488](backlog/done/L-488.md) HUD layout editor: a link to the Game HUD settings
 - [L-489](backlog/done/L-489.md) World map side panel: all marks in one list, renaming, a taller list
 - [L-483](backlog/done/L-483.md) Waypoint vertical light beam in the world

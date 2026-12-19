@@ -153,7 +153,7 @@ from the file); never restate them here.
    contents, L-484 waypoint teleport button and L-485 Move to feet
    confirmation are done. Agree open choices before building. Feedback
    of 2026-12-18 added L-493 fastest breaking, L-494 a shulker box's item in
-   its slot corner, L-495 weapon switch for boats and minecarts and a vote
+   its slot corner, L-495 weapon switch for boats and minecarts (done) and a vote
    for L-59 held placement.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
@@ -242,10 +242,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-491](backlog/L-491.md) World map area selection: which list opens and where it scrolls (Ready): Built, not checked in game (decided with the maintainer 2026-12-18)
 - [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Research): Open, not started (player feedback relayed by the maintainer 2026-12-18)
 - [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
-- [L-495](backlog/L-495.md) Weapon switch for boats and minecarts (Ready): Built, not checked in game (decided with the maintainer 2026-12-18)
 
 ## Later / parked
 

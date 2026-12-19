@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Weapon switch on vehicles and the map list after selection (2026-12-19, L-495, L-491)
+
+`3c18e6ff` on `integration/pr-106-108`, PR #113 (which contains PR #112)
+merged for validation (DLL SHA-256
+`0b8966b443a98e29afb7ae9acc3f2175bf4bacd925275e5c110025e0f53b61f8`), 1.26.60.05
+Dev, by the maintainer, in Japanese. L-495: hitting a boat, a chest boat and a
+minecart switched to the strongest hotbar weapon, mostly a sword, which broke
+it in one hit; armor stands, paintings and item frames were not reported as
+switching. L-491: with All open, Shift + drag over one kind kept All and
+scrolled to the first selected row; a drag over waypoints only opened
+Waypoints, a mixed one All. Nothing else regressed.
+
+Failed: the HUD layout editor's idle panel. The merge had kept this branch's
+legend-row "Settings >" link; the maintainer found main's footer-row "Game HUD
+settings >" much better looking. `f9f3a612` restored main's panel there (all three checks passed); main
+always had that panel.
+
+Not seen: hit counts per weapon, durability cost per hit, servers, the
+fetch-from-inventory path on vehicles, the list scroll after a click on a map
+mark.
+
 ## Idle panel click-through and the snap deadzone (2026-12-18, PR #114)
 
 `72c951c0`, PR #114 merged with main `db29b2bd` (DLL SHA-256
