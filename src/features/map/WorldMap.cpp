@@ -217,6 +217,7 @@ struct State {
     std::array<bool, 3> folded{};  // "All": kinds folded under their headings, kept while the game runs (L-489)
     ui::BulkArm bulk;
     int listFirst = 0;
+    bool listToSelection = false; // the next drawn list scrolls its first selected row into view (L-491)
     int listStep = 3; // lines a wheel notch scrolls: three, or the rows drawn under a pinned heading (L-489)
     bool deleteArmed = false;
     bool moveArmed = false;
@@ -612,7 +613,10 @@ void select(std::optional<MarkKey> mark, bool move) {
     state.bulk.disarm();
     state.deleteArmed = false;
     state.moveArmed = false;
-    if (mark) reveal(*mark);
+    if (mark) {
+        reveal(*mark);
+        state.listToSelection = true;
+    }
     if (!move || !mark) return;
     auto set = waypoints::current();
     if (auto const* w = waypointOf(set, *mark)) {
@@ -886,6 +890,7 @@ void takeAreaMarks() {
     for (auto key : taken.keys) state.folded[static_cast<size_t>(listKind(key.layer))] = false;
     state.rows.selectAll(taken.keys);
     state.selected = state.rows.single();
+    state.listToSelection = true;
     state.bulk.disarm();
     state.deleteArmed = false;
     state.moveArmed = false;
@@ -2093,6 +2098,17 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     constexpr float headingGap = 3;
     float const room = world_layout::listRoom(y, bottom, world_layout::waypointDetailsHeight(openOnTwoRows), rowH);
     int const lineCount = static_cast<int>(lines.size());
+    // After a selection on the map, its first row in list order comes into view (L-491).
+    if (std::exchange(state.listToSelection, false)) {
+        int at = 0;
+        for (auto const& line : lines) {
+            if (!line.heading && state.rows.contains(markOf(line.kind, line.row))) {
+                state.listFirst = world_layout::revealLine(lines, at, state.listFirst, room, rowH, headingGap);
+                break;
+            }
+            ++at;
+        }
+    }
     auto window = world_layout::listWindow(lines, state.listFirst, room, rowH, headingGap);
     state.listFirst = window.first;
     state.listTop = y;

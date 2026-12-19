@@ -339,6 +339,21 @@ inline ListWindow listWindow(std::vector<ListLine> const& lines, int first, floa
     out.lastFirst = last;
     return out;
 }
+// The `first` that brings line `target` into view (L-491): the current one
+// when the line is already drawn; above it, the line at the top (with its
+// heading when that is the line just before); below it, the smallest first
+// that draws it, at the bottom. Below, it steps back from the line itself,
+// so it lays out no more windows than the room has lines.
+inline int revealLine(std::vector<ListLine> const& lines, int target, int first, float room, float rowH, float gap) {
+    if (target < 0 || target >= static_cast<int>(lines.size())) return first;
+    auto drawn = [&](ListWindow const& w) { return std::ranges::find(w.lines, target) != w.lines.end(); };
+    auto now = listWindow(lines, first, room, rowH, gap);
+    if (drawn(now)) return now.first;
+    if (target < now.first) return target > 0 && lines[static_cast<size_t>(target - 1)].heading ? target - 1 : target;
+    int f = target;
+    while (f > 0 && drawn(detail::fill(lines, f - 1, room, rowH, gap))) --f;
+    return std::min(f, now.lastFirst);
+}
 // The lines a wheel notch scrolls: three, or fewer when fewer rows are drawn
 // (under a pinned heading), so none is skipped.
 inline int wheelStep(ListWindow const& window, int notch = 3) {

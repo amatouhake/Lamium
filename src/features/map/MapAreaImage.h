@@ -133,8 +133,9 @@ struct WorldMark {
 };
 // The marks the area takes into the side list's selection (L-190): a point
 // inside it, a footprint it overlaps, of every kind the caller included. The
-// list then shows their kind, or all three when they are mixed; only an empty
-// area keeps the list it had (L-489).
+// list stays when it can show them all: All always, one kind when they are
+// all of it (L-491). Otherwise it shows their kind, or All when they are
+// mixed. An empty area keeps the list it had (L-489).
 struct Taken {
     int listKind = 0;
     std::vector<MarkKey> keys;
@@ -151,6 +152,7 @@ inline Taken marksInside(std::span<WorldMark const> marks, Area a, int listed) {
     if (taken.keys.empty()) return taken;
     int const first = listKind(taken.keys.front().layer);
     bool const one = std::ranges::all_of(taken.keys, [&](MarkKey key) { return listKind(key.layer) == first; });
+    if (taken.listKind == allKinds || (one && taken.listKind == first)) return taken;
     taken.listKind = one ? first : allKinds;
     return taken;
 }
