@@ -172,7 +172,17 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
   email. A run that is still going holds nothing: push, deploy and report
   without waiting for it (a newer push cancels the older run, so only the
   newest run's result counts). A night or other branch is merged only
-  while its CI is green.
+  while its CI is green. Pushes build only main and tags: a branch without
+  a pull request builds with `gh workflow run build.yml --ref <branch>`. A
+  pull request that changes only documents runs the no-build checks instead
+  of the build.
+- To check several pull requests in game at once, give them the `playtest`
+  label. CI rebuilds the throwaway branch `playtest` (main plus every
+  labelled PR, oldest first) and builds it; a PR that conflicts is left out
+  and named in that run's summary, and is fixed on its own branch. Never
+  base work on `playtest`. After the check, fast-forward main to it
+  (`git push origin playtest:main`, only while main has not moved) or merge
+  the PRs one by one.
 - Other sessions may share this checkout: stage only your own files and
   hunks (never `git add -A`), and before a deploy make sure no other
   session deployed minutes ago, so one build does not overwrite another's.

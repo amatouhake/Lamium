@@ -1,0 +1,78 @@
+name: Playtest branch
+
+# Builds every open pull request labelled "playtest" together for one
+# in-game check. The throwaway branch `playtest` is main with each labelled
+# PR merged on top, oldest first; a PR that conflicts with main or an earlier
+# one is left out and named in the run summary. The PRs stay separate and
+# main is not touched.
+#
+# This job runs no code from the PRs (git merge only). It starts Build and
+# test with workflow_dispatch because a push made with GITHUB_TOKEN starts
+# no other workflow; the build there has read-only permissions.
+on:
+  pull_request:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.label.name == 'playtest' ||
+      contains(github.event.pull_request.labels.*.name, 'playtest')
+    # On the job, not the workflow, so a run for an unlabelled PR, which
+    # skips this job, cancels no rebuild.
+    concurrency:
+      group: playtest
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Merge the labelled pull requests onto main
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C playtest origin/main
+          # Pull requests from this repository only, oldest first.
+          prs=$(gh pr list --label playtest --state open \
+            --json number,headRefName,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | sort_by(.number) | .[] | "\(.number) \(.headRefName)"')
+          echo "## playtest: main $(git rev-parse --short origin/main) and" >> "$GITHUB_STEP_SUMMARY"
+          merged=0
+          while read -r number branch; do
+            [ -n "${number:-}" ] || continue
+            git fetch --no-tags origin "refs/heads/$branch"
+            if git merge --no-ff --no-edit -m "Merge #$number ($branch) for playtest" FETCH_HEAD; then
+              echo "- #$number $branch ($(git rev-parse --short FETCH_HEAD))" >> "$GITHUB_STEP_SUMMARY"
+              merged=$((merged + 1))
+            else
+              git merge --abort
+              echo "- #$number $branch: **left out, it conflicts with main or an earlier PR**" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done <<< "$prs"
+          if [ "$merged" -eq 0 ]; then
+            # Nothing left to test: drop the branch so no stale build is tried.
+            git push origin --delete playtest 2>/dev/null || true
+            echo "No labelled pull request merged; nothing to build." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git push --force origin playtest
+          gh workflow run build.yml --ref playtest
+          echo "Build and test started on playtest $(git rev-parse --short HEAD)." >> "$GITHUB_STEP_SUMMARY"
