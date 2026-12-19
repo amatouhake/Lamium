@@ -19,16 +19,17 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: playtest
-  cancel-in-progress: true
-
 jobs:
   assemble:
     if: >-
       github.event_name != 'pull_request' ||
       github.event.label.name == 'playtest' ||
       contains(github.event.pull_request.labels.*.name, 'playtest')
+    # On the job, not the workflow, so a run for an unlabelled PR, which
+    # skips this job, cancels no rebuild.
+    concurrency:
+      group: playtest
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
