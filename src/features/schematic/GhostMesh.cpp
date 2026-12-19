@@ -680,6 +680,9 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                 // A potted plant comes from the file, as the pot draws it (L-302).
                 auto entity = structure.blockEntities.find(structure.cell(local->x, local->y, local->z));
                 PotPlant plant(own, pos, *expected, entity != structure.blockEntities.end() ? &entity->second : nullptr);
+                // So is a cauldron's liquid (L-497).
+                CauldronContents cauldron(own, pos, *expected,
+                                          entity != structure.blockEntities.end() ? &entity->second : nullptr);
                 eachLayer(*expected, region, pos, [&](std::optional<BlockRenderLayer> layer) {
                     Tessellator& target = translucent || (layer && blended(*layer)) ? see : batch;
                     size_t before = target.mMeshData->mPositions->size();

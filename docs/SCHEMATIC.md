@@ -86,21 +86,22 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
   (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. So do 100% faces whenever the blended pass runs (L-492: the alpha-tested opaque pass vanishes under some shader packs, Arke among them); only without that pass does 100% keep the alpha-tested path. Blended ghosts
   cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity; the three percent sliders step 5% (2026-11-30).
-- Where neighbors' bars meet, only the strongest result's copy is drawn within
-  a section, slightly wider to cover the other across sections: wrong block >
-  unknown block > wrong state > ghost/missing.
+- Where neighbors' bars meet, the strongest result's copy covers both
+  sections: wrong block > unknown block > wrong state > ghost/missing.
 - Shapes come from the file: neighbor-dependent blocks are tessellated against
   the placement's own cells (the real world or air outside it). A two-block
   block whose other half is missing from the file draws its own half against a
   made partner; when the file has its own other half there, that is used.
+  A pot's plant and a cauldron's liquid too: `PotPlant`/`CauldronContents`
+  put the file's entry in the tessellator's extra-data map for the call
+  (L-302, L-497; an un-erased water cache entry drew a lava ghost as water).
 - Blocks drawn by a block-entity renderer (chest, bed, sign, banner, head,
   shulker box) get an actor loaded with the cell's saved block entity data,
   turned with the placement, lit fully, and outlined by the block's own
   selection shape. Blocks whose mesh is only a base (piston, lectern, flower
   pot, enchanting table, item frames, campfire, spawner, bell, shelf;
   `actorDrawsOverMesh`) get the actor too. Ghost actors are not animated.
-- A block with neither mesh nor actor still gets the outline of its cell, so
-  no block is invisible.
+- A block with neither mesh nor actor still gets the outline of its cell, so no block is invisible.
 - Liquids: water and lava are drawn only where missing, as textured, sloped,
   flowing shells, blended, with no outline; faces toward the same liquid or an
   opaque block are left out. Second-layer (waterlogged) water is drawn only
@@ -111,12 +112,11 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   ghosts, liquid shells and mistake marks go into one camera-sorted mesh drawn
   after the world's translucent blocks, so real water, honey and glass stay
   visible inside and behind them.
-- Near the camera: in the camera's cell a ghost keeps only faces turned toward
-  the camera (as real blocks are not drawn from inside); a pair of touching
-  ghost faces near the camera keeps only the camera-facing one, for every pair
-  (`pairAllGhostFaces` on, maintainer 2026-10-09: ghosts flickered more than
-  real blocks; the switch stays so it can be turned off quickly). A ghost face
-  covered by a real opaque or see-through block's face is left out.
+- Near the camera: in the camera's cell a ghost keeps only faces turned
+  toward the camera (real blocks are not drawn from inside); a pair of
+  touching ghost faces keeps only the camera-facing one (`pairAllGhostFaces`
+  on, maintainer 2026-10-09: ghosts flickered more than real blocks). A
+  ghost face covered by a real opaque or see-through block's face is left out.
 - Ghosts with an opaque full block (real or ghost) on all six sides are not
   tessellated, except within two cells of the camera.
 - Missing file entities: their game model with light-blue part outlines (L-115), from meshes kept

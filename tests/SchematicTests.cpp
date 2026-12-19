@@ -5,6 +5,7 @@
 #include "features/schematic/Structure.h"
 #include "features/schematic/Verify.h"
 #include "features/schematic/CheckRules.h"
+#include "features/schematic/CauldronExtra.h"
 #include "features/schematic/PlacementStore.h"
 #include "features/schematic/Verification.h"
 #include "features/schematic/SaveArea.h"
@@ -1995,6 +1996,52 @@ void placedStructures() {
     auto none = placedStructure(s, Placement{});
     check(none.blocks == s.blocks && none.size == s.size, "without a turn or mirror the structure stays as it is");
 }
+// L-497: which extra-data entry a cauldron ghost's tessellation needs.
+void cauldronExtras() {
+    using namespace lamium::schematic;
+    using Source = CauldronExtra::Source;
+    check(cauldronExtraFor({{"cauldron_liquid", "water"}, {"fill_level", "0"}}, nullptr).source == Source::None
+              && cauldronExtraFor({{"cauldron_liquid", "water"}}, nullptr).source == Source::None
+              && cauldronExtraFor({}, nullptr).source == Source::None,
+          "L-497: an empty cauldron gets no extra data");
+    nbt::Compound plain;
+    plain.set("PotionId", {std::int32_t{-1}});
+    check(cauldronExtraFor({{"cauldron_liquid", "water"}, {"fill_level", "6"}}, nullptr).source == Source::DefaultWater
+              && cauldronExtraFor({{"cauldron_liquid", "water"}, {"fill_level", "6"}}, &plain).source
+                  == Source::DefaultWater,
+          "L-497: plain water computes the biome color itself");
+    auto lava = cauldronExtraFor({{"cauldron_liquid", "lava"}, {"fill_level", "6"}}, nullptr);
+    check(lava.source == Source::FixedColor && lava.textureIndex == 6 && lava.renderLayer == 5
+              && lava.color == std::array{1.f, 1.f, 1.f, 1.f},
+          "L-497: lava is white, its own texture, opaque");
+    auto snow = cauldronExtraFor({{"cauldron_liquid", "powder_snow"}, {"fill_level", "3"}}, nullptr);
+    check(snow.source == Source::FixedColor && snow.textureIndex == 7 && snow.renderLayer == 5,
+          "L-497: powder snow is its own opaque texture");
+    nbt::Compound dyed;
+    dyed.set("CustomColor", {std::int32_t{-75715}}); // 0xFFFED83D
+    auto dyedSpec = cauldronExtraFor({{"cauldron_liquid", "water"}, {"fill_level", "6"}}, &dyed);
+    check(dyedSpec.source == Source::FixedColor && dyedSpec.textureIndex == 4 && dyedSpec.renderLayer == 3
+              && std::fabs(dyedSpec.color[0] - 254.f / 255.f) < 1e-4f
+              && std::fabs(dyedSpec.color[1] - 216.f / 255.f) < 1e-4f
+              && std::fabs(dyedSpec.color[2] - 61.f / 255.f) < 1e-4f && dyedSpec.color[3] == 1.f,
+          "L-497: dyed water unpacks its saved ARGB color, opaque");
+    nbt::Compound potionShort, potionInt;
+    potionShort.set("PotionId", {std::int16_t{6}});
+    potionInt.set("PotionId", {std::int32_t{6}});
+    auto potionSpec = cauldronExtraFor({{"cauldron_liquid", "water"}, {"fill_level", "6"}}, &potionShort);
+    auto potionSpec2 = cauldronExtraFor({{"cauldron_liquid", "water"}, {"fill_level", "6"}}, &potionInt);
+    check(potionSpec.source == Source::PotionColor && potionSpec.potionId == 6 && potionSpec.textureIndex == 4
+              && potionSpec.renderLayer == 3 && potionSpec2.source == Source::PotionColor
+              && potionSpec2.potionId == 6,
+          "L-497: a potion cauldron asks the potion's own color, short or int NBT");
+    nbt::Compound leftover = dyed;
+    leftover.set("PotionId", {std::int32_t{6}});
+    auto lavaLeft = cauldronExtraFor({{"cauldron_liquid", "lava"}, {"fill_level", "6"}}, &leftover);
+    auto snowLeft = cauldronExtraFor({{"cauldron_liquid", "powder_snow"}, {"fill_level", "6"}}, &leftover);
+    check(lavaLeft.source == Source::FixedColor && lavaLeft.textureIndex == 6 && lavaLeft.renderLayer == 5
+              && snowLeft.source == Source::FixedColor && snowLeft.textureIndex == 7 && snowLeft.renderLayer == 5,
+          "L-497: lava and powder snow ignore leftover water dye and potion tags");
+}
 void schematicTests() {
     placedStructures();
     checkRelaxations();
@@ -2026,6 +2073,7 @@ void schematicTests() {
     layerRules();
     verifyRules();
     nbtBasics();
+    cauldronExtras();
     structureRoundTrip();
     structurePackedBody();
     structureFromGame();

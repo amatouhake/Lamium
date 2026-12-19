@@ -1,4 +1,5 @@
 #include "features/schematic/GhostRenderer.h"
+#include "features/schematic/CauldronExtra.h"
 #include "features/schematic/GhostCommon.h"
 #include "features/schematic/GhostFaces.h"
 #include "features/schematic/CheckRules.h"
@@ -15,7 +16,11 @@
 #include "mc/deps/minecraft_renderer/resources/ServerTexture.h"
 #include "mc/client/renderer/block/BlockGraphics.h"
 #include "mc/client/renderer/block/BlockTessellator.h"
+#include "mc/client/renderer/block/block_tessellator_custom_extra_data/CauldronData.h"
 #include "mc/client/renderer/block/block_tessellator_custom_extra_data/FlowerPotData.h"
+#include "mc/client/renderer/block/block_tessellator_custom_extra_data/Map.h"
+#include "mc/world/effect/MobEffectInstance.h"
+#include "mc/world/item/alchemy/Potion.h"
 #include "mc/client/renderer/texture/TextureUVCoordinateSet.h"
 #include "mc/client/world/level/biome/biome_color_sampling/TessellationPolicy.h"
 #include "mc/deps/core_graphics/enums/PrimitiveMode.h"
@@ -75,6 +80,40 @@ PotPlant::PotPlant(BlockTessellator& tessellator, BlockPos const& pos, Block con
 }
 PotPlant::~PotPlant() {
     if (tessellator) tessellator->mBlockExtraDataMap->mExtraFlowerPotData->erase(BlockPos{x, y, z});
+}
+CauldronContents::CauldronContents(BlockTessellator& tessellator, BlockPos const& pos, Block const& cauldron,
+                                   nbt::Compound const* data) {
+    if (cauldron.getBlockType().mBlockEntityType != BlockActorType::Cauldron) return;
+    if (!versionSensitiveAllowed(capabilities::Id::SchematicBlocks)) return;
+    this->tessellator = &tessellator;
+    x = pos.x; y = pos.y; z = pos.z;
+    // The game lazily caches a plain-water entry at pos and never erases
+    // it: drop a stale one before and after the tessellation.
+    tessellator.mBlockExtraDataMap->mExtraCauldronData->erase(pos);
+    auto const spec = cauldronExtraFor(blockStates(cauldron), data);
+    if (spec.source == CauldronExtra::Source::FixedColor) {
+        BlockTessellatorCustomExtraData::CauldronData entry;
+        entry.mColor = mce::Color(spec.color[0], spec.color[1], spec.color[2], spec.color[3]);
+        entry.mTextureIndex = spec.textureIndex;
+        entry.mRenderLayer = spec.renderLayer;
+        tessellator.mBlockExtraDataMap->mExtraCauldronData->insert_or_assign(pos, entry);
+    } else if (spec.source == CauldronExtra::Source::PotionColor) {
+        auto const& potions = Potion::mPotionsById();
+        if (spec.potionId >= 0 && static_cast<size_t>(spec.potionId) < potions.size() && potions[spec.potionId]) {
+            mce::Color color = MobEffectInstance::getAverageColorValue(*potions[spec.potionId]->mEffects);
+            color.a = 1.f;
+            BlockTessellatorCustomExtraData::CauldronData entry;
+            entry.mColor = color;
+            entry.mTextureIndex = spec.textureIndex;
+            entry.mRenderLayer = spec.renderLayer;
+            tessellator.mBlockExtraDataMap->mExtraCauldronData->insert_or_assign(pos, entry);
+        }
+    }
+    // Empty and plain water stay out of the map: empty draws empty, plain
+    // water computes its own biome color.
+}
+CauldronContents::~CauldronContents() {
+    if (tessellator) tessellator->mBlockExtraDataMap->mExtraCauldronData->erase(BlockPos{x, y, z});
 }
 // A block's states as text, for naming what differs (the target card).
 std::map<std::string, std::string> blockStates(Block const& block) {
@@ -327,6 +366,8 @@ std::vector<std::array<faces::Vertex, 4>> probeQuads(Block const& block, BlockTe
     Tessellator scratch(screen.tessellator.mBufferResourceService);
     scratch.begin({}, mce::PrimitiveMode::QuadList, 64, false);
     BlockPos above{0, probeY, 0};
+    // No water cache left at (0, 2000, 0) for the next ghost to inherit.
+    CauldronContents cauldron(tessellator, above, block, nullptr);
     eachLayer(block, *static_cast<BlockSource*&>(tessellator.mRegion), above, [&](std::optional<BlockRenderLayer> layer) {
         if (blendedToo || !layer || !blended(*layer)) tessellateLayer(tessellator, scratch, block, above, layer);
     });

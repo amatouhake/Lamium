@@ -393,6 +393,9 @@ bool step() {
                 // A potted plant comes from the file, as the pot draws it (L-302).
                 auto entity = s.blockEntities.find(static_cast<std::int32_t>(cell));
                 ghosts::PotPlant plant(*j.blocks, spot, block, entity != s.blockEntities.end() ? &entity->second : nullptr);
+                // So is a cauldron's liquid (L-497).
+                ghosts::CauldronContents cauldron(*j.blocks, spot, block,
+                                                  entity != s.blockEntities.end() ? &entity->second : nullptr);
                 ghosts::eachLayer(block, *j.region, spot, [&](std::optional<BlockRenderLayer> layer) {
                     ghosts::tessellateLayer(*j.blocks, batch, block, spot, layer);
                 });

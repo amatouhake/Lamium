@@ -66,6 +66,24 @@ private:
     BlockTessellator* tessellator = nullptr;
     int x = 0, y = 0, z = 0;
 };
+// The same for a cauldron's contents (L-497): the tessellator draws the
+// liquid from its own extra-data map, filled from the world's actors when
+// a chunk is built — and the game lazily caches a plain-water entry at
+// `pos` that is never erased, so a ghost lava cauldron drew as water.
+// While one lives, the file's entry (or none, so empty stays empty and
+// plain water computes its own biome color) is in the map for `pos`, and
+// any leftover entry is erased again on destruction.
+class CauldronContents {
+public:
+    CauldronContents(BlockTessellator& tessellator, BlockPos const& pos, Block const& cauldron, nbt::Compound const* data);
+    ~CauldronContents();
+    CauldronContents(CauldronContents const&) = delete;
+    CauldronContents& operator=(CauldronContents const&) = delete;
+
+private:
+    BlockTessellator* tessellator = nullptr;
+    int x = 0, y = 0, z = 0;
+};
 bool relaxedSame(Block const& expected, Block const& actual, unsigned on);
 bool relaxedSameType(Block const& expected, Block const& actual, unsigned on);
 }
