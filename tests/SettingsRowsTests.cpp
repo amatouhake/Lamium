@@ -229,7 +229,7 @@ void settingsRowsTests() {
         check(same(std::get<float>(option.read(value)), settings::stepValue(steps, count - 2)),
               std::format("option {}'s - comes back from the right end", option.id).c_str());
     }
-    check(numbers == 49, "49 number rows, every one a slider");
+    check(numbers == 50, "50 number rows, every one a slider");
     // L-469: positions over a stop list and back, and where a typed value between two stops goes.
     {
         using namespace settings;

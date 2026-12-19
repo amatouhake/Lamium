@@ -145,6 +145,7 @@ the package/SDK loader-policy alignment in CI.
 | Hitboxes (Ender Dragon parts) | `WorldOverlay.cpp` `dragonParts` (`EnderDragon::mHead`, `mNeck`, `mBody`, `mTail1`..`mTail3`, `mWing1`, `mWing2`, world-space boxes, L-30) | the dragon drawn as one white box with an eye and look line | every other hitbox |
 | Beacon range (a beacon's pyramid level) | `BeaconRange.cpp` (`BeaconBlockActor::mNumLevels`; the nearest one from `BlockSource::fetchBlockEntities`, L-173) | the Beacon range key makes no shape and says the level can't be read | Shapes, every other key |
 | Swift mining (post-break cooldown) | `MiningSession.cpp` `destroyCooldownImposed` (`GameMode::mNoDestroyUntil` read as the post-break cooldown, L-493) | breaking stays at the game's pace, Swift mining does nothing | the destroy calls themselves (Tool switch, Tool protection, Breaking restriction) |
+| Swift placement (held build delay scale) | `SwiftPlacement.cpp` `SwiftPlacementContinue` (`GameMode::$continueBuildBlock`'s `buildDelayScale` shortened; `mLastBuildTime` and `mBuildContext` read for the log, L-59) | placing stays at the game's pace, Swift placement does nothing | single placements, every other held build rule |
 | Shulker box item in its slot (slot item renderers) | `ShulkerSlotItem.cpp` `ShulkerSlotCorner` (`InventoryItemRenderer::mItemInstance` as the drawn item's kind; the owner `UIControl`'s `mCachedPosition`, `mSize`, `findAllCollectionIndices` and `findCollectionIndex`; the real stack from `ContainerManagerController::getItemStack` or the player's inventory, L-494) | no corner icon in the game's slots | the Inventory HUD's corner icons, every preview |
 | Item details (item data reads) | `Inspection.cpp` (`Item::mTags`, `ItemStackBase::mUserData`, `Item::mMaxUseDuration`, burn and use times in the item's components, `getCooldownDuration`, the suspicious stew's effect) | the tooltip has no stew effect, property values, ID, tags or NBT lines | the game's tooltip, durability numbers, food values; the work penalty line has its own row |
 | Map colors of add-on blocks (block material instances) | `Minimap.cpp` `topMaterial` (the game's `type_id<void, BlockMaterialInstancesComponent>` id, resolved by name with `SymbolView`, `BlockComponentStorage::_findComponentBase` on the state then the type, `mMaterials` "up"/"*" and their `mTextureName` and `mTintMethod`, resolved with `BlockGraphics::getTextureUVCoordinateSet`) | an add-on block whose `BlockGraphics` texture is missing is drawn in the game's map color | every other map color, vanilla blocks |
@@ -579,6 +580,11 @@ Trace.
 ### `src/features/interaction/MiningSession.cpp`
 Hooks: `SessionStart`, `SessionContinue`, `SessionStop`
 Meaning: the start, continue and stop order of block breaking.
+
+### `src/features/interaction/SwiftPlacement.cpp`
+Hooks: `SwiftPlacementContinue`
+Meaning: `continueBuildBlock`'s `buildDelayScale` scales the held build
+delay (`mLastBuildTime`), L-59.
 
 ### `src/features/interaction/PeriodicInput.cpp`
 Hooks: `RegisterDown`, `RegisterUp`, `DestroyOwner`, `Update`, `ChangeDimension`

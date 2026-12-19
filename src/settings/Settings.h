@@ -5,6 +5,7 @@
 #include <vector>
 #include "input/Binding.h"
 #include "features/interaction/RestrictionMode.h"
+#include "features/interaction/SwiftPlacement.h"
 #include "features/interaction/AutoMode.h"
 #include "overlay/LightMode.h"
 #include "features/information/InfoLines.h"
@@ -38,6 +39,10 @@ struct Settings {
         // followed by one release+press, clearing the game's post-break
         // cooldown. Saved: it never holds input by itself.
         bool swiftMining = false;
+        // Swift placement (L-59): held block placement shortens the game's
+        // delay only; every held build rule stays vanilla.
+        bool swiftPlacement = false;
+        int swiftPlacementTicks = 1;
         bool breaking = false;
         // Saved, unlike Permanent Sneak: kept through death, dimension
         // changes, world exits and restarts (L-441).
@@ -463,6 +468,7 @@ struct Settings {
             if (!std::isfinite(*clicks)) *clicks = 1;
             *clicks = std::clamp(std::round(*clicks), 1.f, 10.f);
         }
+        interaction.swiftPlacementTicks = lamium::interaction::clampSwiftPlacementTicks(interaction.swiftPlacementTicks);
         auto normalizeMode = [](auto& mode, size_t count) {
             if (static_cast<unsigned>(mode) >= count) mode = lamium::interaction::RestrictionMode::Plane;
         };

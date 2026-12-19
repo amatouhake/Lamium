@@ -27,6 +27,7 @@ inline bool toggleAction(Settings& value, Action action) {
     case Action::HidePortal: field = &value.visuals.hidePortal; break;
     case Action::PermanentSprint: field = &value.interaction.permanentSprint; break;
     case Action::SwiftMining: field = &value.interaction.swiftMining; break;
+    case Action::SwiftPlacement: field = &value.interaction.swiftPlacement; break;
     case Action::EdgeGuard: field = &value.interaction.edgeGuard; break;
     case Action::SneakPlacement: field = &value.interaction.sneakPlacement; break;
     case Action::ToolGuard: field = &value.interaction.toolGuard; break;

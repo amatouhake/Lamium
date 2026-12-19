@@ -46,6 +46,7 @@
 #include "features/schematic/PlacementAssist.h"
 #include "features/interaction/ToolGuard.h"
 #include "features/interaction/MiningSessionHooks.h"
+#include "features/interaction/SwiftPlacementHooks.h"
 #include "features/inventory/DeathRestore.h"
 #include "features/interaction/ElytraSwap.h"
 #include "features/camera/FreeCameraHide.h"
@@ -189,6 +190,7 @@ Feature const features[] = {
     {"Sneak placement", started<interaction::sneakPlacement::start>, interaction::sneakPlacement::stop},
     {"Tool Protection", started<interaction::toolGuard::start>, interaction::toolGuard::stop},
     {"Mining session", started<interaction::mining::start>, interaction::mining::stop},
+    {"Swift placement", started<interaction::swiftPlacement::start>, interaction::swiftPlacement::stop},
     {"Auto Elytra", started<interaction::elytraSwap::start>, interaction::elytraSwap::stop},
     {"Placement diagnostics", started<interaction::placementTrace::start>, interaction::placementTrace::stop},
     {"Research diagnostics", started<researchTrace::start>, researchTrace::stop},

@@ -911,6 +911,16 @@ State: Off
 
 While you hold attack, each broken block is followed by one release and re-press, so the next block starts without the game's usual pause. Also in creative.
 
+#### Swift placement
+
+State: Off
+
+While you hold use with a block, shortens the game's delay between held placements without changing Bedrock's placement rules (direction lock, bridging, interactive blocks).
+
+| Setting | Default | Description |
+|---|---|---|
+| Interval | 1 ticks | Ticks between held placements: 1 is no delay, up to 3 near the game's own 4-tick pace. Range: 1 to 3 |
+
 ### Hands and equipment
 
 #### Tool switch
