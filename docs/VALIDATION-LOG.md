@@ -12,7 +12,36 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
-## Simulated chunks on the maps follow-up (2026-12-19, L-490)
+## Playtest of three PRs: 100% ghosts, mining timing, shulker slot item (2026-12-19, L-492, L-493, L-494)
+
+Playtest commit `92fb068a` (main plus PR #118 L-492, PR #119 L-493, PR #120
+L-494; local build with `mining_timing_trace`, DLL SHA-256
+`8465537FA1B893F4B34B70CC215644D9353AFD4490B68EAEA205ED6CC36494DC`),
+1.26.60.05 Dev, by the maintainer, in Japanese.
+
+- L-492 OK: at 100% opacity ghosts draw as before without a shader pack, and
+  with the Arke shader pack they now draw instead of vanishing. Not exactly
+  opaque there: the terrain behind faintly shows through, which the
+  maintainer accepts as nearly opaque. No discomfort beside glass or in
+  frame cost.
+- L-493 measured (977 log lines): Auto attack's Periodic and Fast click
+  broke only instant-break blocks (grass and the like); against any other
+  block the hand swings without breaking. Holding versus timed manual clicks
+  on a row of pistons (Efficiency 5 diamond pickaxe, moving along the row):
+  holding left some pistons unbroken (the log's "gave up at 76%" lines),
+  timed clicks broke them all. The gain is in starting and stopping each
+  break at the right moment, not in clicking fast.
+- L-494 NG: the corner item shows in the Inventory HUD only; nothing shows
+  in the game's slots (inventory screen, chest screen) even for a box of one
+  kind. Negative cases pass: two-kind boxes, empty boxes and plain items
+  show nothing, and the switch turns it off. A probe build (uncommitted
+  logging, same commit) root-caused it: the hook on
+  `InventoryItemRenderer::render` fires for every slot with sane positions,
+  but the renderer's `mItemInstance` never carries user data (NBT) for any
+  item, so a box's contents cannot be read there and nothing is ever
+  recorded. The slot needs its real stack another way.
+
+# Simulated chunks on the maps follow-up (2026-12-19, L-490)
 
 `034c1fc6` on `l490-map-sim-distance` (DLL SHA-256
 `5895BEE2092F97CE62C3B2F2273723E4B25331C27C038A234736A5AC704F76E5`), 1.26.60.05
