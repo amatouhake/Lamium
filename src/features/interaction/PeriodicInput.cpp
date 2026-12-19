@@ -62,10 +62,14 @@ bool eligible(IClientInstance& client) {
         && !player->isSleeping() && !player->getVehicle()
         && !CameraSessions::instance().blocksLookInteraction(*player);
 }
-void emit(Button& button, bool down, IClientInstance& client) {
+// `countEdge` is off only for Swift mining's re-press pair: it is the hold
+// in progress, not a new press, so the press counter must not move — the
+// breaking restriction anchors its region on the first block of a press
+// (L-15) and a counted pair would re-anchor it outside the region.
+void emit(Button& button, bool down, IClientInstance& client, bool countEdge = true) {
     auto& count = down ? button.presses : button.releases;
     if (count < 1000) ++count;
-    if (button.attack) attackEdge(down);
+    if (button.attack && countEdge) attackEdge(down);
 #ifdef LAMIUM_AUTOMATION_TRACE
     if (count <= 8) Runtime::instance().self().getLogger().info(
         "Auto input edge: down={} count={}", down, count);
@@ -164,7 +168,7 @@ LL_TYPE_INSTANCE_HOOK(Update, ll::memory::HookPriority::Normal, InputHandler,
         }
         for (auto edge : click.update()) emit(button, edge == InputEdge::Press, primary);
         if (serveSwift)
-            for (auto edge : button.swift.update(attackHeld.load())) emit(button, edge == InputEdge::Press, primary);
+            for (auto edge : button.swift.update(attackHeld.load())) emit(button, edge == InputEdge::Press, primary, false);
     }
 }
 LL_TYPE_INSTANCE_HOOK(ChangeDimension, ll::memory::HookPriority::Normal, LevelRendererPlayer,
