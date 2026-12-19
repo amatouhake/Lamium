@@ -72,18 +72,21 @@ set of keys.
 
 ### Swift mining
 
-Measured in game (L-493, VALIDATION-LOG 2026-12-19): breaking a block sets
-the game's post-break cooldown (`GameMode::mNoDestroyUntil`, now + 250 ms)
-and releasing the attack button clears it. So while the attack button is
-held — physically or by Auto attack — each broken block is followed by one
-release+press pair at the next input update, and continued holding pays no
-cooldown. The pair ends pressed, input a player could produce by hand;
-nothing is held between updates, so nothing can stick. It acts in survival
-and creative, never when the button is not held, and forgets a pending
-re-press with the rest of automation on interrupt. `SwiftMining.h` is the
-pure part (`tests/SwiftMiningTests.cpp`); the pair rides the attack
-button's adapter in `PeriodicInput.cpp` and the break is seen in
-`MiningSession.cpp`, which already hooks the destroy calls.
+Measured in game (L-493, VALIDATION-LOG 2026-12-19): a progress-based break
+sets the game's post-break cooldown (`GameMode::mNoDestroyUntil`, now +
+250 ms; creative instant breaks too, survival instant breaks not) and
+releasing the attack button clears it. So while the attack button is held —
+physically or by Auto attack — a break that imposed the cooldown is
+followed by one release+press, and continued holding pays nothing. The game
+reads button state per tick, not per input update: the release spans two
+tick boundaries before the press or it is never seen. The pair ends
+pressed, input a player could produce by hand with tick-exact timing. It
+acts in survival and creative, never when the button is not held, forgets a
+pending re-press with the rest of automation on interrupt, and is invisible
+to the press counter, so the breaking restriction keeps its anchor.
+`SwiftMining.h` is the pure part (`tests/SwiftMiningTests.cpp`); the pair
+rides the attack button's adapter in `PeriodicInput.cpp` and the break is
+seen in `MiningSession.cpp`, which already hooks the destroy calls.
 
 ### Permanent sneak and sprint
 

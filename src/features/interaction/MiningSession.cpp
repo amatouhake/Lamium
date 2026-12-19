@@ -110,6 +110,14 @@ void timingEnd() {
     timingLastBroken.reset();
     timingRegion = nullptr;
 }
+// Whether the break just made sets the game's post-break cooldown
+// (`mNoDestroyUntil`). Progress-based breaks do; instant breaks in survival
+// do not, so re-pressing after them would only add a wait (L-493, measured
+// 2026-12-19). Creative instant breaks do, and benefit.
+bool destroyCooldownImposed(GameMode& mode) {
+    auto const& until = static_cast<std::chrono::steady_clock::time_point const&>(mode.mNoDestroyUntil);
+    return until > std::chrono::steady_clock::now();
+}
 // L-493 cooldown research: the game's own rate limit. `mNoDestroyUntil` is
 // the earliest time a destroy may start; negative means elapsed. A `L-493c`
 // line per vanilla call shows it before and after, with the progress.
@@ -185,7 +193,7 @@ LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
         cooldownLine("start", pos, cdBefore, timingCooldown(*this), before, static_cast<float const&>(mDestroyProgress), destroyed);
     }
     inventory::tools::mined(destroyed);
-    if (destroyed) periodic::swiftMined();
+    if (destroyed && destroyCooldownImposed(*this)) periodic::swiftMined();
     return result;
 }
 LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMode,
@@ -210,7 +218,7 @@ LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMo
                 static_cast<float const&>(mDestroyProgress), destroyed);
         }
         inventory::tools::mined(destroyed);
-        if (destroyed) periodic::swiftMined();
+        if (destroyed && destroyCooldownImposed(*this)) periodic::swiftMined();
         return result;
     }
     case Step::Keep: destroyed = false; return true;

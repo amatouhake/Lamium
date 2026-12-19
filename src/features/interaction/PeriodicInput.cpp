@@ -199,6 +199,7 @@ void followSettings() {
                 static_cast<int>(attack ? value.attackClicks : value.useClicks),
                 attack ? value.attackHeldOnly : value.useHeldOnly);
             button.click.tick();
+            if (attack) button.swift.tick();
         }
 }
 }
