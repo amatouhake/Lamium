@@ -28,6 +28,7 @@
 #include "mc/deps/minecraft_renderer/renderer/MeshData.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/world/item/ItemInstance.h"
+#include "mc/world/item/ItemStack.h"
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/BlockSource.h"
 #include "mc/world/level/biome/biome_color_sampling/BiomeColorSampling.h"
@@ -176,6 +177,16 @@ ItemInfo describe(Block const& block, std::string_view fallback) {
     if (item.isNull()) { out.name = std::string(fallback); return out; }
     out.item = item.getTypeName();
     out.name = item.getName();
+    // The obtainable form's item, for the card, Materials and the toast
+    // (L-496): the inverted daylight detector's own id is not carried.
+    if (std::string_view const canon = rules::canonicalName(out.item, rules::Lit); canon != out.item) {
+        out.item = std::string(canon);
+        ItemStack canonStack;
+        try {
+            canonStack.reinit(out.item, 1, item.getAuxValue());
+            if (!canonStack.isNull()) out.name = canonStack.getName();
+        } catch (...) {}
+    }
     nbt::Root tag;
     tag.compound.set("Name", {out.item});
     tag.compound.set("Count", {std::int8_t{1}});

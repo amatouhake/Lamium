@@ -67,6 +67,7 @@ struct Pending {
     Look look;
     std::string item;
     short aux = 0;
+    short matchAux = 0; // aux a carried stack is matched by (L-496)
     int dimension = 0;
     std::string wantName; // the ghost's block, read back later
     States wantStates;
@@ -100,6 +101,7 @@ struct Finishing {
     std::string wantName, item, name;
     States wantStates;
     short aux = 0;
+    short matchAux = 0;
     int waitAuths = 2, steps = 0, patience = 0, brings = 0;
     bool awaiting = false;
     bool addsOnly = false; // a block already there: more items, never a use
@@ -271,7 +273,7 @@ bool buildable(BlockSource& region, BlockPos const& pos) {
 }
 bool holds(Player& player, std::string const& item, short aux) {
     auto const& held = player.getSelectedItem();
-    return !held.isNull() && held.getTypeName() == item && held.getAuxValue() == aux;
+    return !held.isNull() && held.getTypeName() == item && (aux < 0 || held.getAuxValue() == aux);
 }
 // The local player's rotation set to a look for one call (the block's own
 // rule and the client's own placement read it), and put back after.
@@ -389,6 +391,7 @@ struct Plan {
     ItemStack stack;
     std::string item, name, wantName, difference;
     short aux = 0;
+    short matchAux = 0; // aux a carried stack is matched by (L-496)
     States wantStates;
     std::optional<Candidate> chosen;
     int carried = 0, inCell = 0, wanted = 1; // AddMore: carried, and items in the cell against the ghost's
@@ -403,6 +406,7 @@ struct NoWayMemo {
     BlockPos cell;
     std::string item;
     short aux = 0;
+    short matchAux = 0;
     bool sneaking = false;
     std::chrono::steady_clock::time_point at;
 };
@@ -447,9 +451,10 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
         if (plan.stack.isNull()) return plan;
         plan.item = plan.stack.getTypeName();
         plan.aux = plan.stack.getAuxValue();
+        plan.matchAux = inventory::matchAux(player, plan.item, plan.aux);
         plan.name = ghosts::describe(want, plan.item).name;
         std::tie(plan.inCell, plan.wanted) = itemsInCell(thereName, thereStates, plan.wantName, plan.wantStates);
-        plan.carried = player.isCreative() ? plan.wanted : inventory::carriedCount(player, plan.item, plan.aux);
+        plan.carried = player.isCreative() ? plan.wanted : inventory::carriedCount(player, plan.item, plan.matchAux);
         plan.verdict = Plan::AddMore;
         return plan;
     }
@@ -458,6 +463,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     if (plan.stack.isNull()) return plan; // fire, water: nothing to place by hand
     plan.item = plan.stack.getTypeName();
     plan.aux = plan.stack.getAuxValue();
+    plan.matchAux = inventory::matchAux(player, plan.item, plan.aux);
     plan.name = ghosts::describe(want, plan.item).name;
     // A second half (a door's top, a bed's head) comes with its first.
     plan.verdict = Plan::SecondHalf;
@@ -526,7 +532,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     }
     plan.verdict = Plan::NoWay;
     plan.why = !inReach ? (outOfReach ? Plan::TooFar : Plan::NoNeighbor) : noSupport ? Plan::NoSupport : Plan::State;
-    noWayMemo = NoWayMemo{dimension, plan.cell, plan.item, plan.aux, sneaking, now};
+    noWayMemo = NoWayMemo{dimension, plan.cell, plan.item, plan.aux, plan.matchAux, sneaking, now};
     if (!explain) return plan;
     std::string around;
     for (unsigned char dir = 0; dir < 6; ++dir)
@@ -570,7 +576,7 @@ bool takePress(Player& actor) noexcept {
             }
             refused.reset();
             finishing = Finishing{plan.cell, static_cast<int>(player->getDimensionId()), plan.wantName, plan.item, plan.name,
-                                  plan.wantStates, plan.aux};
+                                  plan.wantStates, plan.aux, plan.matchAux};
             finishing->addsOnly = true;
             finishing->waitAuths = 0;
             return true;
@@ -608,22 +614,23 @@ bool takePress(Player& actor) noexcept {
         }
         std::string const& item = plan.item;
         short const aux = plan.aux;
+        short const match = plan.matchAux;
         Candidate const& c = *plan.chosen;
         Vec3 const click{c.click[0], c.click[1], c.click[2]};
         refused.reset();
-        pending = Pending{cell, step(cell, c.dir), c.face, click, c.look, item, aux, static_cast<int>(player->getDimensionId()),
+        pending = Pending{cell, step(cell, c.dir), c.face, click, c.look, item, aux, match, static_cast<int>(player->getDimensionId()),
                           plan.wantName, plan.wantStates};
         pending->finish = plan.finish;
         pending->name = plan.name;
         pending->sneak = plan.sneak;
 #ifdef LAMIUM_ASSIST_TIMING
-        timing::run = timing::Run{now, {}, {}, 0, 0, 0, -1, !holds(*player, item, aux), false, pending->faked(), cell, plan.wantName,
+        timing::run = timing::Run{now, {}, {}, 0, 0, 0, -1, !holds(*player, item, match), false, pending->faked(), cell, plan.wantName,
                                   plan.wantStates, static_cast<int>(player->getDimensionId())};
 #endif
         // The block comes into the hand on the next tick, not inside the
         // game's input call: a swap made there sent no transaction, every
         // time in the 2026-11-28 trace, and lived only on the client.
-        if (!holds(*player, item, aux)) {
+        if (!holds(*player, item, match)) {
             pending->bring = true;
             pending->stack = plan.stack;
             pending->name = plan.name;
@@ -656,7 +663,7 @@ void updateAim() noexcept {
                 aim.cell[0] = plan.ghost->cell.x, aim.cell[1] = plan.ghost->cell.y, aim.cell[2] = plan.ghost->cell.z;
                 aim.block = plan.ghost->block;
                 bool const inHand = plan.verdict == Plan::Placeable
-                    && (holds(*player, plan.item, plan.aux) || inventory::carried(*player, plan.item, plan.aux)
+                    && (holds(*player, plan.item, plan.matchAux) || inventory::carried(*player, plan.item, plan.matchAux)
                         || (player->isCreative() && versionSensitiveAllowed(capabilities::Id::SchematicCreativePick)));
                 aim.placeable = inHand || (plan.verdict == Plan::AddMore && plan.carried > 0);
                 next = aim;
@@ -675,7 +682,7 @@ void placeNow() {
         Pending const at = *pending;
         auto* player = localPlayer();
         GameMode* mode = player ? player->mGameMode.get() : nullptr;
-        if (!player || !mode || static_cast<int>(player->getDimensionId()) != at.dimension || !on() || !holds(*player, at.item, at.aux)) {
+        if (!player || !mode || static_cast<int>(player->getDimensionId()) != at.dimension || !on() || !holds(*player, at.item, at.matchAux)) {
             pending.reset();
             return;
         }
@@ -694,7 +701,7 @@ void placeNow() {
         if (pending) log(std::format("no placement left for {},{},{} (buildBlock {})", at.cell.x, at.cell.y, at.cell.z, built));
         pending.reset();
         if (left && at.finish) {
-            finishing = Finishing{at.cell, at.dimension, at.wantName, at.item, at.name, at.wantStates, at.aux};
+            finishing = Finishing{at.cell, at.dimension, at.wantName, at.item, at.name, at.wantStates, at.aux, at.matchAux};
 #ifdef LAMIUM_ASSIST_TIMING
             timing::finishStart = timing::Clock::now();
 #endif
@@ -732,14 +739,15 @@ void bringNow() {
         };
         int const selectedWas = player->mInventory->mSelected, sentBefore = transactionsSent;
         bool given = false;
-        int slot = inventory::bringToHand(*player, pending->item, pending->aux);
+        int slot = inventory::bringToHand(*player, pending->item, pending->matchAux);
         if (slot < 0 && player->isCreative() && versionSensitiveAllowed(capabilities::Id::SchematicCreativePick)) {
             slot = inventory::giveToHand(*player, pending->stack);
             given = slot >= 0;
         }
-        if (slot < 0 || !holds(*player, pending->item, pending->aux)) {
-            bool const carried = inventory::carried(*player, pending->item, pending->aux);
-            log(std::format("{} not brought into the hand ({})", pending->item, carried ? "carried" : "not carried"));
+        if (slot < 0 || !holds(*player, pending->item, pending->matchAux)) {
+            bool const carried = inventory::carried(*player, pending->item, pending->matchAux);
+            log(std::format("{} (aux {}, match {}) not brought into the hand (slot {}, {})", pending->item, pending->aux,
+                            pending->matchAux, slot, carried ? "carried" : "not carried"));
             return refuse(carried ? "schematic.assist.notBrought" : "schematic.assist.notCarried");
         }
         // A swap into the selected slot or a creative give goes as a transaction.
@@ -807,16 +815,16 @@ void finishStep() {
         }
         if (next.kind == FinishStep::Stuck) return stuck(std::format("holds {}", now));
         if (++f.steps > finishSteps) return stuck("too many steps");
-        if (next.kind == FinishStep::Add && !holds(*player, f.item, f.aux)) {
+        if (next.kind == FinishStep::Add && !holds(*player, f.item, f.matchAux)) {
             // The held stack ran out: the rest comes from the inventory, and
             // what is not carried is left for a later press (L-437).
-            if (!inventory::carried(*player, f.item, f.aux)) {
+            if (!inventory::carried(*player, f.item, f.matchAux)) {
                 auto const [inCell, wanted] = itemsInCell(name, states, f.wantName, f.wantStates);
                 notEnough(*player, f.name, f.item, f.aux, inCell, wanted);
                 finishing.reset();
                 return;
             }
-            if (++f.brings > 3 || inventory::bringToHand(*player, f.item, f.aux) < 0 || !holds(*player, f.item, f.aux))
+            if (++f.brings > 3 || inventory::bringToHand(*player, f.item, f.matchAux) < 0 || !holds(*player, f.item, f.matchAux))
                 return stuck("the item could not be brought into the hand");
             f.waitAuths = finishBringWait;
             --f.steps;

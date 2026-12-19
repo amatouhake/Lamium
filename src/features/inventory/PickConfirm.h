@@ -26,6 +26,6 @@ struct PickPending {
 // Whether the slot holds what the pick asked for. A variant counts only with
 // its own data value: a skull or monster egg of another kind is not it.
 inline bool pickConfirmed(std::string_view heldName, short heldAux, std::string_view wantedName, short wantedAux) {
-    return !wantedName.empty() && heldName == wantedName && heldAux == wantedAux;
+    return !wantedName.empty() && heldName == wantedName && (wantedAux < 0 || heldAux == wantedAux);
 }
 }

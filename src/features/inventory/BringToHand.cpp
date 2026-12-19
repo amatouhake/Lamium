@@ -11,6 +11,7 @@
 #include "mc/world/item/registry/CreativeItemRegistry.h"
 #include "mc/world/item/registry/ItemRegistryRef.h"
 #include "mc/world/level/Level.h"
+#include <vector>
 
 namespace lamium::inventory {
 namespace {
@@ -57,28 +58,44 @@ int carriedCount(LocalPlayer& player, std::string_view item, short aux) {
     return count;
 }
 namespace {
-bool listedInCreative(CreativeItemRegistry const& registry, ItemStack const& item) {
-    auto const& name = item.getTypeName();
-    short aux = item.getAuxValue();
+// Every aux the creative list keeps the item's name under.
+std::vector<short> creativeAuxes(CreativeItemRegistry const& registry, std::string_view name) {
+    std::vector<short> auxes;
     for (auto const& entry : registry.mCreativeItems.get()) {
         auto const& listed = entry.mItemInstance.get();
-        if (!listed.isNull() && listed.getTypeName() == name && listed.getAuxValue() == aux) return true;
+        if (!listed.isNull() && listed.getTypeName() == name) auxes.push_back(listed.getAuxValue());
     }
-    return false;
+    return auxes;
 }
+CreativeAuxChoice creativeChoice(CreativeItemRegistry const& registry, std::string_view name, short aux) {
+    return creativeAuxChoice(creativeAuxes(registry, name), aux);
+}
+}
+short matchAux(LocalPlayer& player, std::string_view item, short aux) {
+    CreativeItemRegistry const* registry = player.getLevel().getItemRegistry().getCreativeItemRegistry().get();
+    if (!registry) return aux;
+    return creativeChoice(*registry, item, aux).matchAux;
 }
 int giveToHand(LocalPlayer& player, ItemStack const& item) {
     auto* supplies = player.mInventory.get();
     if (!supplies || supplies->mSelectedContainerId != ContainerID::Inventory) return notSent;
     // Only what the creative inventory lists: the server refused others
-    // (water, lava, a structure block) and the slot went back.
+    // (water, lava, a structure block) and the slot went back. The give asks
+    // the listed aux: the registry keeps a dropper under its facing aux
+    // (L-496).
     CreativeItemRegistry const* registry = player.getLevel().getItemRegistry().getCreativeItemRegistry().get();
-    if (!registry || !listedInCreative(*registry, item)) return notListed;
+    if (!registry) return notListed;
+    auto const choice = creativeChoice(*registry, item.getTypeName(), item.getAuxValue());
+    if (!choice.listed) return notListed;
     int slot = creativeSlotFor(handSlots(player), supplies->mSelected);
     if (slot < 0) return notSent;
     // Selected first, as the game's own pick does: a give into another
     // hotbar slot was refused twice before the slot was selected.
     if (slot != supplies->mSelected) supplies->selectSlot(slot, ContainerID::Inventory);
-    return game::giveCreative(player, slot, item) ? slot : notSent;
+    ItemStack toGive;
+    if (choice.giveAux != item.getAuxValue()) {
+        try { toGive.reinit(item.getTypeName(), 1, choice.giveAux); } catch (...) { return notSent; }
+    }
+    return game::giveCreative(player, slot, choice.giveAux != item.getAuxValue() ? toGive : item) ? slot : notSent;
 }
 }

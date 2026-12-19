@@ -15,6 +15,11 @@ int bringToHand(LocalPlayer& player, std::string_view item, short aux);
 bool carried(LocalPlayer& player, std::string_view item, short aux);
 // How many of it the 36 inventory slots hold; any data value when aux < 0.
 int carriedCount(LocalPlayer& player, std::string_view item, short aux);
+// The aux carried stacks and registry entries are matched by (L-496): -1
+// when the creative list keeps the item under one aux only (a dropper
+// carried with its facing aux counts then), else `aux` itself. `aux` when
+// the registry is not there to ask.
+short matchAux(LocalPlayer& player, std::string_view item, short aux);
 // Creative mode, `item` not carried (L-263): gives it from the
 // creative inventory into the hotbar slot creativeSlotFor chooses and
 // selects that slot. The slot it went to, or notSent / notListed.

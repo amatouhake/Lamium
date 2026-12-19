@@ -115,4 +115,44 @@ void fetchSlotTests() {
     PickPending cleared{3, 100, "minecraft:skull", 1};
     cleared.clear();
     check(!cleared.waiting() && !cleared.due(1000), "clearing forgets the pick");
+
+    // L-496: the creative list's aux decides whether a name's aux is a
+    // variant or a legacy quirk (a dropper is listed under its facing aux
+    // 3 while asItemInstance and a crafted stack say 0).
+    using lamium::inventory::CreativeAuxChoice;
+    using lamium::inventory::creativeAuxChoice;
+    {
+        auto empty = creativeAuxChoice({}, 0);
+        check(!empty.listed && empty.giveAux == 0 && empty.matchAux == 0, "not listed: the wanted aux stands");
+        short const single[] = {3};
+        auto dropper = creativeAuxChoice(single, 0);
+        check(dropper.listed && dropper.giveAux == 3 && dropper.matchAux == -1,
+              "L-496: one listed aux is no variant: any carried dropper matches, the give asks aux 3");
+        short const repeated[] = {0, 0};
+        auto rep = creativeAuxChoice(repeated, 0);
+        check(rep.listed && rep.giveAux == 0 && rep.matchAux == -1, "the same aux listed twice is still one");
+        short const multi[] = {0, 1, 2, 3};
+        auto variant = creativeAuxChoice(multi, 1);
+        check(variant.listed && variant.giveAux == 1 && variant.matchAux == 1, "a listed variant is matched by its aux");
+        auto missing = creativeAuxChoice(multi, 9);
+        check(!missing.listed && missing.giveAux == 9 && missing.matchAux == 9,
+              "an unlisted variant aux is not given or matched");
+    }
+    // A stack carried under any aux counts when matchAux is -1.
+    HandSlots droppers{};
+    droppers[6] = {"minecraft:dropper", 3}; // grabbed from the creative inventory
+    check(pickFor(droppers, 6, "minecraft:dropper", -1).kind == HandPick::Select
+              && pickFor(droppers, 6, "minecraft:dropper", -1).slot == 6,
+          "L-496: a creative dropper's facing aux still counts as carried");
+    HandSlots crafted{};
+    crafted[2] = {"minecraft:dropper", 0}; // crafted and moved in survival
+    auto picked = pickFor(crafted, 0, "minecraft:dropper", -1);
+    check(picked.kind == HandPick::Select && picked.slot == 2, "L-496: a crafted dropper counts too");
+    check(pickFor(droppers, 6, "minecraft:dropper", 0).kind == HandPick::None,
+          "L-496: the old exact aux would have missed the carried dropper");
+    check(pickConfirmed("minecraft:dropper", 3, "minecraft:dropper", -1)
+              && pickConfirmed("minecraft:dropper", 0, "minecraft:dropper", -1),
+          "L-496: the pick confirms a dropper under any aux");
+    check(!pickConfirmed("minecraft:skull", 0, "minecraft:skull", 1),
+          "L-496: a variant's aux still decides the confirm");
 }

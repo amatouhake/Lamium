@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -20,7 +21,7 @@ struct HandSlot {
     short aux = 0;
     bool empty() const { return name.empty(); }
     bool holds(std::string_view item, short data) const {
-        return !name.empty() && std::string_view(name) == item && aux == data;
+        return !name.empty() && std::string_view(name) == item && (data < 0 || aux == data);
     }
 };
 using HandSlots = std::array<HandSlot, 36>;
@@ -32,6 +33,29 @@ inline HandPick pickFor(HandSlots const& slots, int selected, std::string_view i
     for (int slot = 9; slot < 36; ++slot)
         if (slots[static_cast<size_t>(slot)].holds(item, aux)) return {HandPick::Swap, slot};
     return {};
+}
+// Which aux the creative list means for an item the ghost names (L-496):
+// most items list every entry under one legacy aux (a dropper's facing aux
+// 3, while asItemInstance says 0), so the name alone matches a carried
+// stack (matchAux -1) and the give asks the listed aux. Variant items list
+// several auxes (skulls, beds, potions): there the aux decides, and only a
+// listed one is given.
+struct CreativeAuxChoice {
+    bool listed = false;
+    short giveAux = 0;
+    short matchAux = 0; // -1 when the item has only one aux in the creative list (aux is not a variant)
+};
+inline CreativeAuxChoice creativeAuxChoice(std::span<short const> listedAuxes, short wantedAux) {
+    if (listedAuxes.empty()) return {false, wantedAux, wantedAux};
+    short first = listedAuxes[0];
+    bool multi = false;
+    bool hasWanted = false;
+    for (short a : listedAuxes) {
+        if (a != first) multi = true;
+        if (a == wantedAux) hasWanted = true;
+    }
+    if (!multi) return {true, first, -1};
+    return {hasWanted, wantedAux, wantedAux};
 }
 // L-263, creative mode: the hotbar slot a picked item that is not carried
 // goes to, like the game's creative pick: the selected slot when empty,

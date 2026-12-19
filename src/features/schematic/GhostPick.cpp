@@ -1,5 +1,6 @@
 #include "features/schematic/GhostPick.h"
 #include "app/PlayerEye.h"
+#include "features/schematic/CheckRules.h"
 #include "features/schematic/GhostCommon.h"
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/PickRay.h"
@@ -69,7 +70,10 @@ ItemStack ghostItem(Block const& block) {
     ItemStack stack;
     auto item = block.getBlockType().asItemInstance(block, nullptr);
     if (item.isNull()) return stack;
-    try { stack.reinit(item.getTypeName(), 1, item.getAuxValue()); } catch (...) { stack = ItemStack(); }
+    // The obtainable form's name (L-496): an on-form block like the
+    // inverted daylight detector is carried as its off-form item.
+    std::string_view const itemName = rules::canonicalName(item.getTypeName(), rules::Lit);
+    try { stack.reinit(itemName, 1, item.getAuxValue()); } catch (...) { stack = ItemStack(); }
     return stack;
 }
 namespace {
@@ -89,13 +93,16 @@ LL_TYPE_INSTANCE_HOOK(GhostPickHook, ll::memory::HookPriority::Normal, LocalPlay
                 if (!stack.isNull()) {
                     std::string name = stack.getTypeName();
                     short aux = stack.getAuxValue();
-                    int slot = inventory::bringToHand(*this, name, aux);
+                    // The aux carried stacks are matched by (L-496): the
+                    // creative list keeps a dropper under its facing aux.
+                    short const match = inventory::matchAux(*this, name, aux);
+                    int slot = inventory::bringToHand(*this, name, match);
                     // Creative mode gives it when it is not carried, like
                     // vanilla (L-263); not on a game build whose transaction
                     // is unchecked.
                     if (slot < 0 && isCreative() && versionSensitiveAllowed(capabilities::Id::SchematicCreativePick))
                         slot = inventory::giveToHand(*this, stack);
-                    if (slot >= 0) pendingPick = inventory::PickPending{slot, pickFrame, std::move(name), aux};
+                    if (slot >= 0) pendingPick = inventory::PickPending{slot, pickFrame, std::move(name), match};
                 }
             } catch (...) {}
             return;
