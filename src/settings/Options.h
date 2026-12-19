@@ -736,6 +736,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::map, &Settings::Map::radarKindOutline>("map.radarKindOutline", "radar", "mapRadarKindOutline"),
     toggle<&Settings::map, &Settings::Map::worldMapSlime>("map.worldMapSlime", "slimeChunks", "mapSlimeChunks"),
     choice<&Settings::map, &Settings::Map::slimeShownOn, shownOnLabels>("map.slimeShownOn", "slimeChunks", "mapShownOn"),
+    toggle<&Settings::map, &Settings::Map::mapSimulated>("map.mapSimulated", "mapSimulated", "simulatedChunks"),
+    choice<&Settings::map, &Settings::Map::simulatedShownOn, shownOnLabels>("map.simulatedShownOn", "mapSimulated", "mapShownOn"),
     toggle<&Settings::map, &Settings::Map::waypoints>("map.waypoints", "waypoints", "mapWaypoints"),
     toggle<&Settings::map, &Settings::Map::waypointsWorld>("map.waypointsWorld", "waypoints", "mapWaypointsWorld"),
     toggle<&Settings::map, &Settings::Map::waypointBeam>("map.waypointBeam", "waypoints", "mapWaypointBeam"),

@@ -15,6 +15,8 @@
 #include "features/map/MapTiles.h"
 #include "features/map/MapView.h"
 #include "features/map/MapSlime.h"
+#include "features/map/PlayerPositions.h"
+#include "overlay/SimulatedChunks.h"
 #include "features/information/InfoLines.h"
 #include "features/inspection/render/ItemIcon.h"
 #include "mc/world/item/ItemStack.h"
@@ -236,8 +238,17 @@ struct State {
             bool operator==(Outline const&) const = default;
         };
         std::vector<Outline> outlines;
+        std::vector<SimulatedSegment> simSegments;
         bool operator==(Overlay const&) const = default;
     } shown;
+    // Simulation distance edges in chunk coordinates (L-490), rebuilt only when
+    // the players' chunks or the range change; projection stays per frame.
+    struct SimCache {
+        bool built = false;
+        int dimension = 0, range = 0;
+        std::vector<overlay::simulated::Chunk> exact, locator;
+        std::vector<overlay::simulated::MapEdge> edges;
+    } simCache;
     unsigned composes = 0;
     double evictedAt = 0;
     bool uploaded = false, failed = false, everUploaded = false;
@@ -278,6 +289,7 @@ void forget() {
     state.image.clear();
     state.composed = {};
     state.shown = {};
+    state.simCache = {};
     ++state.revision;
 }
 // How a block shows on the map, by block state. Texture averages are cached
@@ -984,6 +996,42 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             state.slime = slimeMask(transform, centerX, centerZ, blocks, pixels, state.slimeCache);
             state.slimeComposes = state.composes;
         }
+        // Simulation distance outer edge (L-490), including unrecorded areas.
+        if (settings.mapSimulated && onMinimap(settings.simulatedShownOn)) {
+            namespace sim = overlay::simulated;
+            if (auto* player = client.getLocalPlayer()) {
+                if (auto const range = sim::knownRange(static_cast<long long>(player->getLevel().getChunkTickRange()))) {
+                    std::vector<sim::Chunk> exact{sim::chunkAt(view->playerX, view->playerZ)};
+                    std::vector<sim::Chunk> locator;
+                    if (Runtime::instance().snapshot()->overlays.simulatedOthers) {
+                        auto others = otherPlayerChunks(*player);
+                        std::sort(others.begin(), others.end(), [](auto const& a, auto const& b) { return a.distance2 < b.distance2; });
+                        if (others.size() > sim::maxPlayers) others.resize(sim::maxPlayers);
+                        for (auto const& other : others) (other.locator ? locator : exact).push_back(other.chunk);
+                    }
+                    std::sort(exact.begin(), exact.end());
+                    exact.erase(std::unique(exact.begin(), exact.end()), exact.end());
+                    std::sort(locator.begin(), locator.end());
+                    locator.erase(std::unique(locator.begin(), locator.end()), locator.end());
+                    auto& cache = state.simCache;
+                    if (!cache.built || cache.dimension != view->dimension || cache.range != *range
+                        || cache.exact != exact || cache.locator != locator) {
+                        cache.edges = sim::mapOuterEdges(exact, locator, *range);
+                        cache.dimension = view->dimension;
+                        cache.range = *range;
+                        cache.exact = std::move(exact);
+                        cache.locator = std::move(locator);
+                        cache.built = true;
+                    }
+                    auto onMap = [&](double x, double z) {
+                        auto p = worldToPixel(transform, centerX, centerZ, x, z, blocks, pixels);
+                        return Point{std::round(p.x * 4) / 4, std::round(p.y * 4) / 4};
+                    };
+                    for (auto const& e : cache.edges)
+                        overlay.simSegments.push_back({onMap(e.x0 * 16.0, e.z0 * 16.0), onMap(e.x1 * 16.0, e.z1 * 16.0), e.locator});
+                }
+            }
+        }
         // Waypoint names while enlarged (L-453), kept out of the overlay: the
         // distance changes as the player walks and must not redraw the map.
         struct WaypointLabel { double px, py; std::string name; int meters; };
@@ -1029,13 +1077,18 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             || !(std::abs(overlay.y - shown.y) < .25) || overlay.camera != shown.camera
             || !(std::abs(overlay.cameraAngle - shown.cameraAngle) < .004) || overlay.slime != shown.slime
             || overlay.marks != shown.marks
-            || overlay.outlines != shown.outlines;
+            || overlay.outlines != shown.outlines
+            || overlay.simSegments != shown.simSegments;
         if (redraw && !state.terrain.empty()) {
             state.image = state.terrain;
             // The world map's wash and outline (WorldMap.cpp's slime layer).
             if (overlay.slime && state.slime.size() == state.image.size())
                 for (size_t i = 0; i < state.image.size(); ++i)
                     if (state.slime[i]) state.image[i] = washPixel(state.image[i], waypointColors[3], state.slime[i] == slimeBorder ? .55f : .3f);
+            if (!overlay.simSegments.empty())
+                drawSimulatedEdges(state.image, pixels, overlay.simSegments, ui::packed(ui::palette::info),
+                                   std::max(1.0, 1.5 * marker), settings.round, 5.0 * marker, 3.0 * marker,
+                                   (pixels * 16.0 / blocks) >= 12.0);
             for (auto const& outline : overlay.outlines) {
                 double width = std::max(1.0, 1.5 * marker);
                 if (!outline.ring.empty()) drawPolygonOutline(state.image, pixels, outline.ring, outline.color, width, settings.round, 0);

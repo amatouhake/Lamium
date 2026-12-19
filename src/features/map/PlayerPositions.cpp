@@ -17,16 +17,16 @@ std::vector<KnownPlayerChunk> otherPlayerChunks(LocalPlayer& self) {
     auto const selfId = self.getOrCreateUniqueID();
     auto const& dimension = self.getDimension();
     std::vector<ActorUniqueID> loadedPlayers;
-    auto add = [&](double x, double z) {
+    auto add = [&](double x, double z, bool locator) {
         double const dx = x - own.x, dz = z - own.z;
-        out.push_back({dx * dx + dz * dz, overlay::simulated::chunkAt(x, z)});
+        out.push_back({dx * dx + dz * dz, overlay::simulated::chunkAt(x, z), locator});
     };
     for (auto* actor : level.getRuntimeActorList()) {
         if (!actor || actor == &self || !actor->hasType(ActorType::Player)) continue;
         loadedPlayers.push_back(actor->getOrCreateUniqueID());
         if (&actor->getDimension() != &dimension) continue;
         Vec3 const at = actor->getPosition();
-        if (std::isfinite(at.x) && std::isfinite(at.z)) add(at.x, at.z);
+        if (std::isfinite(at.x) && std::isfinite(at.z)) add(at.x, at.z, false);
     }
     // Loaded players are authoritative. The locator fills only players the
     // client has not loaded; it hides sneaking, hidden or absent players by
@@ -40,7 +40,7 @@ std::vector<KnownPlayerChunk> otherPlayerChunks(LocalPlayer& self) {
             if (std::find(loadedPlayers.begin(), loadedPlayers.end(), id) != loadedPlayers.end()) continue;
             auto listed = std::find_if(playerList.begin(), playerList.end(), [&](auto const& player) { return *player.second.mId == id; });
             if (listed == playerList.end()) continue;
-            if (std::isfinite(at->x) && std::isfinite(at->z)) add(at->x, at->z);
+            if (std::isfinite(at->x) && std::isfinite(at->z)) add(at->x, at->z, true);
         }
     }
     return out;

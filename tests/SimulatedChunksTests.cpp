@@ -60,4 +60,29 @@ void simulatedChunksTests() {
     for (auto const& line : rectangle.rings)
         if (line.from.z == 0 && line.to.z == 0 && line.from.y == 0 && line.from.x == 0 && line.to.x == 32) north = true;
     check(north, "two chunks side by side make one 32-block north line");
+
+    // Map outer edges (L-490): merged union, locator-only edges flagged.
+    std::span<Chunk const> none{};
+    check(mapOuterEdges(one, none, 0).empty() && mapOuterEdges(one, none, maxRange + 1).empty(),
+          "map outer edges are empty without a valid range");
+    auto exactOnly = mapOuterEdges(one, none, 4);
+    check(!exactOnly.empty() && std::all_of(exactOnly.begin(), exactOnly.end(), [](MapEdge const& e) { return !e.locator; }),
+          "exact players alone produce only solid edges");
+    auto locatorOnly = mapOuterEdges(none, one, 4);
+    check(locatorOnly.size() == exactOnly.size()
+              && std::all_of(locatorOnly.begin(), locatorOnly.end(), [](MapEdge const& e) { return e.locator; }),
+          "locator players alone produce the same shape with locator edges");
+    Chunk shifted[] = {{2, 0}};
+    auto merged = mapOuterEdges(one, shifted, 4);
+    bool hasSolid = std::any_of(merged.begin(), merged.end(), [](MapEdge const& e) { return !e.locator; });
+    bool hasDashed = std::any_of(merged.begin(), merged.end(), [](MapEdge const& e) { return e.locator; });
+    check(hasSolid && hasDashed, "overlapping exact and locator players split outer edges into solid and locator segments");
+    auto covered = mapOuterEdges(one, one, 4);
+    check(covered.size() == exactOnly.size()
+              && std::all_of(covered.begin(), covered.end(), [](MapEdge const& e) { return !e.locator; }),
+          "a locator player inside the exact area adds no locator edges");
+    auto exactSingle = mapOuterEdges(one, none, 1);
+    bool longSide = std::any_of(exactSingle.begin(), exactSingle.end(),
+                                [](MapEdge const& e) { return e.x0 == e.x1 && std::abs(e.z1 - e.z0) == 3; });
+    check(longSide, "collinear map edges of the same kind merge into one segment");
 }

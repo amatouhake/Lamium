@@ -122,4 +122,46 @@ inline Lattice lattice(std::span<Edge const> edges, int minY, int maxY) {
     for (auto [x, z] : corners) out.posts.push_back({{double(x), double(minY), double(z)}, {double(x), double(maxY), double(z)}});
     return out;
 }
+// Merged outer edges in chunk coordinates for the maps (L-490). An edge with
+// `locator` true comes only from locator-based distant players, whose X/Z can
+// lag while they move.
+struct MapEdge {
+    int x0, z0, x1, z1;
+    bool locator = false;
+    auto operator<=>(MapEdge const&) const = default;
+};
+inline std::vector<MapEdge> mapOuterEdges(std::span<Chunk const> exactPlayers,
+                                          std::span<Chunk const> locatorPlayers, int range) {
+    std::vector<MapEdge> out;
+    if (range < 1 || range > maxRange) return out;
+    auto const exact = area(exactPlayers, range);
+    auto const locator = area(locatorPlayers, range);
+    if (exact.empty() && locator.empty()) return out;
+    std::set<Chunk> all = exact;
+    all.insert(locator.begin(), locator.end());
+    std::map<std::tuple<bool, int, bool>, std::vector<std::pair<int, int>>> pieces;
+    auto has = [&](int x, int z) { return all.count({x, z}) > 0; };
+    for (auto const& c : all) {
+        bool const locOnly = exact.count(c) == 0;
+        if (!has(c.x, c.z - 1)) pieces[{true, c.z, locOnly}].push_back({c.x, c.x + 1});
+        if (!has(c.x, c.z + 1)) pieces[{true, c.z + 1, locOnly}].push_back({c.x, c.x + 1});
+        if (!has(c.x - 1, c.z)) pieces[{false, c.x, locOnly}].push_back({c.z, c.z + 1});
+        if (!has(c.x + 1, c.z)) pieces[{false, c.x + 1, locOnly}].push_back({c.z, c.z + 1});
+    }
+    for (auto& [key, runs] : pieces) {
+        auto const [alongX, fixed, locOnly] = key;
+        std::sort(runs.begin(), runs.end());
+        int start = runs[0].first, end = runs[0].second;
+        auto close = [&] {
+            if (alongX) out.push_back({start, fixed, end, fixed, locOnly});
+            else out.push_back({fixed, start, fixed, end, locOnly});
+        };
+        for (size_t i = 1; i < runs.size(); ++i) {
+            if (runs[i].first <= end) end = std::max(end, runs[i].second);
+            else { close(); start = runs[i].first; end = runs[i].second; }
+        }
+        close();
+    }
+    return out;
+}
 } // namespace lamium::overlay::simulated

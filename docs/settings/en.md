@@ -478,6 +478,16 @@ Shade slime chunks green on the maps, in the Overworld. They depend only on the 
 |---|---|---|
 | Shown on | World map | Which maps show slime chunks: the minimap, the world map, or both. The world map at first: a wash always on the minimap is busy. |
 
+#### Simulated chunks
+
+State: Off
+
+Outline the chunks the game simulates around you on the maps, independent of the in-world lattice. Extends across unrecorded areas. Uses "Other players too" from World > Simulated chunks; edges contributed only by distant locator players are dashed. Draws nothing when the game reports no range.
+
+| Setting | Default | Description |
+|---|---|---|
+| Shown on | World map | Which maps show the simulation distance: the minimap, the world map, or both. The world map at first: the default minimap width clips even range 4. |
+
 #### Waypoints
 
 State: On

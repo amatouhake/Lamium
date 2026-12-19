@@ -261,6 +261,55 @@ inline void drawFrame(std::vector<std::uint32_t>& pixels, int n, bool round, dou
         }
 }
 
+// A projected simulated-chunk boundary segment on the minimap (L-490).
+struct SimulatedSegment {
+    Point a, b;
+    bool locator = false;
+    bool operator==(SimulatedSegment const&) const = default;
+};
+// Draw the simulated-chunk boundary over terrain (including unrecorded areas)
+// with a thin dark halo behind the info color; locator-only edges are dashed
+// and slightly fainter. Two passes keep halos from cutting into colored lines.
+inline void drawSimulatedEdges(std::vector<std::uint32_t>& pixels, int n, std::vector<SimulatedSegment> const& segments,
+                               std::uint32_t color, double width, bool round, double dashOn = 5.0, double dashOff = 3.0,
+                               bool allowDash = true) {
+    if (segments.empty() || n <= 0) return;
+    double const reach = width / 2 + 2.0;
+    double const period = std::max(1.0, dashOn + dashOff);
+    auto paint = [&](bool halo) {
+        for (auto const& s : segments) {
+            double const vx = s.b.x - s.a.x, vy = s.b.y - s.a.y;
+            double const len = std::hypot(vx, vy);
+            if (!(len > 0)) continue;
+            double const minX = std::min(s.a.x, s.b.x), maxX = std::max(s.a.x, s.b.x);
+            double const minY = std::min(s.a.y, s.b.y), maxY = std::max(s.a.y, s.b.y);
+            if (maxX < -reach || maxY < -reach || minX > n + reach || minY > n + reach) continue;
+            int const x0 = std::max(0, static_cast<int>(std::floor(minX - reach)));
+            int const x1 = std::min(n - 1, static_cast<int>(std::ceil(maxX + reach)));
+            int const y0 = std::max(0, static_cast<int>(std::floor(minY - reach)));
+            int const y1 = std::min(n - 1, static_cast<int>(std::ceil(maxY + reach)));
+            bool const dashed = s.locator && allowDash;
+            float const alphaScale = !s.locator ? 1.f : dashed ? .78f : .55f;
+            for (int y = y0; y <= y1; ++y)
+                for (int x = x0; x <= x1; ++x) {
+                    if (!insideShape(x, y, n, round)) continue;
+                    Point const p{x + .5, y + .5};
+                    double const t = std::clamp(((p.x - s.a.x) * vx + (p.y - s.a.y) * vy) / (len * len), 0.0, 1.0);
+                    if (dashed && std::fmod(t * len, period) > dashOn) continue;
+                    double const d = std::hypot(p.x - (s.a.x + t * vx), p.y - (s.a.y + t * vy));
+                    double const coverage = std::clamp((halo ? width / 2 + 1.5 : width / 2 + .5) - d, 0.0, 1.0);
+                    if (coverage <= 0) continue;
+                    auto& pixel = pixels[static_cast<size_t>(y) * n + x];
+                    if (halo) pixel = over(pixel, 0, 0, 0, static_cast<float>(coverage * .45f * alphaScale));
+                    else pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2),
+                                      static_cast<float>(coverage * .95f * alphaScale));
+                }
+        }
+    };
+    paint(true);
+    paint(false);
+}
+
 // Compass letter centers, `inset` pixels in from the edge, in N E S W order.
 // On a square map a turned letter slides along the edge.
 inline std::array<Point, 4> compassPoints(ViewTransform const& view, int n, double inset, bool round) {

@@ -19,14 +19,15 @@ biome; the two from #80 off; enlarge key, layout link); "Radar" (switch, kinds, 
 (switch, Show in the world, its held flip key, Light beam, Distance, Show up to, arrival distance,
 cross-dimension scale, Record the death point, Temporary death point, add
 key, open-screen key); "World map" (switch = Record, open
-key `M`, seed link, saved map size with a two-press clear); "Map marks" and
-"Slime chunks" headings choose which maps show each layer (L-297).
+key `M`, seed link, saved map size with a two-press clear); "Map marks",
+"Slime chunks" and "Simulated chunks" (`map.mapSimulated`, off; `Shown on`
+World map, L-490) headings choose which maps show each layer (L-297).
 Remembered on the map without a row: `worldMapPanel`, `worldMapList`, the
 layer switches. `worldMapNetherAuto` is no longer shown; its stored field
 stays for compatibility. Actions (unbound unless noted): Minimap,
 MinimapZoomIn/Out, MinimapView, MinimapEnlarge (hold), AddWaypoint,
 HideWaypoints (hold), OpenWaypoints, OpenWorldMap (`M`), ToggleRadar,
-ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
+ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, ToggleMapSimulated.
 
 ## Behavior
 
@@ -92,8 +93,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks.
   the player's arrow is drawn where the player is (hidden off the map); no
   setting. Freelook keeps following the player. The camera's heading is a
   green arrow at the center (L-286).
-- Placements, shapes, radar and slime chunks show on the maps their "shown
-  on" settings choose (L-295, L-297).
+- Placements, shapes, radar, slime chunks and simulated chunks (L-490: `info` outline with dark halo, locator-only edges dashed, over unrecorded areas) show on the maps their "shown on" settings choose (L-295, L-297).
 
 ### Radar
 
@@ -396,5 +396,5 @@ Under `src/features/map/` unless stated; pure parts tested in
   upper passages a few blocks above the selected floor are not told apart;
   per-band footprints differ with coverage and render distance.
 - Unchecked in game: [VALIDATION.md](VALIDATION.md) rows "Minimap", "World map", "Waypoints" and the map layer rows; [pre-release checks](backlog/pre-release-checks.md).
-- Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md); [L-490 Show simulation distance on the maps](backlog/L-490.md).
+- Open: [L-287 Make the minimap arrows legible at every map size](backlog/L-287.md).
 - Whether a custom dimension keeps its number when the add-ons change: unknown.
