@@ -60,8 +60,10 @@ steps are in the [README](README.md#build).
 
 Code follows the rules in
 [AGENTS.md](AGENTS.md#architecture-and-rules): pure logic in headers with
-tests, game glue in `.cpp`, no game pointers kept across frames, and every
-feature restores vanilla behavior when it is turned off. Its "Code style"
+tests, game glue in `.cpp`, no game pointers kept across frames, every
+feature restores vanilla behavior when it is turned off, and add-on items,
+blocks, entities and dimensions are told by their properties, not by a list
+of identifiers. Its "Code style"
 section applies too; the rest of that file (deploying, committing, when to
 stop) is the maintainer's own workflow. Product and UI rules are in
 [Design](docs/DESIGN.md).

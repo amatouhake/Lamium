@@ -131,6 +131,18 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
    per frame/tick, discard stale async results by world/dimension
    generation, confirm gameplay changes from authoritative state, and fail
    open to vanilla when a version-sensitive path cannot be verified.
+10. **No identifier lists for kinds of things.** Add-ons, servers and new
+    versions add items, blocks, entities and dimensions, so decide by what
+    the game says about a thing: entity type families and `ActorType`
+    categories, item tags and components, block states, values such as
+    attack damage. Assuming only the three vanilla dimensions showed a
+    custom one as Overworld and saved its placements as End ones (L-445);
+    Weapon switch tells boats and minecarts by family (L-495). Where only
+    identifiers can tell, keep them as one named vanilla default list, a
+    setting players can edit where they may want their own (the highlight
+    lists), with a comment on why no property serves. Something unknown gets
+    vanilla behavior, never a guess. An exact identifier is fine where that
+    one thing is the point (the ender dragon's bar, a sample, a renamed id).
 
 ## Code style
 
