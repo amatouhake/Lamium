@@ -213,7 +213,7 @@ area changes; the lines are submitted each frame. Code:
 `drawSimulatedChunks` in `overlay/WorldOverlay.cpp`. The maps draw the same
 merged outer edge (with locator-only edges dashed, over unrecorded areas)
 under their own `map.mapSimulated` / `map.simulatedShownOn` settings
-([L-490](backlog/L-490.md)).
+([L-490](backlog/done/L-490.md)).
 
 ### Hitboxes
 

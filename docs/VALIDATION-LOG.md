@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Simulated chunks on the maps follow-up (2026-12-19, L-490)
+
+`034c1fc6` on `l490-map-sim-distance` (DLL SHA-256
+`5895BEE2092F97CE62C3B2F2273723E4B25331C27C038A234736A5AC704F76E5`), 1.26.60.05
+Dev, by the maintainer, in Japanese. All four re-checks passed: Information
+panel width kept "シミュレーション範囲" and "ミニマップのみ" clear of each
+other, zoomed-out locator edges rendered as a clean continuous dimmer line
+without corner gaps, zoomed-in locator edges rendered dashed uniformly, and the
+zoomed-out minimap kept locator edges clean. Not seen: "Range unknown" state.
+
 ## Simulated chunks on the maps (2026-12-19, L-490)
 
 `0ca47543` on `l490-map-sim-distance` (DLL SHA-256
