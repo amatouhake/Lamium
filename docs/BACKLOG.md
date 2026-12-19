@@ -241,7 +241,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-117](backlog/L-117.md) Schematic entity name tags render badly in Japanese (Bug): Partly fixed (`47534d7`, colored fringes gone); dark gray Japanese text accepted for now, item kept open
 - [L-452](backlog/L-452.md) Getting started inside the game (Design): Open, not started (recorded by the maintainer 2026-12-04)
 - [L-458](backlog/L-458.md) Radar marks baked at screen pixels (Ready): Built and seen in game on both maps (2026-12-07); notes left
-- [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Research): Measured in game (2026-12-19, playtest `92fb068a`, VALIDATION-LOG.md); the gain is real but comes from timed starts and stops, not click speed. Feature design open
+- [L-493](backlog/L-493.md) Break blocks fastest with timed clicks instead of holding (Ready): Spec complete (2026-12-19); mechanism measured in game, design decided. Not implemented
 - [L-494](backlog/L-494.md) Show a shulker box's only item in the corner of its slot (Design): Open, not started (player feedback relayed by the maintainer 2026-12-18)
 
 ## Later / parked

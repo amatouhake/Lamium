@@ -42,6 +42,7 @@ stop and ask the maintainer (AGENTS.md "When to stop").
   state also does on focus loss, so no key or state stays stuck. Draw-only changes (HUD placement and hiding) are decided per draw and are
   kept while the window is unfocused, as is a lock the player switched on (Permanent sneak and Sprint, Auto attack/use: what they asked for,
   not a stuck key), and an automatic item move that holds no input ends by itself (2026-11-26).
+- Server fairness is not per-feature text (maintainer 2026-12-19): fair or not is between the server and the player, so help text does not repeat it; one note lives in the README.
 - The map draws only what the client has seen; nothing predicted from the
   seed (it would need a generator per game version and look as real as
   recorded terrain).
