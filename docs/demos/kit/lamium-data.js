@@ -1074,6 +1074,7 @@ window.LAMIUM_DATA = {
  "capability.BundlePanel": ["One box for a bundle's contents","バンドルの中身を一つの枠に","收纳袋内容合为一个框","組合包內容合為一個框"],
  "capability.DragonParts": ["Ender Dragon part hitboxes","エンダードラゴンの部位ごとの当たり判定","末影龙各部位碰撞箱","終界龍各部位碰撞箱"],
  "capability.BeaconLevels": ["Beacon range key","ビーコンの範囲キー","信标范围按键","烽火台範圍按鍵"],
+ "capability.SwiftMining": ["Swift mining","高速採掘","快速挖掘","快速挖掘"],
  "capability.reason.game": ["This Minecraft build has not been verified","このMinecraftのビルドは未検証です","此Minecraft版本尚未验证","此 Minecraft 版本尚未驗證"],
  "capability.reason.loader": ["This LeviLamina version is outside the supported range","このLeviLaminaのバージョンは対応範囲外です","此LeviLamina版本不在支持范围内","此 LeviLamina 版本不在支援範圍內"],
  "capability.reason.hook": ["Could not attach to the required game operation","必要なゲーム処理に接続できません","无法连接所需的游戏处理","無法連接所需的遊戲處理"],
