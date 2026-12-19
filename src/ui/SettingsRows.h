@@ -33,7 +33,7 @@ inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", 
 inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
 inline constexpr std::string_view inWorld[] = {"chunkBorders", "simulatedChunks", "hitboxes", "lightOverlay", "redstoneOverlay", "shapes", "blockHighlight", "entityHighlight"};
-inline constexpr std::string_view map[] = {"minimap", "mapMarks", "radar", "slimeChunks", "waypoints", "worldMap"};
+inline constexpr std::string_view map[] = {"minimap", "mapMarks", "radar", "slimeChunks", "mapSimulated", "waypoints", "worldMap"};
 inline constexpr std::string_view schematics[] = {"schematic", "schematicMenu", "schematicRepeat", "schematicLook", "schematicCheck", "schematicAssist", "schematicHud",
     "schematicMove", "schematicPlacement", "schematicLayers", "schematicShow", "schematicSave", "schematicScreen"};
 inline constexpr std::string_view itemScreens[] = {"previews", "itemDetails", "englishSearch", "sorting", "transfer", "lockedTrades",
@@ -140,6 +140,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"mapMarks", "feature.mapMarks", "help.mapMarks", "map.mapMarks", false, input::Action::ToggleMapMarks},
     {"radar", "feature.radar", "help.radar", "map.radar", false, input::Action::ToggleRadar},
     {"slimeChunks", "feature.slimeChunks", "help.slimeChunks", "map.worldMapSlime", false, input::Action::ToggleSlimeChunks},
+    {"mapSimulated", "feature.simulatedChunks", "help.mapSimulated", "map.mapSimulated", false, input::Action::ToggleMapSimulated},
     {"waypoints", "feature.waypoints", "help.waypoints", "map.waypoints", false, input::Action::ToggleWaypoints},
     {"worldMap", "feature.worldMap", "help.worldMap", "", false, input::Action::OpenWorldMap},
     {"schematic", "feature.schematic", "help.schematic", "schematic.enabled", true, input::Action::ToggleSchematic},

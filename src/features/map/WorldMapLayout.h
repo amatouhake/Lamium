@@ -28,7 +28,7 @@ enum class Target {
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
     Center, Recording, Settings, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
-    InfoButton, InfoPanel, InfoSlime, InfoRadar, // The Information button and its panel (L-297).
+    InfoButton, InfoPanel, InfoSlime, InfoRadar, InfoSimulated, // The Information button and its panel (L-297, L-490).
     NoticeFolder, // The saved image notice's Open folder (L-462).
     AreaPlate, AreaSave, // The chosen area's size plate and its Save as image button (L-462).
     // The side panel: its background, header buttons, list and editor.

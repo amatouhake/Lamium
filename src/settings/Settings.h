@@ -256,6 +256,8 @@ struct Settings {
         int marksShownOn = 0, radarShownOn = 0;
         bool worldMapSlime = false; // Slime chunks (L-232): the heading's switch.
         int slimeShownOn = 1;
+        bool mapSimulated = false; // Simulated chunks on the maps (L-490), independent of overlays.simulated.
+        int simulatedShownOn = 1;  // Default WorldMap: the 96-block minimap clips even r = 4.
         int worldMapList = 0; // The side panel's list (L-204): 0 waypoints, 1 schematics, 2 shapes, 3 all (L-489).
     } map;
     struct Schematic {
@@ -554,7 +556,7 @@ struct Settings {
         map.seedSite = std::clamp(map.seedSite, 0, 1);
         map.caveView = std::clamp(map.caveView, 0, 2);
         map.netherView = std::clamp(map.netherView, 0, 3);
-        for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn}) *shownOn = map::clampShownOn(*shownOn);
+        for (auto* shownOn : {&map.marksShownOn, &map.radarShownOn, &map.slimeShownOn, &map.simulatedShownOn}) *shownOn = map::clampShownOn(*shownOn);
         if (!std::isfinite(map.waypointDistance)) map.waypointDistance = 0;
         // 0 is "no limit" (L-469): a small distance stays a distance, it does not round down to that.
         map.waypointDistance = map.waypointDistance > 0 ? std::clamp(std::round(map.waypointDistance / 100) * 100, 100.f, 10000.f) : 0;

@@ -389,7 +389,8 @@ Json encode(Settings const& settings) {
                  {"worldMapSchematics", settings.map.worldMapSchematics}, {"worldMapShapes", settings.map.worldMapShapes},
                  {"worldMapSlime", settings.map.worldMapSlime}, {"worldMapList", settings.map.worldMapList},
                  {"mapMarks", settings.map.mapMarks}, {"marksShownOn", settings.map.marksShownOn},
-                 {"radarShownOn", settings.map.radarShownOn}, {"slimeShownOn", settings.map.slimeShownOn}}},
+                 {"radarShownOn", settings.map.radarShownOn}, {"slimeShownOn", settings.map.slimeShownOn},
+                 {"mapSimulated", settings.map.mapSimulated}, {"simulatedShownOn", settings.map.simulatedShownOn}}},
         {"schematic", {{"enabled", settings.schematic.enabled}, {"hud", settings.schematic.hud},
                        {"planMaterials", settings.schematic.planMaterials},
                        {"hudVerify", settings.schematic.hudVerify}, {"hudMaterials", settings.schematic.hudMaterials},
@@ -726,6 +727,8 @@ Settings decodeSettings(std::string_view text) {
         value.map.mapMarks = settingsValue(map, "mapMarks", value.map.mapMarks);
         value.map.radarShownOn = settingsValue(map, "radarShownOn", value.map.radarShownOn);
         value.map.slimeShownOn = settingsValue(map, "slimeShownOn", value.map.slimeShownOn);
+        value.map.mapSimulated = settingsValue(map, "mapSimulated", value.map.mapSimulated);
+        value.map.simulatedShownOn = settingsValue(map, "simulatedShownOn", value.map.simulatedShownOn);
         value.map.radar = settingsValue(map, "radar", value.map.radar);
         value.map.radarPlayers = settingsValue(map, "radarPlayers", value.map.radarPlayers);
         value.map.radarHostile = settingsValue(map, "radarHostile", value.map.radarHostile);
