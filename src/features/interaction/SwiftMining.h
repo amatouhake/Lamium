@@ -13,11 +13,17 @@ namespace lamium::interaction {
 // player could produce by hand, only with tick-exact timing.
 class SwiftMining {
 public:
+    // Switching off starts no new pair, but a release that already went out
+    // still gets its press: without it the game keeps a released button the
+    // player physically holds, and breaking stops until a real re-press.
     void configure(bool on) {
         enabled = on;
-        if (!on) { pending = false; pressing = false; pressAfter = 0; }
+        if (!on) pending = false;
     }
     bool on() const { return enabled; }
+    // A release went out whose press has not: the pair must complete no
+    // matter what the switch says now.
+    bool pressOwed() const { return pressing; }
     // The client player broke a block. Remembered until the next input
     // update; several breaks in one update still re-press once.
     void broken() { pending = true; }

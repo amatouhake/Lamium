@@ -42,6 +42,17 @@ void swiftMiningTests() {
         SwiftMining swift;
         swift.configure(true);
         swift.broken();
+        check(swift.update(true) == Edges{R}, "pair starts while on");
+        swift.configure(false);
+        swift.tick(); swift.tick();
+        check(swift.update(true) == Edges{P}, "switching off mid-pair still lands the press");
+        swift.configure(true);
+        check(swift.update(true).empty(), "and nothing follows without a new break");
+    }
+    {
+        SwiftMining swift;
+        swift.configure(true);
+        swift.broken();
         swift.update(true);
         check(swift.update(false).empty(), "releasing physically mid-pair cancels the press");
         swift.tick(); swift.tick();

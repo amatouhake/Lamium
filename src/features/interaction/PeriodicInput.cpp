@@ -152,7 +152,7 @@ LL_TYPE_INSTANCE_HOOK(Update, ll::memory::HookPriority::Normal, InputHandler,
             if (button.attack) button.swift.broken();
     for (auto& button : owner->buttons) {
         auto& click = button.click;
-        bool serveSwift = button.attack && button.swift.on();
+        bool serveSwift = button.attack && (button.swift.on() || button.swift.pressOwed());
         if (!click.on() && !click.releaseOwed() && !serveSwift) continue;
         bool owned = current && &current.get() == &primary && button.client == &primary && eligible(primary)
             && primary.getInput() && &primary.getInput()->mInputHandler == this;
