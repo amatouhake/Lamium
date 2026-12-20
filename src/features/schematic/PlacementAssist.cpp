@@ -6,6 +6,8 @@
 #include "features/schematic/PlacementAssistTrace.h"
 #include "features/inventory/BringToHand.h"
 #include "features/interaction/SneakPlacement.h"
+#include "features/interaction/SwiftPlacement.h"
+#include "features/interaction/SwiftPlacementHooks.h"
 #include "app/Capabilities.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
@@ -1014,7 +1016,8 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                     else ll::thread::ClientThreadExecutor::getDefault().execute([] { finishStep(); });
                 }
                 ++authsSinceTry;
-                if (holding && !pending && !finishing && authsSinceTry >= repeatAuths)
+                if (holding && !pending && !finishing
+                    && authsSinceTry >= interaction::heldRepeatAuths(repeatAuths, interaction::swiftPlacement::wanted()))
                     ll::thread::ClientThreadExecutor::getDefault().execute([] { repeatPress(); });
                 // Every auth input until the placement leaves carries its look:
                 // the queued placement may run after the next one.

@@ -632,6 +632,14 @@ Holding attack breaks blocks at the fastest pace the game allows: each
 broken block is followed by one release and re-press, skipping the pause
 the game puts after a break. Works in survival and creative.
 
+### Swift placement
+
+Holding use with a block places a block every tick instead of at the
+game's pace. Bedrock's own rules stay: after the second block the line is
+locked to one direction and bridging works as usual. Aimed at a chest, door
+or other interactive block, held use keeps the game's pace. A brief press
+can place two blocks.
+
 ### Tool switch and Weapon switch
 
 A drop priority, cycled with a key, decides between tools where the
