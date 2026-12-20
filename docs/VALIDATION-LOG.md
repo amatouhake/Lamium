@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Beacon range key binding and the shulker slot box guard checked in game (2026-12-20, PR #124)
+
+`6f1c1f5c` on `playtest` (main `0edb890c` plus PR #124), the CI artifact of
+its green Build and test run, DLL SHA-256
+`A23CA7E231C45B38385A53450F6F3C4F897243D404B34E208E55BAF2BC0C07F4`,
+1.26.60.05 Dev, by the maintainer: with the beacon range key bound, aiming
+at a beacon on its pyramid and pressing the key adds the range as a shape
+with its notice, as before now that binding the key is what requests the
+capability; a shulker box's corner item still shows in the game's slots
+with no fault behind the cached-box guard. Swift mining's change was a
+comment only; nothing else differs from main.
+
 ## Placement assist with powered redstone parts and on/off pairs checked in game (2026-12-20, L-496)
 
 `fb20b940` on `main`, clean build, DLL SHA-256
