@@ -590,8 +590,10 @@ Two groups: action helpers (the first five below) and hands and equipment.
 
 ### Block restrictions
 
-Breaking modes anchored where you start breaking, including a height band.
-The breaking modes are to be redesigned.
+Breaking stays inside a plane, a line or a layer of a few rows, set by the
+first block you mine and kept until you release the button. One key steps
+the shape; hold it and turn the wheel to choose. Placement restriction is
+still to come.
 
 ### Permanent sneak and Permanent sprint
 
