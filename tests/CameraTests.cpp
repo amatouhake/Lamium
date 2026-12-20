@@ -245,6 +245,8 @@ int main() try {
     screenModeTests();
     extern void schematicsRowsTests();
     schematicsRowsTests();
+    extern void swiftPlacementTests();
+    swiftPlacementTests();
     extern int runSortPlannerTests();
     check(runSortPlannerTests() == 0, "inventory planning and ordering suites");
     settingsStoreTests();

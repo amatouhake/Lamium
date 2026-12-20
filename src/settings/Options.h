@@ -329,6 +329,7 @@ inline constexpr auto options = std::to_array<Option>({
         NumericOption{1, 10, [](Settings& s, float v) { s.interaction.attackClicks = v; }, 1, 20}},
     toggle<&Settings::interaction, &Settings::Interaction::attackHeldOnly>("interaction.attackHeldOnly", "periodicAttack", "fastHeldOnly"),
     toggle<&Settings::interaction, &Settings::Interaction::swiftMining>("interaction.swiftMining", "swiftMining", "swiftMining"),
+    toggle<&Settings::interaction, &Settings::Interaction::swiftPlacement>("interaction.swiftPlacement", "swiftPlacement", "swiftPlacement"),
     toggle<&Settings::interaction, &Settings::Interaction::autoUse>("interaction.autoUse", "periodicUse", "autoUse"),
     choice<&Settings::interaction, &Settings::Interaction::useMode, interaction::autoModeLabels>("interaction.useMode", "periodicUse", "autoModeRow"),
     {"interaction.useTicks", "periodicUse", "autoInterval",

@@ -911,6 +911,12 @@ State: Off
 
 While you hold attack, each broken block is followed by one release and re-press, so the next block starts without the game's usual pause. Also in creative.
 
+#### Swift placement
+
+State: Off
+
+While you hold use with a block, places a block every tick instead of at the game's pace, keeping Bedrock's placement rules (direction lock, bridging, interactive blocks). A brief press can place two.
+
 ### Hands and equipment
 
 #### Tool switch

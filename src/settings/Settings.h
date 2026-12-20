@@ -38,6 +38,9 @@ struct Settings {
         // followed by one release+press, clearing the game's post-break
         // cooldown. Saved: it never holds input by itself.
         bool swiftMining = false;
+        // Swift placement (L-59): held block placement shortens the game's
+        // delay only; every held build rule stays vanilla.
+        bool swiftPlacement = false;
         bool breaking = false;
         // Saved, unlike Permanent Sneak: kept through death, dimension
         // changes, world exits and restarts (L-441).

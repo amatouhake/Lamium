@@ -62,6 +62,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Sneak placement | own | n/a: the pulse ends itself | n/a: the pulse ends itself |
 | Tool protection | own | n/a: per call | n/a: an item move that ends itself |
 | Mining session | n/a: reset on the next start | n/a: reset on the next start | n/a: reset on the next start |
+| Swift placement | n/a: vanilla scale decided per call | n/a: vanilla scale decided per call | n/a: holds no input |
 | Auto elytra | own | polled | n/a: an item move that ends itself |
 | Recipe table | own | n/a: per world | n/a: data only |
 | Recipe notes | own | n/a: per world | n/a: data only |
