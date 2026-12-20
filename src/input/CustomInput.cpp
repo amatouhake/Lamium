@@ -43,10 +43,13 @@ namespace {
 std::mutex queueLock;
 // A row's key is queued by its option's id (the catalog's own, so it outlives the settings it was read
 // from), never by its slot: the slots renumber when a key is bound before the tick.
-std::vector<std::pair<Target, bool>> queued;
+// Each entry: the target, press or release, and for a press whether a release will follow (the chord is
+// held, not a wheel notch nor a led chord firing as it is let go).
+struct Queued { Target target; bool press, held; };
+std::vector<Queued> queued;
 bool flushScheduled = false;
 void flush() {
-    std::vector<std::pair<Target, bool>> work;
+    std::vector<Queued> work;
     {
         std::scoped_lock lock(queueLock);
         work.swap(queued);
@@ -54,19 +57,19 @@ void flush() {
     }
     // Keys bound alike arrive together: their toggles share one toast.
     ui::beginToastGroup();
-    for (auto [target, press] : work) {
+    for (auto [target, press, held] : work) {
         if (target.isRow()) {
             if (auto client = ll::service::getClientInstance(); client && press) pressRowKey(*client, target.row);
             continue;
         }
         if (!press) { releaseAction(target.action); continue; }
-        if (auto client = ll::service::getClientInstance()) executeAction(*client, target.action);
+        if (auto client = ll::service::getClientInstance()) executeAction(*client, target.action, held);
     }
     ui::endToastGroup();
 }
-void post(Target target, bool press) {
+void post(Target target, bool press, bool held = false) {
     std::scoped_lock lock(queueLock);
-    queued.emplace_back(target, press);
+    queued.push_back({target, press, held});
     if (flushScheduled) return;
     flushScheduled = true;
     clientTasks::post(flush);
@@ -147,7 +150,7 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
     bool menu = false;
     for (auto [index, pressed] : result.transitions) {
         auto const target = previous.target(index);
-        post(target, pressed);
+        post(target, pressed, pressed && dispatch.active(index)); // active: its release will be posted
         menu = menu || (pressed && !target.isRow() && opensMenu(target.action));
     }
     // A mouse button bound alone keeps the game's own click (attack, use, pick block): the action runs and the

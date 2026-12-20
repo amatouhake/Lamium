@@ -202,7 +202,7 @@ std::string bindingChordName(IClientInstance& client, input::Chord const& chord)
 std::string actionBindingName(IClientInstance& client, input::Action action) {
     return bindingChordName(client, input::effectiveChord(Runtime::instance().preferences().bindings, action));
 }
-void executeAction(IClientInstance& client, input::Action action) {
+void executeAction(IClientInstance& client, input::Action action, bool held) {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || ui::ownsInput()) return;
     // Off with its feature, a key says so (L-418); over an item screen once that closes.
@@ -390,12 +390,10 @@ void executeAction(IClientInstance& client, input::Action action) {
     }
     if (action == input::Action::CycleBreakingMode) {
         // The shared shape key (L-15) steps at its release so the wheel can turn
-        // the shape while it is held. A wheel chord has no hold, and a chord that
-        // fires at its release has already been let go: those step at once.
-        auto chord = input::effectiveChord(value.bindings, action);
-        bool pulsed = !chord.empty() && chord.back().device == input::Device::Wheel;
-        if (pulsed || input::firesOnRelease(value.bindings, action)) interaction::breaking::cycleShape(1);
-        else interaction::breaking::shapeKeyPressed();
+        // the shape while it is held. A wheel notch has no hold, and a chord that
+        // fires as it is let go (it leads a longer one) is already up: those step at once.
+        if (held) interaction::breaking::shapeKeyPressed();
+        else interaction::breaking::cycleShape(1);
         return;
     }
     if (input::toggleAction(value, action)) {

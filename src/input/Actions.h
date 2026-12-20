@@ -10,7 +10,9 @@ inline bool gameplayScreen(std::string_view name) { return name.starts_with("hud
 inline bool outsideWorldMenu(std::string_view name, bool hasPlayer) {
     return !hasPlayer && (name == "start_screen" || name.starts_with("ui://"));
 }
-void executeAction(IClientInstance& client, input::Action action);
+// held: the chord stays down and its release will follow (not a wheel notch, nor a chord that fires as it is
+// let go because it leads a longer one).
+void executeAction(IClientInstance& client, input::Action action, bool held = false);
 void releaseAction(input::Action action);
 // A settings row's own key (L-472), by its option's id: one step of the row, as a press on its control.
 void pressRowKey(IClientInstance& client, std::string_view option);
