@@ -12,8 +12,8 @@ Settings and keys: Breaking Restriction switch (`breakingrestriction`
 toggle) with its mode (`cyclebreakingmode` cycles it) and the height band
 `breakingBand` (1-16, default 2) under the "Block restrictions" heading;
 Edge guard switch (`edgeguard` toggle) with "Stop inside the edge by"
-(`interaction.edgeMargin`). All keys unbound by default. The whole plan,
-placement included, is reopened for redesign:
+(`interaction.edgeMargin`). All keys unbound by default. A redesign of breaking
+and placement was agreed on 2026-12-20 and is not built yet:
 [L-15 Breaking and placement restrictions](backlog/L-15.md).
 
 ## Behavior
