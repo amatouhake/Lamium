@@ -105,7 +105,10 @@ interactive blocks, eating, bows and buckets) stays with the game's call.
 There is no brief-press guard: a quick tap can place a second block on the
 next tick. The maintainer declined a guard (wait for the game's direction
 lock, or a fixed wait after the press) for its side effects. Not tied to
-the breaking or placement restriction (L-15). It holds no input, so
+the breaking or placement restriction (L-15). A hold Placement assist took
+and repeats by itself (PLACEMENT-ASSIST.md "Holding use") repeats every
+auth input instead of every second one; Fake offhand's borrowed-slot
+placements get the same pace (maintainer 2026-12-20). It holds no input, so
 nothing needs restoring; the scale is decided per call and only for the
 client's own player. Reading `mLastBuildTime` and changing the scale is a
 version-sensitive capability: on an unverified game the call keeps

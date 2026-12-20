@@ -26,10 +26,7 @@ LL_TYPE_INSTANCE_HOOK(SwiftPlacementContinue, ll::memory::HookPriority::Normal, 
                       void, BlockPos const& pos, uchar face, HandSlot hand, float delayScale) {
     bool called = false;
     try {
-        auto s = Runtime::instance().snapshot();
-        bool const active = clientPlayer(mPlayer) && s && s->interaction.swiftPlacement
-            && versionSensitiveAllowed(capabilities::Id::SwiftPlacement);
-        if (!active) {
+        if (!clientPlayer(mPlayer) || !wanted()) {
             called = true;
             return origin(pos, face, hand, delayScale);
         }
@@ -48,6 +45,10 @@ LL_TYPE_INSTANCE_HOOK(SwiftPlacementContinue, ll::memory::HookPriority::Normal, 
     }
 }
 bool installed = false;
+}
+bool wanted() {
+    auto s = Runtime::instance().snapshot();
+    return s && s->interaction.swiftPlacement && versionSensitiveAllowed(capabilities::Id::SwiftPlacement);
 }
 void start() {
     if (installed) return;

@@ -13,4 +13,10 @@ inline constexpr float swiftPlacementScale = 0.0f;
 inline float swiftPlacementDelayScale(float vanillaScale) {
     return swiftPlacementScale < vanillaScale ? swiftPlacementScale : vanillaScale;
 }
+// Placement assist repeats a hold it took by itself every few auth inputs
+// (one per tick), bypassing continueBuildBlock; Swift placement makes that
+// every auth input too (L-59: the faster pace applies to its holds).
+inline int heldRepeatAuths(int assistAuths, bool swift) {
+    return swift && assistAuths > 1 ? 1 : assistAuths;
+}
 }
