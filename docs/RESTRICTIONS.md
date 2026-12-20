@@ -51,7 +51,7 @@ pointers are stored.
 - Toggling, changing the shape or rows, world exit and dimension change
   clear the anchor.
 - Rejected blocks never end the physical hold: back on an allowed block,
-  breaking continues. A rejected block is silent (no sound, no toast).
+  breaking continues, in survival and in creative. A rejected block is silent (no sound, no toast).
 - When a press anchors, the world overlay draws faint faces like a White
   shape over the allowed cells within four blocks of the anchor for two
   seconds, fading over the last half second in eight steps
@@ -93,6 +93,12 @@ other than Proceed is applied and later features are not asked:
 - Pause: keep the session without progress; progress already made is aborted
   through vanilla's stop, and the next allowed call restarts through vanilla's
   start so the server gets a start action again.
+  At a start (Breaking Restriction refusing a block during play), the start
+  reports success without running vanilla's start or sending an action, and
+  the next allowed call starts afresh: a refused start made vanilla stop and
+  never call start or continue again for the held button, which creative,
+  where every block goes through a start, hit at once (seen 2026-12-20, PR
+  #125 check). Not yet re-checked in game.
 - Restart: Tool switch fetched a tool; start afresh on this block.
 
 A restart the session makes is not a new press for Tool protection, and the

@@ -143,9 +143,13 @@ void shapeKeyReleased() {
 }
 mining::Gate startGate(Player& player, BlockPos const& pos, unsigned char face) {
     if (!restricted(player)) return mining::Gate::Proceed;
-    bool allowed = gameplayInput() && allowsAnchoring(pos, face);
-    traceBreak("start", player, pos, allowed, -1);
-    return allowed ? mining::Gate::Proceed : mining::Gate::End;
+    // A refused start pauses instead of ending, so the held button goes on to
+    // the next allowed block (creative starts every block). A menu ends it.
+    bool gameplay = gameplayInput();
+    bool allowed = gameplay && allowsAnchoring(pos, face);
+    traceBreak("start", player, pos, allowed, gameplay);
+    if (allowed) return mining::Gate::Proceed;
+    return gameplay ? mining::Gate::Pause : mining::Gate::End;
 }
 mining::Gate continueGate(Player& player, BlockPos const& pos, unsigned char face) {
     if (!restricted(player)) return mining::Gate::Proceed;

@@ -88,4 +88,10 @@ void restrictionRegionTests() {
     session.next(Gate::Pause, true);
     session.started();
     check(session.next(Gate::Proceed, true) == Step::Vanilla, "a vanilla start settles an owed restart");
+    session.startPaused();
+    check(session.next(Gate::Pause, false) == Step::Keep && session.pending(), "a paused start keeps waiting on a refused block");
+    check(session.next(Gate::Proceed, false) == Step::Start, "after a paused start the next allowed continue starts afresh");
+    session.startPaused();
+    session.started();
+    check(!session.pending(), "an allowed start after a paused one settles the restart");
 }

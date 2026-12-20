@@ -23,6 +23,9 @@ enum class Step {
 class Session {
 public:
     void started() { restartPending = false; }
+    // A start refused by a pause (L-15): vanilla's start does not run, so the
+    // next allowed call has to start afresh.
+    void startPaused() { restartPending = true; }
     Step next(Gate gate, bool progress) {
         switch (gate) {
         case Gate::End: return Step::End;
