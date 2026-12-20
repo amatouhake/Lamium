@@ -6,8 +6,9 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 the player: periodically, held down, or as fast clicks. **Permanent sneak**
 and **Permanent sprint** (L-43) keep sneaking or sprinting without holding
 the key. **Swift mining** (L-493) re-presses once after each broken block
-while the attack button is held. All five ship unbound and without the
-Experimental badge.
+while the attack button is held. **Swift placement** (L-59) removes the
+game's delay between held block placements. All six ship unbound and
+without the Experimental badge.
 
 | Row | Switch | Keys (action ids) |
 |---|---|---|
@@ -16,6 +17,7 @@ Experimental badge.
 | Permanent sneak | none saved | `permanentsneak` |
 | Permanent sprint | none saved | `permanentsprint` |
 | Swift mining | `interaction.swiftMining` (saved, default off) | `swiftmining` |
+| Swift placement | `interaction.swiftPlacement` (saved, default off) | `swiftplacement` |
 
 Saved options per action: `attackMode`/`useMode` (by name; an unknown name
 loads as Periodic), `attackTicks`/`useTicks` (1-1200, default 10),
@@ -91,6 +93,31 @@ off.
 `SwiftMining.h` is the pure part (`tests/SwiftMiningTests.cpp`); the pair
 rides the attack button's adapter in `PeriodicInput.cpp` and the break is
 seen in `MiningSession.cpp`, which already hooks the destroy calls.
+
+### Swift placement
+
+Decided with the maintainer (L-59 first step, 2026-12-20): one switch, no
+pace choice, default off. While held use places blocks, the game's own
+`GameMode::continueBuildBlock` gets `buildDelayScale = 0` instead of 1, so
+it places on every tick instead of every 4 ticks; every other held build
+rule (the one-line direction lock set by the second placement, bridging,
+eating, bows and buckets) stays with the game's call. A call aimed at an
+interactive block (the block's own `isInteractiveBlock`) keeps vanilla's
+scale: there the held call opens, closes or toggles the block, or, with
+Sneak placement, could use it instead of placing (seen in game on PR #126,
+2026-12-20), so chests and doors keep their pace.
+There is no brief-press guard: a quick tap can place a second block on the
+next tick. The maintainer declined a guard (wait for the game's direction
+lock, or a fixed wait after the press) for its side effects. Not tied to
+the breaking or placement restriction (L-15). A hold Placement assist took
+and repeats by itself (PLACEMENT-ASSIST.md "Holding use") repeats every
+auth input instead of every second one; Fake offhand's borrowed-slot
+placements get the same pace (maintainer 2026-12-20). It holds no input, so
+nothing needs restoring; the scale is decided per call and only for the
+client's own player. Reading `mLastBuildTime` and changing the scale is a
+version-sensitive capability: on an unverified game the call keeps
+vanilla's scale. `SwiftPlacement.h` is the pure part
+(`tests/SwiftPlacementTests.cpp`).
 
 ### Permanent sneak and sprint
 

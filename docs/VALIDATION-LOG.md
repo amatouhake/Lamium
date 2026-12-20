@@ -12,6 +12,40 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Swift placement checked in game; interactive blocks still speed up (2026-12-20, PR #126, L-59)
+
+`6c093499` on `l59-swift-placement` (main `cb1db0ef` merged in), clean
+build, DLL SHA-256
+`530D9F82AA154B6FFA763F78DE236A185263A7222B3CF1A85F7810399D54C3A3`,
+1.26.60.05 Dev, by the maintainer: with Swift placement off, held placement
+keeps vanilla's pace. With it on, survival and creative place every tick,
+the line still locks to one direction after the second block, and
+air-bridging works as before. A quick tap often places two blocks, the
+accepted cost of having no brief-press guard; placing against the body or
+switching the feature off still places one. The toggle key flips the switch
+and the status line shows it. Placement assist places a ghost with air
+behind it every tick, while directional parts such as stairs keep their
+every-other-tick pace. Food, bows and buckets behave as before.
+
+Not passing: chests and doors open or close faster under a held use even
+though the feature is meant to be placement-only. With Sneak placement on
+and a chest in hand, Swift placement can open the chest instead of placing
+it. `lamium.log` has no error or hook exception for this; its relevant
+lines are the bounded scale traces (`Swift placement: scale 1.00 -> 0.00`,
+17:51:27-17:51:58), which only show the hook firing. Servers not checked.
+
+## Beacon range key binding and the shulker slot box guard checked in game (2026-12-20, PR #124)
+
+`6f1c1f5c` on `playtest` (main `0edb890c` plus PR #124), the CI artifact of
+its green Build and test run, DLL SHA-256
+`A23CA7E231C45B38385A53450F6F3C4F897243D404B34E208E55BAF2BC0C07F4`,
+1.26.60.05 Dev, by the maintainer: with the beacon range key bound, aiming
+at a beacon on its pyramid and pressing the key adds the range as a shape
+with its notice, as before now that binding the key is what requests the
+capability; a shulker box's corner item still shows in the game's slots
+with no fault behind the cached-box guard. Swift mining's change was a
+comment only; nothing else differs from main.
+
 ## Placement assist with powered redstone parts and on/off pairs checked in game (2026-12-20, L-496)
 
 `fb20b940` on `main`, clean build, DLL SHA-256

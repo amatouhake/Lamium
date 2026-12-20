@@ -135,6 +135,7 @@ Json encode(Settings const& settings) {
                          {"useMode", interaction::autoModeNames[static_cast<size_t>(settings.interaction.useMode)]},
                          {"attackHeldOnly", settings.interaction.attackHeldOnly}, {"useHeldOnly", settings.interaction.useHeldOnly},
                          {"swiftMining", settings.interaction.swiftMining},
+                         {"swiftPlacement", settings.interaction.swiftPlacement},
                          {"breaking", settings.interaction.breaking},
                          {"permanentSprint", settings.interaction.permanentSprint},
                          {"edgeGuard", settings.interaction.edgeGuard},
@@ -443,6 +444,7 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.attackHeldOnly = heldOnly("attackHeldOnly", "attackTrigger");
         value.interaction.useHeldOnly = heldOnly("useHeldOnly", "useTrigger");
         value.interaction.swiftMining = settingsValue(options, "swiftMining", value.interaction.swiftMining);
+        value.interaction.swiftPlacement = settingsValue(options, "swiftPlacement", value.interaction.swiftPlacement);
         value.interaction.breaking = settingsValue(options, "breaking", value.interaction.breaking);
         value.interaction.permanentSprint = settingsValue(options, "permanentSprint", value.interaction.permanentSprint);
         value.interaction.edgeGuard = settingsValue(options, "edgeGuard", value.interaction.edgeGuard);

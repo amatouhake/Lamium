@@ -157,7 +157,7 @@ LL_TYPE_INSTANCE_HOOK(Update, ll::memory::HookPriority::Normal, InputHandler,
         bool owned = current && &current.get() == &primary && button.client == &primary && eligible(primary)
             && primary.getInput() && &primary.getInput()->mInputHandler == this;
         if (!owned) {
-            if (serveSwift) button.swift.reset();
+            if (serveSwift) button.swift.reset(); // drops an owed press on purpose (SwiftMining::reset)
 #ifdef LAMIUM_AUTOMATION_TRACE
             if (!click.isSuspended()) Runtime::instance().self().getLogger().info(
                 "Auto input paused: primary={} armedClient={} eligible={}",
