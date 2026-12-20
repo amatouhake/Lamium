@@ -39,7 +39,7 @@ void buildCellMesh(ScreenContext& screen, CellMesh& mesh, std::span<CellFace con
         auto corners = faceCorners(faces, material.twoSided);
         Tessellator batch(screen.tessellator.mBufferResourceService);
         batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(corners.size()), false);
-        batch.color(style.r, style.g, style.b, material.alpha);
+        batch.color(style.r, style.g, style.b, material.alpha * style.opacity);
         for (auto p : corners) relative(batch, p);
         mesh.faces.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium cell faces", SupplementaryFieldAutoGenerationMode{}));
         mesh.faceVertices = static_cast<std::uint32_t>(corners.size());
@@ -48,7 +48,7 @@ void buildCellMesh(ScreenContext& screen, CellMesh& mesh, std::span<CellFace con
         Tessellator batch(screen.tessellator.mBufferResourceService);
         batch.begin({}, mce::PrimitiveMode::LineList, static_cast<int>(lines.size() * 2), false);
         // Written for the vertex-colored material and as the fallback of the shader-colored one.
-        batch.color(style.r, style.g, style.b, outlineAlpha(style.faces, material.strongLines));
+        batch.color(style.r, style.g, style.b, outlineAlpha(style.faces, material.strongLines) * style.opacity);
         for (auto const& line : lines) { relative(batch, line.from); relative(batch, line.to); }
         mesh.lines.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium cell lines", SupplementaryFieldAutoGenerationMode{}));
         mesh.lineVertices = static_cast<std::uint32_t>(lines.size() * 2);

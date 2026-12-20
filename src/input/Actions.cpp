@@ -389,8 +389,13 @@ void executeAction(IClientInstance& client, input::Action action) {
         return;
     }
     if (action == input::Action::CycleBreakingMode) {
-        settings::find("interaction.breakingMode")->adjust(value,1);
-        if (!runtime.save(value)) runtime.self().getLogger().error("Could not save breaking mode");
+        // The shared shape key (L-15) steps at its release so the wheel can turn
+        // the shape while it is held. A wheel chord has no hold, and a chord that
+        // fires at its release has already been let go: those step at once.
+        auto chord = input::effectiveChord(value.bindings, action);
+        bool pulsed = !chord.empty() && chord.back().device == input::Device::Wheel;
+        if (pulsed || input::firesOnRelease(value.bindings, action)) interaction::breaking::cycleShape(1);
+        else interaction::breaking::shapeKeyPressed();
         return;
     }
     if (input::toggleAction(value, action)) {
@@ -440,6 +445,7 @@ void releaseAction(input::Action action) {
     if (action == input::Action::RadarFaces) map::setFacesHeld(false);
     if (action == input::Action::HideWaypoints) map::markers::setHidden(false);
     if (action == input::Action::AdjustSchematic) schematic::actions::setAdjustHeld(false);
+    if (action == input::Action::CycleBreakingMode) interaction::breaking::shapeKeyReleased();
     if (action == input::Action::MassCraft) recipes::massCraft::setHeld(false);
 }
 }

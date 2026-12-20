@@ -251,7 +251,7 @@ inline std::optional<input::Action> optionAction(std::string_view option) {
     if (option == "interaction.useMode") return input::Action::CycleUseMode;
     if (option == "interaction.attackHeldOnly") return input::Action::AttackHeldOnly;
     if (option == "interaction.useHeldOnly") return input::Action::UseHeldOnly;
-    if (option == "interaction.breakingMode") return input::Action::CycleBreakingMode;
+    if (option == "interaction.restrictionShape") return input::Action::CycleBreakingMode;
     if (option == "map.worldMap") return input::Action::ToggleWorldMap;
     if (option == "information.targetMeasure") return input::Action::TargetMeasure;
     if (option == "information.targetStates") return input::Action::TargetDetails;
@@ -368,7 +368,7 @@ inline constexpr auto rowsUnder = std::to_array<RowUnder>({
     {"map.radarNames", "map.radarPlayers"}, {"map.radarEdge", "map.radarPlayers"},
     {"map.seedSite", "map.seedLink"},
     {"inspection.emptyPreviews", "inspection.bundlePreviews", "inspection.shulkerPreviews"},
-    {"interaction.breakingMode", "interaction.breaking"}, {"interaction.breakingBand", "interaction.breaking"},
+    {"interaction.restrictionShape", "interaction.breaking"}, {"interaction.layerRows", "interaction.breaking"},
     {"minimapzoomin", "map.zoom"}, {"minimapzoomout", "map.zoom"},
     {"freecameraspeedup", "camera.freeCameraSpeed"}, {"freecameraspeeddown", "camera.freeCameraSpeed"},
 });

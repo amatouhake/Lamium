@@ -1008,11 +1008,12 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 });
         }
         if (breaking) {
-            // Faint faces around the allowed cells near the anchor while the
-            // button is held; the targeted block is left out so the vanilla
-            // outline stays visible.
-            auto region = interaction::breaking::region();
-            if (region) {
+            // Faint faces around the allowed cells near the anchor, for a moment
+            // after a press anchors (L-15); the targeted block is left out so the
+            // vanilla outline stays visible.
+            auto shown = interaction::breaking::faces();
+            if (shown) {
+                auto const& region = shown->first;
                 std::optional<Cell> target;
                 auto const& hit = client.getLatestHitResult();
                 if (hit.mType == HitResultType::Tile) target = Cell{hit.mBlock.x, hit.mBlock.y, hit.mBlock.z};
@@ -1021,7 +1022,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 thread_local CellSurface restriction;
                 thread_local uint64_t restrictionRevision = 0;
                 if (cachedRegion != region || cachedTarget != target || !restrictionRevision) {
-                    auto cells = region->preview(4);
+                    auto cells = region.preview(4);
                     if (target) cells.erase(*target);
                     restriction = cellSurface(cells);
                     ++restrictionRevision;
@@ -1031,6 +1032,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 auto const material = faceMaterial(client);
                 auto [r, g, b] = shapeColor(ShapeColor::White, false);
                 CellStyle style{r, g, b, true};
+                style.opacity = shown->second;
                 if (restrictionMesh.stale(restrictionRevision, style, material))
                     buildCellMesh(context.mScreenContext, restrictionMesh, restriction.faces, restriction.lines, style, material,
                                   restrictionRevision);

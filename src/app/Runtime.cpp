@@ -303,7 +303,8 @@ bool Runtime::save(Settings value) {
         if (writable) writeSettings(mod.getConfigDir() / "settings.json", value);
         bool cameraChanged = !(settings.camera == value.camera);
         if (settings.interaction.breaking != value.interaction.breaking
-            || settings.interaction.breakingMode != value.interaction.breakingMode) interaction::breaking::reset();
+            || settings.interaction.restrictionShape != value.interaction.restrictionShape
+            || settings.interaction.layerRows != value.interaction.layerRows) interaction::breaking::reset();
         if (settings.inventory.repeatTrades != value.inventory.repeatTrades) inventory::repeatTrades::cancel();
         settings = value;
         published.store(std::make_shared<Settings const>(settings));

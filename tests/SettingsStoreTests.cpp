@@ -326,33 +326,48 @@ void settingsStoreTests() {
               "non-finite values recover usable defaults");
     }
     {
-        auto* mode = settings::find("interaction.breakingMode");
+        auto* mode = settings::find("interaction.restrictionShape");
         Settings value;
         mode->adjust(value,-1);
-        check(value.interaction.breakingMode == interaction::RestrictionMode::HeightBand, "choice wraps backward");
+        check(value.interaction.restrictionShape == interaction::RestrictionMode::Layer, "choice wraps backward");
         mode->adjust(value,0);
-        check(value.interaction.breakingMode == interaction::RestrictionMode::Plane, "click advances choice and wraps forward");
+        check(value.interaction.restrictionShape == interaction::RestrictionMode::Plane, "click advances choice and wraps forward");
         check(!mode->numeric && std::get<settings::ChoiceValue>(mode->read(value)).label == "mode.plane",
               "choice exposes localized label and never opens numeric input");
         for (auto label : interaction::restrictionLabels)
             for (auto locale : ui::translations::locales)
                 check(!ui::translations::find(label, locale).empty(), "every restriction choice is translated");
-        auto unknown = decodeSettings(R"({"interaction":{"breakingMode":"unknown"},
+        auto unknown = decodeSettings(R"({"interaction":{"restrictionShape":"unknown"},
             "camera":{"magnification":7}})");
-        check(unknown.interaction.breakingMode == interaction::RestrictionMode::Plane
+        check(unknown.interaction.restrictionShape == interaction::RestrictionMode::Plane
                   && unknown.camera.magnification == 7,
               "an unknown stored restriction mode falls back without discarding other settings");
     }
     {
-        // L-15: Height band is a breaking mode; old files keep their mode.
-        auto decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":3}})");
-        check(decoded.interaction.breakingMode == interaction::RestrictionMode::HeightBand
-              && decoded.interaction.breakingBand == 3, "Height band and its rows load");
-        decoded = decodeSettings(R"({"interaction":{"breakingMode":"layer"}})");
-        check(decoded.interaction.breakingMode == interaction::RestrictionMode::Layer && decoded.interaction.breakingBand == 2,
-              "an older file keeps its mode and gets the default band");
-        decoded = decodeSettings(R"({"interaction":{"breakingBand":99}})");
-        check(decoded.interaction.breakingBand == 16, "the band is clamped");
+        // L-15: the shape and Layer rows; a file from before has the breaking mode and band.
+        auto decoded = decodeSettings(R"({"interaction":{"restrictionShape":"layer","layerRows":3}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 3,
+              "the shape and its rows load");
+        check(Settings{}.interaction.restrictionShape == interaction::RestrictionMode::Plane && Settings{}.interaction.layerRows == 1,
+              "Plane and one row by default");
+        decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":3}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 3,
+              "Height band loads as Layer with its rows");
+        decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand"}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 2,
+              "Height band without a saved band keeps the band's old default");
+        decoded = decodeSettings(R"({"interaction":{"breakingMode":"layer","breakingBand":5}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 1,
+              "the old Layer stays one row");
+        decoded = decodeSettings(R"({"interaction":{"breakingMode":"column"}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line, "Column loads as Line");
+        decoded = decodeSettings(R"({"interaction":{"restrictionShape":"plane","breakingMode":"heightBand","breakingBand":4}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Plane && decoded.interaction.layerRows == 1,
+              "the old mode is read only without the new shape");
+        decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":99}})");
+        check(decoded.interaction.layerRows == 16, "migrated rows are clamped");
+        decoded = decodeSettings(R"({"interaction":{"layerRows":0}})");
+        check(decoded.interaction.layerRows == 1, "the rows are clamped");
     }
     {
         Settings value;
@@ -716,15 +731,15 @@ void settingsStoreTests() {
         }
         auto fields = decodeSettings(R"({"camera":{"magnification":"6","zoomToggle":1,"freeCameraSpeed":null},
             "map":{"worldMapList":4294967297,"waypointsWorld":18446744073709551615},
-            "interaction":{"breakingBand":"3"},"hud":{"info":{"dx":1e300}}})");
+            "interaction":{"layerRows":"3"},"hud":{"info":{"dx":1e300}}})");
         check(fields.camera.magnification == defaults.camera.magnification && !fields.camera.zoomToggle
               && fields.camera.freeCameraSpeed == defaults.camera.freeCameraSpeed
               && fields.map.worldMapList == defaults.map.worldMapList && fields.map.waypointsWorld == defaults.map.waypointsWorld
-              && fields.interaction.breakingBand == defaults.interaction.breakingBand && fields.hud.info.dx == defaults.hud.info.dx,
+              && fields.interaction.layerRows == defaults.interaction.layerRows && fields.hud.info.dx == defaults.hud.info.dx,
               "wrong scalar types and overflowing numbers never narrow into settings");
         auto unknownMode = decodeSettings(R"({"interaction":{"breakingMode":"mystery","placementMode":"plane"},
             "camera":{"magnification":7}})");
-        check(unknownMode.interaction.breakingMode == interaction::RestrictionMode::Plane
+        check(unknownMode.interaction.restrictionShape == interaction::RestrictionMode::Plane
               && unknownMode.camera.magnification == 7,
               "an unknown restriction mode falls back without discarding other settings");
     }
@@ -785,16 +800,18 @@ void settingsStoreTests() {
         std::string saved{std::istreambuf_iterator<char>(file), {}};
         file.close();
         check(saved.find("\"size\"") == std::string::npos, "saving removes map.size");
-        // L-469: the placement mode nothing read leaves the file the same way; the breaking mode beside it stays.
-        { std::ofstream old(path, std::ios::trunc); old << R"({"interaction":{"breakingMode":"line","placementMode":"column"}})"; }
+        // L-469: the placement mode nothing read leaves the file the same way. L-15: the breaking mode and band
+        // beside it leave too, as the shape and rows they load as.
+        { std::ofstream old(path, std::ios::trunc); old << R"({"interaction":{"breakingMode":"column","breakingBand":3,"placementMode":"column"}})"; }
         auto placed = readSettings(path);
         writeSettings(path, placed);
         std::ifstream placedFile(path);
         std::string rewritten{std::istreambuf_iterator<char>(placedFile), {}};
         placedFile.close();
-        check(placed.interaction.breakingMode == interaction::RestrictionMode::Line && rewritten.find("placementMode") == std::string::npos
-              && rewritten.find("\"breakingMode\"") != std::string::npos,
-              "saving removes interaction.placementMode and keeps the breaking mode");
+        check(placed.interaction.restrictionShape == interaction::RestrictionMode::Line && rewritten.find("placementMode") == std::string::npos
+              && rewritten.find("breakingMode") == std::string::npos && rewritten.find("breakingBand") == std::string::npos
+              && rewritten.find("\"restrictionShape\": \"line\"") != std::string::npos,
+              "saving removes the old placement and breaking modes and writes the shape");
         {
             // L-472: a row's own key is saved under its option's id beside the actions' and leaves the file when unbound.
             for (auto const& action : input::actions)

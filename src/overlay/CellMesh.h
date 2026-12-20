@@ -24,6 +24,7 @@ struct CellStyle {
     float r = 1, g = 1, b = 1;
     bool faces = true; // false: outline only
     LineColoring lines = LineColoring::Vertex;
+    float opacity = 1; // scales the faces' and vertex-colored lines' alpha
     bool operator==(CellStyle const&) const = default;
 };
 // A cell overlay uploaded once, relative to `origin`, and reused while the

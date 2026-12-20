@@ -1,17 +1,22 @@
 #include "features/interaction/BreakingRestriction.h"
 #include "features/interaction/PeriodicInput.h"
+#include "app/ClientTasks.h"
 #include "app/Runtime.h"
+#include "ui/Localization.h"
 #include "ui/SettingsScreen.h"
+#include "ui/Toast.h"
 #include "input/Actions.h"
 #include "ll/api/memory/Hook.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
+#include "ll/api/event/input/MouseInputEvent.h"
+#include "mc/deps/input/MouseAction.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/client/renderer/game/LevelRendererPlayer.h"
 #include "mc/world/gamemode/GameMode.h"
-#include <cmath>
+#include <chrono>
 #include <format>
 #include <mutex>
 #include <string>
@@ -20,7 +25,10 @@ namespace lamium::interaction::breaking {
 namespace {
 std::mutex mutex;
 PressAnchor anchor;
-ll::event::ListenerPtr exitListener;
+unsigned shownAnchors = 0; // the anchoring the faces are timed from
+std::chrono::steady_clock::time_point anchoredAt;
+ShapeKey shapeKey;
+ll::event::ListenerPtr exitListener, wheelListener;
 #ifdef LAMIUM_RESEARCH_TRACE
 // L-36: record how vanilla drives a held attack across a rejected block.
 // Repeated identical calls are collapsed; the first 400 changes are logged.
@@ -56,23 +64,25 @@ bool gameplayInput() {
     auto client = ll::service::getClientInstance();
     return client && !ui::ownsInput() && gameplayScreen(client->getScreenName());
 }
-RestrictionRegion regionAt(Player& player, BlockPos const& pos, unsigned char face) {
+RestrictionRegion regionAt(BlockPos const& pos, unsigned char face) {
     auto settings = Runtime::instance().snapshot();
-    auto mode = settings->interaction.breakingMode;
+    auto shape = settings->interaction.restrictionShape;
     // Bedrock face IDs: down/up, north/south, west/east.
     Axis axis = face < 2 || face > 5 ? Axis::Y : face < 4 ? Axis::Z : Axis::X;
-    if (mode == RestrictionMode::HeightBand) {
-        int feet = static_cast<int>(std::floor(player.getFeetPos().y + .01f));
-        return {mode, {pos.x, feet, pos.z}, Axis::Y, static_cast<int>(settings->interaction.breakingBand)};
-    }
-    return {mode, {pos.x, pos.y, pos.z}, axis};
+    if (shape == RestrictionMode::Layer)
+        return {shape, {pos.x, pos.y, pos.z}, Axis::Y, static_cast<int>(settings->interaction.layerRows)};
+    return {shape, {pos.x, pos.y, pos.z}, axis};
 }
 // Anchors on the first block of the press in progress.
-bool allowsAnchoring(Player& player, BlockPos const& pos, unsigned char face) {
+bool allowsAnchoring(BlockPos const& pos, unsigned char face) {
     auto button = periodic::attackButton();
     std::lock_guard lock(mutex);
-    return anchor.allows({pos.x, pos.y, pos.z}, button.held, button.press,
-                         [&] { return regionAt(player, pos, face); });
+    bool allowed = anchor.allows({pos.x, pos.y, pos.z}, button.held, button.press, [&] { return regionAt(pos, face); });
+    if (anchor.anchors() != shownAnchors) {
+        shownAnchors = anchor.anchors();
+        anchoredAt = std::chrono::steady_clock::now();
+    }
+    return allowed;
 }
 LL_TYPE_INSTANCE_HOOK(FinishBreak, ll::memory::HookPriority::Highest, GameMode,
     &GameMode::$destroyBlock, bool, BlockPos const& pos, uchar face) {
@@ -89,6 +99,7 @@ LL_TYPE_INSTANCE_HOOK(StopBreak, ll::memory::HookPriority::Normal, GameMode,
 LL_TYPE_INSTANCE_HOOK(ChangeDimension, ll::memory::HookPriority::Normal, LevelRendererPlayer,
     &LevelRendererPlayer::$onWillChangeDimension, void, Player& player) {
     reset();
+    shapeKey.clear();
     origin(player);
 }
 struct Hook { int (*install)(bool); bool (*remove)(bool); bool installed = false; };
@@ -105,9 +116,34 @@ std::optional<RestrictionRegion> region() {
     anchor.follow(button.held, button.press);
     return anchor.region();
 }
+std::optional<std::pair<RestrictionRegion, float>> faces() {
+    auto button = periodic::attackButton();
+    std::lock_guard lock(mutex);
+    anchor.follow(button.held, button.press);
+    if (!anchor.region()) return std::nullopt;
+    float opacity = facesOpacity(std::chrono::duration<float>(std::chrono::steady_clock::now() - anchoredAt).count());
+    if (opacity <= 0) return std::nullopt;
+    return std::pair{*anchor.region(), opacity};
+}
+void cycleShape(int steps) {
+    if (!steps) return;
+    auto& runtime = Runtime::instance();
+    if (!runtime.enabled()) return;
+    auto value = runtime.preferences();
+    int const count = static_cast<int>(restrictionNames.size());
+    auto& shape = value.interaction.restrictionShape;
+    shape = static_cast<RestrictionMode>(((static_cast<int>(shape) + steps) % count + count) % count);
+    if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save restriction shape"); return; }
+    auto label = restrictionLabels[static_cast<size_t>(value.interaction.restrictionShape)];
+    ui::showMessageToast(ui::translated("restrictionShape", ui::translated(label)));
+}
+void shapeKeyPressed() { shapeKey.press(); }
+void shapeKeyReleased() {
+    if (shapeKey.release() && gameplayInput()) cycleShape(1);
+}
 mining::Gate startGate(Player& player, BlockPos const& pos, unsigned char face) {
     if (!restricted(player)) return mining::Gate::Proceed;
-    bool allowed = gameplayInput() && allowsAnchoring(player, pos, face);
+    bool allowed = gameplayInput() && allowsAnchoring(pos, face);
     traceBreak("start", player, pos, allowed, -1);
     return allowed ? mining::Gate::Proceed : mining::Gate::End;
 }
@@ -118,7 +154,7 @@ mining::Gate continueGate(Player& player, BlockPos const& pos, unsigned char fac
     // session, so an allowed block reached later continues breaking. A menu
     // or settings screen still ends it.
     bool gameplay = gameplayInput();
-    bool allowed = gameplay && allowsAnchoring(player, pos, face);
+    bool allowed = gameplay && allowsAnchoring(pos, face);
     traceBreak("continue", player, pos, allowed, gameplay);
     if (allowed) return mining::Gate::Proceed;
     return gameplay ? mining::Gate::Pause : mining::Gate::End;
@@ -135,12 +171,24 @@ void start() {
             if (hook.install(true) != 0) throw std::runtime_error("Could not install breaking restriction hook");
             hook.installed = true;
         }
-        if (!exitListener) exitListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { reset(); });
+        auto& bus = ll::event::EventBus::getInstance();
+        if (!exitListener) exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { reset(); shapeKey.clear(); });
+        // The held shape key turns the shape with the wheel (L-15), down for the
+        // next shape as the hotbar moves right, and keeps the notch from the hotbar.
+        if (!wheelListener) wheelListener = bus.emplaceListener<ll::event::input::MouseInputEvent>([](auto& event) {
+            if (event.actionButtonId() != MouseAction::ActionWheel || event.buttonData() == 0) return;
+            if (!shapeKey.down.load() || !gameplayInput() || !shapeKey.wheel()) return;
+            int step = event.buttonData() < 0 ? 1 : -1;
+            clientTasks::post([step] { cycleShape(step); });
+            event.cancel();
+        });
     } catch (...) { stop(); throw; }
 }
 void stop() {
     reset();
-    if (exitListener) { ll::event::EventBus::getInstance().removeListener(exitListener); exitListener.reset(); }
+    shapeKey.clear();
+    for (auto* listener : {&exitListener, &wheelListener})
+        if (*listener) { ll::event::EventBus::getInstance().removeListener(*listener); listener->reset(); }
     for (auto& hook : hooks) if (hook.installed && hook.remove(true)) hook.installed = false;
 }
 }

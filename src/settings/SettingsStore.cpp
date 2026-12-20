@@ -147,8 +147,10 @@ Json encode(Settings const& settings) {
                          {"elytraReturnSeconds", settings.interaction.elytraReturnSeconds},
                          {"elytraFireworkJump", settings.interaction.elytraFireworkJump},
                          {"elytraRiptide", settings.interaction.elytraRiptide},
-                         {"breakingMode", interaction::restrictionNames[static_cast<size_t>(settings.interaction.breakingMode)]},
-                         {"breakingBand", settings.interaction.breakingBand},
+                         {"restrictionShape", interaction::restrictionNames[static_cast<size_t>(settings.interaction.restrictionShape)]},
+                         {"layerRows", settings.interaction.layerRows},
+                         // L-15: the shape and rows above replace them; removed by the merge.
+                         {"breakingMode", nullptr}, {"breakingBand", nullptr},
                          {"placementMode", nullptr}}}, // L-469: nothing read it; removed by the merge.
         {"information", {{"hud", settings.information.hud}, {"coordinates", settings.information.coordinates},
                          {"scaledCoordinates", settings.information.scaledCoordinates},
@@ -454,16 +456,24 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.elytraReturnSeconds = settingsValue(options, "elytraReturnSeconds", value.interaction.elytraReturnSeconds);
         value.interaction.elytraFireworkJump = settingsValue(options, "elytraFireworkJump", value.interaction.elytraFireworkJump);
         value.interaction.elytraRiptide = settingsValue(options, "elytraRiptide", value.interaction.elytraRiptide);
-        auto mode = [&](char const* key) {
-            auto name = settingsValue(options, key,std::string("plane"));
+        // L-15: one shape for breaking and placement. A file from before has the
+        // breaking mode instead; Height band becomes Layer with its rows.
+        bool heightBand = false;
+        if (options.contains("restrictionShape")) {
+            auto name = settingsValue(options, "restrictionShape", std::string("plane"));
+            value.interaction.restrictionShape = interaction::RestrictionMode::Plane;
+            // An unknown name keeps the rest of the file; only the shape falls back.
             for (size_t i=0;i<interaction::restrictionNames.size();++i)
-                if (name == interaction::restrictionNames[i]) return static_cast<interaction::RestrictionMode>(i);
-            // An unknown name keeps the rest of the file; only this mode falls
-            // back, like an unknown auto mode above.
-            return interaction::RestrictionMode::Plane;
-        };
-        value.interaction.breakingMode = mode("breakingMode");
-        value.interaction.breakingBand = settingsValue(options, "breakingBand", value.interaction.breakingBand);
+                if (name == interaction::restrictionNames[i]) value.interaction.restrictionShape = static_cast<interaction::RestrictionMode>(i);
+        } else if (options.contains("breakingMode")) {
+            auto legacy = interaction::legacyRestrictionMode(settingsValue(options, "breakingMode", std::string("plane")));
+            value.interaction.restrictionShape = legacy ? legacy->shape : interaction::RestrictionMode::Plane;
+            heightBand = legacy && legacy->heightBand;
+        }
+        if (options.contains("layerRows"))
+            value.interaction.layerRows = settingsValue(options, "layerRows", value.interaction.layerRows);
+        else if (heightBand)
+            value.interaction.layerRows = settingsValue(options, "breakingBand", 2.f);
     }
     if (data.contains("information") && data.at("information").is_object()) {
         auto const& info = data.at("information");

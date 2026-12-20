@@ -504,12 +504,12 @@ void settingsRowsTests() {
             Settings plain;
             plain.map.seedLink = false;
             plain.interaction.breaking = false;
-            check(ui::rowDims("worldMap", "map.seedSite", plain) && ui::rowDims("restrictions", "interaction.breakingMode", plain)
+            check(ui::rowDims("worldMap", "map.seedSite", plain) && ui::rowDims("restrictions", "interaction.restrictionShape", plain)
                   && !ui::rowDims("worldMap", "map.seedLink", plain), "a row under one row dims while that row is off");
             check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow
-                  && ui::rowPause("restrictions", "interaction.breakingMode", plain) == ui::RowPause::NeededRow
-                  && ui::rowPause("restrictions", "interaction.breakingBand", plain) == ui::RowPause::NeededRow,
-                  "Seed map pauses without the seed link, Breaking mode and Height band without Breaking restriction");
+                  && ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::NeededRow
+                  && ui::rowPause("restrictions", "interaction.layerRows", plain) == ui::RowPause::NeededRow,
+                  "Seed map pauses without the seed link, Restriction shape and Layer rows without Breaking restriction");
             check(ui::rowNeedNote(*ui::rowNeed("inspection.emptyPreviews"), false, english) == "\"Shulker box previews\" and \"Bundle previews\" are off",
                   "the note names the two rows in the screen's order");
         }

@@ -842,9 +842,9 @@ Breaking: the first block you mine sets the region, which lasts until you releas
 
 | Setting | Default | Description |
 |---|---|---|
-| Breaking restriction | Off | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Breaking mode picks the shape. |
-| Breaking mode | Plane (face normal) | The region's shape. Plane and Line follow the face you hit first; Column is vertical, Layer horizontal; Height band is the rows from your feet up. |
-| Height band | 2 blocks | Height band mode: the rows from your feet up, fixed when you press the button. 2 digs a walking tunnel. Range: 1 to 16 |
+| Breaking restriction | Off | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Restriction shape picks the shape. |
+| Restriction shape | Plane (face normal) | The region's shape, shared by breaking and later placement. Plane and Line follow the face you hit first (a Line from a top or bottom face is a vertical column); Layer is the first block's row and the rows above it. The key steps the shape when released; hold it and turn the wheel to choose. |
+| Layer rows | 1 | Layer: how many rows, counted up from the first block's row. Start at foot height with 2 to dig a walking tunnel. Range: 1 to 16 |
 
 #### Permanent sneak
 

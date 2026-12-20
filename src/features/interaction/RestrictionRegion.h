@@ -1,6 +1,8 @@
 #pragma once
 #include "overlay/Geometry.h"
 #include "features/interaction/RestrictionMode.h"
+#include <atomic>
+#include <cmath>
 #include <optional>
 namespace lamium::interaction {
 enum class Axis { X, Y, Z };
@@ -14,20 +16,16 @@ inline Axis normalAxis(overlay::Face face) {
 }
 struct RestrictionRegion {
     RestrictionMode mode;
-    overlay::Cell anchor; // Height band: the feet cell at the press.
+    overlay::Cell anchor; // the first block of the press
     Axis axis;
-    int height = 2; // Height band only: rows from the feet up.
+    int rows = 1; // Layer only: the anchor's row and the rows above it.
     bool operator==(RestrictionRegion const&) const = default;
-    Axis effectiveAxis() const {
-        return mode == RestrictionMode::Plane || mode == RestrictionMode::Line ? axis : Axis::Y;
-    }
+    Axis effectiveAxis() const { return mode == RestrictionMode::Layer ? Axis::Y : axis; }
     bool contains(overlay::Cell cell) const {
         bool x = cell.x == anchor.x, y = cell.y == anchor.y, z = cell.z == anchor.z;
         switch (mode) {
-        case RestrictionMode::Layer: return y;
-        case RestrictionMode::HeightBand:
-            return int64_t(cell.y) >= anchor.y && int64_t(cell.y) < int64_t(anchor.y) + height;
-        case RestrictionMode::Column: return x && z;
+        case RestrictionMode::Layer:
+            return int64_t(cell.y) >= anchor.y && int64_t(cell.y) < int64_t(anchor.y) + rows;
         case RestrictionMode::Plane:
             switch (axis) { case Axis::X: return x; case Axis::Y: return y; case Axis::Z: return z; }
             break;
@@ -70,14 +68,49 @@ public:
             if (!held) return true; // No press to anchor (an echo after release).
             anchored = make();
             anchorPress = press;
+            ++anchorCount;
             return true;
         }
         return anchored->contains(cell);
     }
     std::optional<RestrictionRegion> const& region() const { return anchored; }
+    // Counts anchorings, so the caller can time the faces from the latest one.
+    unsigned anchors() const { return anchorCount; }
     void reset() { anchored.reset(); }
 private:
     std::optional<RestrictionRegion> anchored;
-    unsigned anchorPress = 0;
+    unsigned anchorPress = 0, anchorCount = 0;
+};
+// L-15: the region's faces show when a press anchors it, for two seconds, and
+// fade out over the last half second. Stepped so a fading mesh is rebuilt a
+// few times, not every frame. Returns the opacity, 0 once hidden.
+inline constexpr float facesShownSeconds = 2.f, facesFadeSeconds = .5f;
+inline constexpr int facesFadeSteps = 8;
+inline float facesOpacity(float elapsed) {
+    if (!(elapsed >= 0)) return elapsed < 0 ? 1.f : 0.f; // NaN hides
+    if (elapsed >= facesShownSeconds) return 0.f;
+    float left = (facesShownSeconds - elapsed) / facesFadeSeconds;
+    if (left >= 1) return 1.f;
+    return std::ceil(left * facesFadeSteps) / facesFadeSteps;
+}
+// L-15: the shared shape key. A release steps the shape once, unless the
+// wheel turned it while the key was held; the held key takes the wheel from
+// the hotbar. The wheel arrives on the window's input thread, the key on the
+// client thread.
+struct ShapeKey {
+    std::atomic<bool> down{false}, turned{false};
+    void press() { turned = false; down = true; }
+    // Whether the held key takes this wheel notch.
+    bool wheel() {
+        if (!down.load()) return false;
+        turned = true;
+        return true;
+    }
+    // Steps to take at the release: one, or none after the wheel.
+    int release() {
+        bool was = down.exchange(false);
+        return was && !turned.exchange(false) ? 1 : 0;
+    }
+    void clear() { down = false; turned = false; }
 };
 }

@@ -53,8 +53,9 @@ struct Settings {
         float elytraReturnSeconds = 3; // Time after landing before the chestplate returns.
         bool elytraFireworkJump = true; // A jump holding fireworks puts the elytra on.
         bool elytraRiptide = true;      // A Riptide trident launch puts the elytra on (L-180).
-        interaction::RestrictionMode breakingMode = interaction::RestrictionMode::Plane;
-        float breakingBand = 2; // Height band mode: rows from the feet up (L-15).
+        // L-15: the shape shared by breaking and placement, and the Layer rows.
+        interaction::RestrictionMode restrictionShape = interaction::RestrictionMode::Plane;
+        float layerRows = 1;
     } interaction;
     struct Camera {
         // Activation: false = hold the key, true = press to switch. Zoom,
@@ -466,14 +467,14 @@ struct Settings {
         auto normalizeMode = [](auto& mode, size_t count) {
             if (static_cast<unsigned>(mode) >= count) mode = lamium::interaction::RestrictionMode::Plane;
         };
-        normalizeMode(interaction.breakingMode, lamium::interaction::restrictionLabels.size());
+        normalizeMode(interaction.restrictionShape, lamium::interaction::restrictionLabels.size());
         visuals::highlight::normalize(visuals.highlightBlocks);
         if (static_cast<unsigned>(visuals.highlightColor) >= visuals::highlight::lookNames.size()) visuals.highlightColor = visuals::highlight::Look::Rainbow;
         visuals.highlightStrength = std::clamp(visuals.highlightStrength, 0, 100);
         visuals::entity_highlight::normalize(visuals.highlightEntities);
         if (static_cast<unsigned>(visuals.entityHighlightColor) >= visuals::highlight::lookNames.size()) visuals.entityHighlightColor = visuals::highlight::Look::Rainbow;
-        if (!std::isfinite(interaction.breakingBand)) interaction.breakingBand = 2;
-        interaction.breakingBand = std::clamp(std::round(interaction.breakingBand), 1.f, 16.f);
+        if (!std::isfinite(interaction.layerRows)) interaction.layerRows = 1;
+        interaction.layerRows = std::clamp(std::round(interaction.layerRows), 1.f, 16.f);
         for (auto* mode : {&interaction.attackMode, &interaction.useMode})
             if (static_cast<unsigned>(*mode) >= lamium::interaction::autoModeNames.size()) *mode = lamium::interaction::AutoMode::Periodic;
         information.targetHealth = std::clamp(information.targetHealth, 0, 2);

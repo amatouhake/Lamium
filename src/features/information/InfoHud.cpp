@@ -1723,9 +1723,11 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
                 lines.push_back({ui::translated("status.permanentSprint"), ui::palette::accent});
         }
         if (runtime.interaction.breaking && context.mClient.getLocalPlayer()) {
-            auto mode = runtime.interaction.breakingMode;
+            auto mode = runtime.interaction.restrictionShape;
             auto anchor = interaction::breaking::region();
-            auto modeText = ui::translated("breakingMode", ui::translated(interaction::restrictionLabels[static_cast<size_t>(mode)]));
+            auto modeText = ui::translated("restrictionShape", ui::translated(interaction::restrictionLabels[static_cast<size_t>(mode)]));
+            if (mode == interaction::RestrictionMode::Layer)
+                modeText += " | " + ui::translated("layerRows", static_cast<int>(anchor ? anchor->rows : runtime.interaction.layerRows));
             if (anchor) {
                 auto axis = anchor->effectiveAxis();
                 modeText += " | " + ui::translated("restrictionAxis",
