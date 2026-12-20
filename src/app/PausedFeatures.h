@@ -3,6 +3,7 @@
 // separate from compatibility and runtime readiness; no second failure map.
 #include "settings/Settings.h"
 #include "app/Capabilities.h"
+#include "input/Binding.h"
 #include <array>
 #include <string_view>
 #include <vector>
@@ -98,6 +99,8 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     case Id::DragonParts: return s.overlays.hitboxes;
     case Id::SwiftMining: return s.interaction.swiftMining;
     case Id::SwiftPlacement: return s.interaction.swiftPlacement;
+    // A key-only feature, unbound by default: binding the key is the request.
+    case Id::BeaconLevels: return !input::effectiveChord(s.bindings, input::Action::BeaconRange).empty();
     default: return false;
     }
 }

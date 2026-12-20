@@ -27,7 +27,11 @@ public:
     // The client player broke a block. Remembered until the next input
     // update; several breaks in one update still re-press once.
     void broken() { pending = true; }
-    // Focus loss, screen or world change: forget anything pending.
+    // Focus loss, screen or world change: forget anything pending, an owed
+    // press too. Delivering it there is the unsafe direction: the press would
+    // reach the game outside gameplay input, where the player's real release
+    // may not reach it, and attack could stay held after they let go. A
+    // dropped press only costs a re-press.
     void reset() { pending = false; pressing = false; pressAfter = 0; }
     // Once per client tick: the release ages toward the re-press.
     void tick() { if (pressAfter > 0) --pressAfter; }

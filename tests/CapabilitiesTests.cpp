@@ -190,6 +190,11 @@ void capabilitiesTests() {
         check(requested(Id::MapMaterialInstances, minimap) && requested(Id::WorldMapMaterialInstances, worldMap)
             && !requested(Id::MapMaterialInstances, worldMap) && !requested(Id::WorldMapMaterialInstances, minimap),
             "either map reads add-on block colors and is named for itself");
+        auto beacon = quiet;
+        lamium::input::setBinding(beacon.bindings, lamium::input::Action::BeaconRange,
+            lamium::input::Chord{lamium::input::Token{lamium::input::Device::Key, 0x42}});
+        check(!requested(Id::BeaconLevels, quiet) && requested(Id::BeaconLevels, beacon),
+            "the beacon range key, unbound by default, is requested once it is bound");
         auto names = [](lamium::Settings const& s, std::string_view feature) {
             for (auto used : lamium::paused::inUse(s)) if (used == feature) return true;
             return false;
