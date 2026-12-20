@@ -175,7 +175,9 @@ from the file); never restate them here.
    ghosts as models, L-184 inspect ghost data, L-185 instant load, L-186
    ghost legibility and the remaining L-117 schematic name tags.
 7. **Placement/breaking:** L-15 breaking and placement restrictions
-   (breaking redesign before placement); L-59 held placement style waits for the maintainer's go-ahead.
+   (redesign agreed 2026-12-20: settle its last details, rebuild breaking,
+   then the placement gate); L-59 held placement's first step (speed) after
+   its setting is chosen, its second step after L-15's placement gate.
 8. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
    initiation, L-105 profiling.
    L-105's measured costs in Lamium: L-429 map recording, L-428 Debug
@@ -222,8 +224,8 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-168](backlog/L-168.md) Trade finder: reroll a villager until a wanted trade appears (Design): Waiting for the maintainer's choices below; not chosen for building, no release.
 - [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
 - [L-132](backlog/L-132.md) Move while the inventory screen is open (Research): Parked 2026-10-10 after eight trial rounds without smooth movement; resume from Next
-- [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): Traced and delay-scale prototype tried on branch `l59-fast-placement-proto` (`a5bddb31`, unmerged); paused until L-15's restriction redesign clarifies how speed and restrictions fit together
-- [L-15](backlog/L-15.md) Breaking and placement restrictions (Design): Breaking shipped in 0.1.8 and stays until replaced; the whole plan is reopened for redesign before placement is built
+- [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): Two steps agreed with L-15's redesign (2026-12-20): first the delay-scale speed (prototype on `l59-fast-placement-proto`, `a5bddb31`, unmerged), later crosshair placement inside a placement restriction; the setting's shape is open
+- [L-15](backlog/L-15.md) Breaking and placement restrictions (Design): Redesign agreed 2026-12-20; a few details open before the breaking side is rebuilt; placement waits on the gate research
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
 - [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
