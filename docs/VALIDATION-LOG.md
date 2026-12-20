@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker slot item's hotbar placement checked in game (2026-12-20, L-494)
+
+`8ef83667` on `main`, clean build, DLL SHA-256
+`DC7C867D406282621FBAC3689B46074F920D0EAE44A95FF00CA63C6AA8809E4F`,
+1.26.60.05 Dev, by the maintainer: a shulker box holding only grass blocks
+shows its corner item clear of the hotbar slot's lower frame. Its placement
+in the inventory screen and a chest screen and in the Inventory HUD is
+unchanged, and empty and mixed boxes still show nothing. Servers not
+checked.
+
 ## Rebuilt breaking restriction checked in game; its shape model is in question (2026-12-20, PR #125, L-15)
 
 `09701e85` on `l15-breaking-rebuild`, clean build, DLL SHA-256
