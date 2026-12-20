@@ -14,7 +14,10 @@ void slotItemTests() {
     check(!oneKind(List{{"minecraft:stone", 0}, {"", 0}}), "an entry with no id shows nothing");
     auto slot = corner(100, 50, 16, 16);
     check(slot.x == 108 && slot.y == 58 && slot.size == 8, "a 16-unit icon gets an 8-unit one in its bottom-right corner");
-    auto scaled = corner(10.4f, 20.4f, 24, 24);
+    auto halfUnit = corner(10.5f, 20.5f, 16, 16);
+    check(halfUnit.x == 18.5f && halfUnit.y == 28.5f && halfUnit.size == 8,
+          "a slot on a half-unit position keeps its exact bottom-right edge");
+    auto scaled = wholeCorner(10.4f, 20.4f, 24, 24);
     check(scaled.size == 12 && scaled.x + scaled.size == 34 && scaled.y + scaled.size == 44,
-          "a larger icon's corner ends at its rounded bottom-right edge");
+          "the Inventory HUD's corner ends at its rounded bottom-right edge");
 }

@@ -23,10 +23,16 @@ inline bool oneKind(std::span<Stored const> stored) {
 struct Corner {
     float x, y, size;
 };
-// Half the slot icon's box, in its bottom-right corner, where a stack's count goes (a box never stacks). Whole GUI
-// units, as slot icons are drawn.
+inline float cornerSize(float width, float height) { return std::max(1.f, std::round(std::min(width, height) / 2)); }
+// Half the slot icon's box, in its bottom-right corner, where a stack's count goes (a box never stacks). The game's
+// hotbar can sit on a half-unit position, so a game slot keeps its exact edge.
 inline Corner corner(float x, float y, float width, float height) {
-    float const size = std::max(1.f, std::round(std::min(width, height) / 2));
+    float const size = cornerSize(width, height);
+    return {x + width - size, y + height - size, size};
+}
+// The Inventory HUD draws layered icons on whole GUI units; fractional layer positions showed seams.
+inline Corner wholeCorner(float x, float y, float width, float height) {
+    float const size = cornerSize(width, height);
     return {std::round(x + width) - size, std::round(y + height) - size, size};
 }
 }

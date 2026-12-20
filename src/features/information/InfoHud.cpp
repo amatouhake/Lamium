@@ -1421,7 +1421,7 @@ std::optional<ui::hud_editor::Box> drawInventoryGrid(MinecraftUIRenderContext& c
         std::vector<inspection::render::IconAt> corners;
         for (auto [stack, icon] : drawn)
             if (auto const* inside = inspection::slot_item::shownFor(*stack)) {
-                auto const at = inspection::slot_item::corner(icon.x, icon.y, icon.w, icon.h);
+                auto const at = inspection::slot_item::wholeCorner(icon.x, icon.y, icon.w, icon.h);
                 corners.push_back({inside, at.x, at.y, at.size / 16});
             }
         if (!corners.empty()) inspection::render::drawItemIcons(context, corners, 17);
