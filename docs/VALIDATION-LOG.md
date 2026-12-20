@@ -12,6 +12,33 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Rebuilt breaking restriction checked in game; its shape model is in question (2026-12-20, PR #125, L-15)
+
+`09701e85` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`3EF63344DE56BE2C6B2CAF82ED417B855CB9FFBCCA0FB6E615165C63DDBB598E`,
+1.26.60.05 Dev, by the maintainer: after a forbidden block, held breaking
+resumes on an allowed block in creative and survival. The forbidden block
+itself shows no crack, sound or toast and does not break. Plane, Line and
+Layer behave as expected in survival and creative, including Layer at one,
+two and three rows from foot and head height. The faces appear when digging
+starts and fade out after two seconds. The shape key steps on release; while
+held, the wheel changes the shape without moving the hotbar and the later
+release steps nothing. Swift placement and Swift mining do not switch or
+otherwise interact with the restriction. Nothing else changed.
+
+The maintainer does not remember whether the old-settings migration was
+really checked. The settings file after the run has `restrictionShape` and
+`layerRows` and no old `breakingMode`/`breakingBand`, but the specific
+Column-to-Line and Height-band-to-Layer migrations were not consciously
+verified in game. Servers not checked.
+
+The first use also raised a design doubt: for breaking, orienting Plane and
+Line by the clicked block face is hard to understand because the player does
+not think in faces while mining. Whether placement should use the face or
+the view is undecided. The shape names and the number of kinds were hard to
+grasp, and the maintainer is no longer sure this shape model is usable. The
+merge decision is held for that design question.
+
 ## Swift placement's interactive-block fix checked in game (2026-12-20, PR #126, L-59)
 
 `ea9f8659` on `l59-swift-placement`, clean build, DLL SHA-256

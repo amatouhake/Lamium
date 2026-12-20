@@ -97,8 +97,8 @@ other than Proceed is applied and later features are not asked:
   reports success without running vanilla's start or sending an action, and
   the next allowed call starts afresh: a refused start made vanilla stop and
   never call start or continue again for the held button, which creative,
-  where every block goes through a start, hit at once (seen 2026-12-20, PR
-  #125 check). Not yet re-checked in game.
+  where every block goes through a start, hit at once (seen and re-checked
+  in game 2026-12-20, PR #125).
 - Restart: Tool switch fetched a tool; start afresh on this block.
 
 A restart the session makes is not a new press for Tool protection, and the
