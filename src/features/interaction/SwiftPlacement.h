@@ -10,7 +10,11 @@ namespace lamium::interaction {
 inline constexpr float swiftPlacementScale = 0.0f;
 
 // The scale to pass the game's own call, never slower than vanilla asked.
-inline float swiftPlacementDelayScale(float vanillaScale) {
+// Aimed at an interactive block (chest, door) the held call may use it
+// instead of placing, or place in Sneak placement's stead: keep vanilla's
+// pace there (L-59 placement only; seen 2026-12-20 on PR #126).
+inline float swiftPlacementDelayScale(float vanillaScale, bool interactiveTarget) {
+    if (interactiveTarget) return vanillaScale;
     return swiftPlacementScale < vanillaScale ? swiftPlacementScale : vanillaScale;
 }
 // Placement assist repeats a hold it took by itself every few auth inputs

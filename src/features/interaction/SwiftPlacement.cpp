@@ -9,6 +9,9 @@
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/world/gamemode/GameMode.h"
+#include "mc/world/level/BlockSource.h"
+#include "mc/world/level/block/Block.h"
+#include "mc/world/level/block/BlockType.h"
 #include <chrono>
 #include <stdexcept>
 
@@ -30,7 +33,8 @@ LL_TYPE_INSTANCE_HOOK(SwiftPlacementContinue, ll::memory::HookPriority::Normal, 
             called = true;
             return origin(pos, face, hand, delayScale);
         }
-        float const scaled = swiftPlacementDelayScale(delayScale);
+        bool const interactive = mPlayer.getDimensionBlockSource().getBlock(pos).getBlockType().isInteractiveBlock();
+        float const scaled = swiftPlacementDelayScale(delayScale, interactive);
         auto const before = static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime);
         called = true;
         origin(pos, face, hand, scaled);
