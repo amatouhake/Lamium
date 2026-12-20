@@ -84,6 +84,10 @@ std::pair<std::string, int> slotOf(UIControl& owner) {
     return {{}, -1};
 }
 
+template <class T>
+bool present(T const& value) {
+    if constexpr (requires { value.has_value(); }) return value.has_value(); else return true;
+}
 bool wanted() {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled()) return false;
@@ -98,6 +102,8 @@ bool recording() {
 void record(ItemStack const& drawn, UIControl& owner) {
     if (!boxKind(drawn)) return;
     if (owner.mCachedPositionDirty) owner._setCachedPosition();
+    // A drawn control is laid out, but stripping an empty optional is UB no catch can stop.
+    if (!present(owner.mCachedPosition) || !present(owner.mSize)) return;
     glm::vec2 const at = *owner.mCachedPosition, size = *owner.mSize;
     if (!(size.x > 0 && size.y > 0)) return;
     auto [collection, index] = slotOf(owner);
