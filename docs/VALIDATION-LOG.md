@@ -12,6 +12,30 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Swift placement's interactive-block fix checked in game (2026-12-20, PR #126, L-59)
+
+`ea9f8659` on `l59-swift-placement`, clean build, DLL SHA-256
+`C4605F1398B5C29AA94D3E2AB066D354F09CA7C1E50309AD2354E157EE007A5B`,
+1.26.60.05 Dev, by the maintainer: chests and doors keep vanilla's
+open/close pace with Swift placement on, and ordinary block placement still
+runs every tick in survival and creative. Placement assist still places a
+ghost with air behind it every tick while directional parts such as stairs
+keep their every-other-tick pace. Food, bows and buckets behave as before.
+With Sneak placement on and a chest in hand, chests are placed without
+opening much more reliably.
+
+One remaining problem is not from this PR: even with Swift placement off,
+Sneak placement can apparently open a chest when use is kept held after
+placing a chest, stairs or another block and the crosshair is timed onto
+the chest; it may happen in other cases too. Repeated placement in front of
+a door with Sneak placement on also often pulls the player back. These are
+recorded as L-498. `lamium.log` has no error or hook exception. Its relevant
+lines show the intended split: interactive targets keep `scale 1.00 -> 1.00`
+(for example 18:49:31, 18:49:47, 18:49:50-18:50:08) while ordinary
+placements use `scale 1.00 -> 0.00` (18:49:50-18:49:57), beside Sneak
+placement's `the client's use runs with sneak true as sent` lines at
+18:49:47. Servers not checked.
+
 ## Swift placement checked in game; interactive blocks still speed up (2026-12-20, PR #126, L-59)
 
 `6c093499` on `l59-swift-placement` (main `cb1db0ef` merged in), clean
