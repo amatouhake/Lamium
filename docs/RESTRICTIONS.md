@@ -11,7 +11,7 @@ is shared with Tool protection and Tool switch.
 Settings and keys: Breaking Restriction switch (`breakingrestriction`
 toggle), Restriction shape (`interaction.restrictionShape`, shared with
 placement once it exists; the shape key `cyclebreakingmode` steps it) and
-Layer rows (`interaction.layerRows`, 1-16, default 1) under the "Block
+Layer height (`interaction.layerRows`, 1-16 rows, default 1) under the "Block
 restrictions" heading; Edge guard switch (`edgeguard` toggle) with "Stop
 inside the edge by" (`interaction.edgeMargin`). All keys unbound by default.
 Breaking follows the 2026-12-20 redesign; placement is still to come:
@@ -27,7 +27,7 @@ shapes, all anchored on the first block of the press:
 - Plane: fixes the anchor coordinate on the mined face's normal axis.
 - Line: fixes the other two coordinates, extending along that axis; from a
   top or bottom face it is the vertical column.
-- Layer: the anchor's row and the rows above it, Layer rows in all,
+- Layer: the anchor's row and the rows above it, Layer height in all,
   independent of the face. One row is a flat layer; two from foot height a
   walking tunnel.
 

@@ -1594,7 +1594,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"breakingRestriction", "Breaking restriction: {}", "破壊制限: {}"},
     {"help.interaction.breaking", "Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Restriction shape picks the shape.", "壊せる場所を、最初に壊したブロックで決まる範囲に限ります。ボタンを離すまで続きます。範囲の形は「制限の形」で選びます。"},
     {"breakingAnchor", "Breaking anchor: {}", "破壊の基準点: {}"},
-    {"layerRows", "Layer rows: {}", "層の段数: {}"},
+    {"layerRows", "Layer height: {} rows", "層の段数: {} 段"},
     {"help.interaction.layerRows", "Layer: how many rows, counted up from the first block's row. Start at foot height with 2 to dig a walking tunnel.",
         "層で使う段数です。最初に壊したブロックの段から上へ数えます。足の高さのブロックから掘り始めて 2 段にすると、歩けるトンネルになります。"},
     {"key.Lamium.capturebreaking", "Lamium: Set breaking anchor at crosshair", "Lamium: 照準先を破壊の基準点に設定"},

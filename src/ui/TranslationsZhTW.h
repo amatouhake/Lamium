@@ -1570,7 +1570,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"breakingRestriction", "破壞限制: {}"},
     {"help.interaction.breaking", "把可破壞的位置限制在由第一個挖掘的方塊決定的區域內，持續到放開按鍵為止。區域的形狀在「限制形狀」中選擇。"},
     {"breakingAnchor", "破壞錨點: {}"},
-    {"layerRows", "層數: {}"},
+    {"layerRows", "層數: {} 層"},
     {"help.interaction.layerRows", "層模式的層數，從第一個挖掘的方塊所在的層往上計算。從腳的高度開始挖並設為 2 可挖出能行走的隧道。"},
     {"key.Lamium.capturebreaking", "Lamium: 在準心處設定破壞錨點"},
     {"key.Lamium.resetbreaking", "Lamium: 清除破壞錨點"},

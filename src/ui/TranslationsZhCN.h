@@ -1570,7 +1570,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"breakingRestriction", "破坏限制: {}"},
     {"help.interaction.breaking", "把可破坏的位置限制在由第一个挖掘的方块决定的区域内，持续到松开按键为止。区域的形状在“限制形状”中选择。"},
     {"breakingAnchor", "破坏锚点: {}"},
-    {"layerRows", "层数: {}"},
+    {"layerRows", "层数: {} 层"},
     {"help.interaction.layerRows", "层模式的层数，从第一个挖掘的方块所在的层向上计算。从脚的高度开始挖并设为 2 可挖出能行走的隧道。"},
     {"key.Lamium.capturebreaking", "Lamium: 在准星处设定破坏锚点"},
     {"key.Lamium.resetbreaking", "Lamium: 清除破坏锚点"},
