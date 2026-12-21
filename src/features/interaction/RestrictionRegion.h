@@ -108,10 +108,12 @@ struct PlacementTarget {
     bool operator==(PlacementTarget const&) const = default;
 };
 // free(cell): nothing there to keep (air or a block built over) and not the
-// player's own space. solid(cell): a block that can be clicked to place on.
-template <class Free, class Solid>
+// player's own space. blocks(cell): a block the view cannot pass, an
+// interactive one too. solid(cell): a block that can be clicked to place on.
+template <class Free, class Blocks, class Solid>
 std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, std::array<double,3> eye,
-                                               std::array<double,3> dir, double reach, Free&& free, Solid&& solid) {
+                                               std::array<double,3> dir, double reach, Free&& free, Blocks&& blocks,
+                                               Solid&& solid) {
     double const length = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     if (!(length > 1e-9) || !(reach > 0) || reach > 64) return std::nullopt;
     for (auto& d : dir) d /= length;
@@ -128,7 +130,7 @@ std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, 
     double travelled = 0;
     for (int guard = 0; guard < 256 && travelled <= reach; ++guard) {
         overlay::Cell const cell{static_cast<int>(at[0]), static_cast<int>(at[1]), static_cast<int>(at[2])};
-        if (guard > 0 && solid(cell)) return std::nullopt;
+        if (guard > 0 && blocks(cell)) return std::nullopt;
         if (region.contains(cell) && free(cell)) {
             std::optional<PlacementTarget> best;
             double bestDistance = INFINITY;

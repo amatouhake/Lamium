@@ -65,24 +65,29 @@ void restrictionRegionTests() {
         auto solid = [](Cell c) { return c.y < 64 || (c.y == 64 && c.x <= 0 && c.z == 0); };
         auto free = [&](Cell c) { return !solid(c) && !(c.x == 3 && c.z == 0 && (c.y == 64 || c.y == 65)); };
         std::array<double,3> eye{3.5, 65.62, 0.5}, down{-1, -.6, 0};
-        auto hit = placementTarget(floor, eye, down, 5.7, free, solid);
+        auto hit = placementTarget(floor, eye, down, 5.7, free, solid, solid);
         check(hit && hit->cell.y == 64 && hit->cell.x == 2 && hit->cell.z == 0, "the first free cell on the view in the region is the target");
         check(hit && solid(hit->neighbor) && hit->neighbor.x + faceOffsets[hit->face][0] == hit->cell.x
               && hit->neighbor.y + faceOffsets[hit->face][1] == hit->cell.y && hit->neighbor.z + faceOffsets[hit->face][2] == hit->cell.z,
               "the clicked neighbor's face leads to the target");
         check(hit && hit->click[0] >= 0 && hit->click[0] <= 1 && hit->click[1] >= 0 && hit->click[1] <= 1,
               "the click lies on the neighbor's face");
-        check(!placementTarget(floor, eye, std::array<double,3>{1, -.05, 0}, 5.7, free, solid),
+        check(!placementTarget(floor, eye, std::array<double,3>{1, -.05, 0}, 5.7, free, solid, solid),
               "nothing in reach with a block to click places nothing");
-        check(!placementTarget(floor, eye, down, 1.0, free, solid), "a target beyond reach is not used");
+        check(!placementTarget(floor, eye, down, 1.0, free, solid, solid), "a target beyond reach is not used");
         auto wall = [](Cell c) { return c.x == 2; };
         auto blockedSolid = [&](Cell c) { return solid(c) || wall(c); };
         auto blockedFree = [&](Cell c) { return free(c) && !wall(c); };
-        check(!placementTarget(floor, eye, down, 5.7, blockedFree, blockedSolid), "the view stops at the first solid block");
+        check(!placementTarget(floor, eye, down, 5.7, blockedFree, blockedSolid, blockedSolid), "the view stops at the first solid block");
+        auto chest = [](Cell c) { return c.x == 2 && c.y == 64 && c.z == 0; };
+        auto chestFree = [&](Cell c) { return free(c) && !chest(c); };
+        auto chestBlocks = [&](Cell c) { return solid(c) || chest(c); };
+        check(!placementTarget(floor, eye, down, 5.7, chestFree, chestBlocks, solid),
+              "an interactive block stops the view though it is no block to click");
         RestrictionRegion above{RestrictionMode::Layer,{0,66,0},Axis::X};
-        check(!placementTarget(above, eye, down, 5.7, free, solid), "cells outside the region are never chosen");
-        check(!placementTarget(floor, eye, std::array<double,3>{0, 0, 0}, 5.7, free, solid)
-              && !placementTarget(floor, std::array<double,3>{std::numeric_limits<double>::quiet_NaN(), 0, 0}, down, 5.7, free, solid),
+        check(!placementTarget(above, eye, down, 5.7, free, solid, solid), "cells outside the region are never chosen");
+        check(!placementTarget(floor, eye, std::array<double,3>{0, 0, 0}, 5.7, free, solid, solid)
+              && !placementTarget(floor, std::array<double,3>{std::numeric_limits<double>::quiet_NaN(), 0, 0}, down, 5.7, free, solid, solid),
               "an unreadable view places nothing");
     }
 

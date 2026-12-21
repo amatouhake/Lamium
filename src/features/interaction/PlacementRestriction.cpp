@@ -68,15 +68,18 @@ RestrictionRegion regionAt(Player& player, overlay::Cell cell) {
     // Placement covers one row: a layer is the floor being laid (L-15).
     return {settings->interaction.restrictionShape, cell, viewAxis(player.getRotation().z), 1};
 }
-void anchorPress(Player& player, BlockPos const& pos, uchar face) {
-    if (face > 5) return;
+// Where a press's first block goes: the clicked block when it can be built
+// over, otherwise the cell on the clicked face. Empty for an interactive block
+// clicked without sneaking (its own use: nothing placed, nothing anchored).
+std::optional<overlay::Cell> firstCell(Player& player, BlockPos const& pos, uchar face) {
+    if (face > 5) return std::nullopt;
     auto& source = player.getDimensionBlockSource();
-    // Clicked on an interactive block without sneaking: the block's own use,
-    // nothing placed and nothing anchored.
-    if (!player.isSneaking() && source.getBlock(pos).getBlockType().isInteractiveBlock()) return;
+    if (!player.isSneaking() && source.getBlock(pos).getBlockType().isInteractiveBlock()) return std::nullopt;
     auto const& o = faceOffsets[face];
-    overlay::Cell cell{pos.x, pos.y, pos.z};
-    if (!builtOver(source, pos)) cell = {pos.x + o[0], pos.y + o[1], pos.z + o[2]};
+    if (builtOver(source, pos)) return overlay::Cell{pos.x, pos.y, pos.z};
+    return overlay::Cell{pos.x + o[0], pos.y + o[1], pos.z + o[2]};
+}
+void anchorPress(Player& player, overlay::Cell cell) {
     auto button = periodic::useButton();
     std::lock_guard lock(mutex);
     anchor.allows(cell, button.held, button.press, [&] { return regionAt(player, cell); });
@@ -108,6 +111,7 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     double const reach = static_cast<LocalPlayer&>(player).getPickRange();
     return placementTarget(region, {eye.x, eye.y, eye.z}, dir, reach,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
+        [&](overlay::Cell c) { return !builtOver(source, at(c)); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
             auto const& block = source.getBlock(pos);
@@ -146,12 +150,25 @@ public:
 };
 // After Placement assist (Highest), which takes a press aimed at a ghost first:
 // a press it took never anchors here.
+// A block that merged into the clicked one (a slab on a slab) changed the
+// clicked cell, not the one on its face: the region anchors there.
 #define START_HOOK(Mode) \
 LL_TYPE_INSTANCE_HOOK(PlacementRestriction##Mode##Start, ll::memory::HookPriority::High, Mode, \
     &Mode::$startBuildBlock, void, BlockPos const& pos, uchar face, HandSlot hand) { \
-    try { if (restricted(mPlayer, hand)) anchorPress(mPlayer, pos, face); } \
-    catch (...) { traceLog(caughtBudget, 20, "Placement restriction start threw"); } \
+    std::optional<overlay::Cell> cell; \
+    Block const* clicked = nullptr; \
+    try { \
+        if (restricted(mPlayer, hand)) cell = firstCell(mPlayer, pos, face); \
+        if (cell) clicked = &mPlayer.getDimensionBlockSource().getBlock(pos); \
+    } catch (...) { traceLog(caughtBudget, 20, "Placement restriction start threw"); cell.reset(); } \
     origin(pos, face, hand); \
+    if (!cell) return; \
+    try { \
+        auto& source = mPlayer.getDimensionBlockSource(); \
+        BlockPos const there{cell->x, cell->y, cell->z}; \
+        if (there != pos && &source.getBlock(pos) != clicked && builtOver(source, there)) cell = overlay::Cell{pos.x, pos.y, pos.z}; \
+        anchorPress(mPlayer, *cell); \
+    } catch (...) { traceLog(caughtBudget, 20, "Placement restriction start threw"); } \
 }
 START_HOOK(GameMode)
 START_HOOK(SurvivalMode)

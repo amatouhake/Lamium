@@ -81,7 +81,9 @@ work, not the allowed region. No Minecraft pointers are stored.
 
 - The press's first placement is vanilla's own (`startBuildBlock`); it
   anchors the region on the cell the block goes into (the clicked block when
-  it can be built over, otherwise the cell on the clicked face). A press on
+  it can be built over, otherwise the cell on the clicked face, unless the
+  block merged into the clicked one, as a slab on a slab, which changes the
+  clicked block and leaves that cell empty). A press on
   an interactive block without sneaking uses the block and anchors nothing.
   Placement assist hooks the same call first: a press it takes for a ghost
   anchors nothing.
@@ -89,7 +91,8 @@ work, not the allowed region. No Minecraft pointers are stored.
   at the first cell along the view, within the game's reach, that lies in
   the region, can be built over, is not in the player's box and has a solid,
   non-interactive neighbor to click (`placementTarget`, pure, tested); the
-  ray stops at the first solid block. For that one call the level's hit
+  ray stops at the first block that cannot be built over, an interactive one
+  too. For that one call the level's hit
   result and the build context read as a fresh click on that neighbor's face
   centre, then are put back, as Placement assist does: no direction lock
   applies. With no such cell the call places nothing.
@@ -232,7 +235,9 @@ v26.51.3 event source for API semantics only):
 ## Limits
 
 - Placement restriction aims only vanilla's held repeat; the press's first
-  placement and every other placement path are vanilla. Whether vanilla's
+  placement and every other placement path are vanilla. Fake offhand's own
+  key replays use without the use button state the restriction follows, so
+  a hold on that key is not restricted. Whether vanilla's
   held call places on the face it is given with the build context cleared is
   read from Placement assist's L-265 traces, not yet seen for this path; a
   trace line ("Placement restriction: placed toward ...", or "no placement
