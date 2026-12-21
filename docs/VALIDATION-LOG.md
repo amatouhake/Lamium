@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The restrictions' rows and a shaking slider (2026-12-21, PR #125, L-15)
+
+`47aeda24` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`6a643220206c8d7bbff7e539492e0e6f0883f6d749b84629a8eb7ce4cd50125a`,
+1.26.60.05 Dev, by the maintainer. As expected: Restriction shape, Height and
+"Change the height" follow each other; in Hotkeys the last is right under the
+shape. Not as expected: "Keep to the first face", a row under Placement
+restriction, was drawn stepped in below "Change the height" and read as its
+child; Height's slider, held still near its middle, shook between two values:
+its value column was measured without the longest text, "anchor row only", so
+the track changed length under the pointer.
+
 ## The shape key and wheel in the settings checked (2026-12-21, PR #125, L-15)
 
 `f9cff4d0` on `l15-breaking-rebuild`, clean build, DLL SHA-256
