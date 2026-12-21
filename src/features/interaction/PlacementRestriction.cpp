@@ -148,7 +148,8 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     auto aim = aimOf(player, source);
     if (aim.target) {
         auto const into = lands(aim.target->neighbor, aim.target->face);
-        if (into && *into == aim.target->neighbor && *into != aim.target->cell && region.contains(*into)) {
+        if (into && *into == aim.target->neighbor && *into != aim.target->cell && region.contains(*into)
+            && !inPlayer(player, *into)) {
             aim.target->cell = *into; // added to the clicked block, inside the region
             return aim.target;
         }
