@@ -842,6 +842,11 @@ std::vector<std::string> fixedKeys(IClientInstance& current, input::FixedPress c
             keys.push_back(codes.empty() ? translated(cap.text) : keyName(current, codes.front()));
             continue;
         }
+        if (cap.bound())
+            if (auto names = chordKeys(current, input::effectiveChord(Runtime::instance().snapshot()->bindings, cap.action)); !names.empty()) {
+                keys.insert(keys.end(), names.begin(), names.end());
+                continue;
+            }
         if (!cap.text.empty()) { keys.push_back(translated(cap.text)); continue; }
         if (auto names = chordKeys(current, input::Chord{cap.token}); !names.empty()) keys.push_back(names.front());
     }
@@ -941,7 +946,7 @@ std::string baseDescription() {
         if (auto client = ll::service::getClientInstance())
             for (auto const& key : fixedKeys(*client, press)) keys += (keys.empty() ? "" : " + ") + key;
         // Sentences joined as the language does: Japanese and Chinese take no space after "。".
-        auto help = translated("fixed.help");
+        auto help = translated(input::fixedAction(press) ? "fixed.helpShapeKey" : "fixed.help");
         if (!press.option.empty()) help = translated("fixed.sentences", help, translated("fixed.helpSwitch"));
         auto text = featureName(*entry.feature) + ": " + translated("fixed.summary", fixedName(press), keys, help);
         return text + "\n" + placeLine(press.where, input::Condition::None, press.target);

@@ -279,7 +279,9 @@ append-only action ids and default keys in `src/input/Binding.h`.
   caps, a hover tip when cut, a press does nothing; Find by key finds
   them. On the settings screen a gesture's row is named by its effect and
   keeps its switch, its keys read-only in the key column; the recipe
-  presses are read-only child rows of Recipes.
+  presses are read-only child rows of Recipes. The restrictions' height by
+  wheel is one too (number rows have no key cell): its first cap is the
+  shape key as bound, or its name while unbound.
 - (Decided 2026-11-23) Hotkeys draws the settings tree, always open and
   without chevrons: the feature row carries its toggle key, its children
   are child actions, keyed options and rows with a key of their own (by

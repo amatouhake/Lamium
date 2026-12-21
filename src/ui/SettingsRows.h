@@ -680,7 +680,7 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 bool const hasPrimary = primary && !input::retired(*primary);
                 if (!hasPrimary && children.empty()) continue;
                 auto uses = [&](SettingsRow const& row) {
-                    if (row.kind == RowKind::Fixed) return input::fixedUses(input::fixedPresses[static_cast<size_t>(row.press)], keys->pressed, {keys->dropKeys, keys->inventoryKeys});
+                    if (row.kind == RowKind::Fixed) return input::fixedUses(input::fixedPresses[static_cast<size_t>(row.press)], keys->pressed, {keys->dropKeys, keys->inventoryKeys, &keys->bindings});
                     auto const target = rowTarget(row);
                     return target && input::chordUses(input::effectiveChord(keys->bindings, *target), keys->pressed);
                 };

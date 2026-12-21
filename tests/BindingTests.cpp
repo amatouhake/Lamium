@@ -501,6 +501,24 @@ void bindingTests() {
                       return o.source == OverlapSource::Fixed && o.index == fixedRow && o.relation == Relation::Shared && !o.both; })
                   && std::ranges::any_of(fixedOverlaps(fixedRow, sortOnCtrlWheel, defaults), [](Overlap const& o) { return o.action == Action::Sort; }),
                   "Sort on Ctrl + Wheel takes Item transfer's Ctrl + Wheel, and both rows say so");
+            {
+                auto const heightRow = static_cast<size_t>(std::ranges::find_if(fixedPresses, [](auto const& p) {
+                    return p.name == "fixed.restrictionHeight"; }) - fixedPresses.begin());
+                auto meets = [&](std::vector<Overlap> const& list) {
+                    return std::ranges::any_of(list, [&](Overlap const& o) { return o.source == OverlapSource::Fixed && o.index == heightRow; });
+                };
+                Bindings shape{};
+                Chord const j{{Device::Key, 'J'}}, jWheel{{Device::Key, 'J'}, {Device::Wheel, 1}};
+                check(!fixedChord(fixedPresses[heightRow], defaults, shape) && !fixedUses(fixedPresses[heightRow], j, {{}, {}, &shape}),
+                      "the height's wheel meets nothing while the shape key is unbound");
+                shape[static_cast<size_t>(Action::CycleBreakingMode)] = j;
+                check(fixedChord(fixedPresses[heightRow], defaults, shape) == jWheel && fixedUses(fixedPresses[heightRow], j, {{}, {}, &shape})
+                      && !meets(overlaps(shape, Action::CycleBreakingMode, defaults)) && fixedOverlaps(heightRow, shape, defaults).empty(),
+                      "it follows the shape key as bound, which is part of it and no conflict");
+                shape[static_cast<size_t>(Action::MinimapZoomIn)] = jWheel;
+                check(meets(overlaps(shape, Action::MinimapZoomIn, defaults)) && fixedOverlaps(heightRow, shape, defaults).size() == 1,
+                      "another binding on the shape key and the wheel meets it, and both rows say so");
+            }
             Bindings recipesOnLeft{};
             recipesOnLeft[static_cast<size_t>(Action::ShowRecipes)] = Chord{Token{Device::Mouse, 1}};
             auto const left = overlaps(recipesOnLeft, Action::ShowRecipes, defaults);

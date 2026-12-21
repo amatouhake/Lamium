@@ -750,7 +750,7 @@ void settingsRowsTests() {
         }
         for (auto key : {"where.short.gameplay", "where.short.itemScreen", "where.short.window", "where.short.outsideWorld",
                  "where.line", "where.withNote", "where.join", "where.target.lamiumList", "where.target.gameSlot",
-                 "where.cond.freeCamera", "where.cond.recipes", "where.cond.plan", "fixed.help", "fixed.helpSwitch"})
+                 "where.cond.freeCamera", "where.cond.recipes", "where.cond.plan", "fixed.help", "fixed.helpSwitch", "fixed.helpShapeKey"})
             has(key, key);
         for (auto const& group : ui::groups) has(group.key, group.key);
         for (auto const& feature : ui::features) {
