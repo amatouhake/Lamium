@@ -137,6 +137,8 @@ Json encode(Settings const& settings) {
                          {"swiftMining", settings.interaction.swiftMining},
                          {"swiftPlacement", settings.interaction.swiftPlacement},
                          {"breaking", settings.interaction.breaking},
+                         {"placement", settings.interaction.placement},
+                         {"placementFace", settings.interaction.placementFace},
                          {"permanentSprint", settings.interaction.permanentSprint},
                          {"edgeGuard", settings.interaction.edgeGuard},
                          {"edgeMargin", settings.interaction.edgeMargin},
@@ -148,8 +150,13 @@ Json encode(Settings const& settings) {
                          {"elytraReturnSeconds", settings.interaction.elytraReturnSeconds},
                          {"elytraFireworkJump", settings.interaction.elytraFireworkJump},
                          {"elytraRiptide", settings.interaction.elytraRiptide},
-                         {"breakingMode", interaction::restrictionNames[static_cast<size_t>(settings.interaction.breakingMode)]},
-                         {"breakingBand", settings.interaction.breakingBand},
+                         {"restrictionShape", interaction::restrictionNames[static_cast<size_t>(settings.interaction.restrictionShape)]},
+                         {"restrictionHeight", settings.interaction.restrictionHeight},
+                         {"restrictionFaces", settings.interaction.restrictionFaces},
+                         {"restrictionFacesOpacity", settings.interaction.restrictionFacesOpacity},
+                         {"layerRows", nullptr}, // L-15 test builds: read as the height, removed by the merge
+                         // L-15: the shape and rows above replace them; removed by the merge.
+                         {"breakingMode", nullptr}, {"breakingBand", nullptr},
                          {"placementMode", nullptr}}}, // L-469: nothing read it; removed by the merge.
         {"information", {{"hud", settings.information.hud}, {"coordinates", settings.information.coordinates},
                          {"scaledCoordinates", settings.information.scaledCoordinates},
@@ -443,6 +450,8 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.useHeldOnly = heldOnly("useHeldOnly", "useTrigger");
         value.interaction.swiftMining = settingsValue(options, "swiftMining", value.interaction.swiftMining);
         value.interaction.swiftPlacement = settingsValue(options, "swiftPlacement", value.interaction.swiftPlacement);
+        value.interaction.placement = settingsValue(options, "placement", value.interaction.placement);
+        value.interaction.placementFace = settingsValue(options, "placementFace", value.interaction.placementFace);
         value.interaction.breaking = settingsValue(options, "breaking", value.interaction.breaking);
         value.interaction.permanentSprint = settingsValue(options, "permanentSprint", value.interaction.permanentSprint);
         value.interaction.edgeGuard = settingsValue(options, "edgeGuard", value.interaction.edgeGuard);
@@ -456,16 +465,33 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.elytraReturnSeconds = settingsValue(options, "elytraReturnSeconds", value.interaction.elytraReturnSeconds);
         value.interaction.elytraFireworkJump = settingsValue(options, "elytraFireworkJump", value.interaction.elytraFireworkJump);
         value.interaction.elytraRiptide = settingsValue(options, "elytraRiptide", value.interaction.elytraRiptide);
-        auto mode = [&](char const* key) {
-            auto name = settingsValue(options, key,std::string("plane"));
+        // L-15: one shape for breaking and placement. A file from before has the
+        // breaking mode instead; Height band becomes Layer with its rows. A name
+        // from a test build before the view-based shapes (plane) reads as the old
+        // mode did; an unknown one falls back to Layer, keeping the rest.
+        bool heightBand = false;
+        auto const shapeFrom = [&](std::string const& name, bool legacyRows) {
             for (size_t i=0;i<interaction::restrictionNames.size();++i)
                 if (name == interaction::restrictionNames[i]) return static_cast<interaction::RestrictionMode>(i);
-            // An unknown name keeps the rest of the file; only this mode falls
-            // back, like an unknown auto mode above.
-            return interaction::RestrictionMode::Plane;
+            auto legacy = interaction::legacyRestrictionMode(name);
+            heightBand = legacyRows && legacy && legacy->heightBand;
+            return legacy ? legacy->shape : interaction::RestrictionMode::Layer;
         };
-        value.interaction.breakingMode = mode("breakingMode");
-        value.interaction.breakingBand = settingsValue(options, "breakingBand", value.interaction.breakingBand);
+        if (options.contains("restrictionShape"))
+            value.interaction.restrictionShape = shapeFrom(settingsValue(options, "restrictionShape", std::string("layer")), false);
+        else if (options.contains("breakingMode"))
+            value.interaction.restrictionShape = shapeFrom(settingsValue(options, "breakingMode", std::string("layer")), true);
+        if (options.contains("restrictionHeight"))
+            value.interaction.restrictionHeight = settingsValue(options, "restrictionHeight", value.interaction.restrictionHeight);
+        else if (options.contains("layerRows")) {
+            // Test builds of PR #125 saved the rows counted from one; a Wall had one row.
+            if (value.interaction.restrictionShape != interaction::RestrictionMode::Wall)
+                value.interaction.restrictionHeight = settingsValue(options, "layerRows", 1.f) - 1;
+        } else if (heightBand)
+            value.interaction.restrictionHeight = settingsValue(options, "breakingBand", 2.f) - 1;
+        value.interaction.restrictionFaces = settingsValue(options, "restrictionFaces", value.interaction.restrictionFaces);
+        value.interaction.restrictionFacesOpacity =
+            settingsValue(options, "restrictionFacesOpacity", value.interaction.restrictionFacesOpacity);
     }
     if (data.contains("information") && data.at("information").is_object()) {
         auto const& info = data.at("information");

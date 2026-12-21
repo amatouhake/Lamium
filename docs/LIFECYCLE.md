@@ -57,12 +57,13 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Placement assist | own | own: a placement for another dimension is dropped | own: the focus hook drops a waiting placement |
 | Schematic adjust key | polled | polled | CustomInput (held key) |
 | Schematic plan targets | n/a: no state | n/a: no state | n/a: no state |
-| Breaking Restriction | own | own | CustomInput (the attack press it follows) |
+| Breaking Restriction | own (also the held shape key) | own (also the held shape key) | CustomInput (the attack press it follows; the shape key released) |
 | Edge guard | n/a: decided per call | n/a: decided per call | n/a: decided per call |
 | Sneak placement | own | n/a: the pulse ends itself | n/a: the pulse ends itself |
 | Tool protection | own | n/a: per call | n/a: an item move that ends itself |
 | Mining session | n/a: reset on the next start | n/a: reset on the next start | n/a: reset on the next start |
 | Swift placement | n/a: vanilla scale decided per call | n/a: vanilla scale decided per call | n/a: holds no input |
+| Placement restriction | own | own | CustomInput (the use press it follows) |
 | Auto elytra | own | polled | n/a: an item move that ends itself |
 | Recipe table | own | n/a: per world | n/a: data only |
 | Recipe notes | own | n/a: per world | n/a: data only |

@@ -146,6 +146,7 @@ the package/SDK loader-policy alignment in CI.
 | Beacon range (a beacon's pyramid level) | `BeaconRange.cpp` (`BeaconBlockActor::mNumLevels`; the nearest one from `BlockSource::fetchBlockEntities`, L-173) | the Beacon range key makes no shape and says the level can't be read | Shapes, every other key |
 | Swift mining (post-break cooldown) | `MiningSession.cpp` `destroyCooldownImposed` (`GameMode::mNoDestroyUntil` read as the post-break cooldown, L-493) | breaking stays at the game's pace, Swift mining does nothing | the destroy calls themselves (Tool switch, Tool protection, Breaking restriction) |
 | Swift placement (held build delay scale) | `SwiftPlacement.cpp` `SwiftPlacementContinue` (`GameMode::$continueBuildBlock`'s `buildDelayScale` shortened; `mLastBuildTime` read for the log, L-59) | placing stays at the game's pace, Swift placement does nothing | single placements, every other held build rule |
+| Placement restriction (hit result and build context of a held placement) | `PlacementRestriction.cpp` `PlacementRestrictionContinue` (the level's `HitResult` and `GameMode::mBuildContext` set to the chosen neighbor face for one `continueBuildBlock` call and put back, as Placement assist's `AsClicked`; a block's slab kind, `minecraft:vertical_half` and count states read from its serialized states to tell where a click lands, L-15) | held placement is vanilla, the restriction does nothing | Breaking restriction, the shape key and wheel |
 | Shulker box item in its slot (slot item renderers) | `ShulkerSlotItem.cpp` `ShulkerSlotCorner` (`InventoryItemRenderer::mItemInstance` as the drawn item's kind; the owner `UIControl`'s `mCachedPosition`, `mSize`, `findAllCollectionIndices` and `findCollectionIndex`; the real stack from `ContainerManagerController::getItemStack` or the player's inventory, L-494) | no corner icon in the game's slots | the Inventory HUD's corner icons, every preview |
 | Item details (item data reads) | `Inspection.cpp` (`Item::mTags`, `ItemStackBase::mUserData`, `Item::mMaxUseDuration`, burn and use times in the item's components, `getCooldownDuration`, the suspicious stew's effect) | the tooltip has no stew effect, property values, ID, tags or NBT lines | the game's tooltip, durability numbers, food values; the work penalty line has its own row |
 | Map colors of add-on blocks (block material instances) | `Minimap.cpp` `topMaterial` (the game's `type_id<void, BlockMaterialInstancesComponent>` id, resolved by name with `SymbolView`, `BlockComponentStorage::_findComponentBase` on the state then the type, `mMaterials` "up"/"*" and their `mTextureName` and `mTintMethod`, resolved with `BlockGraphics::getTextureUVCoordinateSet`) | an add-on block whose `BlockGraphics` texture is missing is drawn in the game's map color | every other map color, vanilla blocks |
@@ -585,6 +586,13 @@ Meaning: the start, continue and stop order of block breaking.
 Hooks: `SwiftPlacementContinue`
 Meaning: `continueBuildBlock`'s `buildDelayScale` scales the held build
 delay (`mLastBuildTime`), L-59.
+
+### `src/features/interaction/PlacementRestriction.cpp`
+Hooks: `PlacementRestrictionGameModeStart`, `PlacementRestrictionSurvivalModeStart`, `PlacementRestrictionContinue`, `PlacementRestrictionDimension`
+Meaning: a use press's first block goes through `startBuildBlock` (on the
+clicked block and face); while held, `continueBuildBlock` repeats it at the
+game's pace and places on the face it is given when the hit result and build
+context say a fresh click there (L-15, as Placement assist's L-265 traces).
 
 ### `src/features/interaction/PeriodicInput.cpp`
 Hooks: `RegisterDown`, `RegisterUp`, `DestroyOwner`, `Update`, `ChangeDimension`

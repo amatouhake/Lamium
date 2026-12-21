@@ -200,7 +200,10 @@ void draw(MinecraftUIRenderContext& context, Input const& input, band::Layout co
     auto backdropText = [&](float value) { return backdrop ? optionValueText(*backdrop, settings::OptionValue{value}, [](std::string_view key) { return translated(key); }) : std::string(); };
     // As wide as the widest value, so the track keeps its length while it is dragged.
     float valueWidth = 0;
-    if (backdrop) valueWidth = std::max(textWidth(context, backdropText(backdrop->numeric->minimum)), textWidth(context, backdropText(backdrop->numeric->maximum))) + 2;
+    if (backdrop) {
+        for (float each : settings::widestValues(*backdrop->numeric)) valueWidth = std::max(valueWidth, textWidth(context, backdropText(each)));
+        valueWidth += 2;
+    }
     // The tray's chips, the pages not placed, laid out first: a second row of them makes the panel taller.
     namespace be = band::editor;
     auto const trayPages = be::unplaced(shown);

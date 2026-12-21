@@ -2,6 +2,7 @@
 #include "input/Binding.h"
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -14,13 +15,16 @@ namespace lamium::input {
 // (a translation key) names it instead where no binding has the input: the
 // wheel in either direction, a drag. `drop` and `inventory` are the game's
 // own drop and inventory keys, named and matched by the keys the game has for
-// them, `text` where those are unknown.
+// them, `text` where those are unknown. `action` is the key held for a binding
+// of its own: named and matched as the player bound it, `text` while unbound.
 struct FixedCap {
     Token token{Device::Key, 0};
     std::string_view text;
     bool drop = false, inventory = false;
+    Action action = Action::Count;
     bool matches() const { return token.code != 0; }
     bool game() const { return drop || inventory; }
+    bool bound() const { return action != Action::Count; }
 };
 enum class FixedTarget { None, LamiumList, GameSlot };
 struct FixedPress {
@@ -38,6 +42,7 @@ inline constexpr FixedCap click = leftClick;
 inline constexpr FixedCap leftDrag{{Device::Mouse, 1}, "mouse.leftDrag"}, rightDrag{{Device::Mouse, 2}, "mouse.rightDrag"};
 inline constexpr FixedCap dropKey{{Device::Key, 0}, "fixed.cap.dropKey", true};
 inline constexpr FixedCap inventoryKey{{Device::Key, 0}, "fixed.cap.inventoryKey", false, true};
+inline constexpr FixedCap shapeKey{{Device::Key, 0}, "fixed.cap.shapeKey", false, false, Action::CycleBreakingMode};
 }
 inline constexpr auto fixedPresses = [] {
     using namespace fixed_caps;
@@ -69,6 +74,8 @@ inline constexpr auto fixedPresses = [] {
         {"recipes", "fixed.recipesWheel", "", both, list, {wheel}},
         {"recipes", "fixed.recipesClose", "", layer::window, FixedTarget::None, {esc}},
         {"recipes", "fixed.recipesCloseInventory", "", layer::window, FixedTarget::None, {inventoryKey}},
+        // Its number row has no key cell (L-464), so it is a row of its own.
+        {"restrictions", "fixed.restrictionHeight", "", layer::gameplay, FixedTarget::None, {shapeKey, wheel}},
     });
 }();
 // The caps a press shows, in order; empty slots end the list.
@@ -77,10 +84,23 @@ inline int fixedCapCount(FixedPress const& press) {
     while (count < static_cast<int>(press.caps.size()) && (press.caps[count].matches() || !press.caps[count].text.empty())) ++count;
     return count;
 }
-// The game's drop and inventory keys, as its keymap has them.
-struct FixedGameKeys { std::span<int const> drop, inventory; };
+// The binding whose held key a press uses, if any.
+inline std::optional<Action> fixedAction(FixedPress const& press) {
+    for (auto const& cap : press.caps) if (cap.bound()) return cap.action;
+    return std::nullopt;
+}
+// That binding's keys as they can be held: none while it is empty or has the
+// wheel in it, which has no hold.
+inline Chord heldKeys(Bindings const& bindings, Action action) {
+    auto chord = effectiveChord(bindings, action);
+    if (std::ranges::any_of(chord, [](Token t) { return t.device == Device::Wheel; })) return {};
+    return chord;
+}
+// The game's drop and inventory keys, as its keymap has them, and the player's bindings.
+struct FixedGameKeys { std::span<int const> drop, inventory; Bindings const* bindings = nullptr; };
 // Find by key: every input pressed is one of the press's (a wheel in either
-// direction; the drop and inventory keys by the keys the game has for them).
+// direction; the drop and inventory keys by the keys the game has for them, a
+// binding's key as bound).
 inline bool fixedUses(FixedPress const& press, Chord const& pressed, FixedGameKeys game = {}) {
     if (pressed.empty()) return false;
     for (auto token : pressed) {
@@ -90,6 +110,10 @@ inline bool fixedUses(FixedPress const& press, Chord const& pressed, FixedGameKe
             if (cap.game()) {
                 auto const codes = cap.drop ? game.drop : game.inventory;
                 found = found || (token.device == Device::Key && std::ranges::find(codes, token.code) != codes.end());
+                continue;
+            }
+            if (cap.bound()) {
+                found = found || (game.bindings && chordUses(heldKeys(*game.bindings, cap.action), {token}));
                 continue;
             }
             if (!cap.matches()) continue;

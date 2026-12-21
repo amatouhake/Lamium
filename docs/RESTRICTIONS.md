@@ -4,58 +4,190 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 
 Breaking Restriction keeps mining inside a region anchored where the attack
 press starts, so ground can be leveled and tunnels dug without breaking past
-a chosen level or face. Placement restriction is not implemented. Edge guard
-stops walking off block edges without sneaking. The breaking mining session
-is shared with Tool protection and Tool switch.
+a chosen level or line. Placement restriction keeps a held placement inside
+a region anchored by the press's first block, placing where the view points
+instead of following Bedrock's one-line lock. Edge guard stops walking off
+block edges without sneaking. The breaking mining session is shared with
+Tool protection and Tool switch.
 
-Settings and keys: Breaking Restriction switch (`breakingrestriction`
-toggle) with its mode (`cyclebreakingmode` cycles it) and the height band
-`breakingBand` (1-16, default 2) under the "Block restrictions" heading;
-Edge guard switch (`edgeguard` toggle) with "Stop inside the edge by"
-(`interaction.edgeMargin`). All keys unbound by default. A redesign of breaking
-and placement was agreed on 2026-12-20 and is not built yet:
+Settings and keys under the "Block restrictions" heading: Breaking
+restriction (`breakingrestriction` toggle), Placement restriction
+(`interaction.placement`, `placementrestriction` toggle), Restriction shape
+(`interaction.restrictionShape`, shared; the shape key `cyclebreakingmode`
+steps it), Height (`interaction.restrictionHeight`, -15 to +15 rows beyond
+the first block's, default 0, shared), Keep to the first face
+(`interaction.placementFace`, `placementface` toggle, placement only, under
+Placement restriction) and Show region (`interaction.restrictionFaces`,
+`restrictionfaces` toggle) with its opacity (`interaction.restrictionFacesOpacity`,
+10-100%, default 100); the shape and Height rows work while either
+restriction is on. Edge guard switch
+(`edgeguard` toggle) with "Stop inside the edge by"
+(`interaction.edgeMargin`). All keys unbound by default. Decisions:
 [L-15 Breaking and placement restrictions](backlog/L-15.md).
 
 ## Behavior
 
 ### Regions
 
-The shared region predicate (`RestrictionRegion.h`) defines the modes:
+The shared region predicate (`RestrictionRegion.h`) defines three shapes,
+anchored on the first block of the press. The direction is the horizontal
+view when the press anchors, snapped to X or Z (`viewAxis`); the clicked face
+plays no part.
 
-- Plane: fixes the anchor coordinate on the mined face's normal axis.
-- Line: fixes the other two coordinates, extending along that axis.
-- Column: fixes X/Z and extends vertically, independent of the face.
-- Layer: fixes Y and extends horizontally, independent of the face.
-- Height band (breaking only): the rows from the feet cell up, `breakingBand`
-  rows. The feet row is read when the press anchors.
+- Line: the anchor's row along the direction faced, with Height rows above
+  it (below when negative); +1 from foot height is a walking tunnel, 0 a
+  bridge.
+- Wall: the upright plane through the anchor, across the direction faced,
+  Height blocks thicker away from the player (toward them when negative;
+  `viewSign`).
+- Layer: the anchor's row with Height rows above it (below when negative).
+  0 is a flat layer.
 
-Modes are saved by name, append only (`heightBand` appended); the placement
-mode setting offers the first four and enables nothing yet. The preview
-radius is bounded to 0-16 cells; it bounds rendering work, not the allowed
-region. No Minecraft pointers are stored.
+Shapes step in that order, smallest first (maintainer 2026-12-21); Layer is
+the default. Breaking and placement share the shape and the Height
+(maintainer 2026-12-21: placement goes where the player aims, so a taller
+region no longer fills the near rows first). Height reads by direction, not
+by sign (maintainer 2026-12-21): "1 up", "2 down" or "anchor row only" on
+the row, and for a Wall the toast and the status say its depth instead
+("1 farther", "1 nearer", "anchor column only"; `heightWords`). Shapes are saved by name, append only. A
+file from before has `breakingMode` instead and loads once
+(`legacyRestrictionMode`): Column as Line, Height band as Layer with
+`breakingBand` as its rows (Height one less), Layer as one row, Plane as
+Wall; saving drops the old keys. The preview radius is bounded to 0-16 cells; it bounds rendering
+work, not the allowed region. No Minecraft pointers are stored.
 
-### Breaking: press-anchored lifetime
+### Press-anchored lifetime
 
-- `PressAnchor` (pure, tested) holds the region for one attack press. The
-  first block mined in a press anchors it (mode from the settings, axis from
-  the mined face); a release or a new press ends it. The attack button state
-  comes from vanilla's own button handlers through the Auto attack/use
-  adapter (`periodic::attackButton()`), so Auto attack's synthetic presses
-  count too. A call made without a held press does not anchor and is allowed.
-- Toggling, changing the mode, world exit and dimension change clear the
-  anchor.
-- Rejected blocks never end the physical hold: back on an allowed block,
-  breaking continues. A rejected block is silent (no sound, no toast).
-- While a press holds a region, the world overlay draws faint faces like a
-  White shape over the allowed cells within four blocks of the anchor,
-  leaving out the targeted block so the vanilla outline stays visible.
-- The Status element shows the mode (and axis) whenever the restriction is
-  on, and the anchor while a press holds one. Switching the element off
-  (Automation status, or Hidden in HUD layout) hides these lines too
-  (decided 2026-11-14: Hidden means nothing is drawn); the toggle toast
+- `PressAnchor` (pure, tested) holds a region for one press: of the attack
+  button for breaking, of the use button for placement. The first block
+  mined, or placed, in a press anchors it (shape and rows from the settings,
+  direction from the view); a release or a new press ends it. Restrictions
+  are never tied to speed: Swift mining and Swift placement neither need nor
+  switch one. The button states come from vanilla's own button handlers
+  through the Auto attack/use adapter (`periodic::attackButton()`,
+  `periodic::useButton()`), so Auto attack/use's synthetic presses count too.
+  A call made without a held press does not anchor and is allowed.
+- Toggling, changing the shape or the height (and, for placement, Keep to
+  the first face), world exit and dimension change clear the anchor.
+- With Show region on, the world overlay draws faint faces like a White
+  shape, at the set opacity, over the allowed cells around where the player
+  aims (the region's cell nearest the aimed block, `RestrictionRegion::nearest`,
+  within five blocks). The center stays while the aim is within two blocks,
+  then follows only as far as needed, and stays when nothing within reach is
+  aimed at (`facesCenter`), so sweeping the view does not make them jump. They
+  are drawn fading out from two and a half blocks to five and a
+  half (`edgeFade`) so the region reads as going on past what is drawn
+  (maintainer 2026-12-21: around the anchor it looked finite). They fade in
+  over 0.15 s from the anchoring press, with no wait, so a tap shows them
+  faintly instead of flashing (maintainer 2026-12-21: waiting 0.3 s made
+  them hard to follow), show for 1.2 seconds, fading over the last half
+  second in eight steps; a release fades them over a quarter second
+  (`facesOpacity`, `FacesTimer`). A new press over the same cells while they
+  still show carries them on instead of fading in anew (`sameCells`,
+  maintainer 2026-12-21). The targeted block is left out so the
+  vanilla outline stays visible; a rejected block draws nothing. Under
+  Vibrant Visuals the outline is shader-colored and does not fade with the
+  faces.
+- The grid lines are drawn at about a third of a shape's strength (maintainer
+  2026-12-21: they outweighed the faces at any opacity).
+- The Status element names the restrictions that are on (breaking,
+  placement, the kept face) and shows the shape and the height (and the axis
+  while anchored) whenever one is on, and
+  the breaking or placement anchor while a press holds one. Switching the
+  element off (Automation status, or Hidden in HUD layout) hides these lines
+  too (decided 2026-11-14: Hidden means nothing is drawn); the toggle toast
   still names the restriction.
 - The old capture and reset actions are retired: their ids stay in
   `enum Action` (saved bindings) but they are not listed or dispatched.
+
+### Breaking
+
+- Rejected blocks never end the physical hold: back on an allowed block,
+  breaking continues, in survival and in creative. A rejected block is
+  silent (no sound, no toast).
+
+### Placement
+
+- The press's first placement is vanilla's own (`startBuildBlock`); it
+  anchors the region on the cell the block goes into (the clicked block when
+  it can be built over, otherwise the cell on the clicked face, unless the
+  block merged into the clicked one, as a slab on a slab, which changes the
+  clicked block and leaves that cell empty). It also notes the clicked face
+  and which half of its cell the block took (`upperHalf`: a top face places
+  low, a bottom face high, a side by the height it was hit). A press on
+  an interactive block without sneaking uses the block and anchors nothing.
+  Placement assist hooks the same call first: a press it takes for a ghost
+  anchors nothing.
+- While use is held, vanilla's held repeat (`continueBuildBlock`) is aimed
+  where the player aims (maintainer 2026-12-21, after nearest-first filled
+  the way to the aimed spot): the game's own target, the cell on the face
+  its hit test reports (which knows slabs and other shapes), when that cell
+  is in the region and free; otherwise the free cell in the region along the
+  view, before the aimed point (or within reach), nearest that point, with a
+  solid, non-interactive neighbor to click (`placementTarget`, pure,
+  tested). An interactive block hit without sneaking gives no own target.
+- The game runs a tick's held calls together, up to eight seen, all with the
+  hit result from before the first (seen 2026-12-21). Each may place, so Swift
+  placement fills several free cells a tick (maintainer 2026-12-21: one a tick
+  was too slow); a block that counts its pieces goes in once a tick, the
+  press's own placement included, or the later calls would add to it.
+- A held slab never merges into another, inside the region either; a press
+  does, as vanilla (maintainer 2026-12-21: the crosshair rests on the slab
+  just placed, and a floor of slabs doubled).
+- Every click is checked for where the held block lands. A block of the held
+  kind takes it into its own cell: a slab of the kind through its open face
+  (a bottom half's top, a top half's bottom, read from its vertical half; the
+  double slab is another kind), or a block of the kind with a vanilla state
+  that counts its pieces (`turtle_egg_count`, `cluster_count`, `candles`,
+  `growth`, `height`, `multi_face_direction_bits`: eggs, sea pickles,
+  candles, petals and leaf litter, snow layers, lichen), when clicked itself.
+  A counting block takes one only while its count is below the value listed
+  with its state's name; a full one sends the new one onto the clicked face.
+  Lichen's room is not read, so a click on it may land in either (`landing`).
+  A
+  click counts only when every cell it may go into is in the region and not
+  the player's own, so nothing outside it changes (L-437); the fallback also
+  needs the click to fill the cell it chose, so a slab's open top below a
+  gap is not used to fill the gap. The game
+  tells this nowhere else: `Item::calculatePlacePos` gave the face's cell
+  either way (seen in game 2026-12-21), hence the one named list of state
+  names. Glass panes, fences and other blocks of the kind without such a
+  state stay ordinary supports.
+- With Keep to the first face on, only faces pointing the same way as the
+  first click's are clicked, the game's own target included: top faces for
+  a floor, sides along a wall, or with Line and the top face the row on top
+  of a wall the player stands on (maintainer 2026-12-21: an independent
+  switch, combined with the shapes, rather than a shape of its own).
+- A held block with halves (slabs, stairs, trapdoors, by their half state) is
+  never placed by a face that gives the other half: no top faces when the
+  first took the upper half, no bottom faces for the lower (`givesHalf`).
+- A click on a side face is moved to the first block's half (0.25 or 0.75 of
+  the face's height), so slabs and stairs placed from the side keep to the
+  half the first one took (maintainer 2026-12-21: slabs came out in either
+  half from a side face's middle).
+- For that one call the level's hit result and the build context read as a
+  fresh click on that neighbor's face, then are put back, as Placement
+  assist does: no direction lock applies. With no such cell the call places
+  nothing.
+- The restriction owns no timer: the pace is vanilla's call, shortened by
+  Swift placement when it is on (its hook runs inside this one).
+- Only the client's own player, the main hand, a held block item (or block
+  planter) and gameplay input; anything else is vanilla.
+
+### Shape key
+
+- The shape key (`cyclebreakingmode`, shown on the Restriction shape row)
+  steps the shape when it is released alone and says the new shape in a
+  toast. While it is held the wheel changes Height instead (up for more),
+  with a toast naming the shape and the height, and the notch does not reach
+  the hotbar; a release after the wheel steps
+  nothing (`ShapeKey`, pure, tested).
+- A chord ending in the wheel, or one that fires at its release because it
+  leads a longer chord, steps the shape at once: there is no hold to turn the
+  wheel in.
+- World exit, dimension change and stopping the feature clear the held key;
+  focus loss releases it through CustomInput like any held key, which steps
+  once if the wheel was not used.
 
 ### Mining session (L-73 B)
 
@@ -69,6 +201,12 @@ other than Proceed is applied and later features are not asked:
 - Pause: keep the session without progress; progress already made is aborted
   through vanilla's stop, and the next allowed call restarts through vanilla's
   start so the server gets a start action again.
+  At a start (Breaking Restriction refusing a block during play), the start
+  reports success without running vanilla's start or sending an action, and
+  the next allowed call starts afresh: a refused start made vanilla stop and
+  never call start or continue again for the held button, which creative,
+  where every block goes through a start, hit at once (seen and re-checked
+  in game 2026-12-20, PR #125).
 - Restart: Tool switch fetched a tool; start afresh on this block.
 
 A restart the session makes is not a new press for Tool protection, and the
@@ -78,7 +216,8 @@ Breaking Restriction directly (creative instant breaks go through it).
 
 ### Placement boundary
 
-Rules any placement gate must meet before it is connected:
+Placement restriction chooses where vanilla's own held call places; it does
+not gate other placements. Rules any further placement gate must meet:
 
 - Validate the actual destination cell through vanilla placement semantics;
   clicked block plus face offset is wrong for replaceable blocks and special
@@ -114,20 +253,30 @@ Rules any placement gate must meet before it is connected:
 
 ## Code
 
-- `features/interaction/RestrictionRegion.h` (pure: modes, preview,
-  `PressAnchor`), `RestrictionMode.h` (saved names and labels),
-  `BreakingRestriction.*`.
+- `features/interaction/RestrictionRegion.h` (pure: shapes, `viewAxis`,
+  `nearest`, preview, `PressAnchor`, `facesOpacity`, `lookDirection`,
+  `upperHalf`, `atHalf`, `landing`, `placementTarget`, `ShapeKey`), `RestrictionMode.h`
+  (saved names, labels, `heightWords`, the old modes' mapping),
+  `overlay/CellSurface.h` (`edgeFade`), `BreakingRestriction.*` (gates, the timed faces,
+  the shape key and its wheel listener), `PlacementRestriction.*` (the
+  anchoring and held-call hooks, the timed faces).
 - `features/interaction/MiningSession.*`, `MiningSessionHooks.h`.
 - `features/interaction/EdgeGuard.*`, `EdgeGuardPlan.h` and the other
   `EdgeGuard*` plan headers (pure); capability notes in
   [GAME-UPDATES.md](GAME-UPDATES.md).
 - Region faces drawn in `overlay/WorldOverlay.cpp` through the shared cell
   mesh ([OVERLAYS.md](OVERLAYS.md)).
-- Tests cover all axes, negative coordinates, preview membership and work
-  limits, unbounded predicate behavior, vertical modes, the height band,
-  opposite faces, integer edges, the press anchor and the mining session
-  steps. They do not prove hook or placement behavior.
-- `xmake f --placement_trace=y` (then `xmake`; reset with `=n`):
+- Tests cover both view axes and directions, negative coordinates, preview
+  membership and work limits, unbounded predicate behavior, signed heights
+  and a wall's thickness, the old modes' loading, integer edges, the press
+  anchor, the faces' timing (fade in, release fade), center and edge fade,
+  the placement target (the game's target, the fallback nearest the aimed
+  point, reach, the clicked face, the kept face, the first block's half,
+  where a click may land),
+  the height's words, the shape key and the mining session steps. They do not prove hook or placement behavior.
+- `xmake f --placement_trace=y` (then `xmake`; reset with `=n`): "L-15"
+  lines name each held call's own target, how the blocks there take the held
+  one, where it may land and the click chosen, once per change or placement;
   `features/interaction/PlacementTrace.cpp` logs entry/exit positions and
   return values of `Item::calculatePlacePos` for the local player only, at
   most 200 calls per enable, with increasing IDs that pair entries and exits
@@ -158,7 +307,7 @@ v26.51.3 event source for API semantics only):
   rejection of multi-cell placements.
 - Lamium already has cancellable `GameMode::buildBlock` /
   `SurvivalMode::buildBlock` hooks in the detached-camera interaction guard
-  (L-15 Next).
+  (the placement restriction uses `continueBuildBlock` instead, L-15).
 
 ## Tried
 
@@ -168,15 +317,21 @@ v26.51.3 event source for API semantics only):
 
 ## Limits
 
-- Placement is not restricted and has no setting (L-15 brings its own).
-  Before connecting a gate, trace in a local test world: ordinary
-  solid placement, replaceable vegetation, slabs/snow, doors/beds, signs,
-  redstone, and non-placement uses (opening a chest, a bucket), recording
-  calculated, permission-check and try-place positions, cell changes and
-  item consumption. The trace build has not been run yet.
+- Placement restriction aims only vanilla's held repeat; the press's first
+  placement and every other placement path are vanilla. Fake offhand's own
+  key replays use without the use button state the restriction follows, so
+  a hold on that key is not restricted. Whether vanilla's
+  held call places on the face it is given with the build context cleared is
+  read from Placement assist's L-265 traces, not yet seen for this path; a
+  trace line ("Placement restriction: placed toward ...", or "no placement
+  for 1 s") in the log says which.
 - Do not claim packet suppression or complete enforcement from tests or
-  local checks. Breaking on servers is unchecked.
+  local checks. Breaking and placement on servers are unchecked.
 - Edge guard: slippery blocks slide further than the guard expects.
-- Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking Restriction,
-  press-anchored modes and height band (L-15 step 1)" and "Edge guard (L-40,
+- PR #125 in game (maintainer 2026-12-21; VALIDATION-LOG.md): `40d367a`
+  passed; `30d26e9` passed Keep to the first face, Height for placement and
+  its words; `3e7c443c` traced the slab and egg faults. To check: their
+  fixes ([L-15](backlog/L-15.md) Next).
+- Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking and placement
+  restrictions, view-based shapes (L-15)" and "Edge guard (L-40,
   L-160..L-162)".

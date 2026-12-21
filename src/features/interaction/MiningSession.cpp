@@ -182,6 +182,10 @@ LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
     if (gate == Gate::Proceed) gate = toolGuard::startGate(mPlayer, !restarting);
     if (gate == Gate::Proceed) gate = inventory::tools::startGate(mPlayer, pos);
     if (gate == Gate::End) { destroyed = false; return false; }
+    // A false start makes vanilla stop and never retry for the held button
+    // (creative breaks every block through a start, L-15 check 2026-12-20):
+    // report the start as taken, without vanilla's start or a server action.
+    if (gate == Gate::Pause) { destroyed = false; session.startPaused(); return true; }
     session.started();
     [[maybe_unused]] float before = static_cast<float const&>(mDestroyProgress);
     [[maybe_unused]] long long cdBefore = 0;

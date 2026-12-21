@@ -42,9 +42,9 @@ shared component that features register categories into, opened by one
 - Shapes: show/hide, new shape at your feet, open the view
 - Map: add waypoint here, open the world map, radar faces
 - Schematic: its current categories, unchanged, as a submenu
-- Block restrictions: breaking mode and band (would answer part of
-  [L-15 Breaking and placement restrictions](backlog/L-15.md): too many
-  modes, no key for placement mode)
+- Block restrictions: restriction shape and height in rows (L-15 decided on
+  2026-12-20 not to use a radial menu for them for now:
+  [L-15 Breaking and placement restrictions](backlog/L-15.md))
 
 The schematic menu key keeps opening the schematic categories directly.
 Size: medium to large. Risk: medium (input ownership while open, key

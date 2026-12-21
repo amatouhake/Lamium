@@ -78,6 +78,9 @@ std::string toggleFeatureName(input::Action action) {
 bool toggleState(IClientInstance& client, Settings const& value, input::Action action) {
     (void)client;
     if (action == input::Action::BreakingRestriction) return value.interaction.breaking;
+    if (action == input::Action::PlacementRestriction) return value.interaction.placement;
+    if (action == input::Action::RestrictionFaces) return value.interaction.restrictionFaces;
+    if (action == input::Action::PlacementFace) return value.interaction.placementFace;
     if (action == input::Action::HideWeather) return value.visuals.hideWeather;
     if (action == input::Action::HideParticles) return value.visuals.hideParticles;
     if (action == input::Action::HideNausea) return value.visuals.hideNausea;
@@ -202,7 +205,7 @@ std::string bindingChordName(IClientInstance& client, input::Chord const& chord)
 std::string actionBindingName(IClientInstance& client, input::Action action) {
     return bindingChordName(client, input::effectiveChord(Runtime::instance().preferences().bindings, action));
 }
-void executeAction(IClientInstance& client, input::Action action) {
+void executeAction(IClientInstance& client, input::Action action, bool held) {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled() || ui::ownsInput()) return;
     // Off with its feature, a key says so (L-418); over an item screen once that closes.
@@ -389,8 +392,11 @@ void executeAction(IClientInstance& client, input::Action action) {
         return;
     }
     if (action == input::Action::CycleBreakingMode) {
-        settings::find("interaction.breakingMode")->adjust(value,1);
-        if (!runtime.save(value)) runtime.self().getLogger().error("Could not save breaking mode");
+        // The shared shape key (L-15) steps at its release so the wheel can turn
+        // the rows while it is held. A wheel notch has no hold, and a chord that
+        // fires as it is let go (it leads a longer one) is already up: those step at once.
+        if (held) interaction::breaking::shapeKeyPressed();
+        else interaction::breaking::cycleShape(1);
         return;
     }
     if (input::toggleAction(value, action)) {
@@ -440,6 +446,7 @@ void releaseAction(input::Action action) {
     if (action == input::Action::RadarFaces) map::setFacesHeld(false);
     if (action == input::Action::HideWaypoints) map::markers::setHidden(false);
     if (action == input::Action::AdjustSchematic) schematic::actions::setAdjustHeld(false);
+    if (action == input::Action::CycleBreakingMode) interaction::breaking::shapeKeyReleased();
     if (action == input::Action::MassCraft) recipes::massCraft::setHeld(false);
 }
 }

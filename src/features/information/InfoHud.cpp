@@ -16,6 +16,7 @@
 #include "features/information/SystemInfo.h"
 #include "features/camera/CameraSessions.h"
 #include "features/interaction/BreakingRestriction.h"
+#include "features/interaction/PlacementRestriction.h"
 #include "features/interaction/PeriodicInput.h"
 #include "features/interaction/PermanentSneak.h"
 #include "features/map/Minimap.h"
@@ -1722,10 +1723,15 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
             if (interaction::sprint::active(context.mClient))
                 lines.push_back({ui::translated("status.permanentSprint"), ui::palette::accent});
         }
-        if (runtime.interaction.breaking && context.mClient.getLocalPlayer()) {
-            auto mode = runtime.interaction.breakingMode;
-            auto anchor = interaction::breaking::region();
-            auto modeText = ui::translated("breakingMode", ui::translated(interaction::restrictionLabels[static_cast<size_t>(mode)]));
+        if ((runtime.interaction.breaking || runtime.interaction.placement) && context.mClient.getLocalPlayer()) {
+            auto mode = runtime.interaction.restrictionShape;
+            std::optional<interaction::RestrictionRegion> anchor;
+            if (runtime.interaction.breaking) anchor = interaction::breaking::region();
+            bool const placing = !anchor && runtime.interaction.placement && (anchor = interaction::placement::region());
+            auto modeText = ui::translated("restrictionShape", ui::translated(interaction::restrictionLabels[static_cast<size_t>(mode)]));
+            // Breaking and placement share the height (maintainer 2026-12-21).
+            modeText += " | " + interaction::breaking::heightText(anchor ? anchor->mode : mode,
+                anchor ? anchor->height : static_cast<int>(runtime.interaction.restrictionHeight));
             if (anchor) {
                 auto axis = anchor->effectiveAxis();
                 modeText += " | " + ui::translated("restrictionAxis",
@@ -1733,8 +1739,19 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
             }
             // The anchor line only while a press holds a region (L-15).
             if (anchor)
-                lines.push_back({ui::translated("breakingAnchor",
+                lines.push_back({ui::translated(placing ? "placementAnchor" : "breakingAnchor",
                     std::format("{}, {}, {}", anchor->anchor.x, anchor->anchor.y, anchor->anchor.z)), ui::palette::warning});
+            // Which restrictions are on, also before a press anchors one (maintainer 2026-12-21).
+            std::string on;
+            for (auto [active, label] : {std::pair{runtime.interaction.breaking, "breakingRestriction"},
+                                         std::pair{runtime.interaction.placement, "placementRestriction"},
+                                         std::pair{runtime.interaction.placement && runtime.interaction.placementFace, "placementFace"}}) {
+                if (!active) continue;
+                std::string const pattern = ui::translated(label);
+                if (!on.empty()) on += " | ";
+                on += pattern.substr(0, pattern.rfind(": "));
+            }
+            lines.push_back({std::move(on), ui::palette::warning});
             lines.push_back({std::move(modeText), ui::palette::warning});
         }
         if (preview && lines.empty()) lines.push_back({ui::translated("status.permanentSneak"), ui::palette::accent});

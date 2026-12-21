@@ -150,13 +150,10 @@ json row(ui::SettingsRow const& r, Settings const& value) {
             if (slider) {
                 // The widest values the row can show: its value column is as wide as these (L-469).
                 auto const steps = o.numeric->steps();
-                int const top = settings::stepCount(steps) - 1;
                 out["control"]["position"] = settings::stepFraction(steps, std::get<float>(v));
                 out["control"]["wide"] = nlohmann::ordered_json::array();
-                int const stride = o.numeric->names ? 1 : std::max(1, top - 1);
-                for (int index = 0; index <= top; index += index == 0 ? stride : 1)
-                    out["control"]["wide"].push_back(each([&](auto tr) {
-                        return ui::optionValueText(o, settings::OptionValue{settings::stepValue(steps, index)}, tr); }));
+                for (float widest : settings::widestValues(*o.numeric))
+                    out["control"]["wide"].push_back(each([&](auto tr) { return ui::optionValueText(o, settings::OptionValue{widest}, tr); }));
             }
         }
         if (auto linked = ui::optionAction(o.id)) out["keys"] = chord(input::defaultChord(*linked));

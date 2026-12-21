@@ -42,6 +42,8 @@ struct Settings {
         // delay only; every held build rule stays vanilla.
         bool swiftPlacement = false;
         bool breaking = false;
+        bool placement = false; // Placement restriction (L-15)
+        bool placementFace = false; // L-15: a held placement keeps to the first click's face
         // Saved, unlike Permanent Sneak: kept through death, dimension
         // changes, world exits and restarts (L-441).
         bool permanentSprint = false;
@@ -56,8 +58,13 @@ struct Settings {
         float elytraReturnSeconds = 3; // Time after landing before the chestplate returns.
         bool elytraFireworkJump = true; // A jump holding fireworks puts the elytra on.
         bool elytraRiptide = true;      // A Riptide trident launch puts the elytra on (L-180).
-        interaction::RestrictionMode breakingMode = interaction::RestrictionMode::Plane;
-        float breakingBand = 2; // Height band mode: rows from the feet up (L-15).
+        // L-15: the shape shared by breaking and placement; the height in rows
+        // beyond the first block's (signed: down when negative, a wall's
+        // thickness); the region's faces and their opacity in percent.
+        interaction::RestrictionMode restrictionShape = interaction::RestrictionMode::Layer;
+        float restrictionHeight = 0;
+        bool restrictionFaces = true;
+        float restrictionFacesOpacity = 100;
     } interaction;
     struct Camera {
         // Activation: false = hold the key, true = press to switch. Zoom,
@@ -467,16 +474,19 @@ struct Settings {
             *clicks = std::clamp(std::round(*clicks), 1.f, 10.f);
         }
         auto normalizeMode = [](auto& mode, size_t count) {
-            if (static_cast<unsigned>(mode) >= count) mode = lamium::interaction::RestrictionMode::Plane;
+            if (static_cast<unsigned>(mode) >= count) mode = lamium::interaction::RestrictionMode::Layer;
         };
-        normalizeMode(interaction.breakingMode, lamium::interaction::restrictionLabels.size());
+        normalizeMode(interaction.restrictionShape, lamium::interaction::restrictionLabels.size());
         visuals::highlight::normalize(visuals.highlightBlocks);
         if (static_cast<unsigned>(visuals.highlightColor) >= visuals::highlight::lookNames.size()) visuals.highlightColor = visuals::highlight::Look::Rainbow;
         visuals.highlightStrength = std::clamp(visuals.highlightStrength, 0, 100);
         visuals::entity_highlight::normalize(visuals.highlightEntities);
         if (static_cast<unsigned>(visuals.entityHighlightColor) >= visuals::highlight::lookNames.size()) visuals.entityHighlightColor = visuals::highlight::Look::Rainbow;
-        if (!std::isfinite(interaction.breakingBand)) interaction.breakingBand = 2;
-        interaction.breakingBand = std::clamp(std::round(interaction.breakingBand), 1.f, 16.f);
+        if (!std::isfinite(interaction.restrictionHeight)) interaction.restrictionHeight = 0;
+        interaction.restrictionHeight = std::clamp(std::round(interaction.restrictionHeight),
+            -static_cast<float>(lamium::interaction::restrictionHeightLimit), static_cast<float>(lamium::interaction::restrictionHeightLimit));
+        if (!std::isfinite(interaction.restrictionFacesOpacity)) interaction.restrictionFacesOpacity = 100;
+        interaction.restrictionFacesOpacity = std::clamp(std::round(interaction.restrictionFacesOpacity / 5) * 5, 10.f, 100.f);
         for (auto* mode : {&interaction.attackMode, &interaction.useMode})
             if (static_cast<unsigned>(*mode) >= lamium::interaction::autoModeNames.size()) *mode = lamium::interaction::AutoMode::Periodic;
         information.targetHealth = std::clamp(information.targetHealth, 0, 2);

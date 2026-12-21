@@ -590,8 +590,11 @@ Two groups: action helpers (the first five below) and hands and equipment.
 
 ### Block restrictions
 
-Breaking modes anchored where you start breaking, including a height band.
-The breaking modes are to be redesigned.
+Breaking and placement stay inside a layer, a line or a wall, set by the
+first block of the press and the direction you face, kept until you release
+the button. Held placement goes where you look inside it, so a floor can be
+laid by sweeping the view in one press. One key steps the shape; hold it and
+turn the wheel to change the height in rows.
 
 ### Permanent sneak and Permanent sprint
 

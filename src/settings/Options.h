@@ -6,6 +6,7 @@
 #include <span>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 namespace lamium::settings {
 struct ChoiceValue { std::string_view label; bool operator==(ChoiceValue const&) const = default; };
@@ -83,10 +84,25 @@ struct NumericOption {
     std::span<float const> stops{}; // set: the slider's positions, in place of even steps
     bool zeroLast = false; // 0 means "no limit" and is the right end
     std::string_view zero{}; // set: the word 0 shows, a translation key
+    std::string_view negative{}; // set: a value below 0 shows as this key's pattern with the value's size (a direction, not a sign)
     constexpr NumberSteps steps() const { return {minimum, maximum, step, stops, zeroLast}; }
     // The smallest number the row shows: the saved 0 of a "no limit" row is its word, not a number.
     constexpr float smallest() const { return zeroLast ? minimum + step : minimum; }
 };
+// The values whose texts can be a number row's widest: its value column is as
+// wide as these, so the track keeps its length while it is dragged. Names are
+// few and of any length: every one. Numbers: the ends, and a 0 with a word of
+// its own wherever it stands (a word in the middle, unmeasured, shook the
+// dragged slider between two values, 2026-12-21).
+inline std::vector<float> widestValues(NumericOption const& option) {
+    auto const steps = option.steps();
+    int const top = stepCount(steps) - 1;
+    std::vector<float> values;
+    if (option.names) for (int i = 0; i <= top; ++i) values.push_back(stepValue(steps, i));
+    else values = {stepValue(steps, 0), stepValue(steps, top - 1), stepValue(steps, top)};
+    if (!option.zero.empty()) values.push_back(0);
+    return values;
+}
 constexpr NumericOption stepped(NumberSteps const& s, void (*write)(Settings&, float), float secondary = 0, std::string_view zero = {}) {
     return {s.minimum, s.maximum, write, s.step, secondary, nullptr, s.stops, s.zeroLast, zero};
 }
@@ -342,11 +358,21 @@ inline constexpr auto options = std::to_array<Option>({
         NumericOption{1, 10, [](Settings& s, float v) { s.interaction.useClicks = v; }, 1, 20}},
     toggle<&Settings::interaction, &Settings::Interaction::useHeldOnly>("interaction.useHeldOnly", "periodicUse", "fastHeldOnly"),
     toggle<&Settings::interaction, &Settings::Interaction::breaking>("interaction.breaking", "restrictions", "breakingRestriction"),
-    choice<&Settings::interaction, &Settings::Interaction::breakingMode, interaction::restrictionLabels>("interaction.breakingMode", "restrictions", "breakingMode"),
-    {"interaction.breakingBand", "restrictions", "breakingBand",
-        [](Settings const& s) -> OptionValue { return s.interaction.breakingBand; },
-        [](Settings& s, int direction) { s.interaction.breakingBand += direction; s.normalize(); },
-        NumericOption{1, 16, [](Settings& s, float v) { s.interaction.breakingBand = v; }, 1}},
+    toggle<&Settings::interaction, &Settings::Interaction::placement>("interaction.placement", "restrictions", "placementRestriction"),
+    toggle<&Settings::interaction, &Settings::Interaction::placementFace>("interaction.placementFace", "restrictions", "placementFace"),
+    choice<&Settings::interaction, &Settings::Interaction::restrictionShape, interaction::restrictionLabels>("interaction.restrictionShape", "restrictions", "restrictionShape"),
+    {"interaction.restrictionHeight", "restrictions", "restrictionHeight",
+        [](Settings const& s) -> OptionValue { return s.interaction.restrictionHeight; },
+        [](Settings& s, int direction) { s.interaction.restrictionHeight += direction; s.normalize(); },
+        // By direction, not by sign (maintainer 2026-12-21): up, down, or the anchor's row alone.
+        NumericOption{-interaction::restrictionHeightLimit, interaction::restrictionHeightLimit,
+                      [](Settings& s, float v) { s.interaction.restrictionHeight = v; }, 1, 0, nullptr, {}, false,
+                      "restrictionHeight.zero", "restrictionHeight.down"}},
+    toggle<&Settings::interaction, &Settings::Interaction::restrictionFaces>("interaction.restrictionFaces", "restrictions", "restrictionFaces"),
+    {"interaction.restrictionFacesOpacity", "restrictions", "restrictionFacesOpacity",
+        [](Settings const& s) -> OptionValue { return s.interaction.restrictionFacesOpacity; },
+        [](Settings& s, int direction) { s.interaction.restrictionFacesOpacity += direction * 5; s.normalize(); },
+        NumericOption{10, 100, [](Settings& s, float v) { s.interaction.restrictionFacesOpacity = v; }, 5}},
     toggle<&Settings::information, &Settings::Information::debug>("information.debug", "debugView", "debugView"),
     toggle<&Settings::information, &Settings::Information::debugEntityKinds>("information.debugEntityKinds", "debugView", "debugEntityKinds"),
     choice<&Settings::information, &Settings::Information::debugEntityTypes, debugEntityTypeLabels>("information.debugEntityTypes", "debugView", "debugEntityTypes"),

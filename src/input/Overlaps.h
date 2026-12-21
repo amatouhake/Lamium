@@ -24,8 +24,9 @@ struct Overlap {
     bool both = false; // Fixed, and a binding in fixedOverlaps: a lone mouse button is not taken, so the press happens too
 };
 // A fixed press as a chord to compare with: the drop and inventory keys by
-// the game's first key for them; none when the game has none.
-inline std::optional<Chord> fixedChord(FixedPress const& press, GameKeyCodes const& game) {
+// the game's first key for them, a binding's key as bound; none when the game
+// has none or the binding cannot be held.
+inline std::optional<Chord> fixedChord(FixedPress const& press, GameKeyCodes const& game, Bindings const& bindings) {
     Chord chord;
     for (int i = 0; i < fixedCapCount(press); ++i) {
         auto const& cap = press.caps[i];
@@ -33,6 +34,10 @@ inline std::optional<Chord> fixedChord(FixedPress const& press, GameKeyCodes con
             auto const index = gameKeyIndex(cap.drop ? "key.drop" : "key.inventory");
             if (!index || game[*index].empty()) return std::nullopt;
             chord.push_back({Device::Key, game[*index].front()});
+        } else if (cap.bound()) {
+            auto const own = heldKeys(bindings, cap.action);
+            if (own.empty()) return std::nullopt;
+            chord.insert(chord.end(), own.begin(), own.end());
         } else if (cap.matches()) chord.push_back(cap.token);
     }
     return chord;
@@ -77,7 +82,9 @@ inline std::vector<Overlap> overlaps(unsigned layers, Chord const& chord, Bindin
     auto const mine = unordered(chord);
     for (size_t i = 0; i < fixedPresses.size(); ++i) {
         auto const where = layers & fixedPresses[i].where;
-        auto const fixed = where ? fixedChord(fixedPresses[i], game) : std::nullopt;
+        // The key a press holds is part of it, not a conflict with it.
+        if (auto const own = fixedAction(fixedPresses[i]); own && self == Target(*own)) continue;
+        auto const fixed = where ? fixedChord(fixedPresses[i], game, bindings) : std::nullopt;
         if (!fixed || fixed->empty()) continue;
         auto const theirs = unordered(*fixed);
         auto const relation = bindingRelation(mine, theirs) == Relation::None ? Relation::None
@@ -130,14 +137,14 @@ inline Relation strongest(std::vector<Overlap> const& list) {
 }
 // The bindings that take a fixed press where it works, for its row's tip.
 inline std::vector<Overlap> fixedOverlaps(size_t press, Bindings const& bindings, GameKeyCodes const& game) {
-    auto const chord = fixedChord(fixedPresses[press], game);
+    auto const chord = fixedChord(fixedPresses[press], game, bindings);
     if (!chord) return {};
     std::vector<Overlap> result;
     auto const mine = unordered(*chord);
     for (size_t i = 0; i < actions.size(); ++i) {
         auto const other = static_cast<Action>(i);
         auto const where = fixedPresses[press].where & whereActs(other).layers;
-        if (retired(other) || !where) continue;
+        if (retired(other) || !where || fixedAction(fixedPresses[press]) == other) continue;
         auto const theirs = unordered(effectiveChord(bindings, other));
         if (theirs.empty()) continue;
         auto const relation = bindingRelation(mine, theirs) == Relation::None ? Relation::None

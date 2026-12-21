@@ -133,10 +133,11 @@ void settingsRowsTests() {
             if (all[i].kind != RowKind::Fixed) continue;
             ++fixedRows;
             auto const& press = input::fixedPresses[static_cast<size_t>(all[i].press)];
+            if (ui::rowUnder(press.name)) { afterActions = afterActions && all[i].feature->id == press.feature; continue; }
             afterActions = afterActions && all[i].feature->id == press.feature
                 && (i + 1 == all.size() || all[i+1].kind == RowKind::Fixed || all[i+1].feature != all[i].feature);
         }
-        check(fixedRows == input::fixedPresses.size() && afterActions, "every fixed press is a Hotkeys row after its feature's bindings");
+        check(fixedRows == input::fixedPresses.size() && afterActions, "every fixed press is a Hotkeys row after its feature's bindings, or under the row it is declared under");
         auto settingsRows = ui::buildSettingsRows(false, {}, ui::SearchQuery{}, {"transfer", "recipes"}, translate);
         size_t settingsFixed = 0, gestureKeys = 0;
         for (auto const& row : settingsRows) {
@@ -229,7 +230,7 @@ void settingsRowsTests() {
         check(same(std::get<float>(option.read(value)), settings::stepValue(steps, count - 2)),
               std::format("option {}'s - comes back from the right end", option.id).c_str());
     }
-    check(numbers == 49, "49 number rows, every one a slider");
+    check(numbers == 50, "50 number rows, every one a slider");
     // L-469: positions over a stop list and back, and where a typed value between two stops goes.
     {
         using namespace settings;
@@ -318,7 +319,8 @@ void settingsRowsTests() {
         // 0 for "not declared", else which of the three the row's 0 is.
         enum { Undeclared, NoLimit, DoesNothing, Quantity, NoZero };
         auto zeroKind = [&](std::string_view id, settings::NumericOption const& range) {
-            if (range.minimum != 0) return !range.zeroLast && range.zero.empty() ? NoZero : Undeclared;
+            // A range across 0 may name its middle (the restriction height's anchor row).
+            if (range.minimum != 0) return !range.zeroLast && (range.zero.empty() || range.minimum < 0) ? NoZero : Undeclared;
             if (range.zeroLast) return range.zero.empty() ? Undeclared : NoLimit;
             if (!range.zero.empty()) return DoesNothing;
             return listed(id) ? Quantity : Undeclared;
@@ -349,6 +351,21 @@ void settingsRowsTests() {
                 check(english(option, 0) == "Never", std::format("{}'s 0 says the row does nothing", option.id).c_str());
             }
         }
+        // Every slider's value column fits each value it can show, so the track never moves under a drag.
+        for (auto const& option : settings::options) {
+            if (!option.numeric) continue;
+            for (auto locale : {"en_US", "ja_JP", "zh_CN", "zh_TW"}) {
+                auto length = [&](float v) {
+                    auto const text = ui::optionValueText(option, settings::OptionValue{v}, [&](std::string_view key) { return std::string(ui::translations::find(key, locale)); });
+                    return std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; });
+                };
+                decltype(length(0)) room = 0, longest = 0;
+                for (float v : settings::widestValues(*option.numeric)) room = std::max(room, length(v));
+                auto const steps = option.numeric->steps();
+                for (int i = 0; i < settings::stepCount(steps); ++i) longest = std::max(longest, length(settings::stepValue(steps, i)));
+                check(longest <= room, std::format("{}'s value column fits its longest value ({})", option.id, locale).c_str());
+            }
+        }
         // The check bites: the old 4 % step, a new row from 0 nobody classified, and a no limit without its word.
         check(bare("12") && bare("0.5") && !bare("12 blocks") && !bare("50%") && !bare("Unlimited") && !bare(""),
               "a value of digits alone is caught");
@@ -357,7 +374,12 @@ void settingsRowsTests() {
               && zeroKind("made.upRange", {4, 64, nullptr, 1, 0, nullptr, {}, false, "number.never"}) == Undeclared
               && zeroKind("made.upRange", {4, 64, nullptr, 1}) == NoZero,
               "check 2 fails a 4 % step, an unclassified 0 and a word on a row that never shows 0");
-        check(percents == 27 && unlimited == 2 && never == 1, "27 percent rows, two that end in no limit and one whose 0 keeps");
+        {
+            auto const& height = *settings::find("interaction.restrictionHeight");
+            check(english(height, 0) == "anchor row only" && english(height, 2) == "2 up" && english(height, -3) == "3 down",
+                  "the restriction height reads by direction, not by sign");
+        }
+        check(percents == 28 && unlimited == 2 && never == 1, "28 percent rows, two that end in no limit and one whose 0 keeps");
         check(ui::translations::find("number.unlimited", "ja_JP") == "無制限" && ui::translations::find("number.never", "ja_JP") == "消さない"
               && ui::translations::find("number.unlimited", "zh_CN") == "无限制" && ui::translations::find("number.unlimited", "zh_TW") == "無限制"
               && ui::translations::find("number.never", "zh_CN") == "不移除",
@@ -464,11 +486,13 @@ void settingsRowsTests() {
         for (auto const& entry : ui::rowsUnder) {
             auto const what = [&](char const* text) { return std::format("{} {}", entry.row, text); };
             auto const* upper = settings::find(entry.under);
-            check(upper && !ui::rowUnder(entry.under) && &entry == ui::rowUnder(entry.row), what("is declared once, under a row that is under none").c_str());
+            check(upper && (!ui::rowUnder(entry.under) || !ui::rowUnder(entry.under)->also.empty()) && &entry == ui::rowUnder(entry.row), what("is declared once, under a row that is drawn under none").c_str());
             if (ui::declaresKey(entry)) {
                 ++keyCount;
                 auto action = std::ranges::find_if(input::actions, [&](auto const& a) { return a.id == entry.row; });
-                check(action != input::actions.end() && action->feature == upper->feature && entry.also.empty() && !ui::rowNeed(entry.row),
+                auto fixed = std::ranges::find_if(input::fixedPresses, [&](auto const& p) { return p.name == entry.row; });
+                auto const feature = action != input::actions.end() ? action->feature : fixed != input::fixedPresses.end() ? fixed->feature : std::string_view{};
+                check(feature == upper->feature && entry.also.empty() && !ui::rowNeed(entry.row),
                       what("is a key of the row's feature and needs nothing").c_str());
                 continue;
             }
@@ -503,17 +527,19 @@ void settingsRowsTests() {
                   "Show empty ones pauses only while both previews are off");
             Settings plain;
             plain.map.seedLink = false;
-            plain.interaction.breaking = false;
-            check(ui::rowDims("worldMap", "map.seedSite", plain) && ui::rowDims("restrictions", "interaction.breakingMode", plain)
-                  && !ui::rowDims("worldMap", "map.seedLink", plain), "a row under one row dims while that row is off");
-            check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow
-                  && ui::rowPause("restrictions", "interaction.breakingMode", plain) == ui::RowPause::NeededRow
-                  && ui::rowPause("restrictions", "interaction.breakingBand", plain) == ui::RowPause::NeededRow,
-                  "Seed map pauses without the seed link, Breaking mode and Height band without Breaking restriction");
+            plain.interaction.breaking = plain.interaction.placement = false;
+            check(ui::rowDims("worldMap", "map.seedSite", plain) && !ui::rowDims("worldMap", "map.seedLink", plain),
+                  "a row under one row dims while that row is off");
+            bool const neither = ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::NeededRow;
+            plain.interaction.placement = true;
+            check(neither && ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::None
+                  && ui::rowPause("restrictions", "interaction.restrictionHeight", plain) == ui::RowPause::None,
+                  "the shape and its height work while breaking or placement restriction is on (L-15)");
+            check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow, "Seed map pauses without the seed link");
             check(ui::rowNeedNote(*ui::rowNeed("inspection.emptyPreviews"), false, english) == "\"Shulker box previews\" and \"Bundle previews\" are off",
                   "the note names the two rows in the screen's order");
         }
-        for (auto const& option : settings::options) check(option.id.find('.') != std::string_view::npos, "an option's id has a dot");
+        for (auto const& option : settings::options) check(option.id.find('.') != std::string_view::npos && !option.id.starts_with("fixed."), "an option's id has a dot and is no fixed press's name");
         for (auto const& action : input::actions) check(action.id.find('.') == std::string_view::npos, "an action's id has none");
         // L-471: a key that acts only while held has a row of its own; it sits right under the row it flips (L-474).
         {
@@ -541,7 +567,7 @@ void settingsRowsTests() {
         auto table = ui::buildSettingsRows(false, {}, {}, all, translate);
         int dependent = 0;
         for (size_t i = 0; i < table.size(); ++i) {
-            if (table[i].option && ui::rowNeed(table[i].option->id)) ++dependent;
+            if (ui::rowNeed(ui::declaredId(table[i]))) ++dependent;
             check(ui::underItsRow(table, i), std::format("{} sits right under the row it needs",
                   table[i].option ? table[i].option->id : std::string_view{}).c_str());
         }
@@ -573,7 +599,7 @@ void settingsRowsTests() {
             using Order = std::vector<std::string>;
             int under = 0;
             for (size_t i = 0; i < table.size(); ++i) {
-                if (table[i].kind == ui::RowKind::Action && !ui::rowOfKey(*table[i].action).empty()) ++under;
+                if (auto const* entry = ui::rowUnder(ui::declaredId(table[i])); entry && ui::declaresKey(*entry)) ++under;
                 check(ui::underItsRow(table, i), "a key that acts on one row sits right under that row");
             }
             check(under == keyCount, "every key declared under a row is on the settings screen");
@@ -639,8 +665,20 @@ void settingsRowsTests() {
             }
             int twoRows = 0;
             for (auto const& entry : ui::rowsUnder) twoRows += !entry.also.empty();
-            check(twoRows == 2 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1,
+            check(twoRows == 4 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1
+                  && at("interaction.restrictionHeight") == at("interaction.restrictionShape") + 1
+                  && !at("interaction.restrictionShape")->under && at("interaction.restrictionShape") == at("interaction.placement") + 2,
                   "a row that needs one of two rows stands after them as a plain row");
+            {
+                // The restrictions (maintainer 2026-12-21): each stepped-in row right under the row it belongs to.
+                auto const face = at("interaction.placementFace");
+                auto const wheel = at("interaction.restrictionHeight") + 1;
+                check(face == at("interaction.placement") + 1 && face->under && face->lastChild && face->guidePasses
+                      && wheel->kind == RowKind::Fixed && wheel->under && wheel->lastChild && !at("interaction.restrictionHeight")->under
+                      && !at("interaction.restrictionFaces")->under && at("interaction.restrictionFaces") == wheel + 1
+                      && at("interaction.restrictionFacesOpacity")->under,
+                      "the restrictions: the face under placement, the wheel under the height, the opacity under the region");
+            }
             check(marked == needCount + keyCount - twoRows,
                   "every row that needs a row and every key under a row is drawn one step in");
             check(!at("information.biomeDisplay")->under && !at("information.biome")->under && !at("information.dimension")->under
@@ -741,7 +779,7 @@ void settingsRowsTests() {
         }
         for (auto key : {"where.short.gameplay", "where.short.itemScreen", "where.short.window", "where.short.outsideWorld",
                  "where.line", "where.withNote", "where.join", "where.target.lamiumList", "where.target.gameSlot",
-                 "where.cond.freeCamera", "where.cond.recipes", "where.cond.plan", "fixed.help", "fixed.helpSwitch"})
+                 "where.cond.freeCamera", "where.cond.recipes", "where.cond.plan", "fixed.help", "fixed.helpSwitch", "fixed.helpShapeKey"})
             has(key, key);
         for (auto const& group : ui::groups) has(group.key, group.key);
         for (auto const& feature : ui::features) {

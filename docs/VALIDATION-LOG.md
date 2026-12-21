@@ -12,6 +12,121 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The restrictions' rows and a shaking slider (2026-12-21, PR #125, L-15)
+
+`47aeda24` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`6a643220206c8d7bbff7e539492e0e6f0883f6d749b84629a8eb7ce4cd50125a`,
+1.26.60.05 Dev, by the maintainer. As expected: Restriction shape, Height and
+"Change the height" follow each other; in Hotkeys the last is right under the
+shape. Not as expected: "Keep to the first face", a row under Placement
+restriction, was drawn stepped in below "Change the height" and read as its
+child; Height's slider, held still near its middle, shook between two values:
+its value column was measured without the longest text, "anchor row only", so
+the track changed length under the pointer.
+
+## The shape key and wheel in the settings checked (2026-12-21, PR #125, L-15)
+
+`f9cff4d0` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`87c0b728c5242b3090079bd7cafa9d51c3c61edbeccbc949309ffc2760fcfd50`,
+1.26.60.05 Dev, by the maintainer. As expected: the read-only row "Change the
+height" shows the shape key as bound and the wheel, also in Hotkeys, where
+Find by key finds it. Remark: it stood far from Height and Restriction shape.
+
+## Slab halves, Swift placement's speed and the fainter region checked (2026-12-21, PR #125, L-15)
+
+`eeaad523` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`1fea274c3c7639fc55cb62f93f448333189e9af5a3c40335ba11c830514b2c05`,
+1.26.60.05 Dev, by the maintainer. As expected: held slabs keep the first
+one's half, also aimed at top and bottom faces; floors and walls go down at
+Swift placement's earlier speed; slabs do not merge inside or outside the
+region at that speed; the region goes after about a second, its lines faint.
+Remark: that the held shape key and the wheel change the height could not be
+read from the key column, only from the description. Servers not checked.
+
+## Slab and egg fixes checked; halves by top and bottom faces, and speed (2026-12-21, PR #125, L-15)
+
+`ef850154` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`56a1b520e05c0db98e3b337a9f4dd6a031ce53c03512e3ee44a912c00f653da1`,
+1.26.60.05 Dev, by the maintainer. As expected: turtle eggs aimed at from
+above fill to four without a wait and none goes on a full clutch; the faces
+carry on over new presses on the same row; a Wall's zero depth reads "anchor
+column only"; plain blocks place without stopping, Swift placement on or off.
+No slab merged outside the region this time. Not as expected: slabs still
+sometimes took the other half, placed by top and bottom faces; placing once a
+tick was too slow for Swift placement. Remark: the region's faces stay long or
+their lines stand out, also at a low opacity. Servers not checked.
+
+## Held placement's repeated calls found in a trace; steady faces checked (2026-12-21, PR #125, L-15)
+
+`3e7c443c` on `l15-breaking-rebuild`, trace build (`placement_trace`), DLL
+SHA-256 `bddceae9e13221fd97db59fdc6bcbd00709b0727e54477b52133973f5ff66c62`,
+1.26.60.05 Dev, Swift placement on at 1 tick, by the maintainer. The faults
+were reproduced and the log says why. The game made up to eight held calls
+in one tick, all with the hit result from before the first: a slab placed
+from a side took a second one from the same click, and one tick added three
+turtle eggs. A slab aimed at through its open face in the region doubled in
+the next tick. Every sent click was the chosen one and side clicks kept the
+first block's half, so the click position was not the cause. No merge outside
+the region appears in this log. Eggs came late because a clutch aimed at from
+above was refused until the view reached its side: the new egg might have gone
+on top, its room not being read. A click on the ground under a clutch was
+refused by the game. As expected: the faces stay steadier than before, and the
+Status element names the restrictions before a press. Remark: pressing again
+often makes the faces restless. Not looked at: a Wall's zero depth wording.
+Servers not checked.
+
+## Keep to the first face and the shared height checked in game (2026-12-21, PR #125, L-15)
+
+`30d26e9` on `l15-breaking-rebuild` (CI build of PR #125, artifact
+`Lamium-windows-x64-95bbb8ef`; DLL hash not recorded here), by the
+maintainer, seven checks. As expected: Keep to the first face (floors, the
+row on top of a wall with Line); Height for placement (two rows of wall with
+Line and 1 up); the height's words; the faces fading in from the press and
+no longer looking finite; breaking, the shape key and the wheel as before.
+Not as expected: slabs still merged into slabs outside the region, and
+placed from any face came out in either half whichever half the first one
+took; turtle eggs kept to the region but, added inside it, sometimes went in
+about a second after the view settled on the clutch. Remarks: a Wall's 0
+("one block") reads oddly with a number in it; the faces following the
+aimed block look restless and jump when the view turns to the sky or far
+away. Servers not checked. The maintainer considers moving the rest to a
+local session, since the open points need in-game logs.
+
+## Aimed placement and the restriction follow-ups checked in game (2026-12-21, PR #125, L-15)
+
+`56df5d0` on `l15-breaking-rebuild` (CI build of PR #125; DLL hash not
+recorded here), by the maintainer, nine checks. As expected: the shape
+order Line, Wall, Layer and the wheel's toast naming the shape; Height below
+0 and a Wall's thickness both ways (the "+1" wording unclear); placement
+where the crosshair aims, with the fallback along the view (slabs now and
+then came out in either half); the faces waiting 0.3 s and fading on
+release (the wait made them hard to follow, and drawn around the anchor
+the endless region looked finite); Show region and its opacity; glass panes
+stacking. Not as expected: slabs and turtle eggs merged into a block of
+their kind in and out of the region, and a held candle never added to
+candles (the check with `Item::calculatePlacePos` did not see merges).
+Remarks that led to follow-ups: building up on a wall from on top of it gave
+a Wall across the view, with gaps since the clicked face was ignored; Line
+is not needed for breaking tunnels; the height worked only for breaking.
+Servers not checked.
+
+## View-based restrictions and placement restriction checked in game (2026-12-21, PR #125, L-15)
+
+`40d367a` on `l15-breaking-rebuild` (CI build of PR #125; DLL hash not
+recorded here), by the maintainer: all seven checks as expected. Breaking
+with Layer (Height 1-3), Line (1 and 2 rows, both axes) and Wall in survival
+and creative, the region set by the view and not the clicked face; the shape
+key stepping on release and the wheel changing the rows without moving the
+hotbar; placement painting a floor by sweeping the view in one press, a line
+toward the view and a wall in front, nothing outside the region or through a
+block, chests opening; Placement assist taking a ghost first; Swift placement
+placing every tick inside the region; the faces and Status lines; Plane,
+Column and Height band settings loading as Wall, Line and Layer. Remarks
+that led to follow-ups: placement filled the nearest cells first and blocked
+the way to the aimed spot, slabs counted as full blocks, a tap flashed the
+faces, and the shape was not shown while the wheel changed the rows.
+Servers not checked.
+
 ## Shulker slot item's hotbar placement checked in game (2026-12-20, L-494)
 
 `8ef83667` on `main`, clean build, DLL SHA-256
@@ -21,6 +136,33 @@ shows its corner item clear of the hotbar slot's lower frame. Its placement
 in the inventory screen and a chest screen and in the Inventory HUD is
 unchanged, and empty and mixed boxes still show nothing. Servers not
 checked.
+
+## Rebuilt breaking restriction checked in game; its shape model is in question (2026-12-20, PR #125, L-15)
+
+`09701e85` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`3EF63344DE56BE2C6B2CAF82ED417B855CB9FFBCCA0FB6E615165C63DDBB598E`,
+1.26.60.05 Dev, by the maintainer: after a forbidden block, held breaking
+resumes on an allowed block in creative and survival. The forbidden block
+itself shows no crack, sound or toast and does not break. Plane, Line and
+Layer behave as expected in survival and creative, including Layer at one,
+two and three rows from foot and head height. The faces appear when digging
+starts and fade out after two seconds. The shape key steps on release; while
+held, the wheel changes the shape without moving the hotbar and the later
+release steps nothing. Swift placement and Swift mining do not switch or
+otherwise interact with the restriction. Nothing else changed.
+
+The maintainer does not remember whether the old-settings migration was
+really checked. The settings file after the run has `restrictionShape` and
+`layerRows` and no old `breakingMode`/`breakingBand`, but the specific
+Column-to-Line and Height-band-to-Layer migrations were not consciously
+verified in game. Servers not checked.
+
+The first use also raised a design doubt: for breaking, orienting Plane and
+Line by the clicked block face is hard to understand because the player does
+not think in faces while mining. Whether placement should use the face or
+the view is undecided. The shape names and the number of kinds were hard to
+grasp, and the maintainer is no longer sure this shape model is usable. The
+merge decision is held for that design question.
 
 ## Swift placement's interactive-block fix checked in game (2026-12-20, PR #126, L-59)
 

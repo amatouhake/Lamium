@@ -55,7 +55,10 @@ append-only action ids and default keys in `src/input/Binding.h`.
   that table (a row's dependents follow it in the table's order, wherever
   they stand in `Options.h`), and the step in, the dimming, the footer,
   the toast and a search hit's upper row read the same table. One level:
-  a row under a row has none under it. The upper row is one that switches
+  a stepped-in row has none under it; a row that leans on two rows is a
+  plain one and may (the restrictions' Height has its wheel press).
+  A row under one of the two comes before the rows that lean on both, or
+  it would read as the last one's child (seen 2026-12-21). The upper row is one that switches
   the thing on or off, or picks its kind (none declared so today); two
   attributes of one thing are peers even where an end value of one leaves
   the other idle (the ghost outline's width and range), and a row that
@@ -81,7 +84,8 @@ append-only action ids and default keys in `src/input/Binding.h`.
   none: it stands after them, not stepped in and not dimmed by them
   (dimming says "the row above is off", `rowDims`); while all are off the
   footer and a keyed row's toast name them, and a search lists it alone.
-  Info HUD's "Name display" is the other such row.
+  Info HUD's "Name display" and the restrictions' shape and height are
+  the others.
 - (Decided 2026-12-09, L-416) Order in a feature: what it shows, its look
   and tuning, its interplay with other features, commands last. A "Hide X
   while Y shows" row sits under Y as "Hide X while open" (Debug view has
@@ -279,7 +283,10 @@ append-only action ids and default keys in `src/input/Binding.h`.
   caps, a hover tip when cut, a press does nothing; Find by key finds
   them. On the settings screen a gesture's row is named by its effect and
   keeps its switch, its keys read-only in the key column; the recipe
-  presses are read-only child rows of Recipes.
+  presses are read-only child rows of Recipes. The restrictions' height by
+  wheel is one too, under the Height row (number rows have no key
+  cell): its first cap is the shape key as bound, or its name while unbound
+  or bound to the wheel, which cannot be held.
 - (Decided 2026-11-23) Hotkeys draws the settings tree, always open and
   without chevrons: the feature row carries its toggle key, its children
   are child actions, keyed options and rows with a key of their own (by

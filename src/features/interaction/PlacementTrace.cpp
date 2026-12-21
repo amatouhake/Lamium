@@ -53,6 +53,7 @@ LL_TYPE_INSTANCE_HOOK(Calculate, ll::memory::HookPriority::Normal, Item,
 // L-265: what decides a placed block's state. Both sides of useItemOn (the
 // local server's too, for the rotation it used) and the packets around a use.
 std::atomic<int> useLines{};
+}
 void note(std::string const& text) noexcept {
     if (++useLines > 4000) return;
     try { Runtime::instance().self().getLogger().info("L-265 {}", text); } catch (...) {}
@@ -66,6 +67,7 @@ std::string blockText(Block const& block) {
     }
     return out;
 }
+namespace {
 BlockPos beside(BlockPos pos, uchar face) {
     switch (face) {
     case 0: --pos.y; break;
