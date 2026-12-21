@@ -80,7 +80,7 @@ work, not the allowed region. No Minecraft pointers are stored.
   (maintainer 2026-12-21: around the anchor it looked finite). They fade in
   over 0.15 s from the anchoring press, with no wait, so a tap shows them
   faintly instead of flashing (maintainer 2026-12-21: waiting 0.3 s made
-  them hard to follow), show for two seconds, fading over the last half
+  them hard to follow), show for 1.2 seconds, fading over the last half
   second in eight steps; a release fades them over a quarter second
   (`facesOpacity`, `FacesTimer`). A new press over the same cells while they
   still show carries them on instead of fading in anew (`sameCells`,
@@ -88,6 +88,8 @@ work, not the allowed region. No Minecraft pointers are stored.
   vanilla outline stays visible; a rejected block draws nothing. Under
   Vibrant Visuals the outline is shader-colored and does not fade with the
   faces.
+- The grid lines are drawn at about a third of a shape's strength (maintainer
+  2026-12-21: they outweighed the faces at any opacity).
 - The Status element names the restrictions that are on (breaking,
   placement, the kept face) and shows the shape and the height (and the axis
   while anchored) whenever one is on, and
@@ -124,10 +126,11 @@ work, not the allowed region. No Minecraft pointers are stored.
   view, before the aimed point (or within reach), nearest that point, with a
   solid, non-interactive neighbor to click (`placementTarget`, pure,
   tested). An interactive block hit without sneaking gives no own target.
-- One placement a tick: the game runs a tick's held calls together, up to
-  eight seen, all with the hit result from before the first, so later ones
-  would merge into the block just placed (seen 2026-12-21). The press's own
-  placement counts as its tick's.
+- The game runs a tick's held calls together, up to eight seen, all with the
+  hit result from before the first (seen 2026-12-21). Each may place, so Swift
+  placement fills several free cells a tick (maintainer 2026-12-21: one a tick
+  was too slow); a block that counts its pieces goes in once a tick, the
+  press's own placement included, or the later calls would add to it.
 - A held slab never merges into another, inside the region either; a press
   does, as vanilla (maintainer 2026-12-21: the crosshair rests on the slab
   just placed, and a floor of slabs doubled).
@@ -155,6 +158,9 @@ work, not the allowed region. No Minecraft pointers are stored.
   a floor, sides along a wall, or with Line and the top face the row on top
   of a wall the player stands on (maintainer 2026-12-21: an independent
   switch, combined with the shapes, rather than a shape of its own).
+- A held block with halves (slabs, stairs, trapdoors, by their half state) is
+  never placed by a face that gives the other half: no top faces when the
+  first took the upper half, no bottom faces for the lower (`givesHalf`).
 - A click on a side face is moved to the first block's half (0.25 or 0.75 of
   the face's height), so slabs and stairs placed from the side keep to the
   half the first one took (maintainer 2026-12-21: slabs came out in either

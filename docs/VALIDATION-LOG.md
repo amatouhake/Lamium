@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Slab and egg fixes checked; halves by top and bottom faces, and speed (2026-12-21, PR #125, L-15)
+
+`ef850154` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`56a1b520e05c0db98e3b337a9f4dd6a031ce53c03512e3ee44a912c00f653da1`,
+1.26.60.05 Dev, by the maintainer. As expected: turtle eggs aimed at from
+above fill to four without a wait and none goes on a full clutch; the faces
+carry on over new presses on the same row; a Wall's zero depth reads "anchor
+column only"; plain blocks place without stopping, Swift placement on or off.
+No slab merged outside the region this time. Not as expected: slabs still
+sometimes took the other half, placed by top and bottom faces; placing once a
+tick was too slow for Swift placement. Remark: the region's faces stay long or
+their lines stand out, also at a low opacity. Servers not checked.
+
 ## Held placement's repeated calls found in a trace; steady faces checked (2026-12-21, PR #125, L-15)
 
 `3e7c443c` on `l15-breaking-rebuild`, trace build (`placement_trace`), DLL
