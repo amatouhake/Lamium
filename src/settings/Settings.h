@@ -42,6 +42,7 @@ struct Settings {
         // delay only; every held build rule stays vanilla.
         bool swiftPlacement = false;
         bool breaking = false;
+        bool placement = false; // Placement restriction (L-15)
         // Saved, unlike Permanent Sneak: kept through death, dimension
         // changes, world exits and restarts (L-441).
         bool permanentSprint = false;
@@ -56,8 +57,9 @@ struct Settings {
         float elytraReturnSeconds = 3; // Time after landing before the chestplate returns.
         bool elytraFireworkJump = true; // A jump holding fireworks puts the elytra on.
         bool elytraRiptide = true;      // A Riptide trident launch puts the elytra on (L-180).
-        // L-15: the shape shared by breaking and placement, and the Layer rows.
-        interaction::RestrictionMode restrictionShape = interaction::RestrictionMode::Plane;
+        // L-15: the shape shared by breaking and placement, and the rows of a
+        // layer or line.
+        interaction::RestrictionMode restrictionShape = interaction::RestrictionMode::Layer;
         float layerRows = 1;
     } interaction;
     struct Camera {
@@ -468,7 +470,7 @@ struct Settings {
             *clicks = std::clamp(std::round(*clicks), 1.f, 10.f);
         }
         auto normalizeMode = [](auto& mode, size_t count) {
-            if (static_cast<unsigned>(mode) >= count) mode = lamium::interaction::RestrictionMode::Plane;
+            if (static_cast<unsigned>(mode) >= count) mode = lamium::interaction::RestrictionMode::Layer;
         };
         normalizeMode(interaction.restrictionShape, lamium::interaction::restrictionLabels.size());
         visuals::highlight::normalize(visuals.highlightBlocks);

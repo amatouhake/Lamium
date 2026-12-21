@@ -45,10 +45,15 @@ ll::event::ListenerPtr tickListener;
 bool enabled = false;
 std::atomic<bool> attackHeld{false};
 std::atomic<unsigned> attackPresses{0};
+std::atomic<bool> useHeld{false};
+std::atomic<unsigned> usePresses{0};
 std::atomic<bool> swiftBreak{false};
 // Several callbacks may share one press; only an edge counts.
 void attackEdge(bool down) {
     if (attackHeld.exchange(down) != down && down) ++attackPresses;
+}
+void useEdge(bool down) {
+    if (useHeld.exchange(down) != down && down) ++usePresses;
 }
 int actionIndex(std::string_view name) {
     if (name == "button.destroy_or_attack") return 0;
@@ -70,6 +75,7 @@ void emit(Button& button, bool down, IClientInstance& client, bool countEdge = t
     auto& count = down ? button.presses : button.releases;
     if (count < 1000) ++count;
     if (button.attack && countEdge) attackEdge(down);
+    if (!button.attack) useEdge(down);
 #ifdef LAMIUM_AUTOMATION_TRACE
     if (count <= 8) Runtime::instance().self().getLogger().info(
         "Auto input edge: down={} count={}", down, count);
@@ -103,6 +109,7 @@ Callback capture(InputHandler* handler, std::string const& name, bool down, Call
         // after release. Fast click turns the held press into bursts.
         if (auto owner = weak.lock()) owner->buttons[index].click.physical(down);
         if (index == 0) attackEdge(down);
+        else useEdge(down);
         if (index == 1 && down) inventory::fakeOffhand::nativeDown(client, [&] { callback(focus, client); });
         else callback(focus, client);
     };
@@ -128,6 +135,7 @@ void interruptNow() {
     for (auto const& [_, owner] : owners)
         for (auto& button : owner->buttons) { button.click.forgetHeld(); suspend(button); button.swift.reset(); }
     attackEdge(false);
+    useEdge(false);
     swiftBreak.store(false);
 }
 // interrupt() arrives from key and mouse events, outside the client tick: the
@@ -206,6 +214,7 @@ void followSettings() {
 void interrupt() {
     interruptOwed.store(true);
     attackEdge(false);
+    useEdge(false);
 }
 void endSession() {
     interruptNow();
@@ -218,6 +227,7 @@ void endSession() {
 bool paused(IClientInstance& client) { return !eligible(client); }
 void swiftMined() { swiftBreak.store(true); }
 ButtonState attackButton() { return {attackHeld.load(), attackPresses.load()}; }
+ButtonState useButton() { return {useHeld.load(), usePresses.load()}; }
 bool sendUseEdge(IClientInstance& client, bool down) {
     auto* input = client.getInput();
     if (!input) return false;

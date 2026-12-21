@@ -1,37 +1,34 @@
 #pragma once
 #include "overlay/Geometry.h"
 #include "features/interaction/RestrictionMode.h"
+#include <array>
 #include <atomic>
 #include <cmath>
+#include <numbers>
 #include <optional>
 namespace lamium::interaction {
 enum class Axis { X, Y, Z };
-inline Axis normalAxis(overlay::Face face) {
-    switch (face) {
-    case overlay::Face::West: case overlay::Face::East: return Axis::X;
-    case overlay::Face::Down: case overlay::Face::Up: return Axis::Y;
-    case overlay::Face::North: case overlay::Face::South: return Axis::Z;
-    }
-    throw std::invalid_argument("Unknown restriction face");
+// The horizontal axis the view runs along (L-15: shapes follow the view, not
+// the clicked face). Bedrock's yaw: 0 looks south (+Z), 90 west (-X).
+inline Axis viewAxis(float yaw) {
+    if (!std::isfinite(yaw)) return Axis::Z;
+    int quarter = static_cast<int>(std::floor(std::fmod(std::fmod(yaw + 45.f, 360.f) + 360.f, 360.f) / 90.f)) % 4;
+    return quarter % 2 ? Axis::X : Axis::Z;
 }
 struct RestrictionRegion {
     RestrictionMode mode;
     overlay::Cell anchor; // the first block of the press
-    Axis axis;
-    int rows = 1; // Layer only: the anchor's row and the rows above it.
+    Axis axis;            // Line and Wall: the horizontal axis of the view at the anchor
+    int rows = 1;         // Layer and Line: the anchor's row and the rows above it
     bool operator==(RestrictionRegion const&) const = default;
     Axis effectiveAxis() const { return mode == RestrictionMode::Layer ? Axis::Y : axis; }
     bool contains(overlay::Cell cell) const {
-        bool x = cell.x == anchor.x, y = cell.y == anchor.y, z = cell.z == anchor.z;
+        bool const inRows = int64_t(cell.y) >= anchor.y && int64_t(cell.y) < int64_t(anchor.y) + rows;
+        bool const alongX = axis == Axis::X;
         switch (mode) {
-        case RestrictionMode::Layer:
-            return int64_t(cell.y) >= anchor.y && int64_t(cell.y) < int64_t(anchor.y) + rows;
-        case RestrictionMode::Plane:
-            switch (axis) { case Axis::X: return x; case Axis::Y: return y; case Axis::Z: return z; }
-            break;
-        case RestrictionMode::Line:
-            switch (axis) { case Axis::X: return y && z; case Axis::Y: return x && z; case Axis::Z: return x && y; }
-            break;
+        case RestrictionMode::Layer: return inRows;
+        case RestrictionMode::Line: return inRows && (alongX ? cell.z == anchor.z : cell.x == anchor.x);
+        case RestrictionMode::Wall: return alongX ? cell.x == anchor.x : cell.z == anchor.z;
         }
         return false;
     }
@@ -92,6 +89,71 @@ inline float facesOpacity(float elapsed) {
     float left = (facesShownSeconds - elapsed) / facesFadeSeconds;
     if (left >= 1) return 1.f;
     return std::ceil(left * facesFadeSteps) / facesFadeSteps;
+}
+// L-15 placement: where a held placement goes inside the region. The first
+// cell along the view, within reach, that lies in the region, is free and has
+// a solid neighbor to click; the ray stops at the first solid cell, as the
+// player cannot place through a block. Faces as Bedrock numbers them: down,
+// up, north, south, west, east.
+inline constexpr std::array<std::array<int,3>,6> faceOffsets{{{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}}};
+// The view's direction from Bedrock's pitch (positive looks down) and yaw.
+inline std::array<double,3> lookDirection(float pitchDegrees, float yawDegrees) {
+    double const pitch = pitchDegrees * std::numbers::pi / 180, yaw = yawDegrees * std::numbers::pi / 180;
+    return {-std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)};
+}
+struct PlacementTarget {
+    overlay::Cell cell, neighbor; // the cell placed into and the block clicked
+    unsigned char face = 1;       // the neighbor's face clicked
+    std::array<float,3> click{};  // the click on that face, relative to the neighbor
+    bool operator==(PlacementTarget const&) const = default;
+};
+// free(cell): nothing there to keep (air or a block built over) and not the
+// player's own space. solid(cell): a block that can be clicked to place on.
+template <class Free, class Solid>
+std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, std::array<double,3> eye,
+                                               std::array<double,3> dir, double reach, Free&& free, Solid&& solid) {
+    double const length = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    if (!(length > 1e-9) || !(reach > 0) || reach > 64) return std::nullopt;
+    for (auto& d : dir) d /= length;
+    std::array<int64_t,3> at{}, step{};
+    std::array<double,3> next{}, delta{};
+    for (int k = 0; k < 3; ++k) {
+        if (!std::isfinite(eye[k]) || std::abs(eye[k]) > 3e7) return std::nullopt;
+        at[k] = static_cast<int64_t>(std::floor(eye[k]));
+        step[k] = dir[k] > 0 ? 1 : dir[k] < 0 ? -1 : 0;
+        delta[k] = step[k] ? std::abs(1 / dir[k]) : INFINITY;
+        next[k] = step[k] > 0 ? (static_cast<double>(at[k]) + 1 - eye[k]) * delta[k]
+                : step[k] < 0 ? (eye[k] - static_cast<double>(at[k])) * delta[k] : INFINITY;
+    }
+    double travelled = 0;
+    for (int guard = 0; guard < 256 && travelled <= reach; ++guard) {
+        overlay::Cell const cell{static_cast<int>(at[0]), static_cast<int>(at[1]), static_cast<int>(at[2])};
+        if (guard > 0 && solid(cell)) return std::nullopt;
+        if (region.contains(cell) && free(cell)) {
+            std::optional<PlacementTarget> best;
+            double bestDistance = INFINITY;
+            for (unsigned char d = 0; d < 6; ++d) {
+                auto const& o = faceOffsets[d];
+                overlay::Cell const neighbor{cell.x + o[0], cell.y + o[1], cell.z + o[2]};
+                if (!solid(neighbor)) continue;
+                unsigned char const face = d ^ 1; // the neighbor's face toward the cell
+                auto const& f = faceOffsets[face];
+                std::array<float,3> click{.5f + .5f * f[0], .5f + .5f * f[1], .5f + .5f * f[2]};
+                double distance = 0;
+                for (int k = 0; k < 3; ++k) {
+                    double const c = (k == 0 ? neighbor.x : k == 1 ? neighbor.y : neighbor.z) + click[k] - eye[k];
+                    distance += c * c;
+                }
+                if (distance < bestDistance) bestDistance = distance, best = PlacementTarget{cell, neighbor, face, click};
+            }
+            if (best) return best;
+        }
+        int const k = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : (next[1] < next[2] ? 1 : 2);
+        travelled = next[k];
+        next[k] += delta[k];
+        at[k] += step[k];
+    }
+    return std::nullopt;
 }
 // L-15: the shared shape key. A release steps the shape once, unless the
 // wheel turned it while the key was held; the held key takes the wheel from

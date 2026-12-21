@@ -137,6 +137,7 @@ Json encode(Settings const& settings) {
                          {"swiftMining", settings.interaction.swiftMining},
                          {"swiftPlacement", settings.interaction.swiftPlacement},
                          {"breaking", settings.interaction.breaking},
+                         {"placement", settings.interaction.placement},
                          {"permanentSprint", settings.interaction.permanentSprint},
                          {"edgeGuard", settings.interaction.edgeGuard},
                          {"edgeMargin", settings.interaction.edgeMargin},
@@ -445,6 +446,7 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.useHeldOnly = heldOnly("useHeldOnly", "useTrigger");
         value.interaction.swiftMining = settingsValue(options, "swiftMining", value.interaction.swiftMining);
         value.interaction.swiftPlacement = settingsValue(options, "swiftPlacement", value.interaction.swiftPlacement);
+        value.interaction.placement = settingsValue(options, "placement", value.interaction.placement);
         value.interaction.breaking = settingsValue(options, "breaking", value.interaction.breaking);
         value.interaction.permanentSprint = settingsValue(options, "permanentSprint", value.interaction.permanentSprint);
         value.interaction.edgeGuard = settingsValue(options, "edgeGuard", value.interaction.edgeGuard);
@@ -459,19 +461,21 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.elytraFireworkJump = settingsValue(options, "elytraFireworkJump", value.interaction.elytraFireworkJump);
         value.interaction.elytraRiptide = settingsValue(options, "elytraRiptide", value.interaction.elytraRiptide);
         // L-15: one shape for breaking and placement. A file from before has the
-        // breaking mode instead; Height band becomes Layer with its rows.
+        // breaking mode instead; Height band becomes Layer with its rows. A name
+        // from a test build before the view-based shapes (plane) reads as the old
+        // mode did; an unknown one falls back to Layer, keeping the rest.
         bool heightBand = false;
-        if (options.contains("restrictionShape")) {
-            auto name = settingsValue(options, "restrictionShape", std::string("plane"));
-            value.interaction.restrictionShape = interaction::RestrictionMode::Plane;
-            // An unknown name keeps the rest of the file; only the shape falls back.
+        auto const shapeFrom = [&](std::string const& name, bool legacyRows) {
             for (size_t i=0;i<interaction::restrictionNames.size();++i)
-                if (name == interaction::restrictionNames[i]) value.interaction.restrictionShape = static_cast<interaction::RestrictionMode>(i);
-        } else if (options.contains("breakingMode")) {
-            auto legacy = interaction::legacyRestrictionMode(settingsValue(options, "breakingMode", std::string("plane")));
-            value.interaction.restrictionShape = legacy ? legacy->shape : interaction::RestrictionMode::Plane;
-            heightBand = legacy && legacy->heightBand;
-        }
+                if (name == interaction::restrictionNames[i]) return static_cast<interaction::RestrictionMode>(i);
+            auto legacy = interaction::legacyRestrictionMode(name);
+            heightBand = legacyRows && legacy && legacy->heightBand;
+            return legacy ? legacy->shape : interaction::RestrictionMode::Layer;
+        };
+        if (options.contains("restrictionShape"))
+            value.interaction.restrictionShape = shapeFrom(settingsValue(options, "restrictionShape", std::string("layer")), false);
+        else if (options.contains("breakingMode"))
+            value.interaction.restrictionShape = shapeFrom(settingsValue(options, "breakingMode", std::string("layer")), true);
         if (options.contains("layerRows"))
             value.interaction.layerRows = settingsValue(options, "layerRows", value.interaction.layerRows);
         else if (heightBand)

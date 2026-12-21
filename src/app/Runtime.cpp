@@ -72,6 +72,7 @@
 #include "features/map/MapStore.h"
 #include "features/map/WaypointMarkers.h"
 #include "features/interaction/BreakingRestriction.h"
+#include "features/interaction/PlacementRestriction.h"
 #include "features/interaction/PlacementTrace.h"
 #include "features/visuals/HideOffhand.h"
 #include "features/visuals/HideEffects.h"
@@ -191,6 +192,7 @@ Feature const features[] = {
     {"Tool Protection", started<interaction::toolGuard::start>, interaction::toolGuard::stop},
     {"Mining session", started<interaction::mining::start>, interaction::mining::stop},
     {"Swift placement", started<interaction::swiftPlacement::start>, interaction::swiftPlacement::stop},
+    {"Placement restriction", started<interaction::placement::start>, interaction::placement::stop},
     {"Auto Elytra", started<interaction::elytraSwap::start>, interaction::elytraSwap::stop},
     {"Placement diagnostics", started<interaction::placementTrace::start>, interaction::placementTrace::stop},
     {"Research diagnostics", started<researchTrace::start>, researchTrace::stop},
@@ -307,6 +309,8 @@ bool Runtime::save(Settings value) {
         if (settings.interaction.breaking != value.interaction.breaking
             || settings.interaction.restrictionShape != value.interaction.restrictionShape
             || settings.interaction.layerRows != value.interaction.layerRows) interaction::breaking::reset();
+        if (settings.interaction.placement != value.interaction.placement
+            || settings.interaction.restrictionShape != value.interaction.restrictionShape) interaction::placement::reset();
         if (settings.inventory.repeatTrades != value.inventory.repeatTrades) inventory::repeatTrades::cancel();
         settings = value;
         published.store(std::make_shared<Settings const>(settings));

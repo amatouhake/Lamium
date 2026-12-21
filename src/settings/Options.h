@@ -342,6 +342,7 @@ inline constexpr auto options = std::to_array<Option>({
         NumericOption{1, 10, [](Settings& s, float v) { s.interaction.useClicks = v; }, 1, 20}},
     toggle<&Settings::interaction, &Settings::Interaction::useHeldOnly>("interaction.useHeldOnly", "periodicUse", "fastHeldOnly"),
     toggle<&Settings::interaction, &Settings::Interaction::breaking>("interaction.breaking", "restrictions", "breakingRestriction"),
+    toggle<&Settings::interaction, &Settings::Interaction::placement>("interaction.placement", "restrictions", "placementRestriction"),
     choice<&Settings::interaction, &Settings::Interaction::restrictionShape, interaction::restrictionLabels>("interaction.restrictionShape", "restrictions", "restrictionShape"),
     {"interaction.layerRows", "restrictions", "layerRows",
         [](Settings const& s) -> OptionValue { return s.interaction.layerRows; },

@@ -78,6 +78,7 @@ std::string toggleFeatureName(input::Action action) {
 bool toggleState(IClientInstance& client, Settings const& value, input::Action action) {
     (void)client;
     if (action == input::Action::BreakingRestriction) return value.interaction.breaking;
+    if (action == input::Action::PlacementRestriction) return value.interaction.placement;
     if (action == input::Action::HideWeather) return value.visuals.hideWeather;
     if (action == input::Action::HideParticles) return value.visuals.hideParticles;
     if (action == input::Action::HideNausea) return value.visuals.hideNausea;
@@ -390,7 +391,7 @@ void executeAction(IClientInstance& client, input::Action action, bool held) {
     }
     if (action == input::Action::CycleBreakingMode) {
         // The shared shape key (L-15) steps at its release so the wheel can turn
-        // the shape while it is held. A wheel notch has no hold, and a chord that
+        // the rows while it is held. A wheel notch has no hold, and a chord that
         // fires as it is let go (it leads a longer one) is already up: those step at once.
         if (held) interaction::breaking::shapeKeyPressed();
         else interaction::breaking::cycleShape(1);

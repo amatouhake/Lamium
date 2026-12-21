@@ -329,17 +329,17 @@ void settingsStoreTests() {
         auto* mode = settings::find("interaction.restrictionShape");
         Settings value;
         mode->adjust(value,-1);
-        check(value.interaction.restrictionShape == interaction::RestrictionMode::Layer, "choice wraps backward");
+        check(value.interaction.restrictionShape == interaction::RestrictionMode::Wall, "choice wraps backward");
         mode->adjust(value,0);
-        check(value.interaction.restrictionShape == interaction::RestrictionMode::Plane, "click advances choice and wraps forward");
-        check(!mode->numeric && std::get<settings::ChoiceValue>(mode->read(value)).label == "mode.plane",
+        check(value.interaction.restrictionShape == interaction::RestrictionMode::Layer, "click advances choice and wraps forward");
+        check(!mode->numeric && std::get<settings::ChoiceValue>(mode->read(value)).label == "mode.layer",
               "choice exposes localized label and never opens numeric input");
         for (auto label : interaction::restrictionLabels)
             for (auto locale : ui::translations::locales)
                 check(!ui::translations::find(label, locale).empty(), "every restriction choice is translated");
         auto unknown = decodeSettings(R"({"interaction":{"restrictionShape":"unknown"},
             "camera":{"magnification":7}})");
-        check(unknown.interaction.restrictionShape == interaction::RestrictionMode::Plane
+        check(unknown.interaction.restrictionShape == interaction::RestrictionMode::Layer
                   && unknown.camera.magnification == 7,
               "an unknown stored restriction mode falls back without discarding other settings");
     }
@@ -348,8 +348,13 @@ void settingsStoreTests() {
         auto decoded = decodeSettings(R"({"interaction":{"restrictionShape":"layer","layerRows":3}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 3,
               "the shape and its rows load");
-        check(Settings{}.interaction.restrictionShape == interaction::RestrictionMode::Plane && Settings{}.interaction.layerRows == 1,
-              "Plane and one row by default");
+        check(Settings{}.interaction.restrictionShape == interaction::RestrictionMode::Layer && Settings{}.interaction.layerRows == 1
+                  && !Settings{}.interaction.placement, "Layer and one row by default, placement restriction off");
+        decoded = decodeSettings(R"({"interaction":{"restrictionShape":"wall","placement":true}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall && decoded.interaction.placement,
+              "Wall and the placement restriction switch load");
+        decoded = decodeSettings(R"({"interaction":{"breakingMode":"plane"}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall, "the old Plane loads as Wall");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":3}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 3,
               "Height band loads as Layer with its rows");
@@ -361,8 +366,8 @@ void settingsStoreTests() {
               "the old Layer stays one row");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"column"}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line, "Column loads as Line");
-        decoded = decodeSettings(R"({"interaction":{"restrictionShape":"plane","breakingMode":"heightBand","breakingBand":4}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Plane && decoded.interaction.layerRows == 1,
+        decoded = decodeSettings(R"({"interaction":{"restrictionShape":"line","breakingMode":"heightBand","breakingBand":4}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line && decoded.interaction.layerRows == 1,
               "the old mode is read only without the new shape");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":99}})");
         check(decoded.interaction.layerRows == 16, "migrated rows are clamped");
@@ -739,7 +744,7 @@ void settingsStoreTests() {
               "wrong scalar types and overflowing numbers never narrow into settings");
         auto unknownMode = decodeSettings(R"({"interaction":{"breakingMode":"mystery","placementMode":"plane"},
             "camera":{"magnification":7}})");
-        check(unknownMode.interaction.restrictionShape == interaction::RestrictionMode::Plane
+        check(unknownMode.interaction.restrictionShape == interaction::RestrictionMode::Layer
               && unknownMode.camera.magnification == 7,
               "an unknown restriction mode falls back without discarding other settings");
     }

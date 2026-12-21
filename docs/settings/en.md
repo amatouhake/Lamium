@@ -838,13 +838,14 @@ Hold its key over an item to craft its recipe again and again on the inventory o
 
 #### Block restrictions
 
-Breaking: the first block you mine sets the region, which lasts until you release the button.
+Breaking and placement: the first block you mine or place sets the region, which lasts until you release the button. Hold the shape key: turn the wheel to change the height, or release it alone for the next shape.
 
 | Setting | Default | Description |
 |---|---|---|
 | Breaking restriction | Off | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Restriction shape picks the shape. |
-| Restriction shape | Plane (face normal) | The region's shape, shared by breaking and later placement. Plane and Line follow the face you hit first (a Line from a top or bottom face is a vertical column); Layer is the first block's row and the rows above it. The key steps the shape when released; hold it and turn the wheel to choose. |
-| Layer height | 1 rows | Layer: how many rows, counted up from the first block's row. Start at foot height with 2 to dig a walking tunnel. Range: 1 to 16 |
+| Placement restriction | Off | Holding use with a block, places only inside a region set by the first block you place, at the first free spot along your view, so turning keeps building without a new press. The pace stays the game's, or Swift placement's. |
+| Restriction shape | Layer | The region's shape, shared by breaking and placement. Layer: the first block's row and the rows above it. Line: a straight row from the first block, along the direction you face. Wall: an upright plane through the first block, across the direction you face. The key steps the shape when released alone. |
+| Height | 1 rows | How many rows Layer and Line cover, counted up from the first block's row (placement uses one). Start at foot height with 2 to dig a walking tunnel. Holding the shape key, the wheel changes it. Range: 1 to 16 |
 
 #### Permanent sneak
 

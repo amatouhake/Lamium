@@ -99,6 +99,7 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     case Id::DragonParts: return s.overlays.hitboxes;
     case Id::SwiftMining: return s.interaction.swiftMining;
     case Id::SwiftPlacement: return s.interaction.swiftPlacement;
+    case Id::PlacementRestriction: return s.interaction.placement;
     // A key-only feature, unbound by default: binding the key is the request.
     case Id::BeaconLevels: return !input::effectiveChord(s.bindings, input::Action::BeaconRange).empty();
     default: return false;

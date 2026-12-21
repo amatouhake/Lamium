@@ -16,6 +16,7 @@
 #include "features/information/SystemInfo.h"
 #include "features/camera/CameraSessions.h"
 #include "features/interaction/BreakingRestriction.h"
+#include "features/interaction/PlacementRestriction.h"
 #include "features/interaction/PeriodicInput.h"
 #include "features/interaction/PermanentSneak.h"
 #include "features/map/Minimap.h"
@@ -1722,11 +1723,14 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
             if (interaction::sprint::active(context.mClient))
                 lines.push_back({ui::translated("status.permanentSprint"), ui::palette::accent});
         }
-        if (runtime.interaction.breaking && context.mClient.getLocalPlayer()) {
+        if ((runtime.interaction.breaking || runtime.interaction.placement) && context.mClient.getLocalPlayer()) {
             auto mode = runtime.interaction.restrictionShape;
-            auto anchor = interaction::breaking::region();
+            std::optional<interaction::RestrictionRegion> anchor;
+            if (runtime.interaction.breaking) anchor = interaction::breaking::region();
+            bool const placing = !anchor && runtime.interaction.placement && (anchor = interaction::placement::region());
             auto modeText = ui::translated("restrictionShape", ui::translated(interaction::restrictionLabels[static_cast<size_t>(mode)]));
-            if (mode == interaction::RestrictionMode::Layer)
+            // The rows are breaking's: placement covers one (L-15).
+            if (mode != interaction::RestrictionMode::Wall && runtime.interaction.breaking && !placing)
                 modeText += " | " + ui::translated("layerRows", static_cast<int>(anchor ? anchor->rows : runtime.interaction.layerRows));
             if (anchor) {
                 auto axis = anchor->effectiveAxis();
@@ -1735,7 +1739,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
             }
             // The anchor line only while a press holds a region (L-15).
             if (anchor)
-                lines.push_back({ui::translated("breakingAnchor",
+                lines.push_back({ui::translated(placing ? "placementAnchor" : "breakingAnchor",
                     std::format("{}, {}, {}", anchor->anchor.x, anchor->anchor.y, anchor->anchor.z)), ui::palette::warning});
             lines.push_back({std::move(modeText), ui::palette::warning});
         }

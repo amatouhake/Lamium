@@ -18,6 +18,7 @@
 #include "overlay/LightBeam.h"
 #include "features/recipes/RecipeState.h"
 #include "features/interaction/BreakingRestriction.h"
+#include "features/interaction/PlacementRestriction.h"
 #include "features/visuals/BlockHighlightHooks.h"
 #include "app/Capabilities.h"
 #include "app/Versions.h"
@@ -160,7 +161,7 @@ namespace {
 // Uploaded shape meshes (CellMesh), owned by the render thread: only a
 // revision change rebuilds one. World exit asks the next frame to release them.
 std::map<ShapeId, CellMesh> shapeMeshes;
-// The breaking region of the press in progress (L-15): white faces with a
+// The breaking or placement region of the press in progress (L-15): white faces with a
 // faint grid, like a face-style shape.
 CellMesh restrictionMesh;
 CellMesh storeMesh; // the stores of Recipes' plan, outlined (L-369)
@@ -964,7 +965,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     if (!runtime.enabled()) return;
     auto const settings = runtime.snapshot();
     auto const& preferences = settings->overlays;
-    bool breaking = settings->interaction.breaking;
+    bool restricting = settings->interaction.breaking || settings->interaction.placement;
     if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); releaseSimulated(); clearHitboxTracks(); }
     if (!preferences.hitboxes) clearHitboxTracks();
     if (!preferences.light && !lightChunks.empty()) releaseLight();
@@ -982,7 +983,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     bool const entitiesShown = visuals.entityHighlight && !visuals.highlightEntities.empty();
     if (!entitiesShown) entityCaps = {};
     bool const beamsShown = settings->map.waypointBeam && settings->map.waypoints;
-    if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !preferences.redstone && !breaking && !shapesShown && !glowShown && !storesShown
+    if (!preferences.chunkBorders && !preferences.hitboxes && !preferences.light && !preferences.redstone && !restricting && !shapesShown && !glowShown && !storesShown
         && !entitiesShown && !beamsShown && !preferences.simulated) return;
     IClientInstance& client = context.mClientInstance;
     auto* player = client.getLocalPlayer();
@@ -1007,11 +1008,13 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                     return entry.first == draftKey ? draftCollection.entries().empty() : !shapeCollection.find(entry.first);
                 });
         }
-        if (breaking) {
+        if (restricting) {
             // Faint faces around the allowed cells near the anchor, for a moment
             // after a press anchors (L-15); the targeted block is left out so the
             // vanilla outline stays visible.
-            auto shown = interaction::breaking::faces();
+            std::optional<std::pair<interaction::RestrictionRegion, float>> shown;
+            if (settings->interaction.breaking) shown = interaction::breaking::faces();
+            if (!shown && settings->interaction.placement) shown = interaction::placement::faces();
             if (shown) {
                 auto const& region = shown->first;
                 std::optional<Cell> target;

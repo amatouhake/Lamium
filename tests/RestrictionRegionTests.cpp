@@ -6,25 +6,33 @@ void restrictionRegionTests() {
     using lamium::overlay::Cell;
     using lamium::overlay::Face;
     Cell anchor{-17,64,31};
-    for (auto axis : {Axis::X,Axis::Y,Axis::Z}) {
-        RestrictionRegion plane{RestrictionMode::Plane,anchor,axis}, line{RestrictionMode::Line,anchor,axis};
-        check(plane.contains(anchor) && line.contains(anchor), "anchor is in every restriction");
-        auto planeCells = plane.preview(2), lineCells = line.preview(2);
-        check(planeCells.size() == 25 && lineCells.size() == 5, "plane and line preview dimensions");
-        for (auto cell : planeCells) check(plane.contains(cell), "overlay never advertises disallowed plane cells");
+    check(viewAxis(0) == Axis::Z && viewAxis(180) == Axis::Z && viewAxis(90) == Axis::X && viewAxis(-90) == Axis::X
+          && viewAxis(44) == Axis::Z && viewAxis(46) == Axis::X && viewAxis(-135.5f) == Axis::Z && viewAxis(720) == Axis::Z,
+          "the view's horizontal axis snaps to the nearest of X and Z");
+    check(viewAxis(std::numeric_limits<float>::quiet_NaN()) == Axis::Z, "an unreadable yaw gives a usable axis");
+    for (auto axis : {Axis::X,Axis::Z}) {
+        RestrictionRegion line{RestrictionMode::Line,anchor,axis}, wall{RestrictionMode::Wall,anchor,axis};
+        check(line.contains(anchor) && wall.contains(anchor), "anchor is in every restriction");
+        auto lineCells = line.preview(2), wallCells = wall.preview(2);
+        check(lineCells.size() == 5 && wallCells.size() == 25, "line and wall preview dimensions");
         for (auto cell : lineCells) check(line.contains(cell), "overlay never advertises disallowed line cells");
-        Cell along = anchor;
-        if (axis == Axis::X) along.x += 100;
-        else if (axis == Axis::Y) along.y += 100;
-        else along.z += 100;
-        check(!plane.contains(along) && line.contains(along), "line follows face normal and is not preview-radius limited");
+        for (auto cell : wallCells) check(wall.contains(cell), "overlay never advertises disallowed wall cells");
+        Cell along = anchor, across = anchor, up = anchor;
+        (axis == Axis::X ? along.x : along.z) += 100;
+        (axis == Axis::X ? across.z : across.x) += 100;
+        up.y += 100;
+        check(line.contains(along) && !line.contains(across) && !line.contains(up),
+              "a line runs along the view and is not preview-radius limited");
+        check(!wall.contains(along) && wall.contains(across) && wall.contains(up), "a wall stands across the view");
+        check(line.effectiveAxis() == axis && wall.effectiveAxis() == axis, "line and wall report the view's axis");
     }
+    RestrictionRegion tunnel{RestrictionMode::Line,{0,64,0},Axis::X,2};
+    check(tunnel.contains({50,64,0}) && tunnel.contains({-50,65,0}) && !tunnel.contains({0,66,0}) && !tunnel.contains({0,63,0})
+          && !tunnel.contains({0,64,1}), "a line of two rows is a walking tunnel");
     RestrictionRegion layer{RestrictionMode::Layer,anchor,Axis::Z};
-    check(layer.effectiveAxis() == Axis::Y, "layer reports the effective axis rather than the captured face");
+    check(layer.effectiveAxis() == Axis::Y, "layer reports Y rather than the view's axis");
     check(layer.contains({500,64,-500}) && !layer.contains({-17,65,31}) && !layer.contains({-17,63,31}),
-          "a one-row layer fixes world Y independently of face");
-    check(normalAxis(Face::West) == normalAxis(Face::East) && normalAxis(Face::Up) == Axis::Y
-        && normalAxis(Face::North) == Axis::Z, "opposing faces select the same restriction axis");
+          "a one-row layer fixes world Y independently of the view");
     check(layer.preview(0) == std::set<Cell>{anchor}, "zero-radius preview is the anchor");
     bool rejected = false;
     try { (void)layer.preview(17); } catch (std::invalid_argument const&) { rejected = true; }
@@ -43,8 +51,40 @@ void restrictionRegionTests() {
     check(legacyRestrictionMode("column")->shape == RestrictionMode::Line
           && legacyRestrictionMode("heightBand")->shape == RestrictionMode::Layer && legacyRestrictionMode("heightBand")->heightBand
           && legacyRestrictionMode("layer")->shape == RestrictionMode::Layer && !legacyRestrictionMode("layer")->heightBand
-          && legacyRestrictionMode("plane")->shape == RestrictionMode::Plane && !legacyRestrictionMode("mystery"),
+          && legacyRestrictionMode("plane")->shape == RestrictionMode::Wall && !legacyRestrictionMode("mystery"),
           "old breaking modes load as the three shapes");
+
+    {
+        auto south = lookDirection(0, 0), west = lookDirection(0, 90), down = lookDirection(90, 0);
+        check(std::abs(south[2] - 1) < 1e-9 && std::abs(west[0] + 1) < 1e-9 && std::abs(down[1] + 1) < 1e-9,
+              "yaw 0 looks south, 90 west, and pitch 90 straight down");
+    }
+    {
+        // A floor at y=64: blocks at x<=0, the player at x=3 looking down toward -X.
+        RestrictionRegion floor{RestrictionMode::Layer,{0,64,0},Axis::X};
+        auto solid = [](Cell c) { return c.y < 64 || (c.y == 64 && c.x <= 0 && c.z == 0); };
+        auto free = [&](Cell c) { return !solid(c) && !(c.x == 3 && c.z == 0 && (c.y == 64 || c.y == 65)); };
+        std::array<double,3> eye{3.5, 65.62, 0.5}, down{-1, -.6, 0};
+        auto hit = placementTarget(floor, eye, down, 5.7, free, solid);
+        check(hit && hit->cell.y == 64 && hit->cell.x == 2 && hit->cell.z == 0, "the first free cell on the view in the region is the target");
+        check(hit && solid(hit->neighbor) && hit->neighbor.x + faceOffsets[hit->face][0] == hit->cell.x
+              && hit->neighbor.y + faceOffsets[hit->face][1] == hit->cell.y && hit->neighbor.z + faceOffsets[hit->face][2] == hit->cell.z,
+              "the clicked neighbor's face leads to the target");
+        check(hit && hit->click[0] >= 0 && hit->click[0] <= 1 && hit->click[1] >= 0 && hit->click[1] <= 1,
+              "the click lies on the neighbor's face");
+        check(!placementTarget(floor, eye, std::array<double,3>{1, -.05, 0}, 5.7, free, solid),
+              "nothing in reach with a block to click places nothing");
+        check(!placementTarget(floor, eye, down, 1.0, free, solid), "a target beyond reach is not used");
+        auto wall = [](Cell c) { return c.x == 2; };
+        auto blockedSolid = [&](Cell c) { return solid(c) || wall(c); };
+        auto blockedFree = [&](Cell c) { return free(c) && !wall(c); };
+        check(!placementTarget(floor, eye, down, 5.7, blockedFree, blockedSolid), "the view stops at the first solid block");
+        RestrictionRegion above{RestrictionMode::Layer,{0,66,0},Axis::X};
+        check(!placementTarget(above, eye, down, 5.7, free, solid), "cells outside the region are never chosen");
+        check(!placementTarget(floor, eye, std::array<double,3>{0, 0, 0}, 5.7, free, solid)
+              && !placementTarget(floor, std::array<double,3>{std::numeric_limits<double>::quiet_NaN(), 0, 0}, down, 5.7, free, solid),
+              "an unreadable view places nothing");
+    }
 
     check(facesOpacity(0) == 1 && facesOpacity(1.4f) == 1 && facesOpacity(2) == 0 && facesOpacity(5) == 0,
           "the faces show for two seconds after the anchor");

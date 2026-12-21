@@ -503,13 +503,15 @@ void settingsRowsTests() {
                   "Show empty ones pauses only while both previews are off");
             Settings plain;
             plain.map.seedLink = false;
-            plain.interaction.breaking = false;
-            check(ui::rowDims("worldMap", "map.seedSite", plain) && ui::rowDims("restrictions", "interaction.restrictionShape", plain)
-                  && !ui::rowDims("worldMap", "map.seedLink", plain), "a row under one row dims while that row is off");
-            check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow
-                  && ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::NeededRow
-                  && ui::rowPause("restrictions", "interaction.layerRows", plain) == ui::RowPause::NeededRow,
-                  "Seed map pauses without the seed link, Restriction shape and Layer rows without Breaking restriction");
+            plain.interaction.breaking = plain.interaction.placement = false;
+            check(ui::rowDims("worldMap", "map.seedSite", plain) && !ui::rowDims("worldMap", "map.seedLink", plain),
+                  "a row under one row dims while that row is off");
+            bool const neither = ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::NeededRow;
+            plain.interaction.placement = true;
+            check(neither && ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::None
+                  && ui::rowPause("restrictions", "interaction.layerRows", plain) == ui::RowPause::None,
+                  "the shape and its rows work while breaking or placement restriction is on (L-15)");
+            check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow, "Seed map pauses without the seed link");
             check(ui::rowNeedNote(*ui::rowNeed("inspection.emptyPreviews"), false, english) == "\"Shulker box previews\" and \"Bundle previews\" are off",
                   "the note names the two rows in the screen's order");
         }
@@ -639,7 +641,8 @@ void settingsRowsTests() {
             }
             int twoRows = 0;
             for (auto const& entry : ui::rowsUnder) twoRows += !entry.also.empty();
-            check(twoRows == 2 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1,
+            check(twoRows == 4 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1
+                  && !at("interaction.restrictionShape")->under && at("interaction.restrictionShape") == at("interaction.placement") + 1,
                   "a row that needs one of two rows stands after them as a plain row");
             check(marked == needCount + keyCount - twoRows,
                   "every row that needs a row and every key under a row is drawn one step in");

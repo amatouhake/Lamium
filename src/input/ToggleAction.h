@@ -5,6 +5,7 @@ inline bool toggleAction(Settings& value, Action action) {
     bool* field = nullptr;
     switch (action) {
     case Action::BreakingRestriction: field = &value.interaction.breaking; break;
+    case Action::PlacementRestriction: field = &value.interaction.placement; break;
     case Action::DebugView: field = &value.information.debug; break;
     case Action::TargetInfo: field = &value.information.target; break;
     case Action::TargetDetails: field = &value.information.targetStates; break;
