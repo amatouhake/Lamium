@@ -59,8 +59,8 @@ release. Look at an entry when its feature misbehaves or is changed.
 - Teleport and Move to feet (L-484, L-485; the screens staying open, the
   message, the panel's two rows and FreeCamera's feet seen in Japanese
   2026-12-16, `7db016d4`; the second press that confirms Move to feet on all
-  three screens 2026-12-22, `19c0fd7d`), not seen: Chinese, narrow and docked
-  widths, servers.
+  three screens and a narrow window 2026-12-22, `19c0fd7d`), not seen:
+  Chinese, docked widths, servers.
 - Waypoint light beam in Vibrant Visuals (L-483): sometimes turns stronger or
   fainter all at once (seen 2026-12-22, `19c0fd7d`; minor, cause not known).
 

@@ -40,8 +40,11 @@ it was not a full re-run of every entry.
   waypoint diamonds as before; start, settings, entering and leaving worlds
   and quitting as usual.
 
-No result given: other GUI scales and a narrow window for the world map's side
-panel and the HUD layout editor. Servers and Chinese not checked.
+- Another GUI scale and a narrow window: the world map's side panel (All,
+  renaming, Move to feet, Teleport) and the HUD layout editor hold together.
+
+Remark: Block restrictions feels slightly out of place in the settings'
+Player page beside its neighbors. Servers and Chinese not checked.
 
 ## The restrictions' rows nested, the slider steady (2026-12-21, PR #125, L-15)
 
