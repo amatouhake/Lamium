@@ -150,7 +150,9 @@ Json encode(Settings const& settings) {
                          {"elytraFireworkJump", settings.interaction.elytraFireworkJump},
                          {"elytraRiptide", settings.interaction.elytraRiptide},
                          {"restrictionShape", interaction::restrictionNames[static_cast<size_t>(settings.interaction.restrictionShape)]},
-                         {"layerRows", settings.interaction.layerRows},
+                         {"restrictionHeight", settings.interaction.restrictionHeight},
+                         {"restrictionFaces", settings.interaction.restrictionFaces},
+                         {"restrictionFacesOpacity", settings.interaction.restrictionFacesOpacity},
                          // L-15: the shape and rows above replace them; removed by the merge.
                          {"breakingMode", nullptr}, {"breakingBand", nullptr},
                          {"placementMode", nullptr}}}, // L-469: nothing read it; removed by the merge.
@@ -476,10 +478,13 @@ Settings decodeSettings(std::string_view text) {
             value.interaction.restrictionShape = shapeFrom(settingsValue(options, "restrictionShape", std::string("layer")), false);
         else if (options.contains("breakingMode"))
             value.interaction.restrictionShape = shapeFrom(settingsValue(options, "breakingMode", std::string("layer")), true);
-        if (options.contains("layerRows"))
-            value.interaction.layerRows = settingsValue(options, "layerRows", value.interaction.layerRows);
+        if (options.contains("restrictionHeight"))
+            value.interaction.restrictionHeight = settingsValue(options, "restrictionHeight", value.interaction.restrictionHeight);
         else if (heightBand)
-            value.interaction.layerRows = settingsValue(options, "breakingBand", 2.f);
+            value.interaction.restrictionHeight = settingsValue(options, "breakingBand", 2.f) - 1;
+        value.interaction.restrictionFaces = settingsValue(options, "restrictionFaces", value.interaction.restrictionFaces);
+        value.interaction.restrictionFacesOpacity =
+            settingsValue(options, "restrictionFacesOpacity", value.interaction.restrictionFacesOpacity);
     }
     if (data.contains("information") && data.at("information").is_object()) {
         auto const& info = data.at("information");

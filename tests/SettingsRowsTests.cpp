@@ -229,7 +229,7 @@ void settingsRowsTests() {
         check(same(std::get<float>(option.read(value)), settings::stepValue(steps, count - 2)),
               std::format("option {}'s - comes back from the right end", option.id).c_str());
     }
-    check(numbers == 49, "49 number rows, every one a slider");
+    check(numbers == 50, "50 number rows, every one a slider");
     // L-469: positions over a stop list and back, and where a typed value between two stops goes.
     {
         using namespace settings;
@@ -357,7 +357,7 @@ void settingsRowsTests() {
               && zeroKind("made.upRange", {4, 64, nullptr, 1, 0, nullptr, {}, false, "number.never"}) == Undeclared
               && zeroKind("made.upRange", {4, 64, nullptr, 1}) == NoZero,
               "check 2 fails a 4 % step, an unclassified 0 and a word on a row that never shows 0");
-        check(percents == 27 && unlimited == 2 && never == 1, "27 percent rows, two that end in no limit and one whose 0 keeps");
+        check(percents == 28 && unlimited == 2 && never == 1, "28 percent rows, two that end in no limit and one whose 0 keeps");
         check(ui::translations::find("number.unlimited", "ja_JP") == "無制限" && ui::translations::find("number.never", "ja_JP") == "消さない"
               && ui::translations::find("number.unlimited", "zh_CN") == "无限制" && ui::translations::find("number.unlimited", "zh_TW") == "無限制"
               && ui::translations::find("number.never", "zh_CN") == "不移除",
@@ -509,8 +509,8 @@ void settingsRowsTests() {
             bool const neither = ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::NeededRow;
             plain.interaction.placement = true;
             check(neither && ui::rowPause("restrictions", "interaction.restrictionShape", plain) == ui::RowPause::None
-                  && ui::rowPause("restrictions", "interaction.layerRows", plain) == ui::RowPause::None,
-                  "the shape and its rows work while breaking or placement restriction is on (L-15)");
+                  && ui::rowPause("restrictions", "interaction.restrictionHeight", plain) == ui::RowPause::None,
+                  "the shape and its height work while breaking or placement restriction is on (L-15)");
             check(ui::rowPause("worldMap", "map.seedSite", plain) == ui::RowPause::NeededRow, "Seed map pauses without the seed link");
             check(ui::rowNeedNote(*ui::rowNeed("inspection.emptyPreviews"), false, english) == "\"Shulker box previews\" and \"Bundle previews\" are off",
                   "the note names the two rows in the screen's order");

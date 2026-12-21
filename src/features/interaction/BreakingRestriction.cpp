@@ -25,8 +25,7 @@ namespace lamium::interaction::breaking {
 namespace {
 std::mutex mutex;
 PressAnchor anchor;
-unsigned shownAnchors = 0; // the anchoring the faces are timed from
-std::chrono::steady_clock::time_point anchoredAt;
+FacesTimer facesTimer;
 ShapeKey shapeKey;
 ll::event::ListenerPtr exitListener, wheelListener;
 #ifdef LAMIUM_RESEARCH_TRACE
@@ -64,24 +63,19 @@ bool gameplayInput() {
     auto client = ll::service::getClientInstance();
     return client && !ui::ownsInput() && gameplayScreen(client->getScreenName());
 }
-// The shape and rows from the settings, the axis from the view (L-15): the
-// clicked face no longer turns the shape.
+// The shape and height from the settings, the axis and direction from the
+// view (L-15): the clicked face no longer turns the shape.
 RestrictionRegion regionAt(Player& player, BlockPos const& pos) {
     auto settings = Runtime::instance().snapshot();
-    auto shape = settings->interaction.restrictionShape;
-    int rows = shape == RestrictionMode::Wall ? 1 : static_cast<int>(settings->interaction.layerRows);
-    return {shape, {pos.x, pos.y, pos.z}, viewAxis(player.getRotation().z), rows};
+    float const yaw = player.getRotation().z;
+    return {settings->interaction.restrictionShape, {pos.x, pos.y, pos.z}, viewAxis(yaw),
+            static_cast<int>(settings->interaction.restrictionHeight), viewSign(yaw)};
 }
 // Anchors on the first block of the press in progress.
 bool allowsAnchoring(Player& player, BlockPos const& pos) {
     auto button = periodic::attackButton();
     std::lock_guard lock(mutex);
-    bool allowed = anchor.allows({pos.x, pos.y, pos.z}, button.held, button.press, [&] { return regionAt(player, pos); });
-    if (anchor.anchors() != shownAnchors) {
-        shownAnchors = anchor.anchors();
-        anchoredAt = std::chrono::steady_clock::now();
-    }
-    return allowed;
+    return anchor.allows({pos.x, pos.y, pos.z}, button.held, button.press, [&] { return regionAt(player, pos); });
 }
 LL_TYPE_INSTANCE_HOOK(FinishBreak, ll::memory::HookPriority::Highest, GameMode,
     &GameMode::$destroyBlock, bool, BlockPos const& pos, uchar face) {
@@ -108,7 +102,11 @@ Hook hooks[]{{FinishBreak::hook,FinishBreak::unhook},{ChangeDimension::hook,Chan
 #endif
 };
 }
-void reset() { std::lock_guard lock(mutex); anchor.reset(); }
+void reset() {
+    std::lock_guard lock(mutex);
+    anchor.reset();
+    facesTimer.reset();
+}
 std::optional<RestrictionRegion> region() {
     auto button = periodic::attackButton();
     std::lock_guard lock(mutex);
@@ -119,10 +117,8 @@ std::optional<std::pair<RestrictionRegion, float>> faces() {
     auto button = periodic::attackButton();
     std::lock_guard lock(mutex);
     anchor.follow(button.held, button.press);
-    if (!anchor.region()) return std::nullopt;
-    float opacity = facesOpacity(std::chrono::duration<float>(std::chrono::steady_clock::now() - anchoredAt).count());
-    if (opacity <= 0) return std::nullopt;
-    return std::pair{*anchor.region(), opacity};
+    double const now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return facesTimer.at(anchor.region(), anchor.anchors(), now);
 }
 void cycleShape(int steps) {
     if (!steps) return;
@@ -136,17 +132,20 @@ void cycleShape(int steps) {
     auto label = restrictionLabels[static_cast<size_t>(value.interaction.restrictionShape)];
     ui::showMessageToast(ui::translated("restrictionShape", ui::translated(label)));
 }
-void stepRows(int steps) {
+void stepHeight(int steps) {
     if (!steps) return;
     auto& runtime = Runtime::instance();
     if (!runtime.enabled()) return;
     auto value = runtime.preferences();
-    float const before = value.interaction.layerRows;
-    value.interaction.layerRows += static_cast<float>(steps);
+    float const before = value.interaction.restrictionHeight;
+    value.interaction.restrictionHeight += static_cast<float>(steps);
     value.normalize();
-    if (value.interaction.layerRows == before) return;
-    if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save restriction rows"); return; }
-    ui::showMessageToast(ui::translated("layerRows", static_cast<int>(value.interaction.layerRows)));
+    if (value.interaction.restrictionHeight == before) return;
+    if (!runtime.save(value)) { runtime.self().getLogger().error("Could not save restriction height"); return; }
+    // The shape beside it: the key held for the wheel says nothing else (maintainer 2026-12-21).
+    auto label = restrictionLabels[static_cast<size_t>(value.interaction.restrictionShape)];
+    ui::showMessageToast(ui::translated("restrictionShape", ui::translated(label)) + " | "
+                         + ui::translated("restrictionHeight", value.interaction.restrictionHeight));
 }
 void shapeKeyPressed() { shapeKey.press(); }
 void shapeKeyReleased() {
@@ -188,13 +187,13 @@ void start() {
         }
         auto& bus = ll::event::EventBus::getInstance();
         if (!exitListener) exitListener = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) { reset(); shapeKey.clear(); });
-        // The held shape key changes the rows with the wheel (L-15, maintainer
+        // The held shape key changes the height with the wheel (L-15, maintainer
         // 2026-12-21), up for more, and keeps the notch from the hotbar.
         if (!wheelListener) wheelListener = bus.emplaceListener<ll::event::input::MouseInputEvent>([](auto& event) {
             if (event.actionButtonId() != MouseAction::ActionWheel || event.buttonData() == 0) return;
             if (!shapeKey.down.load() || !gameplayInput() || !shapeKey.wheel()) return;
             int step = event.buttonData() > 0 ? 1 : -1;
-            clientTasks::post([step] { stepRows(step); });
+            clientTasks::post([step] { stepHeight(step); });
             event.cancel();
         });
     } catch (...) { stop(); throw; }

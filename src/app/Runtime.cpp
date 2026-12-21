@@ -308,7 +308,7 @@ bool Runtime::save(Settings value) {
         bool cameraChanged = !(settings.camera == value.camera);
         if (settings.interaction.breaking != value.interaction.breaking
             || settings.interaction.restrictionShape != value.interaction.restrictionShape
-            || settings.interaction.layerRows != value.interaction.layerRows) interaction::breaking::reset();
+            || settings.interaction.restrictionHeight != value.interaction.restrictionHeight) interaction::breaking::reset();
         if (settings.interaction.placement != value.interaction.placement
             || settings.interaction.restrictionShape != value.interaction.restrictionShape) interaction::placement::reset();
         if (settings.inventory.repeatTrades != value.inventory.repeatTrades) inventory::repeatTrades::cancel();

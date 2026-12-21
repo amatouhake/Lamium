@@ -249,6 +249,7 @@ inline std::optional<input::Action> optionAction(std::string_view option) {
     if (option == "visuals.hidePortal") return input::Action::HidePortal;
     if (option == "interaction.breaking") return input::Action::BreakingRestriction;
     if (option == "interaction.placement") return input::Action::PlacementRestriction;
+    if (option == "interaction.restrictionFaces") return input::Action::RestrictionFaces;
     if (option == "interaction.attackMode") return input::Action::CycleAttackMode;
     if (option == "interaction.useMode") return input::Action::CycleUseMode;
     if (option == "interaction.attackHeldOnly") return input::Action::AttackHeldOnly;
@@ -371,7 +372,8 @@ inline constexpr auto rowsUnder = std::to_array<RowUnder>({
     {"map.seedSite", "map.seedLink"},
     {"inspection.emptyPreviews", "inspection.bundlePreviews", "inspection.shulkerPreviews"},
     {"interaction.restrictionShape", "interaction.placement", "interaction.breaking"},
-    {"interaction.layerRows", "interaction.placement", "interaction.breaking"},
+    {"interaction.restrictionHeight", "interaction.placement", "interaction.breaking"},
+    {"interaction.restrictionFacesOpacity", "interaction.restrictionFaces"},
     {"minimapzoomin", "map.zoom"}, {"minimapzoomout", "map.zoom"},
     {"freecameraspeedup", "camera.freeCameraSpeed"}, {"freecameraspeeddown", "camera.freeCameraSpeed"},
 });

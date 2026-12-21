@@ -344,35 +344,40 @@ void settingsStoreTests() {
               "an unknown stored restriction mode falls back without discarding other settings");
     }
     {
-        // L-15: the shape and Layer rows; a file from before has the breaking mode and band.
-        auto decoded = decodeSettings(R"({"interaction":{"restrictionShape":"layer","layerRows":3}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 3,
-              "the shape and its rows load");
-        check(Settings{}.interaction.restrictionShape == interaction::RestrictionMode::Layer && Settings{}.interaction.layerRows == 1
-                  && !Settings{}.interaction.placement, "Layer and one row by default, placement restriction off");
+        // L-15: the shape and its height; a file from before has the breaking mode and band.
+        auto decoded = decodeSettings(R"({"interaction":{"restrictionShape":"layer","restrictionHeight":-3,
+            "restrictionFaces":false,"restrictionFacesOpacity":40}})");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == -3
+                  && !decoded.interaction.restrictionFaces && decoded.interaction.restrictionFacesOpacity == 40,
+              "the shape, its height and the faces' switch and opacity load");
+        Settings const fresh;
+        check(fresh.interaction.restrictionShape == interaction::RestrictionMode::Layer && fresh.interaction.restrictionHeight == 0
+                  && !fresh.interaction.placement && fresh.interaction.restrictionFaces && fresh.interaction.restrictionFacesOpacity == 100,
+              "Layer, one row, faces at full opacity and placement restriction off by default");
         decoded = decodeSettings(R"({"interaction":{"restrictionShape":"wall","placement":true}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall && decoded.interaction.placement,
               "Wall and the placement restriction switch load");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"plane"}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall, "the old Plane loads as Wall");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":3}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 3,
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == 2,
               "Height band loads as Layer with its rows");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand"}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 2,
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == 1,
               "Height band without a saved band keeps the band's old default");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"layer","breakingBand":5}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.layerRows == 1,
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == 0,
               "the old Layer stays one row");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"column"}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line, "Column loads as Line");
         decoded = decodeSettings(R"({"interaction":{"restrictionShape":"line","breakingMode":"heightBand","breakingBand":4}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line && decoded.interaction.layerRows == 1,
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line && decoded.interaction.restrictionHeight == 0,
               "the old mode is read only without the new shape");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":99}})");
-        check(decoded.interaction.layerRows == 16, "migrated rows are clamped");
-        decoded = decodeSettings(R"({"interaction":{"layerRows":0}})");
-        check(decoded.interaction.layerRows == 1, "the rows are clamped");
+        check(decoded.interaction.restrictionHeight == 15, "a migrated height is clamped");
+        decoded = decodeSettings(R"({"interaction":{"restrictionHeight":-40,"restrictionFacesOpacity":3}})");
+        check(decoded.interaction.restrictionHeight == -15 && decoded.interaction.restrictionFacesOpacity == 10,
+              "the height and opacity are clamped");
     }
     {
         Settings value;
@@ -736,11 +741,11 @@ void settingsStoreTests() {
         }
         auto fields = decodeSettings(R"({"camera":{"magnification":"6","zoomToggle":1,"freeCameraSpeed":null},
             "map":{"worldMapList":4294967297,"waypointsWorld":18446744073709551615},
-            "interaction":{"layerRows":"3"},"hud":{"info":{"dx":1e300}}})");
+            "interaction":{"restrictionHeight":"3"},"hud":{"info":{"dx":1e300}}})");
         check(fields.camera.magnification == defaults.camera.magnification && !fields.camera.zoomToggle
               && fields.camera.freeCameraSpeed == defaults.camera.freeCameraSpeed
               && fields.map.worldMapList == defaults.map.worldMapList && fields.map.waypointsWorld == defaults.map.waypointsWorld
-              && fields.interaction.layerRows == defaults.interaction.layerRows && fields.hud.info.dx == defaults.hud.info.dx,
+              && fields.interaction.restrictionHeight == defaults.interaction.restrictionHeight && fields.hud.info.dx == defaults.hud.info.dx,
               "wrong scalar types and overflowing numbers never narrow into settings");
         auto unknownMode = decodeSettings(R"({"interaction":{"breakingMode":"mystery","placementMode":"plane"},
             "camera":{"magnification":7}})");

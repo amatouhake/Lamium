@@ -965,7 +965,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     if (!runtime.enabled()) return;
     auto const settings = runtime.snapshot();
     auto const& preferences = settings->overlays;
-    bool restricting = settings->interaction.breaking || settings->interaction.placement;
+    bool restricting = settings->interaction.restrictionFaces && (settings->interaction.breaking || settings->interaction.placement);
     if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); releaseSimulated(); clearHitboxTracks(); }
     if (!preferences.hitboxes) clearHitboxTracks();
     if (!preferences.light && !lightChunks.empty()) releaseLight();
@@ -1035,7 +1035,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 auto const material = faceMaterial(client);
                 auto [r, g, b] = shapeColor(ShapeColor::White, false);
                 CellStyle style{r, g, b, true};
-                style.opacity = shown->second;
+                style.opacity = shown->second * settings->interaction.restrictionFacesOpacity / 100;
                 if (restrictionMesh.stale(restrictionRevision, style, material))
                     buildCellMesh(context.mScreenContext, restrictionMesh, restriction.faces, restriction.lines, style, material,
                                   restrictionRevision);

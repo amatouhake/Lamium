@@ -19,9 +19,9 @@ std::optional<RestrictionRegion> region();
 // opacity (L-15).
 std::optional<std::pair<RestrictionRegion, float>> faces();
 // The shared shape key (L-15): its release steps the saved shape; held, the
-// wheel steps the rows instead. Each says the new value in a toast.
+// wheel steps the height instead. Each says the new value in a toast.
 void cycleShape(int steps);
-void stepRows(int steps);
+void stepHeight(int steps);
 void shapeKeyPressed();
 void shapeKeyReleased();
 }

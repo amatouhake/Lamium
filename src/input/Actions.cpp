@@ -79,6 +79,7 @@ bool toggleState(IClientInstance& client, Settings const& value, input::Action a
     (void)client;
     if (action == input::Action::BreakingRestriction) return value.interaction.breaking;
     if (action == input::Action::PlacementRestriction) return value.interaction.placement;
+    if (action == input::Action::RestrictionFaces) return value.interaction.restrictionFaces;
     if (action == input::Action::HideWeather) return value.visuals.hideWeather;
     if (action == input::Action::HideParticles) return value.visuals.hideParticles;
     if (action == input::Action::HideNausea) return value.visuals.hideNausea;

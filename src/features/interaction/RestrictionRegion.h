@@ -1,34 +1,50 @@
 #pragma once
 #include "overlay/Geometry.h"
 #include "features/interaction/RestrictionMode.h"
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
 #include <numbers>
 #include <optional>
+#include <utility>
 namespace lamium::interaction {
 enum class Axis { X, Y, Z };
 // The horizontal axis the view runs along (L-15: shapes follow the view, not
 // the clicked face). Bedrock's yaw: 0 looks south (+Z), 90 west (-X).
-inline Axis viewAxis(float yaw) {
-    if (!std::isfinite(yaw)) return Axis::Z;
-    int quarter = static_cast<int>(std::floor(std::fmod(std::fmod(yaw + 45.f, 360.f) + 360.f, 360.f) / 90.f)) % 4;
-    return quarter % 2 ? Axis::X : Axis::Z;
+inline int viewQuarter(float yaw) {
+    if (!std::isfinite(yaw)) return 0;
+    return static_cast<int>(std::floor(std::fmod(std::fmod(yaw + 45.f, 360.f) + 360.f, 360.f) / 90.f)) % 4;
+}
+inline Axis viewAxis(float yaw) { return viewQuarter(yaw) % 2 ? Axis::X : Axis::Z; }
+// +1 when the view runs toward the axis' positive end (south or east).
+inline int viewSign(float yaw) {
+    int const quarter = viewQuarter(yaw);
+    return quarter == 0 || quarter == 3 ? 1 : -1;
 }
 struct RestrictionRegion {
     RestrictionMode mode;
     overlay::Cell anchor; // the first block of the press
     Axis axis;            // Line and Wall: the horizontal axis of the view at the anchor
-    int rows = 1;         // Layer and Line: the anchor's row and the rows above it
+    // Rows beyond the anchor's (L-15, maintainer 2026-12-21): Line and Layer
+    // reach up for a positive height and down for a negative one; a Wall
+    // thickens away from the player, or toward them when negative.
+    int height = 0;
+    int sign = 1; // Wall: +1 when the view at the anchor ran toward the axis' positive end
     bool operator==(RestrictionRegion const&) const = default;
     Axis effectiveAxis() const { return mode == RestrictionMode::Layer ? Axis::Y : axis; }
+    static bool within(int value, int from, int64_t extent) {
+        int64_t const low = std::min<int64_t>(from, from + extent), high = std::max<int64_t>(from, from + extent);
+        return value >= low && value <= high;
+    }
     bool contains(overlay::Cell cell) const {
-        bool const inRows = int64_t(cell.y) >= anchor.y && int64_t(cell.y) < int64_t(anchor.y) + rows;
+        bool const inRows = within(cell.y, anchor.y, height);
         bool const alongX = axis == Axis::X;
         switch (mode) {
         case RestrictionMode::Layer: return inRows;
         case RestrictionMode::Line: return inRows && (alongX ? cell.z == anchor.z : cell.x == anchor.x);
-        case RestrictionMode::Wall: return alongX ? cell.x == anchor.x : cell.z == anchor.z;
+        case RestrictionMode::Wall:
+            return alongX ? within(cell.x, anchor.x, int64_t(height) * sign) : within(cell.z, anchor.z, int64_t(height) * sign);
         }
         return false;
     }
@@ -78,23 +94,60 @@ private:
     std::optional<RestrictionRegion> anchored;
     unsigned anchorPress = 0, anchorCount = 0;
 };
-// L-15: the region's faces show when a press anchors it, for two seconds, and
-// fade out over the last half second. Stepped so a fading mesh is rebuilt a
-// few times, not every frame. Returns the opacity, 0 once hidden.
-inline constexpr float facesShownSeconds = 2.f, facesFadeSeconds = .5f;
+// L-15: the region's faces show once a press has held its region for 0.3 s
+// (a short press shows nothing, maintainer 2026-12-21), for two seconds,
+// fading out over the last half second, and over a quarter second once the
+// press is released. Stepped so a fading mesh is rebuilt a few times, not
+// every frame. Returns the opacity, 0 while hidden.
+inline constexpr float facesDelaySeconds = .3f, facesShownSeconds = 2.f, facesFadeSeconds = .5f, facesReleaseSeconds = .25f;
 inline constexpr int facesFadeSteps = 8;
-inline float facesOpacity(float elapsed) {
-    if (!(elapsed >= 0)) return elapsed < 0 ? 1.f : 0.f; // NaN hides
-    if (elapsed >= facesShownSeconds) return 0.f;
-    float left = (facesShownSeconds - elapsed) / facesFadeSeconds;
-    if (left >= 1) return 1.f;
-    return std::ceil(left * facesFadeSteps) / facesFadeSteps;
+inline float facesStep(float left) { return left >= 1 ? 1.f : left <= 0 ? 0.f : std::ceil(left * facesFadeSteps) / facesFadeSteps; }
+inline float facesOpacity(float sinceAnchor, std::optional<float> sinceRelease = std::nullopt) {
+    if (!(sinceAnchor >= facesDelaySeconds)) return 0.f; // NaN hides
+    if (sinceRelease && !(sinceAnchor - *sinceRelease >= facesDelaySeconds)) return 0.f;
+    float const shown = sinceAnchor - facesDelaySeconds;
+    if (shown >= facesShownSeconds) return 0.f;
+    float opacity = facesStep((facesShownSeconds - shown) / facesFadeSeconds);
+    if (sinceRelease) opacity = std::min(opacity, facesStep(1 - *sinceRelease / facesReleaseSeconds));
+    return opacity;
 }
-// L-15 placement: where a held placement goes inside the region. The first
-// cell along the view, within reach, that lies in the region, is free and has
-// a solid neighbor to click; the ray stops at the first solid cell, as the
-// player cannot place through a block. Faces as Bedrock numbers them: down,
-// up, north, south, west, east.
+// Follows one restriction's press for the faces: when its region anchored and
+// when the press let go, so the faces can fade after the region is gone.
+class FacesTimer {
+public:
+    // region: the press's region now, empty once released; anchors: the
+    // anchor's count (PressAnchor::anchors); now: seconds on any steady clock.
+    std::optional<std::pair<RestrictionRegion, float>> at(std::optional<RestrictionRegion> const& region, unsigned anchors, double now) {
+        if (anchors != seen) {
+            seen = anchors;
+            if (region) {
+                shown = region;
+                anchoredAt = now;
+                releasedAt.reset();
+            }
+        }
+        if (!shown) return std::nullopt;
+        if (!region && !releasedAt) releasedAt = now;
+        auto const sinceRelease = releasedAt ? std::optional<float>(static_cast<float>(now - *releasedAt)) : std::nullopt;
+        float const opacity = facesOpacity(static_cast<float>(now - anchoredAt), sinceRelease);
+        if (opacity > 0) return std::pair{*shown, opacity};
+        if (releasedAt || now - anchoredAt > facesDelaySeconds + facesShownSeconds) shown.reset();
+        return std::nullopt;
+    }
+    void reset() { shown.reset(); releasedAt.reset(); }
+private:
+    std::optional<RestrictionRegion> shown;
+    unsigned seen = 0;
+    double anchoredAt = 0;
+    std::optional<double> releasedAt;
+};
+// L-15 placement: where a held placement goes inside the region, so what
+// happens matches where the player aims (maintainer 2026-12-21). The game's
+// own target (the cell on the face the crosshair hits, from its hit test,
+// which knows slabs and other shapes) when it lies in the region and is free;
+// otherwise the free cell in the region along the view nearest the aimed
+// point, before it and within reach, that has a solid neighbor to click.
+// Faces as Bedrock numbers them: down, up, north, south, west, east.
 inline constexpr std::array<std::array<int,3>,6> faceOffsets{{{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}}};
 // The view's direction from Bedrock's pitch (positive looks down) and yaw.
 inline std::array<double,3> lookDirection(float pitchDegrees, float yawDegrees) {
@@ -108,14 +161,15 @@ struct PlacementTarget {
     bool operator==(PlacementTarget const&) const = default;
 };
 // free(cell): nothing there to keep (air or a block built over) and not the
-// player's own space. blocks(cell): a block the view cannot pass, an
-// interactive one too. solid(cell): a block that can be clicked to place on.
-template <class Free, class Blocks, class Solid>
+// player's own space. solid(cell): a block that can be clicked to place on.
+// limit: how far the view reaches, to the aimed point or the game's reach.
+template <class Free, class Solid>
 std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, std::array<double,3> eye,
-                                               std::array<double,3> dir, double reach, Free&& free, Blocks&& blocks,
-                                               Solid&& solid) {
+                                               std::array<double,3> dir, double limit, Free&& free, Solid&& solid,
+                                               std::optional<PlacementTarget> const& aimed = std::nullopt) {
+    if (aimed && region.contains(aimed->cell) && free(aimed->cell)) return aimed;
     double const length = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    if (!(length > 1e-9) || !(reach > 0) || reach > 64) return std::nullopt;
+    if (!(length > 1e-9) || !(limit > 0) || limit > 64) return std::nullopt;
     for (auto& d : dir) d /= length;
     std::array<int64_t,3> at{}, step{};
     std::array<double,3> next{}, delta{};
@@ -127,12 +181,12 @@ std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, 
         next[k] = step[k] > 0 ? (static_cast<double>(at[k]) + 1 - eye[k]) * delta[k]
                 : step[k] < 0 ? (eye[k] - static_cast<double>(at[k])) * delta[k] : INFINITY;
     }
-    double travelled = 0;
-    for (int guard = 0; guard < 256 && travelled <= reach; ++guard) {
+    std::optional<PlacementTarget> best;
+    double entered = 0;
+    for (int guard = 0; guard < 256 && entered < limit; ++guard) {
         overlay::Cell const cell{static_cast<int>(at[0]), static_cast<int>(at[1]), static_cast<int>(at[2])};
-        if (guard > 0 && blocks(cell)) return std::nullopt;
-        if (region.contains(cell) && free(cell)) {
-            std::optional<PlacementTarget> best;
+        if (guard > 0 && region.contains(cell) && free(cell)) {
+            std::optional<PlacementTarget> here;
             double bestDistance = INFINITY;
             for (unsigned char d = 0; d < 6; ++d) {
                 auto const& o = faceOffsets[d];
@@ -146,16 +200,16 @@ std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, 
                     double const c = (k == 0 ? neighbor.x : k == 1 ? neighbor.y : neighbor.z) + click[k] - eye[k];
                     distance += c * c;
                 }
-                if (distance < bestDistance) bestDistance = distance, best = PlacementTarget{cell, neighbor, face, click};
+                if (distance < bestDistance) bestDistance = distance, here = PlacementTarget{cell, neighbor, face, click};
             }
-            if (best) return best;
+            if (here) best = here; // a later one lies nearer the aimed point
         }
         int const k = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : (next[1] < next[2] ? 1 : 2);
-        travelled = next[k];
+        entered = next[k];
         next[k] += delta[k];
         at[k] += step[k];
     }
-    return std::nullopt;
+    return best;
 }
 // L-15: the shared shape key. A release steps the shape once, unless the
 // wheel turned it while the key was held; the held key takes the wheel from

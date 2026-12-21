@@ -36,8 +36,8 @@ namespace lamium::interaction::placement {
 namespace {
 std::mutex mutex;
 PressAnchor anchor;
-unsigned shownAnchors = 0;
-std::chrono::steady_clock::time_point anchoredAt;
+FacesTimer facesTimer;
+unsigned loggedAnchors = 0;
 ll::event::ListenerPtr exitListener;
 TraceBudget caughtBudget, logBudget;
 std::chrono::steady_clock::time_point idleSince; // the client thread's: since the last redirected placement or press
@@ -65,8 +65,10 @@ bool builtOver(BlockSource& region, BlockPos const& pos) {
 }
 RestrictionRegion regionAt(Player& player, overlay::Cell cell) {
     auto settings = Runtime::instance().snapshot();
-    // Placement covers one row: a layer is the floor being laid (L-15).
-    return {settings->interaction.restrictionShape, cell, viewAxis(player.getRotation().z), 1};
+    // Placement covers one row and a wall one block thick: a layer is the
+    // floor being laid (L-15).
+    float const yaw = player.getRotation().z;
+    return {settings->interaction.restrictionShape, cell, viewAxis(yaw), 0, viewSign(yaw)};
 }
 // Where a press's first block goes: the clicked block when it can be built
 // over, otherwise the cell on the clicked face. Empty for an interactive block
@@ -83,9 +85,9 @@ void anchorPress(Player& player, overlay::Cell cell) {
     auto button = periodic::useButton();
     std::lock_guard lock(mutex);
     anchor.allows(cell, button.held, button.press, [&] { return regionAt(player, cell); });
-    if (anchor.anchors() != shownAnchors) {
-        shownAnchors = anchor.anchors();
-        idleSince = anchoredAt = std::chrono::steady_clock::now();
+    if (anchor.anchors() != loggedAnchors) {
+        loggedAnchors = anchor.anchors();
+        idleSince = std::chrono::steady_clock::now();
         idleLogged = false;
     }
 }
@@ -101,22 +103,45 @@ bool inPlayer(Player& player, overlay::Cell cell) {
     return cell.x + 1 > box.min.x && cell.x < box.max.x && cell.y + 1 > box.min.y && cell.y < box.max.y
         && cell.z + 1 > box.min.z && cell.z < box.max.z;
 }
+// The game's own target and how far the view reaches: the block face the
+// crosshair hits, from the game's hit test (it knows slabs and other shapes),
+// and the distance to that point; the game's reach without one. An interactive
+// block hit without sneaking would be used, not built on: no target there.
+struct Aim { std::optional<PlacementTarget> target; double limit = 0; };
+Aim aimOf(Player& player, BlockSource& source) {
+    // restricted() found this to be the client's own player.
+    Aim aim{std::nullopt, static_cast<LocalPlayer&>(player).getPickRange()};
+    auto const& hit = player.getLevel().getHitResult();
+    if (hit.mType != HitResultType::Tile || hit.mIndirectHit || hit.mFacing > 5) return aim;
+    double const dx = hit.mPos.x - hit.mStartPos.x, dy = hit.mPos.y - hit.mStartPos.y, dz = hit.mPos.z - hit.mStartPos.z;
+    double const distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (!std::isfinite(distance) || distance > aim.limit) return aim;
+    aim.limit = distance;
+    BlockPos const block = hit.mBlock;
+    if (!player.isSneaking() && source.getBlock(block).getBlockType().isInteractiveBlock()) return aim;
+    overlay::Cell const neighbor{block.x, block.y, block.z};
+    auto const& o = faceOffsets[hit.mFacing];
+    overlay::Cell const cell = builtOver(source, block) ? neighbor : overlay::Cell{block.x + o[0], block.y + o[1], block.z + o[2]};
+    std::array<float,3> const click{hit.mPos.x - static_cast<float>(block.x), hit.mPos.y - static_cast<float>(block.y),
+                                    hit.mPos.z - static_cast<float>(block.z)};
+    aim.target = PlacementTarget{cell, neighbor, static_cast<unsigned char>(hit.mFacing), click};
+    return aim;
+}
 std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const& region) {
     auto& source = player.getDimensionBlockSource();
-    Vec3 const eye = playerEye(player);
+    Vec3 const eyePos = playerEye(player);
+    std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
-    auto const dir = lookDirection(rotation.x, rotation.z);
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    // restricted() found this to be the client's own player.
-    double const reach = static_cast<LocalPlayer&>(player).getPickRange();
-    return placementTarget(region, {eye.x, eye.y, eye.z}, dir, reach,
+    auto const aim = aimOf(player, source);
+    return placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
-        [&](overlay::Cell c) { return !builtOver(source, at(c)); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
             auto const& block = source.getBlock(pos);
             return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock();
-        });
+        },
+        aim.target);
 }
 // The level's hit result and the build context as a press on the target, for
 // the one held call: vanilla then places there with no direction lock, at its
@@ -229,16 +254,18 @@ Hook hooks[]{
     {PlacementRestrictionDimension::hook, PlacementRestrictionDimension::unhook},
 };
 }
-void reset() { std::lock_guard lock(mutex); anchor.reset(); }
+void reset() {
+    std::lock_guard lock(mutex);
+    anchor.reset();
+    facesTimer.reset();
+}
 std::optional<RestrictionRegion> region() { return current(); }
 std::optional<std::pair<RestrictionRegion, float>> faces() {
     auto button = periodic::useButton();
     std::lock_guard lock(mutex);
     anchor.follow(button.held, button.press);
-    if (!anchor.region()) return std::nullopt;
-    float opacity = facesOpacity(std::chrono::duration<float>(std::chrono::steady_clock::now() - anchoredAt).count());
-    if (opacity <= 0) return std::nullopt;
-    return std::pair{*anchor.region(), opacity};
+    double const now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return facesTimer.at(anchor.region(), anchor.anchors(), now);
 }
 void start() {
     capabilities::begin(capabilities::Id::PlacementRestriction);
