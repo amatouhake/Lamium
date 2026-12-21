@@ -52,7 +52,7 @@ void buildCellMesh(ScreenContext& screen, CellMesh& mesh, std::span<CellFace con
         Tessellator batch(screen.tessellator.mBufferResourceService);
         batch.begin({}, mce::PrimitiveMode::LineList, static_cast<int>(lines.size() * 2), false);
         // Written for the vertex-colored material and as the fallback of the shader-colored one.
-        float const alpha = outlineAlpha(style.faces, material.strongLines) * style.opacity;
+        float const alpha = outlineAlpha(style.faces, material.strongLines) * style.opacity * style.lineOpacity;
         batch.color(style.r, style.g, style.b, alpha);
         auto end = [&](Point p) {
             if (style.fadeCenter) batch.color(style.r, style.g, style.b, alpha * edgeFade(p, *style.fadeCenter, style.fadeInner, style.fadeOuter));

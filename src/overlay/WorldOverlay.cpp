@@ -1047,6 +1047,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 auto [r, g, b] = shapeColor(ShapeColor::White, false);
                 CellStyle style{r, g, b, true};
                 style.opacity = shown->second * settings->interaction.restrictionFacesOpacity / 100;
+                style.lineOpacity = .35f; // the grid outweighed the faces (maintainer 2026-12-21)
                 style.fadeCenter = Point{restrictionCenter.x + .5, restrictionCenter.y + .5, restrictionCenter.z + .5};
                 style.fadeInner = 2.5;
                 style.fadeOuter = 5.5;

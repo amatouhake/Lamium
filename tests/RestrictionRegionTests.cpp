@@ -117,12 +117,12 @@ void restrictionRegionTests() {
               "an unreadable view places nothing");
     }
 
-    check(facesOpacity(0) == 0 && facesOpacity(.075f) == .5f && facesOpacity(.15f) == 1 && facesOpacity(1.5f) == 1
-          && facesOpacity(2) == 0 && facesOpacity(5) == 0, "the faces fade in from the press, for two seconds");
-    check(facesOpacity(1.75f) == .5f && facesOpacity(1.99f) > 0 && facesOpacity(1.99f) < facesOpacity(1.6f),
+    check(facesOpacity(0) == 0 && facesOpacity(.075f) == .5f && facesOpacity(.15f) == 1 && facesOpacity(.7f) == 1
+          && facesOpacity(1.2f) == 0 && facesOpacity(5) == 0, "the faces fade in from the press, for 1.2 seconds");
+    check(facesOpacity(.96f) == .5f && facesOpacity(1.19f) > 0 && facesOpacity(1.19f) < facesOpacity(.8f),
           "the faces fade over the last half second in steps");
     check(facesOpacity(.1f, .05f) > 0 && facesOpacity(.1f, .05f) < 1, "a short press shows the faces faintly");
-    check(facesOpacity(1.f, 0) == 1 && facesOpacity(1.125f, .125f) == .5f && facesOpacity(1.3f, .3f) == 0,
+    check(facesOpacity(.5f, 0) == 1 && facesOpacity(.625f, .125f) == .5f && facesOpacity(.8f, .3f) == 0,
           "a release fades the faces over a quarter second");
     check(facesOpacity(std::numeric_limits<float>::quiet_NaN()) == 0, "an unreadable time hides the faces");
     {
@@ -143,9 +143,9 @@ void restrictionRegionTests() {
         again.anchor = {9,64,-9};
         auto carried = timer.at(again, 4, 30.7);
         check(carried && carried->second > .4f && carried->first == again && timer.at(again, 4, 30.9)->second == 1
-              && timer.at(again, 4, 32.4), "a new press over the same cells carries the faces on");
+              && timer.at(again, 4, 31.7), "a new press over the same cells carries the faces on");
         again.anchor.y = 70;
-        check(!timer.at(again, 5, 32.4), "a press over other cells fades its faces in anew");
+        check(!timer.at(again, 5, 31.7), "a press over other cells fades its faces in anew");
     }
     {
         RestrictionRegion a{RestrictionMode::Line,{0,64,0},Axis::X}, b = a;
@@ -199,6 +199,8 @@ void restrictionRegionTests() {
     }
     check(upperHalf(1, .9f) == false && upperHalf(0, .1f) && upperHalf(3, .75f) && !upperHalf(3, .5f) && !upperHalf(5, .25f),
           "a top face places low, a bottom face high, a side by the height it was hit");
+    check(givesHalf(1, false) && !givesHalf(1, true) && givesHalf(0, true) && !givesHalf(0, false) && givesHalf(3, true) && givesHalf(5, false),
+          "a top face gives only the lower half, a bottom face only the upper, a side both");
     {
         PlacementTarget sideClick{{1,64,0},{0,64,0},5,{1.f,.5f,.5f}}, topClick{{0,65,0},{0,64,0},1,{.5f,1.f,.5f}};
         check(atHalf(sideClick, true).click[1] == .75f && atHalf(sideClick, false).click[1] == .25f

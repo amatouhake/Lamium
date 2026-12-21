@@ -52,8 +52,10 @@ std::chrono::steady_clock::time_point idleSince; // the client thread's: since t
 bool idleLogged = false;
 // The game calls a held build once a frame but runs a tick's calls together,
 // all with the hit result from before the first: seen up to eight at once, the
-// later ones merging into the block just placed (L-15, 2026-12-21). So one
-// placement a tick. The client thread's.
+// later ones adding to the block just placed (L-15, 2026-12-21). So a block
+// that counts its pieces goes in once a tick; others only fill free cells and
+// keep every call (maintainer 2026-12-21: the speed must not drop). The client
+// thread's.
 uint64_t spentTick = ~uint64_t{};
 uint64_t tickOf(Player& player) { return player.getLevel().getCurrentTick().tickID; }
 
@@ -156,6 +158,21 @@ Aim aimOf(Player& player, BlockSource& source) {
 struct AddingState { std::string_view name, fullText; int full; };
 constexpr std::array<AddingState, 6> addingStates{{{"turtle_egg_count", "four_egg", -1}, {"cluster_count", {}, 3}, {"candles", {}, 3},
                                                    {"growth", {}, 3}, {"height", {}, 7}, {"multi_face_direction_bits", {}, -1}}};
+CompoundTag const* statesOf(Block const& block) {
+    auto const& tags = block.mSerializationId->mTags;
+    auto found = tags.find("states");
+    return found == tags.end() ? nullptr : std::get_if<CompoundTag>(&found->second.mTagStorage);
+}
+bool countsPieces(Block const* held) {
+    auto const* states = held ? statesOf(*held) : nullptr;
+    return states && std::ranges::any_of(addingStates, [&](auto const& adding) { return states->mTags.contains(std::string(adding.name)); });
+}
+// A slab, stair or trapdoor sits in one half of its cell, told by the vanilla
+// state it has for that.
+bool hasHalves(Block const* held) {
+    auto const* states = held ? statesOf(*held) : nullptr;
+    return states && (states->mTags.contains("minecraft:vertical_half") || states->mTags.contains("upside_down_bit"));
+}
 // How the block at `pos` takes a held block of `held`'s kind into its own
 // cell (Takes): a slab of the kind (the double slab is another kind) surely
 // through its open face (a bottom half's top, a top half's bottom; any face
@@ -167,9 +184,7 @@ Takes takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std
     auto const& block = source.getBlock(pos);
     auto const& type = block.getBlockType();
     if (&type != &held->getBlockType()) return Takes::No;
-    auto const& tags = block.mSerializationId->mTags;
-    auto found = tags.find("states");
-    auto const* states = found == tags.end() ? nullptr : std::get_if<CompoundTag>(&found->second.mTagStorage);
+    auto const* states = statesOf(block);
     if (type.isSlabBlock()) {
         if (!face) return Takes::Yes;
         if (*face > 1) return Takes::No;
@@ -216,7 +231,11 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     // A held slab never merges: the crosshair rests on the one just placed, and
     // a floor of slabs would double (maintainer 2026-12-21). A press still does.
     bool const merges = !held || !held->getBlockType().isSlabBlock();
+    // Only faces that give the first block's half are clicked (maintainer
+    // 2026-12-21: top and bottom faces put slabs in the other half).
+    bool const halves = hasHalves(held);
     auto landsIn = [&](overlay::Cell clicked, unsigned char face) {
+        if (halves && !givesHalf(face, region.upper)) return Landing{};
         auto const& o = faceOffsets[face];
         overlay::Cell const onFace{clicked.x + o[0], clicked.y + o[1], clicked.z + o[2]};
         return landing(clicked, onFace, builtOver(source, at(clicked)), takesHeld(source, at(clicked), held, face),
@@ -324,7 +343,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestrictionContinue, ll::memory::HookPriority::Hi
         if (restricted(mPlayer, hand)) region = current();
         if (region) {
             auto const tick = tickOf(mPlayer);
-            if (tick == spentTick) return;
+            if (tick == spentTick && countsPieces(mPlayer.getSelectedItem().mBlock)) return;
             target = targetIn(mPlayer, *region);
             if (target) spentTick = tick;
         }

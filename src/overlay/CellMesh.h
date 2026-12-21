@@ -25,6 +25,7 @@ struct CellStyle {
     bool faces = true; // false: outline only
     LineColoring lines = LineColoring::Vertex;
     float opacity = 1; // scales the faces' and vertex-colored lines' alpha
+    float lineOpacity = 1; // scales the vertex-colored lines' alpha further
     // set: the alpha fades with distance from it, whole within fadeInner and
     // gone at fadeOuter (edgeFade, CellSurface.h)
     std::optional<Point> fadeCenter;

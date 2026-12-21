@@ -1615,7 +1615,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"help.interaction.restrictionHeight", "Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it.",
         "最初のブロックの段に足す段数です。破壊と設置で共通です。直線と層では上へ・下へ段が、壁では奥へ・手前へ奥行きが増えます。足の高さから上へ 1 段にすると、歩けるトンネルを掘れます。形のキーを押しながらホイールを回しても変わります。"},
     {"restrictionFaces", "Show region: {}", "範囲の表示: {}"},
-    {"help.interaction.restrictionFaces", "While a press holds the region, draws faint faces over it around where you aim, fading out toward the edges, and after two seconds or when you let go.", "押している間、狙っている場所の周りの範囲に薄い面を描きます。面は端ほど薄く、2 秒たつか離すと消えます。"},
+    {"help.interaction.restrictionFaces", "While a press holds the region, draws faint faces over it around where you aim, fading out toward the edges, and after about a second or when you let go.", "押している間、狙っている場所の周りの範囲に薄い面を描きます。面は端ほど薄く、1 秒ほどたつか離すと消えます。"},
     {"restrictionFacesOpacity", "Region opacity: {:.0f}%", "範囲の表示の不透明度: {:.0f}%"},
     {"help.interaction.restrictionFacesOpacity", "How strongly the region's faces are drawn.", "範囲の面をどのくらい濃く描くかです。"},
     {"key.Lamium.capturebreaking", "Lamium: Set breaking anchor at crosshair", "Lamium: 照準先を破壊の基準点に設定"},

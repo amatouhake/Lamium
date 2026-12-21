@@ -148,10 +148,10 @@ private:
 };
 // L-15: the region's faces fade in from the anchoring press over a moment,
 // so a short press does not flash (no delay, maintainer 2026-12-21), show for
-// two seconds, fading out over the last half second, and over a quarter
+// 1.2 seconds, fading out over the last half second, and over a quarter
 // second once the press is released. Stepped so a fading mesh is rebuilt a
 // few times, not every frame. Returns the opacity, 0 while hidden.
-inline constexpr float facesInSeconds = .15f, facesShownSeconds = 2.f, facesFadeSeconds = .5f, facesReleaseSeconds = .25f;
+inline constexpr float facesInSeconds = .15f, facesShownSeconds = 1.2f, facesFadeSeconds = .5f, facesReleaseSeconds = .25f;
 inline constexpr int facesFadeSteps = 8;
 inline float facesStep(float left) { return left >= 1 ? 1.f : left <= 0 ? 0.f : std::ceil(left * facesFadeSteps) / facesFadeSteps; }
 inline float facesOpacity(float sinceAnchor, std::optional<float> sinceRelease = std::nullopt) {
@@ -224,6 +224,9 @@ struct PlacementTarget {
 // Which half of its cell the first click put its block in: a click on a top
 // face places low, on a bottom face high, on a side by the height it hit.
 inline bool upperHalf(unsigned char face, float clickY) { return face == 0 || (face > 1 && clickY > .5f); }
+// Whether a click on this face can put a slab or stair in the wanted half: a
+// top face always places low, a bottom face high, a side either way (atHalf).
+inline bool givesHalf(unsigned char face, bool upper) { return face > 1 || upper == (face == 0); }
 // A side click moved to the first block's half, so a slab or stair placed
 // from a side keeps to the half the first one took (maintainer 2026-12-21:
 // slabs came out in either half).
