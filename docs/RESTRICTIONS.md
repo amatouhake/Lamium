@@ -306,7 +306,8 @@ v26.51.3 event source for API semantics only):
   passed; `30d26e9` passed Keep to the first face, Height for placement and
   its words. Open at `30d26e9`: slabs still merge outside the region and
   come out in either half; turtle eggs added inside the region sometimes go
-  in a second late; the faces following the aim look restless. Leads and
+  in a second late; the faces following the aim look restless; the Status
+  element does not say which restrictions are on until a press. Leads and
   the logs to take: [L-15](backlog/L-15.md) Next.
 - Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking and placement
   restrictions, view-based shapes (L-15)" and "Edge guard (L-40,
