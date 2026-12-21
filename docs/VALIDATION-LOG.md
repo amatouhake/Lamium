@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Keep to the first face and the shared height checked in game (2026-12-21, PR #125, L-15)
+
+`30d26e9` on `l15-breaking-rebuild` (CI build of PR #125, artifact
+`Lamium-windows-x64-95bbb8ef`; DLL hash not recorded here), by the
+maintainer, seven checks. As expected: Keep to the first face (floors, the
+row on top of a wall with Line); Height for placement (two rows of wall with
+Line and 1 up); the height's words; the faces fading in from the press and
+no longer looking finite; breaking, the shape key and the wheel as before.
+Not as expected: slabs still merged into slabs outside the region, and
+placed from any face came out in either half whichever half the first one
+took; turtle eggs kept to the region but, added inside it, sometimes went in
+about a second after the view settled on the clutch. Remarks: a Wall's 0
+("one block") reads oddly with a number in it; the faces following the
+aimed block look restless and jump when the view turns to the sky or far
+away. Servers not checked. The maintainer considers moving the rest to a
+local session, since the open points need in-game logs.
+
 ## Aimed placement and the restriction follow-ups checked in game (2026-12-21, PR #125, L-15)
 
 `56df5d0` on `l15-breaking-rebuild` (CI build of PR #125; DLL hash not

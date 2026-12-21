@@ -302,13 +302,12 @@ v26.51.3 event source for API semantics only):
 - Do not claim packet suppression or complete enforcement from tests or
   local checks. Breaking and placement on servers are unchecked.
 - Edge guard: slippery blocks slide further than the guard expects.
-- PR #125 passed in game at `40d367a` and, but for merges outside the
-  region, at `56df5d0` (maintainer 2026-12-21; VALIDATION-LOG.md). Not yet
-  seen: the changes after it. To check: Keep to the first face (floors,
-  walls, the row on top of a wall with Line); Height for placement and its
-  words; slabs keeping the first one's half; slabs, eggs and sea pickles
-  never merging outside the region while panes still stack; the faces
-  around the aim, fading at their edge and in from the press.
+- PR #125 in game (maintainer 2026-12-21; VALIDATION-LOG.md): `40d367a`
+  passed; `30d26e9` passed Keep to the first face, Height for placement and
+  its words. Open at `30d26e9`: slabs still merge outside the region and
+  come out in either half; turtle eggs added inside the region sometimes go
+  in a second late; the faces following the aim look restless. Leads and
+  the logs to take: [L-15](backlog/L-15.md) Next.
 - Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking and placement
   restrictions, view-based shapes (L-15)" and "Edge guard (L-40,
   L-160..L-162)".
