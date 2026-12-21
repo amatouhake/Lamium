@@ -104,7 +104,9 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     auto const rotation = player.getRotation();
     auto const dir = lookDirection(rotation.x, rotation.z);
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    return placementTarget(region, {eye.x, eye.y, eye.z}, dir, player.getPickRange(),
+    // restricted() found this to be the client's own player.
+    double const reach = static_cast<LocalPlayer&>(player).getPickRange();
+    return placementTarget(region, {eye.x, eye.y, eye.z}, dir, reach,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
