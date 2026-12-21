@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The action helpers' order (2026-12-22, L-340)
+
+`2db7f1e1` on `main`, default build, DLL SHA-256
+`d397197a9af2a85f5519c95f1fdedc5bbcc9932ebef44890115cd533c10a77ec`,
+1.26.60.05 Dev, by the maintainer, Japanese. As expected: Action helpers lists
+Permanent sneak, Permanent sprint, Edge guard, Auto attack, Auto use, Swift
+mining, Swift placement, Sneak placement and Block restrictions, which no
+longer feels out of place; nothing else changed.
+
 ## What 0.11.0 left unseen, before 0.12.0 (2026-12-22, L-30, L-173, L-249, L-418, L-483, L-485, L-494, L-495)
 
 `19c0fd7d` on `main`, default build, DLL SHA-256
