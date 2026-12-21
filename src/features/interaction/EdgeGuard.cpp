@@ -2,6 +2,7 @@
 #include "features/interaction/EdgeGuardPlan.h"
 #include "features/interaction/EdgeGuardHistory.h"
 #include "features/interaction/EdgeGuardPacketPlan.h"
+#include "features/camera/CameraSessions.h"
 #include "app/Runtime.h"
 #include "app/Versions.h"
 #include "ll/api/memory/Hook.h"
@@ -168,6 +169,9 @@ void guardMoveVector(MoveInputState const& state, Vec2& move) {
     // at an edge does not leave the player only touching it.
     if (!own) return;
     history::observe();
+    // FreeCamera consumes this extracted movement before the body can use it.
+    // Guarding it here would rewrite the camera's axes instead.
+    if (CameraSessions::instance().blocksPerspective()) return;
     if (!walking(*player, true)) return;
     if (state.mFlagValues->test(static_cast<size_t>(MoveInputState::Flag::JumpDown))) return; // May leave on purpose.
     auto const& box = player->getAABB();

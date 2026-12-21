@@ -97,6 +97,9 @@ Rules any placement gate must meet before it is connected:
 
 - Stops walking off edges like sneaking, without sneaking, also on servers:
   the move input the server reads is guarded, not only the client's motion.
+  While FreeCamera owns the movement input those axes move the camera, not
+  the body, so the input guard leaves them unchanged; the body's collision
+  guard still applies.
 - Stops with the box at least a margin over the block, also while sneaking
   (a box that only touches an edge is no support on a server, and a server's
   position can drift a few hundredths further out than the client's). The
