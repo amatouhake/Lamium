@@ -23,7 +23,7 @@ Placement restriction) and Show region (`interaction.restrictionFaces`,
 restriction is on. Edge guard switch
 (`edgeguard` toggle) with "Stop inside the edge by"
 (`interaction.edgeMargin`). All keys unbound by default. Decisions:
-[L-15 Breaking and placement restrictions](backlog/L-15.md).
+[L-15 Breaking and placement restrictions](backlog/done/L-15.md).
 
 ## Behavior
 
@@ -330,8 +330,8 @@ v26.51.3 event source for API semantics only):
 - Edge guard: slippery blocks slide further than the guard expects.
 - PR #125 in game (maintainer 2026-12-21; VALIDATION-LOG.md): `40d367a`
   passed; `30d26e9` passed Keep to the first face, Height for placement and
-  its words; `3e7c443c` traced the slab and egg faults. To check: their
-  fixes ([L-15](backlog/L-15.md) Next).
+  its words; `3e7c443c` traced the slab and egg faults, their fixes passed
+  at `ef850154` and `eeaad523`.
 - Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking and placement
   restrictions, view-based shapes (L-15)" and "Edge guard (L-40,
   L-160..L-162)".

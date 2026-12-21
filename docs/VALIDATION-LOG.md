@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The restrictions' rows nested, the slider steady (2026-12-21, PR #125, L-15)
+
+`f7340f1d` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`7a2180d7fa63ac1a3ea419540d71127f3c557cf8e9bd6426b00131bb63a318ed`,
+1.26.60.05 Dev, by the maintainer. As expected: "Keep to the first face" is
+stepped in under Placement restriction and "Change the height" under Height;
+Height's slider, held near its middle, shakes neither its value nor its
+track. Servers not checked.
+
 ## The restrictions' rows and a shaking slider (2026-12-21, PR #125, L-15)
 
 `47aeda24` on `l15-breaking-rebuild`, clean build, DLL SHA-256

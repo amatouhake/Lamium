@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-15](backlog/done/L-15.md) Breaking and placement restrictions
 - [L-494](backlog/done/L-494.md) Show a shulker box's only item in the corner of its slot
 - [L-493](backlog/done/L-493.md) Swift mining: break blocks fastest with timed re-presses
 - [L-490](backlog/done/L-490.md) Show simulation distance on the maps

@@ -44,7 +44,7 @@ shared component that features register categories into, opened by one
 - Schematic: its current categories, unchanged, as a submenu
 - Block restrictions: restriction shape and height in rows (L-15 decided on
   2026-12-20 not to use a radial menu for them for now:
-  [L-15 Breaking and placement restrictions](backlog/L-15.md))
+  [L-15 Breaking and placement restrictions](backlog/done/L-15.md))
 
 The schematic menu key keeps opening the schematic categories directly.
 Size: medium to large. Risk: medium (input ownership while open, key

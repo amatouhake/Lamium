@@ -174,10 +174,9 @@ from the file); never restate them here.
 6. **Schematic follow-ups:** choose among L-114 3D previews, L-115 entity
    ghosts as models, L-184 inspect ghost data, L-185 instant load, L-186
    ghost legibility and the remaining L-117 schematic name tags.
-7. **Placement/breaking:** L-15 breaking and placement restrictions
-   (view-based shapes and the placement restriction built on PR #125 for
-   0.12.0, check them in game); L-59 held placement's first step (Swift
-   placement) is merged, its second step is L-15's placement restriction.
+7. **Placement/breaking:** both of L-59 held placement's steps are merged and
+   seen in game (Swift placement, L-15's placement restriction); its open
+   question is a Java-like style outside a restriction.
 8. **Research when convenient:** L-79 pumpkin/spyglass frames, L-71 glide
    initiation, L-105 profiling.
    L-105's measured costs in Lamium: L-429 map recording, L-428 Debug
@@ -225,8 +224,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
 - [L-132](backlog/L-132.md) Move while the inventory screen is open (Research): Parked 2026-10-10 after eight trial rounds without smooth movement; resume from Next
 - [L-498](backlog/L-498.md) Sneak placement can still open interactive blocks or pull the player back (Bug / Research): Open; seen in passing during the PR #126 check (2026-12-20), exact steps not isolated
-- [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): First step (Swift placement: one switch, a placement every tick, default off) merged in PR #126 and checked in game; the second step is built as L-15's placement restriction on PR #125, not yet seen in game
-- [L-15](backlog/L-15.md) Breaking and placement restrictions (Ready): slab merges and late eggs passed in game at `ef850154`, the halves, speed and fainter faces at `eeaad523`; the wheel row at `f9cff4d0`; the rows' nesting and the slider wait for a look, then the merge
+- [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): First step (Swift placement: one switch, a placement every tick, default off) merged in PR #126 and checked in game; the second step, L-15's placement restriction, merged in PR #125 and checked in game
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
 - [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
