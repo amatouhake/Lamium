@@ -1,5 +1,6 @@
 #include "features/interaction/PlacementRestriction.h"
 #include "features/interaction/PeriodicInput.h"
+#include "features/interaction/PlacementTrace.h"
 #include "app/Capabilities.h"
 #include "app/PlayerEye.h"
 #include "app/Runtime.h"
@@ -32,6 +33,9 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#ifdef LAMIUM_PLACEMENT_TRACE
+#include <format>
+#endif
 #include <mutex>
 #include <stdexcept>
 
@@ -168,6 +172,15 @@ Takes takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std
         if (states->mTags.contains(std::string(name))) return Takes::Maybe;
     return Takes::No;
 }
+#ifdef LAMIUM_PLACEMENT_TRACE
+// L-15: what each held call was aimed at and why, once per change or placement.
+std::string traceAim, traceLast;
+std::string traceTarget(PlacementTarget const& t) {
+    return std::format("cell {},{},{} by {},{},{} face {} click {:.3f},{:.3f},{:.3f}", t.cell.x, t.cell.y, t.cell.z, t.neighbor.x,
+                       t.neighbor.y, t.neighbor.z, t.face, t.click[0], t.click[1], t.click[2]);
+}
+std::string traceCell(std::optional<overlay::Cell> const& c) { return c ? std::format("{},{},{}", c->x, c->y, c->z) : "none"; }
+#endif
 std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const& region) {
     auto& source = player.getDimensionBlockSource();
     Vec3 const eyePos = playerEye(player);
@@ -188,8 +201,19 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
                        takesHeld(source, at(onFace), held), free(onFace));
     };
     auto aim = aimOf(player, source);
+#ifdef LAMIUM_PLACEMENT_TRACE
+    traceAim = "own none";
+#endif
     if (aim.target) {
         auto const lands = landsIn(aim.target->neighbor, aim.target->face);
+#ifdef LAMIUM_PLACEMENT_TRACE
+        auto const& n = aim.target->neighbor;
+        auto const& c = aim.target->cell;
+        traceAim = std::format("own {} takes {}/{} lands {} or {} allowed {} faceKept {} clicked {} heldBlock {}", traceTarget(*aim.target),
+            static_cast<int>(takesHeld(source, at(n), held, aim.target->face)), static_cast<int>(takesHeld(source, at(c), held)),
+            traceCell(lands.into), traceCell(lands.orInto), lands.allows(allowed), !region.face || aim.target->face == *region.face,
+            placementTrace::blockText(source.getBlock(at(n))), held ? placementTrace::blockText(*held) : "none");
+#endif
         if ((!region.face || aim.target->face == *region.face) && lands.allows(allowed)) {
             aim.target->cell = *lands.into;
             return atHalf(*aim.target, region.upper);
@@ -282,6 +306,19 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestrictionContinue, ll::memory::HookPriority::Hi
         region.reset();
     }
     if (!region) return origin(pos, face, hand, delayScale);
+#ifdef LAMIUM_PLACEMENT_TRACE
+    auto const traced = [&](bool placed) {
+        try {
+            auto const& a = region->anchor;
+            auto text = std::format("L-15 mode {} anchor {},{},{} height {} upper {}; {}; chosen {}", static_cast<int>(region->mode), a.x, a.y,
+                                    a.z, region->height, region->upper, traceAim, target ? traceTarget(*target) : "none");
+            if (!placed && text == traceLast) return;
+            placementTrace::note(text + (placed ? " -> placed" : " -> not placed"));
+            traceLast = std::move(text);
+        } catch (...) {} // Diagnostics must not replace the vanilla result.
+    };
+    if (!target) traced(false);
+#endif
     if (!target) return; // nothing to place inside the region along the view
     bool called = false;
     try {
@@ -291,6 +328,9 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestrictionContinue, ll::memory::HookPriority::Hi
             called = true;
             origin(BlockPos{target->neighbor.x, target->neighbor.y, target->neighbor.z}, target->face, hand, delayScale);
         }
+#ifdef LAMIUM_PLACEMENT_TRACE
+        traced(static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime) != before);
+#endif
         // For the in-game check: whether the redirected call places, and a
         // hold that stays without a placement for a second.
         auto const now = std::chrono::steady_clock::now();
