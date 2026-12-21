@@ -12,6 +12,37 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## What 0.11.0 left unseen, before 0.12.0 (2026-12-22, L-30, L-173, L-249, L-418, L-483, L-485, L-494, L-495)
+
+`19c0fd7d` on `main`, default build, DLL SHA-256
+`d76ad602d967e6fea938561819c4ed0e04f2fb4ca0d98ecbc04053f3a2b82174`,
+1.26.60.05 Dev, by the maintainer. As expected:
+
+- With the feature off, the keys Enlarge the minimap while held, Add a
+  waypoint and Put on / take off the elytra say the feature is off; Fake
+  offhand's right click stays silent.
+- The beacon range key shows a hidden shape again without a second one, and
+  adds the new range beside the old after the pyramid's level changed.
+- Move to feet takes two presses on the Waypoints screen, the world map's side
+  panel and Schematics' Placed tab.
+- Weapon switch fetches a sword from the inventory for a boat or minecart.
+- A shulker box's only item shows in its slot in an ender chest and a hopper.
+- The Ender Dragon's eight boxes fit it while perched and appear and go part by
+  part at the edge of the display distance.
+- Vibrant Visuals: the light beams, the simulated chunks' lines and the
+  restriction region's faces show. A waypoint's beam sometimes turns stronger
+  or fainter all at once (called minor; cause not known). All three also look
+  right with the Arke shader pack.
+- English: Block restrictions, Swift mining, Swift placement and Simulated
+  chunks in the settings and the world map's side panel fit.
+- After the 2026-12-13 refactors: boss bar, scoreboard and chat position and
+  scale, the glint, Enchantment Order's tooltip beside the anvil and the
+  waypoint diamonds as before; start, settings, entering and leaving worlds
+  and quitting as usual.
+
+No result given: other GUI scales and a narrow window for the world map's side
+panel and the HUD layout editor. Servers and Chinese not checked.
+
 ## The restrictions' rows nested, the slider steady (2026-12-21, PR #125, L-15)
 
 `f7340f1d` on `l15-breaking-rebuild`, clean build, DLL SHA-256

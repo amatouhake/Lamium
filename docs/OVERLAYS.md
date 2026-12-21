@@ -322,7 +322,6 @@ fallback.
 
 - A server with nothing to name its data by keeps shapes for the session
   only; there is no in-screen load retry after a failed load.
-- Ender Dragon part boxes are not shown.
 - In-game coverage, graphics modes, resource packs and performance:
   [VALIDATION.md](VALIDATION.md) rows "Shapes (L-13)" and "Chunk borders
   (L-10), Hitboxes (L-11, L-51)".

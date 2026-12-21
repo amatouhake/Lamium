@@ -36,29 +36,33 @@ release. Look at an entry when its feature misbehaves or is changed.
 ### Built after 0.11.0
 
 - Breaking and placement restrictions (L-15; seen through `f7340f1d`
-  2026-12-21 in Japanese), not seen: servers, the other languages.
+  2026-12-21 in Japanese, the rows in English on `19c0fd7d`), not seen:
+  servers, Chinese.
 - Game HUD settings link (L-488; the idle panel's footer link with nothing
   selected, with Game HUD off, the way back and a short screen seen in
   Japanese 2026-12-18, `d1a76ffd`), not seen: the other languages, Pocket UI
   and other GUI scales, servers.
 - Beacon range key (L-173; the aimed and the nearest beacon, the second
   press, Shape rendering off seen in Japanese 2026-12-16, `7db016d4`,
-  `e1ca4c39`), not seen: the other languages, servers, a hidden shape
-  shown again, a level changed between two presses.
+  `e1ca4c39`; a hidden shape shown again and a changed level 2026-12-22,
+  `19c0fd7d`), not seen: the other languages, servers.
 - Ender Dragon part hitboxes (L-30; the eight boxes following it smoothly
-  in flight seen 2026-12-16, `ca37463a`), not seen: the edge of the hitbox
-  distance, perching, servers.
+  in flight seen 2026-12-16, `ca37463a`; perching and the edge of the hitbox
+  distance 2026-12-22, `19c0fd7d`), not seen: servers.
 - Screens' small differences (L-418; names saved as typed, the one-press
   Remove, the switch labels and Sort's feature-off toast seen in Japanese
-  2026-12-16, `7db016d4`, `303ac08f`), not seen: Add waypoint, the minimap
-  keys, Elytra swap and Mass craft with their feature off, Fake offhand's
-  right click staying silent, the labels in the other languages, the
+  2026-12-16, `7db016d4`, `303ac08f`; Add waypoint, the minimap's enlarge key
+  and the elytra key with their feature off and Fake offhand's silent right
+  click 2026-12-22, `19c0fd7d`), not seen: Mass craft's held key with its
+  feature off, the labels in the other languages, the
   failed-save report, the idle-panel click capture.
 - Teleport and Move to feet (L-484, L-485; the screens staying open, the
   message, the panel's two rows and FreeCamera's feet seen in Japanese
-  2026-12-16, `7db016d4`), not seen: the other languages, narrow and
-  docked widths, servers; not asked about by itself: the second press that
-  confirms Move to feet, Schematics' Placed tab included.
+  2026-12-16, `7db016d4`; the second press that confirms Move to feet on all
+  three screens 2026-12-22, `19c0fd7d`), not seen: Chinese, narrow and docked
+  widths, servers.
+- Waypoint light beam in Vibrant Visuals (L-483): sometimes turns stronger or
+  fainter all at once (seen 2026-12-22, `19c0fd7d`; minor, cause not known).
 
 ### Left from 0.11.0
 
