@@ -49,7 +49,7 @@ the default. Breaking and placement share the shape and the Height
 region no longer fills the near rows first). Height reads by direction, not
 by sign (maintainer 2026-12-21): "1 up", "2 down" or "anchor row only" on
 the row, and for a Wall the toast and the status say its depth instead
-("1 farther", "1 nearer", "one block"; `heightWords`). Shapes are saved by name, append only. A
+("1 farther", "1 nearer", "anchor column only"; `heightWords`). Shapes are saved by name, append only. A
 file from before has `breakingMode` instead and loads once
 (`legacyRestrictionMode`): Column as Line, Height band as Layer with
 `breakingBand` as its rows (Height one less), Layer as one row, Plane as
@@ -72,7 +72,10 @@ work, not the allowed region. No Minecraft pointers are stored.
 - With Show region on, the world overlay draws faint faces like a White
   shape, at the set opacity, over the allowed cells around where the player
   aims (the region's cell nearest the aimed block, `RestrictionRegion::nearest`,
-  within five blocks), fading out from two and a half blocks to five and a
+  within five blocks). The center stays while the aim is within two blocks,
+  then follows only as far as needed, and stays when nothing within reach is
+  aimed at (`facesCenter`), so sweeping the view does not make them jump. They
+  are drawn fading out from two and a half blocks to five and a
   half (`edgeFade`) so the region reads as going on past what is drawn
   (maintainer 2026-12-21: around the anchor it looked finite). They fade in
   over 0.15 s from the anchoring press, with no wait, so a tap shows them
@@ -83,8 +86,9 @@ work, not the allowed region. No Minecraft pointers are stored.
   vanilla outline stays visible; a rejected block draws nothing. Under
   Vibrant Visuals the outline is shader-colored and does not fade with the
   faces.
-- The Status element shows the shape and the height (and the axis while
-  anchored) whenever a restriction is on, and
+- The Status element names the restrictions that are on (breaking,
+  placement, the kept face) and shows the shape and the height (and the axis
+  while anchored) whenever one is on, and
   the breaking or placement anchor while a press holds one. Switching the
   element off (Automation status, or Hidden in HUD layout) hides these lines
   too (decided 2026-11-14: Hidden means nothing is drawn); the toggle toast
@@ -250,7 +254,9 @@ not gate other placements. Rules any further placement gate must meet:
   point, reach, the clicked face, the kept face, the first block's half,
   where a click may land),
   the height's words, the shape key and the mining session steps. They do not prove hook or placement behavior.
-- `xmake f --placement_trace=y` (then `xmake`; reset with `=n`):
+- `xmake f --placement_trace=y` (then `xmake`; reset with `=n`): "L-15"
+  lines name each held call's own target, how the blocks there take the held
+  one, where it may land and the click chosen, once per change or placement;
   `features/interaction/PlacementTrace.cpp` logs entry/exit positions and
   return values of `Item::calculatePlacePos` for the local player only, at
   most 200 calls per enable, with increasing IDs that pair entries and exits
