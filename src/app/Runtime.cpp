@@ -310,7 +310,9 @@ bool Runtime::save(Settings value) {
             || settings.interaction.restrictionShape != value.interaction.restrictionShape
             || settings.interaction.restrictionHeight != value.interaction.restrictionHeight) interaction::breaking::reset();
         if (settings.interaction.placement != value.interaction.placement
-            || settings.interaction.restrictionShape != value.interaction.restrictionShape) interaction::placement::reset();
+            || settings.interaction.placementFace != value.interaction.placementFace
+            || settings.interaction.restrictionShape != value.interaction.restrictionShape
+            || settings.interaction.restrictionHeight != value.interaction.restrictionHeight) interaction::placement::reset();
         if (settings.inventory.repeatTrades != value.inventory.repeatTrades) inventory::repeatTrades::cancel();
         settings = value;
         published.store(std::make_shared<Settings const>(settings));

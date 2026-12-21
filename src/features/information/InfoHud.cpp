@@ -1729,10 +1729,9 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
             if (runtime.interaction.breaking) anchor = interaction::breaking::region();
             bool const placing = !anchor && runtime.interaction.placement && (anchor = interaction::placement::region());
             auto modeText = ui::translated("restrictionShape", ui::translated(interaction::restrictionLabels[static_cast<size_t>(mode)]));
-            // The height is breaking's: placement covers one row (L-15).
-            if (runtime.interaction.breaking && !placing)
-                modeText += " | " + ui::translated("restrictionHeight",
-                    anchor ? static_cast<float>(anchor->height) : runtime.interaction.restrictionHeight);
+            // Breaking and placement share the height (maintainer 2026-12-21).
+            modeText += " | " + interaction::breaking::heightText(anchor ? anchor->mode : mode,
+                anchor ? anchor->height : static_cast<int>(runtime.interaction.restrictionHeight));
             if (anchor) {
                 auto axis = anchor->effectiveAxis();
                 modeText += " | " + ui::translated("restrictionAxis",

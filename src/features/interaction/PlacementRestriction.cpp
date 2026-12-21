@@ -14,6 +14,8 @@
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/client/renderer/game/LevelRendererPlayer.h"
+#include "mc/deps/nbt/CompoundTag.h"
+#include "mc/deps/nbt/StringTag.h"
 #include "mc/world/gamemode/GameMode.h"
 #include "mc/world/gamemode/SurvivalMode.h"
 #include "mc/world/item/HandSlot.h"
@@ -27,6 +29,7 @@
 #include "mc/world/phys/AABB.h"
 #include "mc/world/phys/HitResult.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <mutex>
@@ -63,12 +66,16 @@ bool builtOver(BlockSource& region, BlockPos const& pos) {
     auto const& block = region.getBlock(pos);
     return block.getBlockType().canBeBuiltOver(block, region, pos);
 }
-RestrictionRegion regionAt(Player& player, overlay::Cell cell) {
+// The shape and height are breaking's too (maintainer 2026-12-21); the face
+// is kept with Keep to the first face on.
+RestrictionRegion regionAt(Player& player, overlay::Cell cell, unsigned char face, bool upper) {
     auto settings = Runtime::instance().snapshot();
-    // Placement covers one row and a wall one block thick: a layer is the
-    // floor being laid (L-15).
     float const yaw = player.getRotation().z;
-    return {settings->interaction.restrictionShape, cell, viewAxis(yaw), 0, viewSign(yaw)};
+    RestrictionRegion region{settings->interaction.restrictionShape, cell, viewAxis(yaw),
+                             static_cast<int>(settings->interaction.restrictionHeight), viewSign(yaw)};
+    if (settings->interaction.placementFace) region.face = face;
+    region.upper = upper;
+    return region;
 }
 // Where a press's first block goes: the clicked block when it can be built
 // over, otherwise the cell on the clicked face. Empty for an interactive block
@@ -81,10 +88,10 @@ std::optional<overlay::Cell> firstCell(Player& player, BlockPos const& pos, ucha
     if (builtOver(source, pos)) return overlay::Cell{pos.x, pos.y, pos.z};
     return overlay::Cell{pos.x + o[0], pos.y + o[1], pos.z + o[2]};
 }
-void anchorPress(Player& player, overlay::Cell cell) {
+void anchorPress(Player& player, overlay::Cell cell, unsigned char face, bool upper) {
     auto button = periodic::useButton();
     std::lock_guard lock(mutex);
-    anchor.allows(cell, button.held, button.press, [&] { return regionAt(player, cell); });
+    anchor.allows(cell, button.held, button.press, [&] { return regionAt(player, cell, face, upper); });
     if (anchor.anchors() != loggedAnchors) {
         loggedAnchors = anchor.anchors();
         idleSince = std::chrono::steady_clock::now();
@@ -127,35 +134,73 @@ Aim aimOf(Player& player, BlockSource& source) {
     aim.target = PlacementTarget{cell, neighbor, static_cast<unsigned char>(hit.mFacing), click};
     return aim;
 }
+// Vanilla states that count how many of a block share its cell (turtle eggs,
+// sea pickles, candles, petals and leaf litter, snow layers, lichen's faces):
+// a block with one takes one more of its kind into its own cell. The game
+// tells this nowhere else: Item::calculatePlacePos gave the face's cell either
+// way (seen in game 2026-12-21), so these names are the one vanilla list.
+constexpr std::array<std::string_view, 6> addingStates{
+    "turtle_egg_count", "cluster_count", "candles", "growth", "height", "multi_face_direction_bits"};
+// Whether the block at `pos` takes a held block of `held`'s kind into its own
+// cell: a slab of the kind (the double slab is another kind), clicked on its
+// open face when `face` is given (a bottom half's top, a top half's bottom),
+// or a block of the kind that counts its pieces.
+bool takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std::optional<unsigned char> face = std::nullopt) {
+    if (!held) return false;
+    auto const& block = source.getBlock(pos);
+    auto const& type = block.getBlockType();
+    if (&type != &held->getBlockType()) return false;
+    auto const& tags = block.mSerializationId->mTags;
+    auto found = tags.find("states");
+    auto const* states = found == tags.end() ? nullptr : std::get_if<CompoundTag>(&found->second.mTagStorage);
+    if (type.isSlabBlock()) {
+        if (!face) return true;
+        if (*face > 1) return false;
+        if (states)
+            if (auto half = states->mTags.find("minecraft:vertical_half"); half != states->mTags.end())
+                if (auto const* text = std::get_if<StringTag>(&half->second.mTagStorage))
+                    return *face == (static_cast<std::string const&>(*text) == "top" ? 0 : 1);
+        return true;
+    }
+    if (!states) return false;
+    for (auto name : addingStates)
+        if (states->mTags.contains(std::string(name))) return true;
+    return false;
+}
 std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const& region) {
     auto& source = player.getDimensionBlockSource();
     Vec3 const eyePos = playerEye(player);
     std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    // Where the held item lands for a click, as the game works it out: a slab
-    // on a matching slab, an egg on a clutch, a candle on candles go into the
-    // clicked cell, not the one on its face (L-437). Only a click that lands
-    // in the region counts, so nothing outside it changes.
-    auto const& item = player.getSelectedItem();
-    auto lands = [&](overlay::Cell clicked, unsigned char face) -> std::optional<overlay::Cell> {
-        if (!item.mItem) return std::nullopt;
-        uchar side = face;
-        BlockPos pos{clicked.x, clicked.y, clicked.z};
-        item.mItem->calculatePlacePos(item, player, side, pos);
-        return overlay::Cell{pos.x, pos.y, pos.z};
+    // Where the held block lands for a click on `face` of `clicked`: into the
+    // clicked cell when it can be built over or takes the block in (a slab
+    // through its top or bottom, an egg or candle added, L-437), into a block
+    // of its kind on the face that takes it in, else the cell on the face.
+    // Only a click that lands in the region counts, so nothing outside it
+    // changes (maintainer 2026-12-21: slabs and eggs merged outside).
+    Block const* held = player.getSelectedItem().mBlock;
+    auto lands = [&](overlay::Cell clicked, unsigned char face) {
+        BlockPos const pos = at(clicked);
+        if (builtOver(source, pos)) return clicked;
+        if (takesHeld(source, pos, held, face)) return clicked;
+        auto const& o = faceOffsets[face];
+        return overlay::Cell{clicked.x + o[0], clicked.y + o[1], clicked.z + o[2]};
     };
     auto aim = aimOf(player, source);
     if (aim.target) {
         auto const into = lands(aim.target->neighbor, aim.target->face);
-        if (into && *into == aim.target->neighbor && *into != aim.target->cell && region.contains(*into)
-            && !inPlayer(player, *into)) {
-            aim.target->cell = *into; // added to the clicked block, inside the region
-            return aim.target;
+        bool const taken = into != aim.target->cell || takesHeld(source, at(into), held);
+        if (taken) {
+            // Added to a block of its kind: only inside the region, on the kept face.
+            if ((!region.face || aim.target->face == *region.face) && region.contains(into) && !inPlayer(player, into)) {
+                aim.target->cell = into;
+                return atHalf(*aim.target, region.upper);
+            }
+            aim.target.reset();
         }
-        if (!into || *into != aim.target->cell) aim.target.reset();
     }
-    return placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
+    auto target = placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
@@ -164,6 +209,8 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
         },
         aim.target,
         [&](overlay::Cell cell, overlay::Cell neighbor, unsigned char face) { return lands(neighbor, face) == cell; });
+    if (target) target = atHalf(*target, region.upper);
+    return target;
 }
 // The level's hit result and the build context as a press on the target, for
 // the one held call: vanilla then places there with no direction lock, at its
@@ -204,9 +251,12 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestriction##Mode##Start, ll::memory::HookPriorit
     &Mode::$startBuildBlock, void, BlockPos const& pos, uchar face, HandSlot hand) { \
     std::optional<overlay::Cell> cell; \
     Block const* clicked = nullptr; \
+    bool upper = false; \
     try { \
         if (restricted(mPlayer, hand)) cell = firstCell(mPlayer, pos, face); \
         if (cell) clicked = &mPlayer.getDimensionBlockSource().getBlock(pos); \
+        auto const& hit = mPlayer.getLevel().getHitResult(); \
+        upper = upperHalf(face, hit.mType == HitResultType::Tile && hit.mBlock == pos ? hit.mPos.y - static_cast<float>(pos.y) : .5f); \
     } catch (...) { traceLog(caughtBudget, 20, "Placement restriction start threw"); cell.reset(); } \
     origin(pos, face, hand); \
     if (!cell) return; \
@@ -214,7 +264,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestriction##Mode##Start, ll::memory::HookPriorit
         auto& source = mPlayer.getDimensionBlockSource(); \
         BlockPos const there{cell->x, cell->y, cell->z}; \
         if (there != pos && &source.getBlock(pos) != clicked && builtOver(source, there)) cell = overlay::Cell{pos.x, pos.y, pos.z}; \
-        anchorPress(mPlayer, *cell); \
+        anchorPress(mPlayer, *cell, face, upper); \
     } catch (...) { traceLog(caughtBudget, 20, "Placement restriction start threw"); } \
 }
 START_HOOK(GameMode)

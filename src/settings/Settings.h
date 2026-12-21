@@ -43,6 +43,7 @@ struct Settings {
         bool swiftPlacement = false;
         bool breaking = false;
         bool placement = false; // Placement restriction (L-15)
+        bool placementFace = false; // L-15: a held placement keeps to the first click's face
         // Saved, unlike Permanent Sneak: kept through death, dimension
         // changes, world exits and restarts (L-441).
         bool permanentSprint = false;

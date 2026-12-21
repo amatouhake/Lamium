@@ -83,6 +83,7 @@ struct NumericOption {
     std::span<float const> stops{}; // set: the slider's positions, in place of even steps
     bool zeroLast = false; // 0 means "no limit" and is the right end
     std::string_view zero{}; // set: the word 0 shows, a translation key
+    std::string_view negative{}; // set: a value below 0 shows as this key's pattern with the value's size (a direction, not a sign)
     constexpr NumberSteps steps() const { return {minimum, maximum, step, stops, zeroLast}; }
     // The smallest number the row shows: the saved 0 of a "no limit" row is its word, not a number.
     constexpr float smallest() const { return zeroLast ? minimum + step : minimum; }
@@ -343,12 +344,15 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::interaction, &Settings::Interaction::useHeldOnly>("interaction.useHeldOnly", "periodicUse", "fastHeldOnly"),
     toggle<&Settings::interaction, &Settings::Interaction::breaking>("interaction.breaking", "restrictions", "breakingRestriction"),
     toggle<&Settings::interaction, &Settings::Interaction::placement>("interaction.placement", "restrictions", "placementRestriction"),
+    toggle<&Settings::interaction, &Settings::Interaction::placementFace>("interaction.placementFace", "restrictions", "placementFace"),
     choice<&Settings::interaction, &Settings::Interaction::restrictionShape, interaction::restrictionLabels>("interaction.restrictionShape", "restrictions", "restrictionShape"),
     {"interaction.restrictionHeight", "restrictions", "restrictionHeight",
         [](Settings const& s) -> OptionValue { return s.interaction.restrictionHeight; },
         [](Settings& s, int direction) { s.interaction.restrictionHeight += direction; s.normalize(); },
+        // By direction, not by sign (maintainer 2026-12-21): up, down, or the anchor's row alone.
         NumericOption{-interaction::restrictionHeightLimit, interaction::restrictionHeightLimit,
-                      [](Settings& s, float v) { s.interaction.restrictionHeight = v; }, 1}},
+                      [](Settings& s, float v) { s.interaction.restrictionHeight = v; }, 1, 0, nullptr, {}, false,
+                      "restrictionHeight.zero", "restrictionHeight.down"}},
     toggle<&Settings::interaction, &Settings::Interaction::restrictionFaces>("interaction.restrictionFaces", "restrictions", "restrictionFaces"),
     {"interaction.restrictionFacesOpacity", "restrictions", "restrictionFacesOpacity",
         [](Settings const& s) -> OptionValue { return s.interaction.restrictionFacesOpacity; },

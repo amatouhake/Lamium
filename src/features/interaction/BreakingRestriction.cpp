@@ -17,6 +17,7 @@
 #include "mc/client/renderer/game/LevelRendererPlayer.h"
 #include "mc/world/gamemode/GameMode.h"
 #include <chrono>
+#include <exception>
 #include <format>
 #include <mutex>
 #include <string>
@@ -132,6 +133,19 @@ void cycleShape(int steps) {
     auto label = restrictionLabels[static_cast<size_t>(value.interaction.restrictionShape)];
     ui::showMessageToast(ui::translated("restrictionShape", ui::translated(label)));
 }
+std::string heightText(RestrictionMode mode, int height) {
+    auto const words = heightWords(mode, height);
+    float const number = static_cast<float>(words.number);
+    try {
+        if (words.words == words.label) return ui::translated(words.label, number);
+        std::string const pattern = ui::translated(words.label);
+        auto const split = pattern.rfind(": ", pattern.find('{'));
+        std::string const name = split == std::string::npos ? pattern : pattern.substr(0, split);
+        return name + ": " + ui::translated(words.words, number);
+    } catch (std::exception const&) {
+        return {};
+    }
+}
 void stepHeight(int steps) {
     if (!steps) return;
     auto& runtime = Runtime::instance();
@@ -145,7 +159,7 @@ void stepHeight(int steps) {
     // The shape beside it: the key held for the wheel says nothing else (maintainer 2026-12-21).
     auto label = restrictionLabels[static_cast<size_t>(value.interaction.restrictionShape)];
     ui::showMessageToast(ui::translated("restrictionShape", ui::translated(label)) + " | "
-                         + ui::translated("restrictionHeight", value.interaction.restrictionHeight));
+                         + heightText(value.interaction.restrictionShape, static_cast<int>(value.interaction.restrictionHeight)));
 }
 void shapeKeyPressed() { shapeKey.press(); }
 void shapeKeyReleased() {

@@ -1009,9 +1009,10 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 });
         }
         if (restricting) {
-            // Faint faces around the allowed cells near the anchor, for a moment
-            // after a press anchors (L-15); the targeted block is left out so the
-            // vanilla outline stays visible.
+            // Faint faces over the allowed cells around where the player aims,
+            // fading toward their edge so the region reads as going on, for a
+            // moment after a press anchors (L-15); the targeted block is left
+            // out so the vanilla outline stays visible.
             std::optional<std::pair<interaction::RestrictionRegion, float>> shown;
             if (settings->interaction.breaking) shown = interaction::breaking::faces();
             if (!shown && settings->interaction.placement) shown = interaction::placement::faces();
@@ -1023,9 +1024,11 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 thread_local std::optional<interaction::RestrictionRegion> cachedRegion;
                 thread_local std::optional<Cell> cachedTarget;
                 thread_local CellSurface restriction;
+                thread_local Cell restrictionCenter{};
                 thread_local uint64_t restrictionRevision = 0;
                 if (cachedRegion != region || cachedTarget != target || !restrictionRevision) {
-                    auto cells = region.preview(4);
+                    restrictionCenter = region.nearest(target.value_or(region.anchor));
+                    auto cells = region.preview(restrictionCenter, 5);
                     if (target) cells.erase(*target);
                     restriction = cellSurface(cells);
                     ++restrictionRevision;
@@ -1036,6 +1039,9 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 auto [r, g, b] = shapeColor(ShapeColor::White, false);
                 CellStyle style{r, g, b, true};
                 style.opacity = shown->second * settings->interaction.restrictionFacesOpacity / 100;
+                style.fadeCenter = Point{restrictionCenter.x + .5, restrictionCenter.y + .5, restrictionCenter.z + .5};
+                style.fadeInner = 2.5;
+                style.fadeOuter = 5.5;
                 if (restrictionMesh.stale(restrictionRevision, style, material))
                     buildCellMesh(context.mScreenContext, restrictionMesh, restriction.faces, restriction.lines, style, material,
                                   restrictionRevision);

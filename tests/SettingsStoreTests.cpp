@@ -346,14 +346,22 @@ void settingsStoreTests() {
     {
         // L-15: the shape and its height; a file from before has the breaking mode and band.
         auto decoded = decodeSettings(R"({"interaction":{"restrictionShape":"layer","restrictionHeight":-3,
-            "restrictionFaces":false,"restrictionFacesOpacity":40}})");
+            "restrictionFaces":false,"restrictionFacesOpacity":40,"placementFace":true}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == -3
-                  && !decoded.interaction.restrictionFaces && decoded.interaction.restrictionFacesOpacity == 40,
-              "the shape, its height and the faces' switch and opacity load");
+                  && !decoded.interaction.restrictionFaces && decoded.interaction.restrictionFacesOpacity == 40
+                  && decoded.interaction.placementFace,
+              "the shape, its height, the faces' switch and opacity and the kept face load");
+        auto file = std::filesystem::temp_directory_path()
+            / ("lamium-placement-face-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
+        writeSettings(file, decoded);
+        auto loaded = readSettings(file);
+        std::filesystem::remove(file);
+        check(loaded.interaction.placementFace && loaded.interaction.restrictionHeight == -3, "the kept face and the height save");
         Settings const fresh;
         check(fresh.interaction.restrictionShape == interaction::RestrictionMode::Layer && fresh.interaction.restrictionHeight == 0
-                  && !fresh.interaction.placement && fresh.interaction.restrictionFaces && fresh.interaction.restrictionFacesOpacity == 100,
-              "Layer, one row, faces at full opacity and placement restriction off by default");
+                  && !fresh.interaction.placement && !fresh.interaction.placementFace && fresh.interaction.restrictionFaces
+                  && fresh.interaction.restrictionFacesOpacity == 100,
+              "Layer, one row, faces at full opacity, placement restriction and the kept face off by default");
         decoded = decodeSettings(R"({"interaction":{"restrictionShape":"wall","placement":true}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall && decoded.interaction.placement,
               "Wall and the placement restriction switch load");

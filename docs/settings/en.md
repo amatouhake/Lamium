@@ -845,8 +845,9 @@ Breaking and placement: the first block you mine or place sets the region, which
 | Breaking restriction | Off | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Restriction shape picks the shape. |
 | Placement restriction | Off | Holding use with a block, places only inside a region set by the first block you place: where you aim when that spot is inside, otherwise the free spot in the region nearest to it along your view. Turning keeps building without a new press. The pace stays the game's, or Swift placement's. |
 | Restriction shape | Layer | The region's shape, shared by breaking and placement. Line: a straight row from the first block, along the direction you face. Wall: an upright plane through the first block, across the direction you face. Layer: the first block's row. Height adds rows to Line and Layer and thickness to Wall. The key steps the shape when released alone. |
-| Height | +0 rows | Rows added beyond the first block's: up for Line and Layer (down when negative), and a Wall's thickness away from you (toward you when negative). +1 from foot height digs a walking tunnel. Placement uses one row. Holding the shape key, the wheel changes it. Range: -15 to 15 |
-| Show region | On | Draws faint faces over the region once a press has held it for a moment, fading after two seconds or when you let go. |
+| Height | anchor row only | Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it. Range: -15 to 15 |
+| Keep to the first face | Off | While use is held, places only by clicking faces that point the same way as the first click's: top faces for a floor, sides for a wall. Combines with the shape. |
+| Show region | On | While a press holds the region, draws faint faces over it around where you aim, fading out toward the edges, and after two seconds or when you let go. |
 | Region opacity | 100% | How strongly the region's faces are drawn. Range: 10 to 100 |
 
 #### Permanent sneak

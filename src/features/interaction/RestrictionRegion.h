@@ -31,6 +31,12 @@ struct RestrictionRegion {
     // thickens away from the player, or toward them when negative.
     int height = 0;
     int sign = 1; // Wall: +1 when the view at the anchor ran toward the axis' positive end
+    // Placement only: the first click's face, kept for the press with Keep to
+    // the first face on (maintainer 2026-12-21), and whether the first block
+    // took its cell's upper half, so a slab or stair placed from a side keeps
+    // to that half.
+    std::optional<unsigned char> face;
+    bool upper = false;
     bool operator==(RestrictionRegion const&) const = default;
     Axis effectiveAxis() const { return mode == RestrictionMode::Layer ? Axis::Y : axis; }
     static bool within(int value, int from, int64_t extent) {
@@ -48,13 +54,35 @@ struct RestrictionRegion {
         }
         return false;
     }
+    // The region's cell nearest `cell`, which the faces are drawn around: the
+    // region never ends where the player aims away from it.
+    overlay::Cell nearest(overlay::Cell cell) const {
+        auto clampTo = [](int value, int from, int64_t extent) {
+            int64_t const low = std::min<int64_t>(from, from + extent), high = std::max<int64_t>(from, from + extent);
+            return static_cast<int>(std::clamp<int64_t>(value, low, high));
+        };
+        bool const alongX = axis == Axis::X;
+        switch (mode) {
+        case RestrictionMode::Layer: cell.y = clampTo(cell.y, anchor.y, height); break;
+        case RestrictionMode::Line:
+            cell.y = clampTo(cell.y, anchor.y, height);
+            (alongX ? cell.z : cell.x) = alongX ? anchor.z : anchor.x;
+            break;
+        case RestrictionMode::Wall:
+            if (alongX) cell.x = clampTo(cell.x, anchor.x, int64_t(height) * sign);
+            else cell.z = clampTo(cell.z, anchor.z, int64_t(height) * sign);
+            break;
+        }
+        return cell;
+    }
     // Bounded preview only. The actual restriction is not range-limited.
     // Both consumers use contains(), so the displayed cells match enforcement.
-    std::set<overlay::Cell> preview(int radius) const {
+    std::set<overlay::Cell> preview(int radius) const { return preview(anchor, radius); }
+    std::set<overlay::Cell> preview(overlay::Cell center, int radius) const {
         if (radius < 0 || radius > 16) throw std::invalid_argument("Restriction preview radius must be 0..16");
         std::set<overlay::Cell> result;
         for (int dx=-radius;dx<=radius;++dx) for (int dy=-radius;dy<=radius;++dy) for (int dz=-radius;dz<=radius;++dz) {
-            auto x = int64_t(anchor.x)+dx, y = int64_t(anchor.y)+dy, z = int64_t(anchor.z)+dz;
+            auto x = int64_t(center.x)+dx, y = int64_t(center.y)+dy, z = int64_t(center.z)+dz;
             constexpr auto low = int64_t(std::numeric_limits<int>::min())+1;
             constexpr auto high = int64_t(std::numeric_limits<int>::max())-1;
             if (x < low || x > high || y < low || y > high || z < low || z > high) continue;
@@ -94,20 +122,17 @@ private:
     std::optional<RestrictionRegion> anchored;
     unsigned anchorPress = 0, anchorCount = 0;
 };
-// L-15: the region's faces show once a press has held its region for 0.3 s
-// (a short press shows nothing, maintainer 2026-12-21), for two seconds,
-// fading out over the last half second, and over a quarter second once the
-// press is released. Stepped so a fading mesh is rebuilt a few times, not
-// every frame. Returns the opacity, 0 while hidden.
-inline constexpr float facesDelaySeconds = .3f, facesShownSeconds = 2.f, facesFadeSeconds = .5f, facesReleaseSeconds = .25f;
+// L-15: the region's faces fade in from the anchoring press over a moment,
+// so a short press does not flash (no delay, maintainer 2026-12-21), show for
+// two seconds, fading out over the last half second, and over a quarter
+// second once the press is released. Stepped so a fading mesh is rebuilt a
+// few times, not every frame. Returns the opacity, 0 while hidden.
+inline constexpr float facesInSeconds = .15f, facesShownSeconds = 2.f, facesFadeSeconds = .5f, facesReleaseSeconds = .25f;
 inline constexpr int facesFadeSteps = 8;
 inline float facesStep(float left) { return left >= 1 ? 1.f : left <= 0 ? 0.f : std::ceil(left * facesFadeSteps) / facesFadeSteps; }
 inline float facesOpacity(float sinceAnchor, std::optional<float> sinceRelease = std::nullopt) {
-    if (!(sinceAnchor >= facesDelaySeconds)) return 0.f; // NaN hides
-    if (sinceRelease && !(sinceAnchor - *sinceRelease >= facesDelaySeconds)) return 0.f;
-    float const shown = sinceAnchor - facesDelaySeconds;
-    if (shown >= facesShownSeconds) return 0.f;
-    float opacity = facesStep((facesShownSeconds - shown) / facesFadeSeconds);
+    if (!(sinceAnchor >= 0) || sinceAnchor >= facesShownSeconds) return 0.f; // NaN hides
+    float opacity = std::min(facesStep(sinceAnchor / facesInSeconds), facesStep((facesShownSeconds - sinceAnchor) / facesFadeSeconds));
     if (sinceRelease) opacity = std::min(opacity, facesStep(1 - *sinceRelease / facesReleaseSeconds));
     return opacity;
 }
@@ -131,7 +156,7 @@ public:
         auto const sinceRelease = releasedAt ? std::optional<float>(static_cast<float>(now - *releasedAt)) : std::nullopt;
         float const opacity = facesOpacity(static_cast<float>(now - anchoredAt), sinceRelease);
         if (opacity > 0) return std::pair{*shown, opacity};
-        if (releasedAt || now - anchoredAt > facesDelaySeconds + facesShownSeconds) shown.reset();
+        if (releasedAt || now - anchoredAt > facesShownSeconds) shown.reset();
         return std::nullopt;
     }
     void reset() { shown.reset(); releasedAt.reset(); }
@@ -165,6 +190,17 @@ struct PlacementTarget {
 // limit: how far the view reaches, to the aimed point or the game's reach.
 // lands(cell, neighbor, face): a click on that face of the neighbor puts the
 // block into cell (not into the neighbor's own cell, as a slab on a slab).
+// With the region's face set, only faces pointing that way are clicked.
+// Which half of its cell the first click put its block in: a click on a top
+// face places low, on a bottom face high, on a side by the height it hit.
+inline bool upperHalf(unsigned char face, float clickY) { return face == 0 || (face > 1 && clickY > .5f); }
+// A side click moved to the first block's half, so a slab or stair placed
+// from a side keeps to the half the first one took (maintainer 2026-12-21:
+// slabs came out in either half).
+inline PlacementTarget atHalf(PlacementTarget target, bool upper) {
+    if (target.face > 1) target.click[1] = upper ? .75f : .25f;
+    return target;
+}
 struct LandsOnFace {
     bool operator()(overlay::Cell, overlay::Cell, unsigned char) const { return true; }
 };
@@ -172,7 +208,8 @@ template <class Free, class Solid, class Lands = LandsOnFace>
 std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, std::array<double,3> eye,
                                                std::array<double,3> dir, double limit, Free&& free, Solid&& solid,
                                                std::optional<PlacementTarget> const& aimed = std::nullopt, Lands lands = {}) {
-    if (aimed && region.contains(aimed->cell) && free(aimed->cell)) return aimed;
+    auto const faceKept = [&](unsigned char face) { return !region.face || face == *region.face; };
+    if (aimed && faceKept(aimed->face) && region.contains(aimed->cell) && free(aimed->cell)) return aimed;
     double const length = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     if (!(length > 1e-9) || !(limit > 0) || limit > 64) return std::nullopt;
     for (auto& d : dir) d /= length;
@@ -197,7 +234,7 @@ std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, 
                 auto const& o = faceOffsets[d];
                 overlay::Cell const neighbor{cell.x + o[0], cell.y + o[1], cell.z + o[2]};
                 unsigned char const face = d ^ 1; // the neighbor's face toward the cell
-                if (!solid(neighbor) || !lands(cell, neighbor, face)) continue;
+                if (!faceKept(face) || !solid(neighbor) || !lands(cell, neighbor, face)) continue;
                 auto const& f = faceOffsets[face];
                 std::array<float,3> click{.5f + .5f * f[0], .5f + .5f * f[1], .5f + .5f * f[2]};
                 double distance = 0;

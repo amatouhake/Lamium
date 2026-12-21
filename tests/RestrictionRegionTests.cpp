@@ -1,5 +1,6 @@
 #include "features/interaction/RestrictionRegion.h"
 #include "features/interaction/MiningSession.h"
+#include "overlay/CellSurface.h"
 void check(bool,char const*);
 void restrictionRegionTests() {
     using namespace lamium::interaction;
@@ -102,30 +103,72 @@ void restrictionRegionTests() {
               "a support whose click would land elsewhere (a slab merging below) is not used");
         RestrictionRegion above{RestrictionMode::Layer,{0,66,0},Axis::X};
         check(!placementTarget(above, eye, down, 5.7, free, solid), "cells outside the region are never chosen");
+        RestrictionRegion sides = floor;
+        sides.face = 5; // east faces only
+        auto kept = placementTarget(sides, eye, down, 5.7, free, solid);
+        check(kept && kept->face == 5 && kept->cell.x == 1 && kept->neighbor.x == 0,
+              "with the face kept, only faces pointing that way are clicked");
+        check(placementTarget(sides, eye, down, 5.7, free, solid, aimed) != aimed,
+              "the game's target on another face is not used while the face is kept");
+        sides.face = 0;
+        check(!placementTarget(sides, eye, down, 5.7, free, solid), "no face pointing the kept way places nothing");
         check(!placementTarget(floor, eye, std::array<double,3>{0, 0, 0}, 5.7, free, solid)
               && !placementTarget(floor, std::array<double,3>{std::numeric_limits<double>::quiet_NaN(), 0, 0}, down, 5.7, free, solid),
               "an unreadable view places nothing");
     }
 
-    check(facesOpacity(0) == 0 && facesOpacity(.29f) == 0 && facesOpacity(.3f) == 1 && facesOpacity(1.7f) == 1
-          && facesOpacity(2.3f) == 0 && facesOpacity(5) == 0, "the faces show after 0.3 s held, for two seconds");
-    check(facesOpacity(2.05f) == .5f && facesOpacity(2.29f) > 0 && facesOpacity(2.29f) < facesOpacity(1.9f),
+    check(facesOpacity(0) == 0 && facesOpacity(.075f) == .5f && facesOpacity(.15f) == 1 && facesOpacity(1.5f) == 1
+          && facesOpacity(2) == 0 && facesOpacity(5) == 0, "the faces fade in from the press, for two seconds");
+    check(facesOpacity(1.75f) == .5f && facesOpacity(1.99f) > 0 && facesOpacity(1.99f) < facesOpacity(1.6f),
           "the faces fade over the last half second in steps");
-    check(facesOpacity(.5f, .3f) == 0, "a press released before 0.3 s shows nothing");
+    check(facesOpacity(.1f, .05f) > 0 && facesOpacity(.1f, .05f) < 1, "a short press shows the faces faintly");
     check(facesOpacity(1.f, 0) == 1 && facesOpacity(1.125f, .125f) == .5f && facesOpacity(1.3f, .3f) == 0,
           "a release fades the faces over a quarter second");
     check(facesOpacity(std::numeric_limits<float>::quiet_NaN()) == 0, "an unreadable time hides the faces");
     {
         FacesTimer timer;
         RestrictionRegion region{RestrictionMode::Layer,{0,64,0},Axis::Z};
-        check(!timer.at(region, 1, 10.0) && !timer.at(region, 1, 10.2), "no faces in the first 0.3 s");
-        auto shown = timer.at(region, 1, 10.5);
+        check(!timer.at(region, 1, 10.0), "no faces at the very press");
+        auto shown = timer.at(region, 1, 10.2);
         check(shown && shown->first == region && shown->second == 1, "the region's faces show while held");
-        auto fading = timer.at(std::nullopt, 1, 10.6);
-        check(fading && fading->second == 1 && timer.at(std::nullopt, 1, 10.7) && !timer.at(std::nullopt, 1, 10.9)
-              && !timer.at(std::nullopt, 1, 11.0), "after a release the faces fade out, then stay hidden");
-        check(!timer.at(region, 2, 20.0) && !timer.at(std::nullopt, 2, 20.1) && !timer.at(std::nullopt, 2, 20.5),
-              "a short press never shows its faces");
+        auto fading = timer.at(std::nullopt, 1, 10.3);
+        check(fading && fading->second == 1 && timer.at(std::nullopt, 1, 10.4) && !timer.at(std::nullopt, 1, 10.6)
+              && !timer.at(std::nullopt, 1, 10.7), "after a release the faces fade out, then stay hidden");
+        check(!timer.at(region, 2, 20.0) && timer.at(region, 2, 20.05) && timer.at(std::nullopt, 2, 20.1)
+              && !timer.at(std::nullopt, 2, 20.5), "a short press shows its faces for a moment");
+    }
+
+    {
+        RestrictionRegion layer{RestrictionMode::Layer,{0,64,0},Axis::Z,1};
+        check(layer.nearest({40,70,-9}) == Cell{40,65,-9} && layer.nearest({40,64,-9}) == Cell{40,64,-9},
+              "the faces center on the aim, moved into the layer's rows");
+        RestrictionRegion line{RestrictionMode::Line,{0,64,0},Axis::X};
+        check(line.nearest({30,60,5}) == Cell{30,64,0}, "a line's center keeps its row and its fixed side");
+        RestrictionRegion wall{RestrictionMode::Wall,{0,64,0},Axis::Z,2,1};
+        check(wall.nearest({7,90,9}) == Cell{7,90,2} && wall.nearest({7,90,-4}) == Cell{7,90,0}, "a wall's center stays in its depth");
+        auto around = layer.preview({40,64,40}, 1);
+        check(around.size() == 18 && around.contains({41,65,39}) && !around.contains({0,64,0}), "the preview lies around its center");
+    }
+    check(upperHalf(1, .9f) == false && upperHalf(0, .1f) && upperHalf(3, .75f) && !upperHalf(3, .5f) && !upperHalf(5, .25f),
+          "a top face places low, a bottom face high, a side by the height it was hit");
+    {
+        PlacementTarget sideClick{{1,64,0},{0,64,0},5,{1.f,.5f,.5f}}, topClick{{0,65,0},{0,64,0},1,{.5f,1.f,.5f}};
+        check(atHalf(sideClick, true).click[1] == .75f && atHalf(sideClick, false).click[1] == .25f
+              && atHalf(topClick, true) == topClick, "a side click keeps the first block's half; a top click is left");
+    }
+    check(heightWords(RestrictionMode::Layer, 2).words == "restrictionHeight" && heightWords(RestrictionMode::Layer, 2).number == 2
+          && heightWords(RestrictionMode::Line, -3).words == "restrictionHeight.down" && heightWords(RestrictionMode::Line, -3).number == 3
+          && heightWords(RestrictionMode::Layer, 0).words == "restrictionHeight.zero"
+          && heightWords(RestrictionMode::Wall, 1).label == "restrictionDepth" && heightWords(RestrictionMode::Wall, -1).words == "restrictionDepth.near"
+          && heightWords(RestrictionMode::Wall, 0).words == "restrictionDepth.zero",
+          "a height reads by direction, a wall's as its depth");
+    {
+        using lamium::overlay::Point;
+        using lamium::overlay::edgeFade;
+        Point center{.5, 64.5, .5};
+        check(edgeFade({.5, 64.5, 2.5}, center, 2.5, 5.5) == 1 && edgeFade({.5, 64.5, 6.5}, center, 2.5, 5.5) == 0
+              && edgeFade({.5, 64.5, 4.5}, center, 2.5, 5.5) > 0 && edgeFade({.5, 64.5, 4.5}, center, 2.5, 5.5) < 1,
+              "a mark is whole near its center and fades out toward its edge");
     }
 
     ShapeKey key;

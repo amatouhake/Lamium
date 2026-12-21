@@ -250,6 +250,7 @@ inline std::optional<input::Action> optionAction(std::string_view option) {
     if (option == "interaction.breaking") return input::Action::BreakingRestriction;
     if (option == "interaction.placement") return input::Action::PlacementRestriction;
     if (option == "interaction.restrictionFaces") return input::Action::RestrictionFaces;
+    if (option == "interaction.placementFace") return input::Action::PlacementFace;
     if (option == "interaction.attackMode") return input::Action::CycleAttackMode;
     if (option == "interaction.useMode") return input::Action::CycleUseMode;
     if (option == "interaction.attackHeldOnly") return input::Action::AttackHeldOnly;
@@ -374,6 +375,7 @@ inline constexpr auto rowsUnder = std::to_array<RowUnder>({
     {"interaction.restrictionShape", "interaction.placement", "interaction.breaking"},
     {"interaction.restrictionHeight", "interaction.placement", "interaction.breaking"},
     {"interaction.restrictionFacesOpacity", "interaction.restrictionFaces"},
+    {"interaction.placementFace", "interaction.placement"},
     {"minimapzoomin", "map.zoom"}, {"minimapzoomout", "map.zoom"},
     {"freecameraspeedup", "camera.freeCameraSpeed"}, {"freecameraspeeddown", "camera.freeCameraSpeed"},
 });
@@ -817,6 +819,10 @@ std::string optionValueText(settings::Option const& option, settings::OptionValu
         if (auto number = std::get_if<float>(&value)) {
             // A 0 that is not a quantity says what it does: no limit, or the row does nothing (L-469).
             if (option.numeric && !option.numeric->zero.empty() && *number == 0) return std::string(translate(option.numeric->zero));
+            if (option.numeric && !option.numeric->negative.empty() && *number < 0) {
+                float const size = -*number;
+                return std::vformat(std::string(translate(option.numeric->negative)), std::make_format_args(size));
+            }
             if (option.numeric && option.numeric->names)
                 return std::string(translate(option.numeric->names[static_cast<size_t>(
                     std::clamp(std::lround(*number - option.numeric->minimum), 0L,

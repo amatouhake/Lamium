@@ -138,6 +138,7 @@ Json encode(Settings const& settings) {
                          {"swiftPlacement", settings.interaction.swiftPlacement},
                          {"breaking", settings.interaction.breaking},
                          {"placement", settings.interaction.placement},
+                         {"placementFace", settings.interaction.placementFace},
                          {"permanentSprint", settings.interaction.permanentSprint},
                          {"edgeGuard", settings.interaction.edgeGuard},
                          {"edgeMargin", settings.interaction.edgeMargin},
@@ -450,6 +451,7 @@ Settings decodeSettings(std::string_view text) {
         value.interaction.swiftMining = settingsValue(options, "swiftMining", value.interaction.swiftMining);
         value.interaction.swiftPlacement = settingsValue(options, "swiftPlacement", value.interaction.swiftPlacement);
         value.interaction.placement = settingsValue(options, "placement", value.interaction.placement);
+        value.interaction.placementFace = settingsValue(options, "placementFace", value.interaction.placementFace);
         value.interaction.breaking = settingsValue(options, "breaking", value.interaction.breaking);
         value.interaction.permanentSprint = settingsValue(options, "permanentSprint", value.interaction.permanentSprint);
         value.interaction.edgeGuard = settingsValue(options, "edgeGuard", value.interaction.edgeGuard);

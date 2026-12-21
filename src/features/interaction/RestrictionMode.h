@@ -12,6 +12,18 @@ inline constexpr std::array<std::string_view,3> restrictionNames{"line","wall","
 inline constexpr std::array<std::string_view,3> restrictionLabels{"mode.line","mode.wall","mode.layer"};
 // The height beyond the first block's row reaches this far either way.
 inline constexpr int restrictionHeightLimit = 15;
+// How a height reads in the toast and the status (maintainer 2026-12-21): by
+// direction, not by sign. label: the key whose "Name: ..." pattern names it
+// and shows a positive value; words: the key of the value's words, the label
+// itself when positive; number: the size to format.
+struct HeightWords { std::string_view label, words; int number; };
+inline HeightWords heightWords(RestrictionMode mode, int height) {
+    bool const wall = mode == RestrictionMode::Wall;
+    std::string_view const label = wall ? "restrictionDepth" : "restrictionHeight";
+    if (height == 0) return {label, wall ? "restrictionDepth.zero" : "restrictionHeight.zero", 0};
+    if (height < 0) return {label, wall ? "restrictionDepth.near" : "restrictionHeight.down", -height};
+    return {label, label, height};
+}
 // A breaking mode saved by 0.11.0 or earlier (interaction.breakingMode).
 // Plane became Wall, Column became Line, and Height band became Layer with
 // its rows.

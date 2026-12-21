@@ -318,7 +318,8 @@ void settingsRowsTests() {
         // 0 for "not declared", else which of the three the row's 0 is.
         enum { Undeclared, NoLimit, DoesNothing, Quantity, NoZero };
         auto zeroKind = [&](std::string_view id, settings::NumericOption const& range) {
-            if (range.minimum != 0) return !range.zeroLast && range.zero.empty() ? NoZero : Undeclared;
+            // A range across 0 may name its middle (the restriction height's anchor row).
+            if (range.minimum != 0) return !range.zeroLast && (range.zero.empty() || range.minimum < 0) ? NoZero : Undeclared;
             if (range.zeroLast) return range.zero.empty() ? Undeclared : NoLimit;
             if (!range.zero.empty()) return DoesNothing;
             return listed(id) ? Quantity : Undeclared;
@@ -357,6 +358,11 @@ void settingsRowsTests() {
               && zeroKind("made.upRange", {4, 64, nullptr, 1, 0, nullptr, {}, false, "number.never"}) == Undeclared
               && zeroKind("made.upRange", {4, 64, nullptr, 1}) == NoZero,
               "check 2 fails a 4 % step, an unclassified 0 and a word on a row that never shows 0");
+        {
+            auto const& height = *settings::find("interaction.restrictionHeight");
+            check(english(height, 0) == "anchor row only" && english(height, 2) == "2 up" && english(height, -3) == "3 down",
+                  "the restriction height reads by direction, not by sign");
+        }
         check(percents == 28 && unlimited == 2 && never == 1, "28 percent rows, two that end in no limit and one whose 0 keeps");
         check(ui::translations::find("number.unlimited", "ja_JP") == "無制限" && ui::translations::find("number.never", "ja_JP") == "消さない"
               && ui::translations::find("number.unlimited", "zh_CN") == "无限制" && ui::translations::find("number.unlimited", "zh_TW") == "無限制"
