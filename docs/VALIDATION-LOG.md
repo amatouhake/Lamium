@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Held placement's repeated calls found in a trace; steady faces checked (2026-12-21, PR #125, L-15)
+
+`3e7c443c` on `l15-breaking-rebuild`, trace build (`placement_trace`), DLL
+SHA-256 `bddceae9e13221fd97db59fdc6bcbd00709b0727e54477b52133973f5ff66c62`,
+1.26.60.05 Dev, Swift placement on at 1 tick, by the maintainer. The faults
+were reproduced and the log says why. The game made up to eight held calls
+in one tick, all with the hit result from before the first: a slab placed
+from a side took a second one from the same click, and one tick added three
+turtle eggs. A slab aimed at through its open face in the region doubled in
+the next tick. Every sent click was the chosen one and side clicks kept the
+first block's half, so the click position was not the cause. No merge outside
+the region appears in this log. Eggs came late because a clutch aimed at from
+above was refused until the view reached its side: the new egg might have gone
+on top, its room not being read. A click on the ground under a clutch was
+refused by the game. As expected: the faces stay steadier than before, and the
+Status element names the restrictions before a press. Remark: pressing again
+often makes the faces restless. Not looked at: a Wall's zero depth wording.
+Servers not checked.
+
 ## Keep to the first face and the shared height checked in game (2026-12-21, PR #125, L-15)
 
 `30d26e9` on `l15-breaking-rebuild` (CI build of PR #125, artifact

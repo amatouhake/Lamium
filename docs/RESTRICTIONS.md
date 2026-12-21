@@ -82,7 +82,9 @@ work, not the allowed region. No Minecraft pointers are stored.
   faintly instead of flashing (maintainer 2026-12-21: waiting 0.3 s made
   them hard to follow), show for two seconds, fading over the last half
   second in eight steps; a release fades them over a quarter second
-  (`facesOpacity`, `FacesTimer`). The targeted block is left out so the
+  (`facesOpacity`, `FacesTimer`). A new press over the same cells while they
+  still show carries them on instead of fading in anew (`sameCells`,
+  maintainer 2026-12-21). The targeted block is left out so the
   vanilla outline stays visible; a rejected block draws nothing. Under
   Vibrant Visuals the outline is shader-colored and does not fade with the
   faces.
@@ -122,15 +124,24 @@ work, not the allowed region. No Minecraft pointers are stored.
   view, before the aimed point (or within reach), nearest that point, with a
   solid, non-interactive neighbor to click (`placementTarget`, pure,
   tested). An interactive block hit without sneaking gives no own target.
+- One placement a tick: the game runs a tick's held calls together, up to
+  eight seen, all with the hit result from before the first, so later ones
+  would merge into the block just placed (seen 2026-12-21). The press's own
+  placement counts as its tick's.
+- A held slab never merges into another, inside the region either; a press
+  does, as vanilla (maintainer 2026-12-21: the crosshair rests on the slab
+  just placed, and a floor of slabs doubled).
 - Every click is checked for where the held block lands. A block of the held
   kind takes it into its own cell: a slab of the kind through its open face
   (a bottom half's top, a top half's bottom, read from its vertical half; the
   double slab is another kind), or a block of the kind with a vanilla state
   that counts its pieces (`turtle_egg_count`, `cluster_count`, `candles`,
   `growth`, `height`, `multi_face_direction_bits`: eggs, sea pickles,
-  candles, petals and leaf litter, snow layers, lichen), clicked or on the
-  clicked face. A counting block takes one only while it has room, which is
-  not read, so a click on one may land in it or on its face (`landing`). A
+  candles, petals and leaf litter, snow layers, lichen), when clicked itself.
+  A counting block takes one only while its count is below the value listed
+  with its state's name; a full one sends the new one onto the clicked face.
+  Lichen's room is not read, so a click on it may land in either (`landing`).
+  A
   click counts only when every cell it may go into is in the region and not
   the player's own, so nothing outside it changes (L-437); the fallback also
   needs the click to fill the cell it chose, so a slab's open top below a
@@ -310,11 +321,8 @@ v26.51.3 event source for API semantics only):
 - Edge guard: slippery blocks slide further than the guard expects.
 - PR #125 in game (maintainer 2026-12-21; VALIDATION-LOG.md): `40d367a`
   passed; `30d26e9` passed Keep to the first face, Height for placement and
-  its words. Open at `30d26e9`: slabs still merge outside the region and
-  come out in either half; turtle eggs added inside the region sometimes go
-  in a second late; the faces following the aim look restless; the Status
-  element does not say which restrictions are on until a press. Leads and
-  the logs to take: [L-15](backlog/L-15.md) Next.
+  its words; `3e7c443c` traced the slab and egg faults. To check: their
+  fixes ([L-15](backlog/L-15.md) Next).
 - Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking and placement
   restrictions, view-based shapes (L-15)" and "Edge guard (L-40,
   L-160..L-162)".
