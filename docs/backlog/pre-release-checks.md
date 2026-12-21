@@ -36,8 +36,8 @@ release. Look at an entry when its feature misbehaves or is changed.
 ### Built after 0.11.0
 
 - Breaking and placement restrictions (L-15; seen through `f7340f1d`
-  2026-12-21 in Japanese, the rows in English on `19c0fd7d`), not seen:
-  servers, Chinese.
+  2026-12-21 in Japanese, the rows in English on `19c0fd7d`; basic cases on
+  a server 2026-12-22), not seen: servers beyond that, Chinese.
 - Game HUD settings link (L-488; the idle panel's footer link with nothing
   selected, with Game HUD off, the way back and a short screen seen in
   Japanese 2026-12-18, `d1a76ffd`), not seen: the other languages, Pocket UI

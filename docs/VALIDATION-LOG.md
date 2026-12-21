@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Restrictions, Swift mining and Swift placement on a server (2026-12-22, L-15, L-59, L-493)
+
+By the maintainer, on a server (which one and the build were not named; the
+Dev instance had `2db7f1e1`). Basic cases only: Placement restriction, Breaking
+restriction, Swift placement and Swift mining worked without a problem as far
+as tried. Not itemized: the shapes, held placement's edge cases, high latency,
+a server that refuses or limits fast breaking or placing.
+
 ## The action helpers' order (2026-12-22, L-340)
 
 `2db7f1e1` on `main`, default build, DLL SHA-256
