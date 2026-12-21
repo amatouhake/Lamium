@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The shape key and wheel in the settings checked (2026-12-21, PR #125, L-15)
+
+`f9cff4d0` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`87c0b728c5242b3090079bd7cafa9d51c3c61edbeccbc949309ffc2760fcfd50`,
+1.26.60.05 Dev, by the maintainer. As expected: the read-only row "Change the
+height" shows the shape key as bound and the wheel, also in Hotkeys, where
+Find by key finds it. Remark: it stood far from Height and Restriction shape.
+
 ## Slab halves, Swift placement's speed and the fainter region checked (2026-12-21, PR #125, L-15)
 
 `eeaad523` on `l15-breaking-rebuild`, clean build, DLL SHA-256
