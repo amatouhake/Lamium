@@ -146,6 +146,12 @@ void restrictionRegionTests() {
         check(line.nearest({30,60,5}) == Cell{30,64,0}, "a line's center keeps its row and its fixed side");
         RestrictionRegion wall{RestrictionMode::Wall,{0,64,0},Axis::Z,2,1};
         check(wall.nearest({7,90,9}) == Cell{7,90,2} && wall.nearest({7,90,-4}) == Cell{7,90,0}, "a wall's center stays in its depth");
+        check(facesCenter(layer, std::nullopt, Cell{9,70,9}) == Cell{9,65,9} && facesCenter(layer, std::nullopt, std::nullopt) == Cell{0,64,0},
+              "the faces start around the aim, or the anchor with no aim");
+        check(facesCenter(layer, Cell{5,64,5}, Cell{7,64,3}) == Cell{5,64,5}, "a small move of the aim leaves the faces in place");
+        check(facesCenter(layer, Cell{5,64,5}, Cell{9,64,5}) == Cell{7,64,5}, "past the slack the faces follow only as far as needed");
+        check(facesCenter(layer, Cell{5,64,5}, std::nullopt) == Cell{5,64,5}, "with nothing aimed at the faces stay");
+        check(facesCenter(line, Cell{5,64,0}, Cell{40,70,9}) == Cell{38,64,0}, "the followed center stays in the region");
         auto around = layer.preview({40,64,40}, 1);
         check(around.size() == 18 && around.contains({41,65,39}) && !around.contains({0,64,0}), "the preview lies around its center");
     }

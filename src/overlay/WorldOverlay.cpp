@@ -1027,7 +1027,15 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 thread_local Cell restrictionCenter{};
                 thread_local uint64_t restrictionRevision = 0;
                 if (cachedRegion != region || cachedTarget != target || !restrictionRevision) {
-                    restrictionCenter = region.nearest(target.value_or(region.anchor));
+                    // Past the player's reach nothing is aimed at: the center stays (L-15).
+                    std::optional<Cell> aimed;
+                    if (target) {
+                        double const dx = hit.mPos.x - hit.mStartPos.x, dy = hit.mPos.y - hit.mStartPos.y, dz = hit.mPos.z - hit.mStartPos.z;
+                        double const reach = player->getPickRange();
+                        if (dx * dx + dy * dy + dz * dz <= reach * reach) aimed = target;
+                    }
+                    restrictionCenter = interaction::facesCenter(
+                        region, cachedRegion == region ? std::optional(restrictionCenter) : std::nullopt, aimed);
                     auto cells = region.preview(restrictionCenter, 5);
                     if (target) cells.erase(*target);
                     restriction = cellSurface(cells);

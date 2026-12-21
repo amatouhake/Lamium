@@ -92,6 +92,20 @@ struct RestrictionRegion {
         return result;
     }
 };
+// Where the faces are drawn around: the cell aimed at, moved into the region.
+// It stays while the aim is within `slack` cells and then follows only as far
+// as needed, and stays when nothing within reach is aimed at, so sweeping the
+// view does not make the faces jump (L-15).
+inline overlay::Cell facesCenter(RestrictionRegion const& region, std::optional<overlay::Cell> before,
+                                 std::optional<overlay::Cell> aimed, int slack = 2) {
+    if (!aimed) return region.nearest(before.value_or(region.anchor));
+    auto const to = region.nearest(*aimed);
+    if (!before) return to;
+    auto follow = [slack](int from, int target) {
+        return static_cast<int>(std::clamp<int64_t>(from, int64_t(target) - slack, int64_t(target) + slack));
+    };
+    return region.nearest({follow(before->x, to.x), follow(before->y, to.y), follow(before->z, to.z)});
+}
 // L-15: the region lives for one press of the attack button. The first block
 // mined in a press anchors it; a release or a new press ends it.
 class PressAnchor {
