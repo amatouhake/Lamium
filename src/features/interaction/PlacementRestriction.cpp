@@ -133,15 +133,16 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    // A block of the held kind may take the new one into its own cell (a slab
-    // on a slab): clicked outside the region, it would change a block there.
+    // A held slab clicked on the top or bottom of a slab of its kind merges
+    // into it (EdgeGuard.cpp): outside the region that changes a block there.
+    // The fallback does not know the face, so it never clicks such a slab.
     auto const& item = player.getSelectedItem();
-    BlockType const* held = item.mBlock ? &item.mBlock->getBlockType() : nullptr;
+    BlockType const* held = item.mBlock && item.mBlock->getBlockType().isSlabBlock() ? &item.mBlock->getBlockType() : nullptr;
     auto mergesOutside = [&](overlay::Cell c) {
         return held && !region.contains(c) && &source.getBlock(at(c)).getBlockType() == held;
     };
     auto aim = aimOf(player, source);
-    if (aim.target && mergesOutside(aim.target->neighbor)) aim.target.reset();
+    if (aim.target && aim.target->face <= 1 && mergesOutside(aim.target->neighbor)) aim.target.reset();
     return placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
         [&](overlay::Cell c) {

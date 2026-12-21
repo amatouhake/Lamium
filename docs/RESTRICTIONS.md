@@ -104,8 +104,9 @@ work, not the allowed region. No Minecraft pointers are stored.
   view, before the aimed point (or within reach), nearest that point, with a
   solid, non-interactive neighbor to click (`placementTarget`, pure,
   tested). An interactive block hit without sneaking gives no own target,
-  and a block of the held kind outside the region is never clicked, as the
-  new block may merge into it (a slab on a slab).
+  and a held slab never clicks the top or bottom of a slab of its kind
+  outside the region, as it would merge into it (the fallback never clicks
+  such a slab at all).
   For that one call the level's hit
   result and the build context read as a fresh click on that neighbor's face
   centre, then are put back, as Placement assist does: no direction lock
