@@ -163,10 +163,15 @@ struct PlacementTarget {
 // free(cell): nothing there to keep (air or a block built over) and not the
 // player's own space. solid(cell): a block that can be clicked to place on.
 // limit: how far the view reaches, to the aimed point or the game's reach.
-template <class Free, class Solid>
+// lands(cell, neighbor, face): a click on that face of the neighbor puts the
+// block into cell (not into the neighbor's own cell, as a slab on a slab).
+struct LandsOnFace {
+    bool operator()(overlay::Cell, overlay::Cell, unsigned char) const { return true; }
+};
+template <class Free, class Solid, class Lands = LandsOnFace>
 std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, std::array<double,3> eye,
                                                std::array<double,3> dir, double limit, Free&& free, Solid&& solid,
-                                               std::optional<PlacementTarget> const& aimed = std::nullopt) {
+                                               std::optional<PlacementTarget> const& aimed = std::nullopt, Lands lands = {}) {
     if (aimed && region.contains(aimed->cell) && free(aimed->cell)) return aimed;
     double const length = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     if (!(length > 1e-9) || !(limit > 0) || limit > 64) return std::nullopt;
@@ -191,8 +196,8 @@ std::optional<PlacementTarget> placementTarget(RestrictionRegion const& region, 
             for (unsigned char d = 0; d < 6; ++d) {
                 auto const& o = faceOffsets[d];
                 overlay::Cell const neighbor{cell.x + o[0], cell.y + o[1], cell.z + o[2]};
-                if (!solid(neighbor)) continue;
                 unsigned char const face = d ^ 1; // the neighbor's face toward the cell
+                if (!solid(neighbor) || !lands(cell, neighbor, face)) continue;
                 auto const& f = faceOffsets[face];
                 std::array<float,3> click{.5f + .5f * f[0], .5f + .5f * f[1], .5f + .5f * f[2]};
                 double distance = 0;

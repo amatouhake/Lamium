@@ -97,14 +97,6 @@ std::optional<RestrictionRegion> current() {
     anchor.follow(button.held, button.press);
     return anchor.region();
 }
-// A block whose collision box is its whole cell.
-bool fillsCell(Block const& block, BlockSource& source, BlockPos const& pos) {
-    AABB const box = block.getBlockType().getCollisionShape(block, source, pos, {});
-    auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
-    return near(box.min.x, static_cast<float>(pos.x)) && near(box.min.y, static_cast<float>(pos.y))
-        && near(box.min.z, static_cast<float>(pos.z)) && near(box.max.x, static_cast<float>(pos.x + 1))
-        && near(box.max.y, static_cast<float>(pos.y + 1)) && near(box.max.z, static_cast<float>(pos.z + 1));
-}
 // The cells the player stands in take no block.
 bool inPlayer(Player& player, overlay::Cell cell) {
     auto const& box = player.getAABB();
@@ -141,33 +133,36 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    // A block of the held kind that does not fill its cell may take the new
-    // one into its own cell (a slab on a slab, an egg or candle added, L-437):
-    // clicked outside the region, that changes a block there. A slab takes it
-    // only through its top or bottom; the fallback does not know the face, so
-    // it never clicks such a block. A full block of the kind (stone on stone)
-    // is an ordinary support.
+    // Where the held item lands for a click, as the game works it out: a slab
+    // on a matching slab, an egg on a clutch, a candle on candles go into the
+    // clicked cell, not the one on its face (L-437). Only a click that lands
+    // in the region counts, so nothing outside it changes.
     auto const& item = player.getSelectedItem();
-    BlockType const* held = item.mBlock ? &item.mBlock->getBlockType() : nullptr;
-    auto mergesOutside = [&](overlay::Cell c, std::optional<unsigned char> face) {
-        if (!held || region.contains(c)) return false;
-        auto const pos = at(c);
-        auto const& block = source.getBlock(pos);
-        auto const& type = block.getBlockType();
-        if (&type != held || type.mSolid || fillsCell(block, source, pos)) return false;
-        return !(type.isSlabBlock() && face && *face > 1);
+    auto lands = [&](overlay::Cell clicked, unsigned char face) -> std::optional<overlay::Cell> {
+        if (!item.mItem) return std::nullopt;
+        uchar side = face;
+        BlockPos pos{clicked.x, clicked.y, clicked.z};
+        item.mItem->calculatePlacePos(item, player, side, pos);
+        return overlay::Cell{pos.x, pos.y, pos.z};
     };
     auto aim = aimOf(player, source);
-    if (aim.target && mergesOutside(aim.target->neighbor, aim.target->face)) aim.target.reset();
+    if (aim.target) {
+        auto const into = lands(aim.target->neighbor, aim.target->face);
+        if (into && *into == aim.target->neighbor && *into != aim.target->cell && region.contains(*into)) {
+            aim.target->cell = *into; // added to the clicked block, inside the region
+            return aim.target;
+        }
+        if (!into || *into != aim.target->cell) aim.target.reset();
+    }
     return placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
             auto const& block = source.getBlock(pos);
-            return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock()
-                && !mergesOutside(c, std::nullopt);
+            return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock();
         },
-        aim.target);
+        aim.target,
+        [&](overlay::Cell cell, overlay::Cell neighbor, unsigned char face) { return lands(neighbor, face) == cell; });
 }
 // The level's hit result and the build context as a press on the target, for
 // the one held call: vanilla then places there with no direction lock, at its

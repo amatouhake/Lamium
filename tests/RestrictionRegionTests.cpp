@@ -96,6 +96,10 @@ void restrictionRegionTests() {
         PlacementTarget outside{{1,65,0},{1,64,0},1,{.5f,1.f,.5f}};
         auto fallback = placementTarget(floor, eye, down, 5.7, free, solid, outside);
         check(fallback && fallback->cell.y == 64, "a game target outside the region falls back to the region along the view");
+        auto noTop = [](Cell cell, Cell neighbor, unsigned char) { return neighbor.y != cell.y - 1; };
+        auto side = placementTarget(floor, eye, down, 5.7, free, solid, std::nullopt, noTop);
+        check(side && side->neighbor.y == side->cell.y,
+              "a support whose click would land elsewhere (a slab merging below) is not used");
         RestrictionRegion above{RestrictionMode::Layer,{0,66,0},Axis::X};
         check(!placementTarget(above, eye, down, 5.7, free, solid), "cells outside the region are never chosen");
         check(!placementTarget(floor, eye, std::array<double,3>{0, 0, 0}, 5.7, free, solid)

@@ -104,11 +104,11 @@ work, not the allowed region. No Minecraft pointers are stored.
   view, before the aimed point (or within reach), nearest that point, with a
   solid, non-interactive neighbor to click (`placementTarget`, pure,
   tested). An interactive block hit without sneaking gives no own target,
-  and a block of the held kind outside the region that does not fill its
-  cell is never clicked, as the new block may go into its cell (a slab on a
-  slab through its top or bottom, an egg or candle added); the fallback,
-  which does not know the face, never uses such a block as support. A full
-  block of the kind (stone on stone) is an ordinary support.
+  and every click is checked with the game's own `Item::calculatePlacePos`
+  for the held item: a click whose block would go into the clicked cell
+  instead (a slab on a matching slab, an egg on a clutch, a candle on
+  candles, L-437) counts only when that cell is in the region, so nothing
+  outside it changes.
   For that one call the level's hit
   result and the build context read as a fresh click on that neighbor's face
   centre, then are put back, as Placement assist does: no direction lock
