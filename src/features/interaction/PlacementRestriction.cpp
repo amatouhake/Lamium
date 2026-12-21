@@ -202,7 +202,12 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
             return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock();
         },
         std::nullopt,
-        [&](overlay::Cell, overlay::Cell neighbor, unsigned char face) { return landsIn(neighbor, face).allows(allowed); });
+        // The fallback fills the cell it chose: a click that may merge instead
+        // (a slab's open top below a gap) leaves the gap empty.
+        [&](overlay::Cell cell, overlay::Cell neighbor, unsigned char face) {
+            auto const lands = landsIn(neighbor, face);
+            return lands.into == cell && !lands.orInto && lands.allows(allowed);
+        });
     if (target) target = atHalf(*target, region.upper);
     return target;
 }

@@ -128,7 +128,9 @@ work, not the allowed region. No Minecraft pointers are stored.
   clicked face. A counting block takes one only while it has room, which is
   not read, so a click on one may land in it or on its face (`landing`). A
   click counts only when every cell it may go into is in the region and not
-  the player's own, so nothing outside it changes (L-437). The game
+  the player's own, so nothing outside it changes (L-437); the fallback also
+  needs the click to fill the cell it chose, so a slab's open top below a
+  gap is not used to fill the gap. The game
   tells this nowhere else: `Item::calculatePlacePos` gave the face's cell
   either way (seen in game 2026-12-21), hence the one named list of state
   names. Glass panes, fences and other blocks of the kind without such a
