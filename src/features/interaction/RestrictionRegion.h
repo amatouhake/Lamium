@@ -54,6 +54,16 @@ struct RestrictionRegion {
         }
         return false;
     }
+    // Whether both allow the same cells, whichever block of them anchored.
+    bool sameCells(RestrictionRegion const& other) const {
+        if (mode != other.mode || height != other.height) return false;
+        if (mode == RestrictionMode::Layer) return anchor.y == other.anchor.y;
+        if (axis != other.axis) return false;
+        bool const alongX = axis == Axis::X;
+        if (mode == RestrictionMode::Line)
+            return anchor.y == other.anchor.y && (alongX ? anchor.z == other.anchor.z : anchor.x == other.anchor.x);
+        return (height == 0 || sign == other.sign) && (alongX ? anchor.x == other.anchor.x : anchor.z == other.anchor.z);
+    }
     // The region's cell nearest `cell`, which the faces are drawn around: the
     // region never ends where the player aims away from it.
     overlay::Cell nearest(overlay::Cell cell) const {
@@ -160,8 +170,13 @@ public:
         if (anchors != seen) {
             seen = anchors;
             if (region) {
+                // Pressed again over the same cells while they still show: carry
+                // on from there instead of fading in anew (maintainer 2026-12-21).
+                float const before = shown && shown->sameCells(*region)
+                    ? facesOpacity(static_cast<float>(now - anchoredAt), releasedAt ? std::optional<float>(static_cast<float>(now - *releasedAt)) : std::nullopt)
+                    : 0.f;
                 shown = region;
-                anchoredAt = now;
+                anchoredAt = now - before * facesInSeconds;
                 releasedAt.reset();
             }
         }
@@ -217,20 +232,23 @@ inline PlacementTarget atHalf(PlacementTarget target, bool upper) {
     return target;
 }
 // How a block of the held kind takes the held one into its own cell: not at
-// all, surely (a slab through its open face), or maybe (a block that counts
-// its pieces takes one while it has room, else the new one goes on the face;
-// its room is not read, L-15).
+// all, surely (a slab through its open face, a block that counts its pieces
+// while it has room), or maybe (one whose room is not known: a full one sends
+// the new one onto its face).
 enum class Takes { No, Yes, Maybe };
 // Every cell a click may put the held block into: the clicked cell when it
 // can be built over or takes it, the cell on the face otherwise (when free,
-// or when the block there takes it), both for a maybe. Empty: nothing placed.
+// or when the block there takes it), both for a maybe. Empty: nothing placed,
+// also when the click would merge and `merges` is off (slabs, L-15).
 struct Landing {
     std::optional<overlay::Cell> into, orInto;
     template <class Allowed> bool allows(Allowed&& allowed) const {
         return into && allowed(*into) && (!orInto || allowed(*orInto));
     }
 };
-inline Landing landing(overlay::Cell clicked, overlay::Cell onFace, bool builtOver, Takes clickedTakes, Takes faceTakes, bool faceFree) {
+inline Landing landing(overlay::Cell clicked, overlay::Cell onFace, bool builtOver, Takes clickedTakes, Takes faceTakes, bool faceFree,
+                       bool merges = true) {
+    if (!merges && !builtOver && (clickedTakes != Takes::No || (!faceFree && faceTakes != Takes::No))) return {};
     if (builtOver || clickedTakes == Takes::Yes) return {clicked, std::nullopt};
     bool const onFaceTaken = faceFree || faceTakes != Takes::No;
     if (clickedTakes == Takes::Maybe) return {clicked, onFaceTaken ? std::optional(onFace) : std::nullopt};

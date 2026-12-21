@@ -136,6 +136,27 @@ void restrictionRegionTests() {
               && !timer.at(std::nullopt, 1, 10.7), "after a release the faces fade out, then stay hidden");
         check(!timer.at(region, 2, 20.0) && timer.at(region, 2, 20.05) && timer.at(std::nullopt, 2, 20.1)
               && !timer.at(std::nullopt, 2, 20.5), "a short press shows its faces for a moment");
+        (void)timer.at(region, 3, 30.0);
+        (void)timer.at(region, 3, 30.5);
+        (void)timer.at(std::nullopt, 3, 30.6);
+        auto again = region;
+        again.anchor = {9,64,-9};
+        auto carried = timer.at(again, 4, 30.7);
+        check(carried && carried->second > .4f && carried->first == again && timer.at(again, 4, 30.9)->second == 1
+              && timer.at(again, 4, 32.4), "a new press over the same cells carries the faces on");
+        again.anchor.y = 70;
+        check(!timer.at(again, 5, 32.4), "a press over other cells fades its faces in anew");
+    }
+    {
+        RestrictionRegion a{RestrictionMode::Line,{0,64,0},Axis::X}, b = a;
+        b.anchor.x = 9;
+        check(a.sameCells(b), "a line is the same wherever along it the press anchored");
+        b.anchor.z = 1;
+        check(!a.sameCells(b), "a line beside it is another");
+        RestrictionRegion c{RestrictionMode::Wall,{5,64,0},Axis::X,0,1}, d{RestrictionMode::Wall,{5,80,7},Axis::X,0,-1};
+        check(c.sameCells(d) && !c.sameCells(a), "a wall is the same from either side at no depth");
+        c.height = d.height = 1;
+        check(!c.sameCells(d), "a deeper wall depends on the side it was started from");
     }
 
     {
@@ -168,6 +189,10 @@ void restrictionRegionTests() {
         check(!landing(clicked, onFace, false, Takes::Maybe, Takes::No, false).orInto, "a full cluster under a solid block places nothing more");
         check(landing(clicked, onFace, false, Takes::No, Takes::Yes, false).into == onFace, "a slab of the kind on the face takes the click");
         check(!landing(clicked, onFace, false, Takes::No, Takes::No, false).into, "a click with nowhere to go places nothing");
+        check(!landing(clicked, onFace, false, Takes::Yes, Takes::No, true, false).into
+              && !landing(clicked, onFace, false, Takes::No, Takes::Yes, false, false).into
+              && landing(clicked, onFace, false, Takes::No, Takes::No, true, false).into == onFace,
+              "with merging off a held slab only fills free cells");
         auto onlyClicked = [&](Cell c) { return c == clicked; };
         check(!maybe.allows(onlyClicked) && plain.allows([&](Cell c) { return c == onFace; }) && !Landing{}.allows(onlyClicked),
               "a click counts only when every cell it may go into is allowed");

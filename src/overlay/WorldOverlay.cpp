@@ -1035,7 +1035,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                         if (dx * dx + dy * dy + dz * dz <= reach * reach) aimed = target;
                     }
                     restrictionCenter = interaction::facesCenter(
-                        region, cachedRegion == region ? std::optional(restrictionCenter) : std::nullopt, aimed);
+                        region, cachedRegion && cachedRegion->sameCells(region) ? std::optional(restrictionCenter) : std::nullopt, aimed);
                     auto cells = region.preview(restrictionCenter, 5);
                     if (target) cells.erase(*target);
                     restriction = cellSurface(cells);

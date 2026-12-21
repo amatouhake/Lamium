@@ -16,6 +16,7 @@
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/client/renderer/game/LevelRendererPlayer.h"
 #include "mc/deps/nbt/CompoundTag.h"
+#include "mc/deps/nbt/IntTag.h"
 #include "mc/deps/nbt/StringTag.h"
 #include "mc/world/gamemode/GameMode.h"
 #include "mc/world/gamemode/SurvivalMode.h"
@@ -49,6 +50,12 @@ ll::event::ListenerPtr exitListener;
 TraceBudget caughtBudget, logBudget;
 std::chrono::steady_clock::time_point idleSince; // the client thread's: since the last redirected placement or press
 bool idleLogged = false;
+// The game calls a held build once a frame but runs a tick's calls together,
+// all with the hit result from before the first: seen up to eight at once, the
+// later ones merging into the block just placed (L-15, 2026-12-21). So one
+// placement a tick. The client thread's.
+uint64_t spentTick = ~uint64_t{};
+uint64_t tickOf(Player& player) { return player.getLevel().getCurrentTick().tickID; }
 
 bool wanted() {
     auto& runtime = Runtime::instance();
@@ -98,6 +105,7 @@ void anchorPress(Player& player, overlay::Cell cell, unsigned char face, bool up
     anchor.allows(cell, button.held, button.press, [&] { return regionAt(player, cell, face, upper); });
     if (anchor.anchors() != loggedAnchors) {
         loggedAnchors = anchor.anchors();
+        spentTick = tickOf(player);
         idleSince = std::chrono::steady_clock::now();
         idleLogged = false;
     }
@@ -142,14 +150,18 @@ Aim aimOf(Player& player, BlockSource& source) {
 // sea pickles, candles, petals and leaf litter, snow layers, lichen's faces):
 // a block with one takes one more of its kind into its own cell. The game
 // tells this nowhere else: Item::calculatePlacePos gave the face's cell either
-// way (seen in game 2026-12-21), so these names are the one vanilla list.
-constexpr std::array<std::string_view, 6> addingStates{
-    "turtle_egg_count", "cluster_count", "candles", "growth", "height", "multi_face_direction_bits"};
+// way (seen in game 2026-12-21), so these names are the one vanilla list, each
+// with its value when full (none: lichen's faces, whose room depends on the
+// click).
+struct AddingState { std::string_view name, fullText; int full; };
+constexpr std::array<AddingState, 6> addingStates{{{"turtle_egg_count", "four_egg", -1}, {"cluster_count", {}, 3}, {"candles", {}, 3},
+                                                   {"growth", {}, 3}, {"height", {}, 7}, {"multi_face_direction_bits", {}, -1}}};
 // How the block at `pos` takes a held block of `held`'s kind into its own
 // cell (Takes): a slab of the kind (the double slab is another kind) surely
 // through its open face (a bottom half's top, a top half's bottom; any face
 // when `face` is not given, for the block on the clicked face), and a block
-// of the kind that counts its pieces maybe, as a full one takes no more.
+// of the kind that counts its pieces while it has room, only when clicked
+// itself: a click on the face it stands on was refused (seen 2026-12-21).
 Takes takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std::optional<unsigned char> face = std::nullopt) {
     if (!held) return Takes::No;
     auto const& block = source.getBlock(pos);
@@ -167,9 +179,16 @@ Takes takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std
                     return *face == (static_cast<std::string const&>(*text) == "top" ? 0 : 1) ? Takes::Yes : Takes::No;
         return Takes::Yes;
     }
-    if (!states) return Takes::No;
-    for (auto name : addingStates)
-        if (states->mTags.contains(std::string(name))) return Takes::Maybe;
+    if (!states || !face) return Takes::No;
+    for (auto const& adding : addingStates) {
+        auto const state = states->mTags.find(std::string(adding.name));
+        if (state == states->mTags.end()) continue;
+        if (auto const* text = std::get_if<StringTag>(&state->second.mTagStorage); text && !adding.fullText.empty())
+            return static_cast<std::string const&>(*text) == adding.fullText ? Takes::No : Takes::Yes;
+        if (auto const* count = std::get_if<IntTag>(&state->second.mTagStorage); count && adding.full >= 0)
+            return count->data >= adding.full ? Takes::No : Takes::Yes;
+        return Takes::Maybe;
+    }
     return Takes::No;
 }
 #ifdef LAMIUM_PLACEMENT_TRACE
@@ -194,11 +213,14 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     Block const* held = player.getSelectedItem().mBlock;
     auto free = [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); };
     auto allowed = [&](overlay::Cell c) { return region.contains(c) && !inPlayer(player, c); };
+    // A held slab never merges: the crosshair rests on the one just placed, and
+    // a floor of slabs would double (maintainer 2026-12-21). A press still does.
+    bool const merges = !held || !held->getBlockType().isSlabBlock();
     auto landsIn = [&](overlay::Cell clicked, unsigned char face) {
         auto const& o = faceOffsets[face];
         overlay::Cell const onFace{clicked.x + o[0], clicked.y + o[1], clicked.z + o[2]};
         return landing(clicked, onFace, builtOver(source, at(clicked)), takesHeld(source, at(clicked), held, face),
-                       takesHeld(source, at(onFace), held), free(onFace));
+                       takesHeld(source, at(onFace), held), free(onFace), merges);
     };
     auto aim = aimOf(player, source);
 #ifdef LAMIUM_PLACEMENT_TRACE
@@ -300,7 +322,12 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestrictionContinue, ll::memory::HookPriority::Hi
     std::optional<PlacementTarget> target;
     try {
         if (restricted(mPlayer, hand)) region = current();
-        if (region) target = targetIn(mPlayer, *region);
+        if (region) {
+            auto const tick = tickOf(mPlayer);
+            if (tick == spentTick) return;
+            target = targetIn(mPlayer, *region);
+            if (target) spentTick = tick;
+        }
     } catch (...) {
         traceLog(caughtBudget, 20, "Placement restriction target threw");
         region.reset();
