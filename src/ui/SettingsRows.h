@@ -41,8 +41,8 @@ inline constexpr std::string_view itemScreens[] = {"previews", "itemDetails", "e
 inline constexpr std::string_view recipesPlan[] = {"recipes", "plan", "stores", "massCraft"};
 inline constexpr std::string_view handsEquipment[] = {"toolSwitch", "weaponSwitch", "handRestock", "fakeOffhand", "offhandSwap",
     "deathRestore", "toolGuard", "elytraSwap"};
-inline constexpr std::string_view actions[] = {"restrictions", "permanentSneak", "permanentSprint", "edgeGuard", "sneakPlacement",
-    "periodicAttack", "periodicUse", "swiftMining", "swiftPlacement"};
+inline constexpr std::string_view actions[] = {"permanentSneak", "permanentSprint", "edgeGuard", "periodicAttack", "periodicUse",
+    "swiftMining", "swiftPlacement", "sneakPlacement", "restrictions"};
 inline constexpr std::string_view general[] = {"settings", "gameLanguage", "savedData", "skipServerPacks", "calculator"};
 }
 inline constexpr auto groups = std::to_array<GroupInfo>({

@@ -836,21 +836,6 @@ Hold its key over an item to craft its recipe again and again on the inventory o
 
 ### Action helpers
 
-#### Block restrictions
-
-Breaking and placement: the first block you mine or place sets the region, which lasts until you release the button. Hold the shape key: turn the wheel to change the height, or release it alone for the next shape.
-
-| Setting | Default | Key | Description |
-|---|---|---|---|
-| Breaking restriction | Off | — | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Restriction shape picks the shape. |
-| Placement restriction | Off | — | Holding use with a block, places only inside a region set by the first block you place: where you aim when that spot is inside, otherwise the free spot in the region nearest to it along your view. Turning keeps building without a new press. The pace stays the game's, or Swift placement's. |
-| Keep to the first face | Off | — | While use is held, places only by clicking faces that point the same way as the first click's: top faces for a floor, sides for a wall. Combines with the shape. |
-| Restriction shape | Layer | — | The region's shape, shared by breaking and placement. Line: a straight row from the first block, along the direction you face. Wall: an upright plane through the first block, across the direction you face. Layer: the first block's row. Height adds rows to Line and Layer and thickness to Wall. The key steps the shape when released alone. |
-| Height | anchor row only | — | Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it. Range: -15 to 15 |
-| Change the height | — | `Shape key+Wheel` |  |
-| Show region | On | — | While a press holds the region, draws faint faces over it around where you aim, fading out toward the edges, and after about a second or when you let go. |
-| Region opacity | 100% | — | How strongly the region's faces are drawn. Range: 10 to 100 |
-
 #### Permanent sneak
 
 State: Off
@@ -872,17 +857,6 @@ Stop at block edges like sneaking, without slowing down or crouching; drops up t
 | Setting | Default | Description |
 |---|---|---|
 | Stop inside the edge by | 0.10 blocks | How far inside the block's edge you stop. A larger margin is safer under lag; a very small one can let you fall. Range: 0.02 to 0.3 |
-
-#### Sneak placement
-
-State: Off
-
-While on, a held item used on a chest, door, lever or other interactive block is placed or used as if you sneaked, instead of opening it. The server is told you sneak, which adds a slight delay.
-
-| Setting | Default | Description |
-|---|---|---|
-| Open while sneaking | Off | On: turned around. Without sneaking the held item is placed or used; while you sneak, the block opens. |
-| Method | Send only (recommended) | Send only (recommended): tells the server you sneak just before the use, about a twentieth of a second. Crouch briefly: really crouches for a moment, for servers that pull you back or object. |
 
 #### Auto attack
 
@@ -921,6 +895,32 @@ While you hold attack, each broken block is followed by one release and re-press
 State: Off
 
 While you hold use with a block, places a block every tick instead of at the game's pace, keeping Bedrock's placement rules (direction lock, bridging). Aimed at a chest, door or other interactive block, it keeps the game's pace. A brief press can place two.
+
+#### Sneak placement
+
+State: Off
+
+While on, a held item used on a chest, door, lever or other interactive block is placed or used as if you sneaked, instead of opening it. The server is told you sneak, which adds a slight delay.
+
+| Setting | Default | Description |
+|---|---|---|
+| Open while sneaking | Off | On: turned around. Without sneaking the held item is placed or used; while you sneak, the block opens. |
+| Method | Send only (recommended) | Send only (recommended): tells the server you sneak just before the use, about a twentieth of a second. Crouch briefly: really crouches for a moment, for servers that pull you back or object. |
+
+#### Block restrictions
+
+Breaking and placement: the first block you mine or place sets the region, which lasts until you release the button. Hold the shape key: turn the wheel to change the height, or release it alone for the next shape.
+
+| Setting | Default | Key | Description |
+|---|---|---|---|
+| Breaking restriction | Off | — | Limits what you can break to a region set by the first block you mine; it lasts until you release the button. Restriction shape picks the shape. |
+| Placement restriction | Off | — | Holding use with a block, places only inside a region set by the first block you place: where you aim when that spot is inside, otherwise the free spot in the region nearest to it along your view. Turning keeps building without a new press. The pace stays the game's, or Swift placement's. |
+| Keep to the first face | Off | — | While use is held, places only by clicking faces that point the same way as the first click's: top faces for a floor, sides for a wall. Combines with the shape. |
+| Restriction shape | Layer | — | The region's shape, shared by breaking and placement. Line: a straight row from the first block, along the direction you face. Wall: an upright plane through the first block, across the direction you face. Layer: the first block's row. Height adds rows to Line and Layer and thickness to Wall. The key steps the shape when released alone. |
+| Height | anchor row only | — | Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it. Range: -15 to 15 |
+| Change the height | — | `Shape key+Wheel` |  |
+| Show region | On | — | While a press holds the region, draws faint faces over it around where you aim, fading out toward the edges, and after about a second or when you let go. |
+| Region opacity | 100% | — | How strongly the region's faces are drawn. Range: 10 to 100 |
 
 ### Hands and equipment
 
