@@ -97,6 +97,14 @@ std::optional<RestrictionRegion> current() {
     anchor.follow(button.held, button.press);
     return anchor.region();
 }
+// A block whose collision box is its whole cell.
+bool fillsCell(Block const& block, BlockSource& source, BlockPos const& pos) {
+    AABB const box = block.getBlockType().getCollisionShape(block, source, pos, {});
+    auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
+    return near(box.min.x, static_cast<float>(pos.x)) && near(box.min.y, static_cast<float>(pos.y))
+        && near(box.min.z, static_cast<float>(pos.z)) && near(box.max.x, static_cast<float>(pos.x + 1))
+        && near(box.max.y, static_cast<float>(pos.y + 1)) && near(box.max.z, static_cast<float>(pos.z + 1));
+}
 // The cells the player stands in take no block.
 bool inPlayer(Player& player, overlay::Cell cell) {
     auto const& box = player.getAABB();
@@ -133,23 +141,31 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    // A held slab clicked on the top or bottom of a slab of its kind merges
-    // into it (EdgeGuard.cpp): outside the region that changes a block there.
-    // The fallback does not know the face, so it never clicks such a slab.
+    // A block of the held kind that does not fill its cell may take the new
+    // one into its own cell (a slab on a slab, an egg or candle added, L-437):
+    // clicked outside the region, that changes a block there. A slab takes it
+    // only through its top or bottom; the fallback does not know the face, so
+    // it never clicks such a block. A full block of the kind (stone on stone)
+    // is an ordinary support.
     auto const& item = player.getSelectedItem();
-    BlockType const* held = item.mBlock && item.mBlock->getBlockType().isSlabBlock() ? &item.mBlock->getBlockType() : nullptr;
-    auto mergesOutside = [&](overlay::Cell c) {
-        return held && !region.contains(c) && &source.getBlock(at(c)).getBlockType() == held;
+    BlockType const* held = item.mBlock ? &item.mBlock->getBlockType() : nullptr;
+    auto mergesOutside = [&](overlay::Cell c, std::optional<unsigned char> face) {
+        if (!held || region.contains(c)) return false;
+        auto const pos = at(c);
+        auto const& block = source.getBlock(pos);
+        auto const& type = block.getBlockType();
+        if (&type != held || type.mSolid || fillsCell(block, source, pos)) return false;
+        return !(type.isSlabBlock() && face && *face > 1);
     };
     auto aim = aimOf(player, source);
-    if (aim.target && aim.target->face <= 1 && mergesOutside(aim.target->neighbor)) aim.target.reset();
+    if (aim.target && mergesOutside(aim.target->neighbor, aim.target->face)) aim.target.reset();
     return placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
             auto const& block = source.getBlock(pos);
             return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock()
-                && !mergesOutside(c);
+                && !mergesOutside(c, std::nullopt);
         },
         aim.target);
 }
