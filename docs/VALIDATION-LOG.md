@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Edge guard leaves FreeCamera's flight alone (2026-12-22, PR #127)
+
+By the maintainer. The build was not named; `main` has had the fix since
+`014189ea`, and `2db7f1e1`, the newest build named on the Dev instance,
+contains it. As expected: with Edge guard on, starting FreeCamera while
+standing at a block's edge, the camera flies freely instead of being held at
+the edge as before. Not checked: servers, and that the body stays guarded
+while FreeCamera is on.
+
 ## Restrictions, Swift mining and Swift placement on a server (2026-12-22, L-15, L-59, L-493)
 
 By the maintainer, on a server (which one and the build were not named; the
