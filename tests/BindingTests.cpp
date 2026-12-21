@@ -518,6 +518,9 @@ void bindingTests() {
                 shape[static_cast<size_t>(Action::MinimapZoomIn)] = jWheel;
                 check(meets(overlaps(shape, Action::MinimapZoomIn, defaults)) && fixedOverlaps(heightRow, shape, defaults).size() == 1,
                       "another binding on the shape key and the wheel meets it, and both rows say so");
+                shape[static_cast<size_t>(Action::CycleBreakingMode)] = Chord{{Device::Wheel, 1}};
+                check(!fixedChord(fixedPresses[heightRow], defaults, shape) && heldKeys(shape, Action::CycleBreakingMode).empty(),
+                      "a shape key on the wheel cannot be held, so it gives no height press");
             }
             Bindings recipesOnLeft{};
             recipesOnLeft[static_cast<size_t>(Action::ShowRecipes)] = Chord{Token{Device::Mouse, 1}};

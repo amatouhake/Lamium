@@ -133,10 +133,11 @@ void settingsRowsTests() {
             if (all[i].kind != RowKind::Fixed) continue;
             ++fixedRows;
             auto const& press = input::fixedPresses[static_cast<size_t>(all[i].press)];
+            if (ui::rowUnder(press.name)) { afterActions = afterActions && all[i].feature->id == press.feature; continue; }
             afterActions = afterActions && all[i].feature->id == press.feature
                 && (i + 1 == all.size() || all[i+1].kind == RowKind::Fixed || all[i+1].feature != all[i].feature);
         }
-        check(fixedRows == input::fixedPresses.size() && afterActions, "every fixed press is a Hotkeys row after its feature's bindings");
+        check(fixedRows == input::fixedPresses.size() && afterActions, "every fixed press is a Hotkeys row after its feature's bindings, or under the row it is declared under");
         auto settingsRows = ui::buildSettingsRows(false, {}, ui::SearchQuery{}, {"transfer", "recipes"}, translate);
         size_t settingsFixed = 0, gestureKeys = 0;
         for (auto const& row : settingsRows) {
@@ -480,11 +481,13 @@ void settingsRowsTests() {
             }
             ++needCount;
             auto const* row = settings::find(entry.row);
+            auto const fixed = std::ranges::find_if(input::fixedPresses, [&](auto const& p) { return p.name == entry.row; });
+            auto const feature = row ? row->feature : fixed != input::fixedPresses.end() ? fixed->feature : std::string_view{};
             auto need = ui::rowNeed(entry.row);
-            check(row && need && row->feature == upper->feature, what("is a setting of the row's feature").c_str());
+            check(need && feature == upper->feature, what("is a setting of the row's feature").c_str());
             for (auto id : need->needs) {
                 auto needed = id.empty() ? nullptr : settings::find(id);
-                check(id.empty() || (needed && needed->feature == row->feature && std::holds_alternative<bool>(needed->read(Settings{}))),
+                check(id.empty() || (needed && needed->feature == feature && std::holds_alternative<bool>(needed->read(Settings{}))),
                       what("needs a switch of its own feature").c_str());
             }
         }
@@ -549,7 +552,7 @@ void settingsRowsTests() {
         auto table = ui::buildSettingsRows(false, {}, {}, all, translate);
         int dependent = 0;
         for (size_t i = 0; i < table.size(); ++i) {
-            if (table[i].option && ui::rowNeed(table[i].option->id)) ++dependent;
+            if (ui::rowNeed(ui::declaredId(table[i]))) ++dependent;
             check(ui::underItsRow(table, i), std::format("{} sits right under the row it needs",
                   table[i].option ? table[i].option->id : std::string_view{}).c_str());
         }
@@ -647,7 +650,9 @@ void settingsRowsTests() {
             }
             int twoRows = 0;
             for (auto const& entry : ui::rowsUnder) twoRows += !entry.also.empty();
-            check(twoRows == 4 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1
+            check(twoRows == 5 && !at("inspection.emptyPreviews")->under && at("inspection.emptyPreviews") == at("inspection.bundlePreviews") + 1
+                  && at("interaction.restrictionHeight")[1].kind == RowKind::Fixed && !at("interaction.restrictionHeight")[1].under
+                  && at("interaction.restrictionHeight") == at("interaction.restrictionShape") + 1
                   && !at("interaction.restrictionShape")->under && at("interaction.restrictionShape") == at("interaction.placement") + 1,
                   "a row that needs one of two rows stands after them as a plain row");
             check(marked == needCount + keyCount - twoRows,

@@ -843,7 +843,7 @@ std::vector<std::string> fixedKeys(IClientInstance& current, input::FixedPress c
             continue;
         }
         if (cap.bound())
-            if (auto names = chordKeys(current, input::effectiveChord(Runtime::instance().snapshot()->bindings, cap.action)); !names.empty()) {
+            if (auto names = chordKeys(current, input::heldKeys(Runtime::instance().snapshot()->bindings, cap.action)); !names.empty()) {
                 keys.insert(keys.end(), names.begin(), names.end());
                 continue;
             }
@@ -949,6 +949,8 @@ std::string baseDescription() {
         auto help = translated(input::fixedAction(press) ? "fixed.helpShapeKey" : "fixed.help");
         if (!press.option.empty()) help = translated("fixed.sentences", help, translated("fixed.helpSwitch"));
         auto text = featureName(*entry.feature) + ": " + translated("fixed.summary", fixedName(press), keys, help);
+        if (rowPause(press.feature, press.name, Runtime::instance().preferences()) == RowPause::NeededRow)
+            text = rowNeedNote(*rowNeed(press.name),true,[](std::string_view key) { return translated(key); }) + "\n" + text;
         return text + "\n" + placeLine(press.where, input::Condition::None, press.target);
     }
     case RowKind::Layout: return translated("help.layoutLink");

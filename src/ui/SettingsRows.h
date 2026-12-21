@@ -354,7 +354,7 @@ inline std::string_view offFeatureOfKey(input::Action action, Settings const& va
 // and is dimmed otherwise as under a main switch (still editable); a key acts on that row. The list,
 // the footer, a keyed row's toast and the tests read this table. Rows under one row keep its order.
 struct RowUnder {
-    std::string_view row;   // an option's id, or the id of an action whose key acts on the row
+    std::string_view row;   // an option's id, a fixed press's name, or the id of an action whose key acts on the row
     std::string_view under; // the option it is listed under
     std::string_view also;  // a second row that makes a setting work: one of the two is enough
 };
@@ -374,6 +374,7 @@ inline constexpr auto rowsUnder = std::to_array<RowUnder>({
     {"inspection.emptyPreviews", "inspection.bundlePreviews", "inspection.shulkerPreviews"},
     {"interaction.restrictionShape", "interaction.placement", "interaction.breaking"},
     {"interaction.restrictionHeight", "interaction.placement", "interaction.breaking"},
+    {"fixed.restrictionHeight", "interaction.placement", "interaction.breaking"}, // right after the height it changes
     {"interaction.restrictionFacesOpacity", "interaction.restrictionFaces"},
     {"interaction.placementFace", "interaction.placement"},
     {"minimapzoomin", "map.zoom"}, {"minimapzoomout", "map.zoom"},
@@ -385,7 +386,7 @@ inline constexpr RowUnder const* rowUnder(std::string_view row) {
         if (entry.row == row) return &entry;
     return nullptr;
 }
-// An option's id has its group before a dot; an action's id has none (the tests hold both).
+// An option's id and a fixed press's name have a dot; an action's id has none (the tests hold both).
 inline constexpr bool declaresKey(RowUnder const& entry) { return entry.row.find('.') == std::string_view::npos; }
 // The rows a setting needs: it works while one of them is on; the second may be empty.
 struct RowNeed {
@@ -536,10 +537,11 @@ struct SettingsRow {
             && group == other.group && press == other.press;
     }
 };
-// The id a child row is declared by in `rowsUnder`: an option's, or an action's.
+// The id a child row is declared by in `rowsUnder`: an option's, an action's, or a fixed press's name.
 inline std::string_view declaredId(SettingsRow const& row) {
     if (row.kind == RowKind::Option && row.option) return row.option->id;
     if (row.kind == RowKind::Action && row.action) return input::actions[static_cast<size_t>(*row.action)].id;
+    if (row.kind == RowKind::Fixed && row.press >= 0) return input::fixedPresses[static_cast<size_t>(row.press)].name;
     return {};
 }
 // The binding a row carries: its own action, a keyed option's, a feature's toggle key.
@@ -599,6 +601,11 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 return actionRank(static_cast<input::Action>(a)) < actionRank(static_cast<input::Action>(b));
             });
             std::vector<SettingsRow> children;
+            auto addFixed = [&](size_t i) {
+                SettingsRow row{RowKind::Fixed, &feature, nullptr, {}, section, std::nullopt, std::nullopt};
+                row.press = static_cast<int>(i);
+                children.push_back(row);
+            };
             for (auto const& option : settings::options) {
                 if (option.feature != feature.id || option.id == feature.toggle) continue;
                 if (editorOnly(option)) continue;
@@ -613,6 +620,8 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                 for (auto const& entry : rowsUnder) {
                     if (entry.under != option.id) continue;
                     if (auto const* dependent = settings::find(entry.row)) { list(*dependent); continue; }
+                    for (size_t i = 0; i < input::fixedPresses.size(); ++i)
+                        if (input::fixedPresses[i].name == entry.row) addFixed(i);
                     for (size_t i : actionOrder)
                         if (auto action = static_cast<input::Action>(i); input::actions[i].id == entry.row && action != primary)
                             children.push_back({RowKind::Action, &feature, nullptr, action, section});
@@ -624,13 +633,11 @@ std::vector<SettingsRow> buildSettingsRows(bool hotkeys, std::string_view catego
                     children.push_back({RowKind::Action, &feature, nullptr, action, section});
             }
             // Fixed presses (L-372): read-only rows after the bindings. On the settings screen a gesture with
-            // its own switch is that switch's row, which shows the keys.
+            // its own switch is that switch's row, which shows the keys. One declared under a row is there already.
             for (size_t i = 0; i < input::fixedPresses.size(); ++i) {
                 auto const& press = input::fixedPresses[i];
-                if (press.feature != feature.id || (!hotkeys && !press.option.empty())) continue;
-                SettingsRow row{RowKind::Fixed, &feature, nullptr, {}, section, std::nullopt, std::nullopt};
-                row.press = static_cast<int>(i);
-                children.push_back(row);
+                if (press.feature != feature.id || (!hotkeys && !press.option.empty()) || rowUnder(press.name)) continue;
+                addFixed(i);
             }
             if (!hotkeys) {
                 // Info lines keep catalog order (grouped by kind), not the HUD's
@@ -774,7 +781,7 @@ inline bool settingsBeforeCommands(std::vector<SettingsRow> const& rows) {
     bool command = false;
     for (auto const& row : rows) {
         if (!row.child()) command = false;
-        else if (row.kind == RowKind::Action && rowUnder(declaredId(row))) continue;
+        else if ((row.kind == RowKind::Action || row.kind == RowKind::Fixed) && rowUnder(declaredId(row))) continue;
         else if (row.kind != RowKind::Option) command = true;
         else if (command) return false;
     }

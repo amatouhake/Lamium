@@ -25,7 +25,7 @@ struct Overlap {
 };
 // A fixed press as a chord to compare with: the drop and inventory keys by
 // the game's first key for them, a binding's key as bound; none when the game
-// has none or the binding is empty.
+// has none or the binding cannot be held.
 inline std::optional<Chord> fixedChord(FixedPress const& press, GameKeyCodes const& game, Bindings const& bindings) {
     Chord chord;
     for (int i = 0; i < fixedCapCount(press); ++i) {
@@ -35,7 +35,7 @@ inline std::optional<Chord> fixedChord(FixedPress const& press, GameKeyCodes con
             if (!index || game[*index].empty()) return std::nullopt;
             chord.push_back({Device::Key, game[*index].front()});
         } else if (cap.bound()) {
-            auto const own = effectiveChord(bindings, cap.action);
+            auto const own = heldKeys(bindings, cap.action);
             if (own.empty()) return std::nullopt;
             chord.insert(chord.end(), own.begin(), own.end());
         } else if (cap.matches()) chord.push_back(cap.token);

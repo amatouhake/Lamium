@@ -89,6 +89,13 @@ inline std::optional<Action> fixedAction(FixedPress const& press) {
     for (auto const& cap : press.caps) if (cap.bound()) return cap.action;
     return std::nullopt;
 }
+// That binding's keys as they can be held: none while it is empty or has the
+// wheel in it, which has no hold.
+inline Chord heldKeys(Bindings const& bindings, Action action) {
+    auto chord = effectiveChord(bindings, action);
+    if (std::ranges::any_of(chord, [](Token t) { return t.device == Device::Wheel; })) return {};
+    return chord;
+}
 // The game's drop and inventory keys, as its keymap has them, and the player's bindings.
 struct FixedGameKeys { std::span<int const> drop, inventory; Bindings const* bindings = nullptr; };
 // Find by key: every input pressed is one of the press's (a wheel in either
@@ -106,7 +113,7 @@ inline bool fixedUses(FixedPress const& press, Chord const& pressed, FixedGameKe
                 continue;
             }
             if (cap.bound()) {
-                found = found || (game.bindings && chordUses(effectiveChord(*game.bindings, cap.action), {token}));
+                found = found || (game.bindings && chordUses(heldKeys(*game.bindings, cap.action), {token}));
                 continue;
             }
             if (!cap.matches()) continue;
