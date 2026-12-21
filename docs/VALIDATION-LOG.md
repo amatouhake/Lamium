@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Slab halves, Swift placement's speed and the fainter region checked (2026-12-21, PR #125, L-15)
+
+`eeaad523` on `l15-breaking-rebuild`, clean build, DLL SHA-256
+`1fea274c3c7639fc55cb62f93f448333189e9af5a3c40335ba11c830514b2c05`,
+1.26.60.05 Dev, by the maintainer. As expected: held slabs keep the first
+one's half, also aimed at top and bottom faces; floors and walls go down at
+Swift placement's earlier speed; slabs do not merge inside or outside the
+region at that speed; the region goes after about a second, its lines faint.
+Remark: that the held shape key and the wheel change the height could not be
+read from the key column, only from the description. Servers not checked.
+
 ## Slab and egg fixes checked; halves by top and bottom faces, and speed (2026-12-21, PR #125, L-15)
 
 `ef850154` on `l15-breaking-rebuild`, clean build, DLL SHA-256
