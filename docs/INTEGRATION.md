@@ -42,7 +42,7 @@ shared component that features register categories into, opened by one
 - Shapes: show/hide, new shape at your feet, open the view
 - Map: add waypoint here, open the world map, radar faces
 - Schematic: its current categories, unchanged, as a submenu
-- Block restrictions: restriction shape and layer rows (L-15 decided on
+- Block restrictions: restriction shape and height in rows (L-15 decided on
   2026-12-20 not to use a radial menu for them for now:
   [L-15 Breaking and placement restrictions](backlog/L-15.md))
 
