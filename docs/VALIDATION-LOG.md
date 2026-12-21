@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Aimed placement and the restriction follow-ups checked in game (2026-12-21, PR #125, L-15)
+
+`56df5d0` on `l15-breaking-rebuild` (CI build of PR #125; DLL hash not
+recorded here), by the maintainer, nine checks. As expected: the shape
+order Line, Wall, Layer and the wheel's toast naming the shape; Height below
+0 and a Wall's thickness both ways (the "+1" wording unclear); placement
+where the crosshair aims, with the fallback along the view (slabs now and
+then came out in either half); the faces waiting 0.3 s and fading on
+release (the wait made them hard to follow, and drawn around the anchor
+the endless region looked finite); Show region and its opacity; glass panes
+stacking. Not as expected: slabs and turtle eggs merged into a block of
+their kind in and out of the region, and a held candle never added to
+candles (the check with `Item::calculatePlacePos` did not see merges).
+Remarks that led to follow-ups: building up on a wall from on top of it gave
+a Wall across the view, with gaps since the clicked face was ignored; Line
+is not needed for breaking tunnels; the height worked only for breaking.
+Servers not checked.
+
 ## View-based restrictions and placement restriction checked in game (2026-12-21, PR #125, L-15)
 
 `40d367a` on `l15-breaking-rebuild` (CI build of PR #125; DLL hash not
