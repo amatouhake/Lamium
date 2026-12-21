@@ -189,7 +189,8 @@ struct PlacementTarget {
 // player's own space. solid(cell): a block that can be clicked to place on.
 // limit: how far the view reaches, to the aimed point or the game's reach.
 // lands(cell, neighbor, face): a click on that face of the neighbor puts the
-// block into cell (not into the neighbor's own cell, as a slab on a slab).
+// block only where it may go (not outside the region, as a slab merging
+// into a slab there; Landing).
 // With the region's face set, only faces pointing that way are clicked.
 // Which half of its cell the first click put its block in: a click on a top
 // face places low, on a bottom face high, on a side by the height it hit.
@@ -200,6 +201,27 @@ inline bool upperHalf(unsigned char face, float clickY) { return face == 0 || (f
 inline PlacementTarget atHalf(PlacementTarget target, bool upper) {
     if (target.face > 1) target.click[1] = upper ? .75f : .25f;
     return target;
+}
+// How a block of the held kind takes the held one into its own cell: not at
+// all, surely (a slab through its open face), or maybe (a block that counts
+// its pieces takes one while it has room, else the new one goes on the face;
+// its room is not read, L-15).
+enum class Takes { No, Yes, Maybe };
+// Every cell a click may put the held block into: the clicked cell when it
+// can be built over or takes it, the cell on the face otherwise (when free,
+// or when the block there takes it), both for a maybe. Empty: nothing placed.
+struct Landing {
+    std::optional<overlay::Cell> into, orInto;
+    template <class Allowed> bool allows(Allowed&& allowed) const {
+        return into && allowed(*into) && (!orInto || allowed(*orInto));
+    }
+};
+inline Landing landing(overlay::Cell clicked, overlay::Cell onFace, bool builtOver, Takes clickedTakes, Takes faceTakes, bool faceFree) {
+    if (builtOver || clickedTakes == Takes::Yes) return {clicked, std::nullopt};
+    bool const onFaceTaken = faceFree || faceTakes != Takes::No;
+    if (clickedTakes == Takes::Maybe) return {clicked, onFaceTaken ? std::optional(onFace) : std::nullopt};
+    if (onFaceTaken) return {onFace, std::nullopt};
+    return {};
 }
 struct LandsOnFace {
     bool operator()(overlay::Cell, overlay::Cell, unsigned char) const { return true; }

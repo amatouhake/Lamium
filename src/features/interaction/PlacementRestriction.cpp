@@ -141,31 +141,32 @@ Aim aimOf(Player& player, BlockSource& source) {
 // way (seen in game 2026-12-21), so these names are the one vanilla list.
 constexpr std::array<std::string_view, 6> addingStates{
     "turtle_egg_count", "cluster_count", "candles", "growth", "height", "multi_face_direction_bits"};
-// Whether the block at `pos` takes a held block of `held`'s kind into its own
-// cell: a slab of the kind (the double slab is another kind), clicked on its
-// open face when `face` is given (a bottom half's top, a top half's bottom),
-// or a block of the kind that counts its pieces.
-bool takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std::optional<unsigned char> face = std::nullopt) {
-    if (!held) return false;
+// How the block at `pos` takes a held block of `held`'s kind into its own
+// cell (Takes): a slab of the kind (the double slab is another kind) surely
+// through its open face (a bottom half's top, a top half's bottom; any face
+// when `face` is not given, for the block on the clicked face), and a block
+// of the kind that counts its pieces maybe, as a full one takes no more.
+Takes takesHeld(BlockSource& source, BlockPos const& pos, Block const* held, std::optional<unsigned char> face = std::nullopt) {
+    if (!held) return Takes::No;
     auto const& block = source.getBlock(pos);
     auto const& type = block.getBlockType();
-    if (&type != &held->getBlockType()) return false;
+    if (&type != &held->getBlockType()) return Takes::No;
     auto const& tags = block.mSerializationId->mTags;
     auto found = tags.find("states");
     auto const* states = found == tags.end() ? nullptr : std::get_if<CompoundTag>(&found->second.mTagStorage);
     if (type.isSlabBlock()) {
-        if (!face) return true;
-        if (*face > 1) return false;
+        if (!face) return Takes::Yes;
+        if (*face > 1) return Takes::No;
         if (states)
             if (auto half = states->mTags.find("minecraft:vertical_half"); half != states->mTags.end())
                 if (auto const* text = std::get_if<StringTag>(&half->second.mTagStorage))
-                    return *face == (static_cast<std::string const&>(*text) == "top" ? 0 : 1);
-        return true;
+                    return *face == (static_cast<std::string const&>(*text) == "top" ? 0 : 1) ? Takes::Yes : Takes::No;
+        return Takes::Yes;
     }
-    if (!states) return false;
+    if (!states) return Takes::No;
     for (auto name : addingStates)
-        if (states->mTags.contains(std::string(name))) return true;
-    return false;
+        if (states->mTags.contains(std::string(name))) return Takes::Maybe;
+    return Takes::No;
 }
 std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const& region) {
     auto& source = player.getDimensionBlockSource();
@@ -173,42 +174,35 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    // Where the held block lands for a click on `face` of `clicked`: into the
-    // clicked cell when it can be built over or takes the block in (a slab
-    // through its top or bottom, an egg or candle added, L-437), into a block
-    // of its kind on the face that takes it in, else the cell on the face.
-    // Only a click that lands in the region counts, so nothing outside it
-    // changes (maintainer 2026-12-21: slabs and eggs merged outside).
+    // Where the held block may land for a click on `face` of `clicked`
+    // (landing): a click counts only when every cell it may go into is in the
+    // region and not the player's own, so nothing outside the region changes
+    // (L-437; maintainer 2026-12-21: slabs and eggs merged outside).
     Block const* held = player.getSelectedItem().mBlock;
-    auto lands = [&](overlay::Cell clicked, unsigned char face) {
-        BlockPos const pos = at(clicked);
-        if (builtOver(source, pos)) return clicked;
-        if (takesHeld(source, pos, held, face)) return clicked;
+    auto free = [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); };
+    auto allowed = [&](overlay::Cell c) { return region.contains(c) && !inPlayer(player, c); };
+    auto landsIn = [&](overlay::Cell clicked, unsigned char face) {
         auto const& o = faceOffsets[face];
-        return overlay::Cell{clicked.x + o[0], clicked.y + o[1], clicked.z + o[2]};
+        overlay::Cell const onFace{clicked.x + o[0], clicked.y + o[1], clicked.z + o[2]};
+        return landing(clicked, onFace, builtOver(source, at(clicked)), takesHeld(source, at(clicked), held, face),
+                       takesHeld(source, at(onFace), held), free(onFace));
     };
     auto aim = aimOf(player, source);
     if (aim.target) {
-        auto const into = lands(aim.target->neighbor, aim.target->face);
-        bool const taken = into != aim.target->cell || takesHeld(source, at(into), held);
-        if (taken) {
-            // Added to a block of its kind: only inside the region, on the kept face.
-            if ((!region.face || aim.target->face == *region.face) && region.contains(into) && !inPlayer(player, into)) {
-                aim.target->cell = into;
-                return atHalf(*aim.target, region.upper);
-            }
-            aim.target.reset();
+        auto const lands = landsIn(aim.target->neighbor, aim.target->face);
+        if ((!region.face || aim.target->face == *region.face) && lands.allows(allowed)) {
+            aim.target->cell = *lands.into;
+            return atHalf(*aim.target, region.upper);
         }
     }
-    auto target = placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
-        [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
+    auto target = placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit, free,
         [&](overlay::Cell c) {
             auto const pos = at(c);
             auto const& block = source.getBlock(pos);
             return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock();
         },
-        aim.target,
-        [&](overlay::Cell cell, overlay::Cell neighbor, unsigned char face) { return lands(neighbor, face) == cell; });
+        std::nullopt,
+        [&](overlay::Cell, overlay::Cell neighbor, unsigned char face) { return landsIn(neighbor, face).allows(allowed); });
     if (target) target = atHalf(*target, region.upper);
     return target;
 }

@@ -149,6 +149,23 @@ void restrictionRegionTests() {
         auto around = layer.preview({40,64,40}, 1);
         check(around.size() == 18 && around.contains({41,65,39}) && !around.contains({0,64,0}), "the preview lies around its center");
     }
+    {
+        Cell clicked{0,64,0}, onFace{0,65,0};
+        auto plain = landing(clicked, onFace, false, Takes::No, Takes::No, true);
+        check(plain.into == onFace && !plain.orInto, "a plain click goes on the face");
+        check(landing(clicked, onFace, true, Takes::No, Takes::No, true).into == clicked, "a block built over takes the click's place");
+        check(landing(clicked, onFace, false, Takes::Yes, Takes::No, true).into == clicked
+              && !landing(clicked, onFace, false, Takes::Yes, Takes::No, true).orInto, "a slab through its open face merges");
+        auto maybe = landing(clicked, onFace, false, Takes::Maybe, Takes::No, true);
+        check(maybe.into == clicked && maybe.orInto == onFace,
+              "an egg cluster may take the egg or, when full, send it on the face");
+        check(!landing(clicked, onFace, false, Takes::Maybe, Takes::No, false).orInto, "a full cluster under a solid block places nothing more");
+        check(landing(clicked, onFace, false, Takes::No, Takes::Yes, false).into == onFace, "a slab of the kind on the face takes the click");
+        check(!landing(clicked, onFace, false, Takes::No, Takes::No, false).into, "a click with nowhere to go places nothing");
+        auto onlyClicked = [&](Cell c) { return c == clicked; };
+        check(!maybe.allows(onlyClicked) && plain.allows([&](Cell c) { return c == onFace; }) && !Landing{}.allows(onlyClicked),
+              "a click counts only when every cell it may go into is allowed");
+    }
     check(upperHalf(1, .9f) == false && upperHalf(0, .1f) && upperHalf(3, .75f) && !upperHalf(3, .5f) && !upperHalf(5, .25f),
           "a top face places low, a bottom face high, a side by the height it was hit");
     {

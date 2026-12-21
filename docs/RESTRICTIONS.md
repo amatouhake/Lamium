@@ -125,8 +125,10 @@ work, not the allowed region. No Minecraft pointers are stored.
   that counts its pieces (`turtle_egg_count`, `cluster_count`, `candles`,
   `growth`, `height`, `multi_face_direction_bits`: eggs, sea pickles,
   candles, petals and leaf litter, snow layers, lichen), clicked or on the
-  clicked face. Such a click counts only when that cell is in the region and
-  not the player's own, so nothing outside it changes (L-437). The game
+  clicked face. A counting block takes one only while it has room, which is
+  not read, so a click on one may land in it or on its face (`landing`). A
+  click counts only when every cell it may go into is in the region and not
+  the player's own, so nothing outside it changes (L-437). The game
   tells this nowhere else: `Item::calculatePlacePos` gave the face's cell
   either way (seen in game 2026-12-21), hence the one named list of state
   names. Glass panes, fences and other blocks of the kind without such a
@@ -227,7 +229,7 @@ not gate other placements. Rules any further placement gate must meet:
 
 - `features/interaction/RestrictionRegion.h` (pure: shapes, `viewAxis`,
   `nearest`, preview, `PressAnchor`, `facesOpacity`, `lookDirection`,
-  `upperHalf`, `atHalf`, `placementTarget`, `ShapeKey`), `RestrictionMode.h`
+  `upperHalf`, `atHalf`, `landing`, `placementTarget`, `ShapeKey`), `RestrictionMode.h`
   (saved names, labels, `heightWords`, the old modes' mapping),
   `overlay/CellSurface.h` (`edgeFade`), `BreakingRestriction.*` (gates, the timed faces,
   the shape key and its wheel listener), `PlacementRestriction.*` (the
@@ -243,7 +245,8 @@ not gate other placements. Rules any further placement gate must meet:
   and a wall's thickness, the old modes' loading, integer edges, the press
   anchor, the faces' timing (fade in, release fade), center and edge fade,
   the placement target (the game's target, the fallback nearest the aimed
-  point, reach, the clicked face, the kept face, the first block's half),
+  point, reach, the clicked face, the kept face, the first block's half,
+  where a click may land),
   the height's words, the shape key and the mining session steps. They do not prove hook or placement behavior.
 - `xmake f --placement_trace=y` (then `xmake`; reset with `=n`):
   `features/interaction/PlacementTrace.cpp` logs entry/exit positions and
