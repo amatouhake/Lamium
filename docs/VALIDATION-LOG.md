@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## View-based restrictions and placement restriction checked in game (2026-12-21, PR #125, L-15)
+
+`40d367a` on `l15-breaking-rebuild` (CI build of PR #125; DLL hash not
+recorded here), by the maintainer: all seven checks as expected. Breaking
+with Layer (Height 1-3), Line (1 and 2 rows, both axes) and Wall in survival
+and creative, the region set by the view and not the clicked face; the shape
+key stepping on release and the wheel changing the rows without moving the
+hotbar; placement painting a floor by sweeping the view in one press, a line
+toward the view and a wall in front, nothing outside the region or through a
+block, chests opening; Placement assist taking a ghost first; Swift placement
+placing every tick inside the region; the faces and Status lines; Plane,
+Column and Height band settings loading as Wall, Line and Layer. Remarks
+that led to follow-ups: placement filled the nearest cells first and blocked
+the way to the aimed spot, slabs counted as full blocks, a tap flashed the
+faces, and the shape was not shown while the wheel changed the rows.
+Servers not checked.
+
 ## Shulker slot item's hotbar placement checked in game (2026-12-20, L-494)
 
 `8ef83667` on `main`, clean build, DLL SHA-256

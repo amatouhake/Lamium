@@ -14,8 +14,11 @@ Settings and keys under the "Block restrictions" heading: Breaking
 restriction (`breakingrestriction` toggle), Placement restriction
 (`interaction.placement`, `placementrestriction` toggle), Restriction shape
 (`interaction.restrictionShape`, shared; the shape key `cyclebreakingmode`
-steps it) and Height (`interaction.layerRows`, 1-16 rows, default 1); the
-shape and Height rows work while either restriction is on. Edge guard switch
+steps it), Height (`interaction.restrictionHeight`, -15 to +15 rows beyond
+the first block's, default 0) and Show region (`interaction.restrictionFaces`,
+`restrictionfaces` toggle) with its opacity (`interaction.restrictionFacesOpacity`,
+10-100%, default 100); the shape and Height rows work while either
+restriction is on. Edge guard switch
 (`edgeguard` toggle) with "Stop inside the edge by"
 (`interaction.edgeMargin`). All keys unbound by default. Decisions:
 [L-15 Breaking and placement restrictions](backlog/L-15.md).
@@ -29,17 +32,21 @@ anchored on the first block of the press. The direction is the horizontal
 view when the press anchors, snapped to X or Z (`viewAxis`); the clicked face
 plays no part.
 
-- Layer: the anchor's row and the rows above it, Height in all. One row is a
-  flat layer.
-- Line: the anchor's column of rows (Height) along the direction faced; two
-  rows from foot height is a walking tunnel, one row a bridge.
-- Wall: the upright plane through the anchor, across the direction faced.
+- Line: the anchor's row along the direction faced, with Height rows above
+  it (below when negative); +1 from foot height is a walking tunnel, 0 a
+  bridge.
+- Wall: the upright plane through the anchor, across the direction faced,
+  Height blocks thicker away from the player (toward them when negative;
+  `viewSign`).
+- Layer: the anchor's row with Height rows above it (below when negative).
+  0 is a flat layer.
 
-Placement always uses one row. Shapes are saved by name, append only. A
+Shapes step in that order, smallest first (maintainer 2026-12-21); Layer is
+the default. Placement always uses the anchor's row alone (Height 0). Shapes are saved by name, append only. A
 file from before has `breakingMode` instead and loads once
 (`legacyRestrictionMode`): Column as Line, Height band as Layer with
-`breakingBand` as its rows, Layer as one row, Plane as Wall; saving drops the
-old keys. The preview radius is bounded to 0-16 cells; it bounds rendering
+`breakingBand` as its rows (Height one less), Layer as one row, Plane as
+Wall; saving drops the old keys. The preview radius is bounded to 0-16 cells; it bounds rendering
 work, not the allowed region. No Minecraft pointers are stored.
 
 ### Press-anchored lifetime
@@ -53,17 +60,19 @@ work, not the allowed region. No Minecraft pointers are stored.
   through the Auto attack/use adapter (`periodic::attackButton()`,
   `periodic::useButton()`), so Auto attack/use's synthetic presses count too.
   A call made without a held press does not anchor and is allowed.
-- Toggling, changing the shape (and, for breaking, the rows), world exit and
-  dimension change clear the anchor.
-- When a press anchors, the world overlay draws faint faces like a White
-  shape over the allowed cells within four blocks of the anchor for two
-  seconds, fading over the last half second in eight steps
-  (`facesOpacity`), leaving out the targeted block so the vanilla outline
-  stays visible. A release hides them at once; a rejected block draws
-  nothing. Under Vibrant Visuals the outline is shader-colored and does not
-  fade with the faces.
-- The Status element shows the shape (with the rows for Layer and Line while
-  breaking, and the axis while anchored) whenever a restriction is on, and
+- Toggling, changing the shape (and, for breaking, the height), world exit
+  and dimension change clear the anchor.
+- With Show region on, once a press has held its region for 0.3 s the world
+  overlay draws faint faces like a White shape, at the set opacity, over the
+  allowed cells within four blocks of the anchor for two seconds, fading over
+  the last half second in eight steps; a release fades them over a quarter
+  second (`facesOpacity`, `FacesTimer`). A press shorter than 0.3 s shows
+  nothing, so a tap does not flash (maintainer 2026-12-21). The targeted
+  block is left out so the vanilla outline stays visible; a rejected block
+  draws nothing. Under Vibrant Visuals the outline is shader-colored and does
+  not fade with the faces.
+- The Status element shows the shape (with the height while breaking, and
+  the axis while anchored) whenever a restriction is on, and
   the breaking or placement anchor while a press holds one. Switching the
   element off (Automation status, or Hidden in HUD layout) hides these lines
   too (decided 2026-11-14: Hidden means nothing is drawn); the toggle toast
@@ -88,11 +97,14 @@ work, not the allowed region. No Minecraft pointers are stored.
   Placement assist hooks the same call first: a press it takes for a ghost
   anchors nothing.
 - While use is held, vanilla's held repeat (`continueBuildBlock`) is aimed
-  at the first cell along the view, within the game's reach, that lies in
-  the region, can be built over, is not in the player's box and has a solid,
-  non-interactive neighbor to click (`placementTarget`, pure, tested); the
-  ray stops at the first block that cannot be built over, an interactive one
-  too. For that one call the level's hit
+  where the player aims (maintainer 2026-12-21, after nearest-first filled
+  the way to the aimed spot): the game's own target, the cell on the face
+  its hit test reports (which knows slabs and other shapes), when that cell
+  is in the region and free; otherwise the free cell in the region along the
+  view, before the aimed point (or within reach), nearest that point, with a
+  solid, non-interactive neighbor to click (`placementTarget`, pure,
+  tested). An interactive block hit without sneaking gives no own target.
+  For that one call the level's hit
   result and the build context read as a fresh click on that neighbor's face
   centre, then are put back, as Placement assist does: no direction lock
   applies. With no such cell the call places nothing.
@@ -105,8 +117,9 @@ work, not the allowed region. No Minecraft pointers are stored.
 
 - The shape key (`cyclebreakingmode`, shown on the Restriction shape row)
   steps the shape when it is released alone and says the new shape in a
-  toast. While it is held the wheel changes Height instead (up for more) and
-  the notch does not reach the hotbar; a release after the wheel steps
+  toast. While it is held the wheel changes Height instead (up for more),
+  with a toast naming the shape and the height, and the notch does not reach
+  the hotbar; a release after the wheel steps
   nothing (`ShapeKey`, pure, tested).
 - A chord ending in the wheel, or one that fires at its release because it
   leads a longer chord, steps the shape at once: there is no hold to turn the
@@ -188,11 +201,12 @@ not gate other placements. Rules any further placement gate must meet:
   [GAME-UPDATES.md](GAME-UPDATES.md).
 - Region faces drawn in `overlay/WorldOverlay.cpp` through the shared cell
   mesh ([OVERLAYS.md](OVERLAYS.md)).
-- Tests cover both view axes, negative coordinates, preview membership and
-  work limits, unbounded predicate behavior, rows, the old modes' loading,
-  integer edges, the press anchor, the faces' timing, the placement target
-  (region, reach, stopping at a block, the clicked face), the shape key and
-  the mining session steps. They do not prove hook or placement behavior.
+- Tests cover both view axes and directions, negative coordinates, preview
+  membership and work limits, unbounded predicate behavior, signed heights
+  and a wall's thickness, the old modes' loading, integer edges, the press
+  anchor, the faces' timing (delay, release fade), the placement target (the
+  game's target, the fallback nearest the aimed point, reach, the clicked
+  face), the shape key and the mining session steps. They do not prove hook or placement behavior.
 - `xmake f --placement_trace=y` (then `xmake`; reset with `=n`):
   `features/interaction/PlacementTrace.cpp` logs entry/exit positions and
   return values of `Item::calculatePlacePos` for the local player only, at
@@ -245,16 +259,14 @@ v26.51.3 event source for API semantics only):
 - Do not claim packet suppression or complete enforcement from tests or
   local checks. Breaking and placement on servers are unchecked.
 - Edge guard: slippery blocks slide further than the guard expects.
-- PR #125 has not been seen in game since the view-based shapes and the
-  placement restriction. To check: breaking with Layer (Height 1, 2, 3),
-  Line (Height 1 and 2, facing X and Z) and Wall, in survival and creative;
-  the shape key stepping on release and the wheel changing Height while it
-  is held without moving the hotbar; placement with each shape: a floor
-  painted by sweeping the view in one press, a line toward the view, a wall
-  in front, no placement outside the region or through a block, chests still
-  opening, Placement assist taking a ghost first, and Swift placement's pace
-  inside the restriction; the faces and Status lines for both; a settings
-  file with Plane, Column or Height band loading as Wall, Line or Layer.
-- Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking Restriction,
-  press-anchored modes and height band (L-15 step 1)" and "Edge guard (L-40,
+- PR #125's view-based shapes and placement restriction passed in game at
+  `40d367a` (maintainer 2026-12-21). Not yet seen: the changes after it. To
+  check: the shape order Line, Wall, Layer; Height below 0 (Layer and Line
+  reaching down) and Wall thickness both ways; the wheel's toast naming the
+  shape; placement going where the crosshair aims, on slabs too, and the
+  fallback along the view when the aimed spot is outside; the faces waiting
+  0.3 s, a tap showing nothing, fading on release, Show region and its
+  opacity.
+- Coverage: [VALIDATION.md](VALIDATION.md) rows "Breaking and placement
+  restrictions, view-based shapes (L-15)" and "Edge guard (L-40,
   L-160..L-162)".

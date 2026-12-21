@@ -226,7 +226,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-132](backlog/L-132.md) Move while the inventory screen is open (Research): Parked 2026-10-10 after eight trial rounds without smooth movement; resume from Next
 - [L-498](backlog/L-498.md) Sneak placement can still open interactive blocks or pull the player back (Bug / Research): Open; seen in passing during the PR #126 check (2026-12-20), exact steps not isolated
 - [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): First step (Swift placement: one switch, a placement every tick, default off) merged in PR #126 and checked in game; the second step is built as L-15's placement restriction on PR #125, not yet seen in game
-- [L-15](backlog/L-15.md) Breaking and placement restrictions (Ready): Breaking and placement restrictions rebuilt on the view-based Layer, Line and Wall; rows by the shape key and wheel; not yet seen in game
+- [L-15](backlog/L-15.md) Breaking and placement restrictions (Ready): View-based shapes and placement restriction passed in game; the 2026-12-21 follow-ups (aimed placement, signed height, wall thickness, shape order, faces timing and switch) are being built on PR #125
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
 - [L-71](backlog/L-71.md) Start an elytra glide from the mod (Research): Open; a vanilla glide start traced on the client (2026-12-08); the swap case not traced
