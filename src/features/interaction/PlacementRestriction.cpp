@@ -133,13 +133,22 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     std::array<double,3> const eye{eyePos.x, eyePos.y, eyePos.z};
     auto const rotation = player.getRotation();
     auto at = [](overlay::Cell c) { return BlockPos{c.x, c.y, c.z}; };
-    auto const aim = aimOf(player, source);
+    // A block of the held kind may take the new one into its own cell (a slab
+    // on a slab): clicked outside the region, it would change a block there.
+    auto const& item = player.getSelectedItem();
+    BlockType const* held = item.mBlock ? &item.mBlock->getBlockType() : nullptr;
+    auto mergesOutside = [&](overlay::Cell c) {
+        return held && !region.contains(c) && &source.getBlock(at(c)).getBlockType() == held;
+    };
+    auto aim = aimOf(player, source);
+    if (aim.target && mergesOutside(aim.target->neighbor)) aim.target.reset();
     return placementTarget(region, eye, lookDirection(rotation.x, rotation.z), aim.limit,
         [&](overlay::Cell c) { return builtOver(source, at(c)) && !inPlayer(player, c); },
         [&](overlay::Cell c) {
             auto const pos = at(c);
             auto const& block = source.getBlock(pos);
-            return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock();
+            return !block.getBlockType().canBeBuiltOver(block, source, pos) && !block.getBlockType().isInteractiveBlock()
+                && !mergesOutside(c);
         },
         aim.target);
 }

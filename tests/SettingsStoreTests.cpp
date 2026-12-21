@@ -373,6 +373,12 @@ void settingsStoreTests() {
         decoded = decodeSettings(R"({"interaction":{"restrictionShape":"line","breakingMode":"heightBand","breakingBand":4}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Line && decoded.interaction.restrictionHeight == 0,
               "the old mode is read only without the new shape");
+        decoded = decodeSettings(R"({"interaction":{"restrictionShape":"line","layerRows":2}})");
+        check(decoded.interaction.restrictionHeight == 1, "a test build's rows load as the height");
+        decoded = decodeSettings(R"({"interaction":{"restrictionShape":"wall","layerRows":4}})");
+        check(decoded.interaction.restrictionHeight == 0, "a test build's Wall stays one block thick");
+        decoded = decodeSettings(R"({"interaction":{"restrictionHeight":-2,"layerRows":4}})");
+        check(decoded.interaction.restrictionHeight == -2, "a saved height wins over a test build's rows");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":99}})");
         check(decoded.interaction.restrictionHeight == 15, "a migrated height is clamped");
         decoded = decodeSettings(R"({"interaction":{"restrictionHeight":-40,"restrictionFacesOpacity":3}})");

@@ -153,6 +153,7 @@ Json encode(Settings const& settings) {
                          {"restrictionHeight", settings.interaction.restrictionHeight},
                          {"restrictionFaces", settings.interaction.restrictionFaces},
                          {"restrictionFacesOpacity", settings.interaction.restrictionFacesOpacity},
+                         {"layerRows", nullptr}, // L-15 test builds: read as the height, removed by the merge
                          // L-15: the shape and rows above replace them; removed by the merge.
                          {"breakingMode", nullptr}, {"breakingBand", nullptr},
                          {"placementMode", nullptr}}}, // L-469: nothing read it; removed by the merge.
@@ -480,7 +481,11 @@ Settings decodeSettings(std::string_view text) {
             value.interaction.restrictionShape = shapeFrom(settingsValue(options, "breakingMode", std::string("layer")), true);
         if (options.contains("restrictionHeight"))
             value.interaction.restrictionHeight = settingsValue(options, "restrictionHeight", value.interaction.restrictionHeight);
-        else if (heightBand)
+        else if (options.contains("layerRows")) {
+            // Test builds of PR #125 saved the rows counted from one; a Wall had one row.
+            if (value.interaction.restrictionShape != interaction::RestrictionMode::Wall)
+                value.interaction.restrictionHeight = settingsValue(options, "layerRows", 1.f) - 1;
+        } else if (heightBand)
             value.interaction.restrictionHeight = settingsValue(options, "breakingBand", 2.f) - 1;
         value.interaction.restrictionFaces = settingsValue(options, "restrictionFaces", value.interaction.restrictionFaces);
         value.interaction.restrictionFacesOpacity =
