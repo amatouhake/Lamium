@@ -949,8 +949,6 @@ std::string baseDescription() {
         auto help = translated(input::fixedAction(press) ? "fixed.helpShapeKey" : "fixed.help");
         if (!press.option.empty()) help = translated("fixed.sentences", help, translated("fixed.helpSwitch"));
         auto text = featureName(*entry.feature) + ": " + translated("fixed.summary", fixedName(press), keys, help);
-        if (rowPause(press.feature, press.name, Runtime::instance().preferences()) == RowPause::NeededRow)
-            text = rowNeedNote(*rowNeed(press.name),true,[](std::string_view key) { return translated(key); }) + "\n" + text;
         return text + "\n" + placeLine(press.where, input::Condition::None, press.target);
     }
     case RowKind::Layout: return translated("help.layoutLink");
@@ -1394,11 +1392,11 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
                     auto shown = optionValueText(*entry.option,value);
                     // As wide as the widest value of the row, so the track keeps its length while it is dragged.
                     float widest = textWidth(context, shown);
-                    // Named values (the outline width's) are few and of any length: every one. Numbers: the ends.
-                    int const top = settings::stepCount(steps) - 1, each = entry.option->numeric->names ? 1 : std::max(1, top - 1);
-                    for (int index = 0; index <= top; index += index == 0 ? each : 1)
-                        widest = std::max(widest, textWidth(context, optionValueText(*entry.option, settings::OptionValue{settings::stepValue(steps, index)})));
-                    float const valueWidth = sliderValueWidths[entry.option] = t.sliderValueFor(widest + 2);
+                    for (float each : settings::widestValues(*entry.option->numeric))
+                        widest = std::max(widest, textWidth(context, optionValueText(*entry.option, settings::OptionValue{each})));
+                    // Held while dragged, whatever the value's text: a track that moves under the pointer picks another value.
+                    auto& valueWidth = sliderValueWidths[entry.option];
+                    if (sliderDrag != entry.option || valueWidth <= 0) valueWidth = t.sliderValueFor(widest + 2);
                     slider(context,t.sliderX(),y+2,t.sliderWidth(valueWidth),
                         settings::stepFraction(steps,std::get<float>(value)),sliderDrag == entry.option);
                     label(context,t.sliderValueX(valueWidth),y+3,valueWidth,std::move(shown),palette::text,Align::Right);

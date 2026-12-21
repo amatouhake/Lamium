@@ -6,6 +6,7 @@
 #include <span>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 namespace lamium::settings {
 struct ChoiceValue { std::string_view label; bool operator==(ChoiceValue const&) const = default; };
@@ -88,6 +89,20 @@ struct NumericOption {
     // The smallest number the row shows: the saved 0 of a "no limit" row is its word, not a number.
     constexpr float smallest() const { return zeroLast ? minimum + step : minimum; }
 };
+// The values whose texts can be a number row's widest: its value column is as
+// wide as these, so the track keeps its length while it is dragged. Names are
+// few and of any length: every one. Numbers: the ends, and a 0 with a word of
+// its own wherever it stands (a word in the middle, unmeasured, shook the
+// dragged slider between two values, 2026-12-21).
+inline std::vector<float> widestValues(NumericOption const& option) {
+    auto const steps = option.steps();
+    int const top = stepCount(steps) - 1;
+    std::vector<float> values;
+    if (option.names) for (int i = 0; i <= top; ++i) values.push_back(stepValue(steps, i));
+    else values = {stepValue(steps, 0), stepValue(steps, top - 1), stepValue(steps, top)};
+    if (!option.zero.empty()) values.push_back(0);
+    return values;
+}
 constexpr NumericOption stepped(NumberSteps const& s, void (*write)(Settings&, float), float secondary = 0, std::string_view zero = {}) {
     return {s.minimum, s.maximum, write, s.step, secondary, nullptr, s.stops, s.zeroLast, zero};
 }
