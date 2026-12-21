@@ -1741,6 +1741,17 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
             if (anchor)
                 lines.push_back({ui::translated(placing ? "placementAnchor" : "breakingAnchor",
                     std::format("{}, {}, {}", anchor->anchor.x, anchor->anchor.y, anchor->anchor.z)), ui::palette::warning});
+            // Which restrictions are on, also before a press anchors one (maintainer 2026-12-21).
+            std::string on;
+            for (auto [active, label] : {std::pair{runtime.interaction.breaking, "breakingRestriction"},
+                                         std::pair{runtime.interaction.placement, "placementRestriction"},
+                                         std::pair{runtime.interaction.placement && runtime.interaction.placementFace, "placementFace"}}) {
+                if (!active) continue;
+                std::string const pattern = ui::translated(label);
+                if (!on.empty()) on += " | ";
+                on += pattern.substr(0, pattern.rfind(": "));
+            }
+            lines.push_back({std::move(on), ui::palette::warning});
             lines.push_back({std::move(modeText), ui::palette::warning});
         }
         if (preview && lines.empty()) lines.push_back({ui::translated("status.permanentSneak"), ui::palette::accent});
