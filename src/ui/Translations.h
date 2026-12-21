@@ -1611,7 +1611,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"restrictionHeight.zero", "anchor row only", "基準の段だけ"},
     {"restrictionDepth", "Depth: {:.0f} farther", "奥行き: 奥へ {:.0f}"},
     {"restrictionDepth.near", "{:.0f} nearer", "手前へ {:.0f}"},
-    {"restrictionDepth.zero", "one block", "1 枚だけ"},
+    {"restrictionDepth.zero", "anchor column only", "基準の列だけ"},
     {"help.interaction.restrictionHeight", "Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it.",
         "最初のブロックの段に足す段数です。破壊と設置で共通です。直線と層では上へ・下へ段が、壁では奥へ・手前へ奥行きが増えます。足の高さから上へ 1 段にすると、歩けるトンネルを掘れます。形のキーを押しながらホイールを回しても変わります。"},
     {"restrictionFaces", "Show region: {}", "範囲の表示: {}"},

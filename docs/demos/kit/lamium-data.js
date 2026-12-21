@@ -2617,7 +2617,7 @@ window.LAMIUM_DATA = {
  "restrictionHeight.zero": ["anchor row only","基準の段だけ","仅基准层","僅基準層"],
  "restrictionDepth": ["Depth: {:.0f} farther","奥行き: 奥へ {:.0f}","厚度: 向远处 {:.0f}","厚度: 向遠處 {:.0f}"],
  "restrictionDepth.near": ["{:.0f} nearer","手前へ {:.0f}","向近处 {:.0f}","向近處 {:.0f}"],
- "restrictionDepth.zero": ["one block","1 枚だけ","仅一格","僅一格"],
+ "restrictionDepth.zero": ["anchor column only","基準の列だけ","仅基准列","僅基準列"],
  "help.interaction.restrictionHeight": ["Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it.","最初のブロックの段に足す段数です。破壊と設置で共通です。直線と層では上へ・下へ段が、壁では奥へ・手前へ奥行きが増えます。足の高さから上へ 1 段にすると、歩けるトンネルを掘れます。形のキーを押しながらホイールを回しても変わります。","在第一个方块所在层之外增加的层数，破坏和放置共用：直线和层向上或向下，墙向远处或近处加厚。从脚的高度向上 1 层可挖出能行走的隧道。按住形状键滚动滚轮也可改变。","在第一個方塊所在層之外增加的層數，破壞和放置共用：直線和層向上或向下，牆向遠處或近處加厚。從腳的高度向上 1 層可挖出能行走的隧道。按住形狀鍵轉動滾輪也可改變。"],
  "restrictionFaces": ["Show region: {}","範囲の表示: {}","显示范围: {}","顯示範圍: {}"],
  "help.interaction.restrictionFaces": ["While a press holds the region, draws faint faces over it around where you aim, fading out toward the edges, and after two seconds or when you let go.","押している間、狙っている場所の周りの範囲に薄い面を描きます。面は端ほど薄く、2 秒たつか離すと消えます。","按住期间，在瞄准位置周围的区域上绘制淡淡的面，越靠边缘越淡，两秒后或松开时消失。","按住期間，在瞄準位置周圍的區域上繪製淡淡的面，越靠邊緣越淡，兩秒後或放開時消失。"],

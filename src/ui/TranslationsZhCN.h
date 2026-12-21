@@ -1584,7 +1584,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"restrictionHeight.zero", "仅基准层"},
     {"restrictionDepth", "厚度: 向远处 {:.0f}"},
     {"restrictionDepth.near", "向近处 {:.0f}"},
-    {"restrictionDepth.zero", "仅一格"},
+    {"restrictionDepth.zero", "仅基准列"},
     {"help.interaction.restrictionHeight", "在第一个方块所在层之外增加的层数，破坏和放置共用：直线和层向上或向下，墙向远处或近处加厚。从脚的高度向上 1 层可挖出能行走的隧道。按住形状键滚动滚轮也可改变。"},
     {"restrictionFaces", "显示范围: {}"},
     {"help.interaction.restrictionFaces", "按住期间，在瞄准位置周围的区域上绘制淡淡的面，越靠边缘越淡，两秒后或松开时消失。"},
