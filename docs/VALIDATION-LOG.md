@@ -21,6 +21,20 @@ standing at a block's edge, the camera flies freely instead of being held at
 the edge as before. Not checked: servers, and that the body stays guarded
 while FreeCamera is on.
 
+## 0.12.0 tagged and published (2026-12-22)
+
+Tagged `v0.12.0` on `6297f29a`, the commit whose CI package passed the
+smoke below. The tag's run 50992860009 attached
+`Lamium-0.12.0-client-windows-x64.zip` (SHA-256
+`c2686d2a37bce85cf165fd2dcf2368c51c99fed57e66177b298663bc4f52219d`) and
+the symbols ZIP (SHA-256
+`e68ec7a2bbd963fa59a5e6aef31b42452f003f77b1096531eaf21ac47d18bc23`), the
+same digests GitHub shows; published the same day. The ZIP downloads from
+its public address; its DLL (SHA-256
+`2965baa129bec98358571bce99c4102a0815689ff6909018aa79152636ac6b5c`) was not
+run in game. levimc.org's index did not list 0.12.0 yet minutes after
+publishing. Not checked: LeviLauncher offering it.
+
 ## 0.12.0 release smoke (2026-12-22)
 
 The commit's CI package of `6297f29a` (run 50988728746, DLL SHA-256

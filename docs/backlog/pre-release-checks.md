@@ -9,16 +9,14 @@ Do not infer game success from a build or unit-test result.
 
 ## For the next release
 
-0.12.0: main as of the version bump (maintainer 2026-12-22). The changes
-since 0.11.0 were reviewed and the review's fixes checked in game on
-`9fd7affa` and `9684e6bf`; the version bump commit's CI package (`6297f29a`)
-passed its smoke with a settings file from 0.11.0 (VALIDATION-LOG
-2026-12-22). Left: the tag on `6297f29a`, its CI run and the draft release.
+Not decided yet (BACKLOG "Current execution order" 9).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
 
+Left from 0.12.0 (published 2026-12-22): the published ZIP itself, and
+levimc.org and LeviLauncher offering it.
 Left from 0.11.0 (published 2026-12-10): the published ZIP itself, and
 levimc.org and LeviLauncher offering it.
 Left from 0.10.4 (published 2026-12-04): the published ZIP itself, and
@@ -37,7 +35,7 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
-### Built after 0.11.0
+### Left from 0.12.0
 
 - Breaking and placement restrictions (L-15; seen through `f7340f1d`
   2026-12-21 in Japanese, the rows in English on `19c0fd7d`; basic cases on
