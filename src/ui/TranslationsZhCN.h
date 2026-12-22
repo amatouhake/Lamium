@@ -321,7 +321,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"status.permanentSneak", "持续潜行已开启"},
     {"status.permanentSprint", "持续疾跑已开启"},
     {"feature.periodicUse", "自动使用"},
-        {"help.periodicInput", "开启时按所选模式自动点击；你自己的点击优先，菜单打开时暂停。"},
+    {"help.periodicInput", "开启时按所选模式自动点击；你自己的点击优先，菜单打开时暂停。"},
     {"help.swiftMining", "按住攻击键时，每次破坏方块后自动松开并重新按下一次，使下一个方块跳过游戏默认的间隔立即开始破坏。在创造模式下同样有效。"},
     {"help.swiftPlacement", "手持方块按住使用时，在不改变基岩版放置规则（方向锁定、搭桥）的前提下每刻放置一个方块。对准箱子、门等交互方块时保持游戏原本的间隔。短按也可能放置两个。"},
     {"autoInterval", "定时间隔: {:.0f} 刻（{:.2f} 秒）"},

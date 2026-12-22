@@ -1,5 +1,6 @@
 #include "features/inventory/BringToHand.h"
 #include "features/inventory/HandPick.h"
+#include "app/TraceLog.h"
 #include "features/inventory/game/InventoryMove.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/world/actor/player/Inventory.h"
@@ -15,6 +16,7 @@
 
 namespace lamium::inventory {
 namespace {
+TraceBudget caughtBudget;
 // The 36 slots with their data values: the pick decisions compare both,
 // because variants share a name (a skull's kind, a monster egg's).
 HandSlots handSlots(LocalPlayer& player) {
@@ -94,7 +96,10 @@ int giveToHand(LocalPlayer& player, ItemStack const& item) {
     if (slot != supplies->mSelected) supplies->selectSlot(slot, ContainerID::Inventory);
     ItemStack toGive;
     if (choice.giveAux != item.getAuxValue()) {
-        try { toGive.reinit(item.getTypeName(), 1, choice.giveAux); } catch (...) { return notSent; }
+        try { toGive.reinit(item.getTypeName(), 1, choice.giveAux); } catch (...) {
+            traceLog(caughtBudget, 20, "Bring to hand: making the item to give threw");
+            return notSent;
+        }
     }
     return game::giveCreative(player, slot, choice.giveAux != item.getAuxValue() ? toGive : item) ? slot : notSent;
 }
