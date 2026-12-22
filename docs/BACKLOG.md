@@ -224,6 +224,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-165](backlog/L-165.md) Mass craft: craft a recipe many times at once (Design): Released in 0.8.0, experimental and off by default; runs seen to the end in a local world and on a local BDS (2026-11-23); choices below open
 - [L-132](backlog/L-132.md) Move while the inventory screen is open (Research): Parked 2026-10-10 after eight trial rounds without smooth movement; resume from Next
 - [L-498](backlog/L-498.md) Sneak placement can still open interactive blocks or pull the player back (Bug / Research): Open; seen in passing during the PR #126 check (2026-12-20), exact steps not isolated
+- [L-499](backlog/L-499.md) Placement restriction's fallback clicks faces turned away from the player (Research): Open; found in the 0.12.0 code review (2026-12-22), no harm seen
 - [L-59](backlog/L-59.md) Held placement style: vanilla, Java-like or fast (Design): First step (Swift placement: one switch, a placement every tick, default off) merged in PR #126 and checked in game; the second step, L-15's placement restriction, merged in PR #125 and checked in game
 - [L-91](backlog/L-91.md) Shield glint missing in Lamium's item icons (Research): Parked 2026-11-17 (maintainer): only the shield glint is left. Known issue
 - [L-79](backlog/L-79.md) Carved pumpkin and spyglass frame draw path (Research): The pumpkin frame comes from textures/misc/pumpkinblur (a transparent test pack hid it, 2026-12-08); the spyglass and a hide path are open
