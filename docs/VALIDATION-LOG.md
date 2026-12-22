@@ -21,6 +21,18 @@ standing at a block's edge, the camera flies freely instead of being held at
 the edge as before. Not checked: servers, and that the body stays guarded
 while FreeCamera is on.
 
+## Swift placement keeps the game's pace once a hold stacked (2026-12-22, L-59)
+
+`9684e6bf` on `main`, default build, DLL SHA-256
+`ae454e47b51bf15cf592bd1819c482674f4a787d4a988bbd5fb16fa740a0e4bd`,
+1.26.60.05 Dev, by the maintainer, four checks, all as expected: after a slab
+doubled, by the press or in the hold, the rest of the hold keeps the game's
+pace; a new press fills free cells fast again; turtle eggs held while moving
+feel like Swift placement off after the first merge, with the placement
+restriction off and on. The log has an egg added 48 ms after the placement
+before it during a sweep, at the game's own scale: the scale alone does not
+hold a moving player to 200 ms. Servers not checked.
+
 ## Swift placement still runs on after a merge (2026-12-22, L-59)
 
 `37e20747` on `main`, default build, DLL SHA-256
