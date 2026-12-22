@@ -276,6 +276,19 @@ std::optional<PlacementTarget> targetIn(Player& player, RestrictionRegion const&
     if (target) target = atHalf(*target, region.upper);
     return target;
 }
+// The region a held press without one takes from where it aims now: it began in
+// the air or on an interactive block, or the shape or height changed while it
+// was held. Empty with no target of the game's own.
+std::optional<RestrictionRegion> regionAtAim(Player& player) {
+    auto& source = player.getDimensionBlockSource();
+    auto const aim = aimOf(player, source);
+    if (!aim.target) return std::nullopt;
+    auto const& at = *aim.target;
+    Block const* held = player.getSelectedItem().mBlock;
+    bool const adds = held && !held->getBlockType().isSlabBlock()
+        && takesHeld(source, BlockPos{at.neighbor.x, at.neighbor.y, at.neighbor.z}, held, at.face) == Takes::Yes;
+    return regionAt(player, adds ? at.neighbor : at.cell, at.face, upperHalf(at.face, at.click[1]));
+}
 // The level's hit result and the build context as a press on the target, for
 // the one held call: vanilla then places there with no direction lock, at its
 // own pace (Placement assist does the same for its placements, L-265).
@@ -339,19 +352,42 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestrictionContinue, ll::memory::HookPriority::Hi
                       void, BlockPos const& pos, uchar face, HandSlot hand, float delayScale) {
     std::optional<RestrictionRegion> region;
     std::optional<PlacementTarget> target;
+    // Without a region yet, the cell whose change anchors the press: the block
+    // the call placed, so a call Placement assist took or the pace held back
+    // anchors nothing.
+    std::optional<overlay::Cell> anchoring;
+    Block const* before = nullptr;
+    auto blockAt = [&](overlay::Cell c) { return &mPlayer.getDimensionBlockSource().getBlock(BlockPos{c.x, c.y, c.z}); };
     try {
-        if (restricted(mPlayer, hand)) region = current();
+        if (restricted(mPlayer, hand)) {
+            region = current();
+            if (!region && periodic::useButton().held) {
+                region = regionAtAim(mPlayer);
+                anchoring = region ? std::optional(region->anchor) : firstCell(mPlayer, pos, face);
+                if (anchoring) before = blockAt(*anchoring);
+            }
+        }
         if (region) {
             auto const tick = tickOf(mPlayer);
             if (tick == spentTick && countsPieces(mPlayer.getSelectedItem().mBlock)) return;
             target = targetIn(mPlayer, *region);
+            if (anchoring && target && target->cell != *anchoring) target.reset();
             if (target) spentTick = tick;
         }
     } catch (...) {
         traceLog(caughtBudget, 20, "Placement restriction target threw");
         region.reset();
+        anchoring.reset();
     }
-    if (!region) return origin(pos, face, hand, delayScale);
+    if (!region) {
+        // No target of the game's own (bridging into the air): vanilla places.
+        origin(pos, face, hand, delayScale);
+        if (!anchoring) return;
+        try {
+            if (blockAt(*anchoring) != before) anchorPress(mPlayer, *anchoring, face, upperHalf(face, .5f));
+        } catch (...) { traceLog(caughtBudget, 20, "Placement restriction anchor threw"); }
+        return;
+    }
 #ifdef LAMIUM_PLACEMENT_TRACE
     auto const traced = [&](bool placed) {
         try {
@@ -368,20 +404,21 @@ LL_TYPE_INSTANCE_HOOK(PlacementRestrictionContinue, ll::memory::HookPriority::Hi
     if (!target) return; // nothing to place inside the region along the view
     bool called = false;
     try {
-        auto const before = static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime);
+        auto const builtBefore = static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime);
         {
             AsTarget const aimed(mPlayer, *this, *target);
             called = true;
             origin(BlockPos{target->neighbor.x, target->neighbor.y, target->neighbor.z}, target->face, hand, delayScale);
         }
+        if (anchoring && blockAt(*anchoring) != before) anchorPress(mPlayer, *anchoring, target->face, region->upper);
 #ifdef LAMIUM_PLACEMENT_TRACE
-        traced(static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime) != before);
+        traced(static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime) != builtBefore);
 #endif
         // For the in-game check: whether the redirected call places, and a
         // hold that stays without a placement for a second.
         auto const now = std::chrono::steady_clock::now();
         auto const after = static_cast<std::chrono::steady_clock::time_point const&>(mLastBuildTime);
-        if (after != before) {
+        if (after != builtBefore) {
             idleSince = now;
             idleLogged = false;
             traceLog(logBudget, 20, "Placement restriction: placed toward {},{},{} on face {} of {},{},{}", target->cell.x,

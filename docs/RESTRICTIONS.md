@@ -70,7 +70,8 @@ work, not the allowed region. No Minecraft pointers are stored.
   `periodic::useButton()`), so Auto attack/use's synthetic presses count too.
   A call made without a held press does not anchor and is allowed.
 - Toggling, changing the shape or the height (and, for placement, Keep to
-  the first face), world exit and dimension change clear the anchor.
+  the first face), world exit and dimension change clear the anchor. The next
+  block mined or placed in the same press anchors a new one.
 - With Show region on, the world overlay draws faint faces like a White
   shape, at the set opacity, over the allowed cells around where the player
   aims (the region's cell nearest the aimed block, `RestrictionRegion::nearest`,
@@ -118,6 +119,11 @@ work, not the allowed region. No Minecraft pointers are stored.
   and which half of its cell the block took (`upperHalf`: a top face places
   low, a bottom face high, a side by the height it was hit). A press on
   an interactive block without sneaking uses the block and anchors nothing.
+- A held press without a region (it began in the air or on an interactive
+  block, or the shape or height changed meanwhile) places at the game's own
+  target, or not at all, and that block anchors. With no such target
+  (bridging into the air) vanilla places, and the block on the face it was
+  given anchors if it changed.
   Placement assist hooks the same call first: a press it takes for a ghost
   anchors nothing.
 - While use is held, vanilla's held repeat (`continueBuildBlock`) is aimed

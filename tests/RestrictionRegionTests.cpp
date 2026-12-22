@@ -240,6 +240,12 @@ void restrictionRegionTests() {
           "later blocks in the same press must be in the region and do not anchor again");
     anchored.anchor = {10,71,10};
     check(press.allows({10,71,10}, true, 2, make) && press.region() == anchored && press.anchors() == 2, "a new press anchors afresh");
+    press.reset();
+    press.follow(true, 2);
+    check(!press.region(), "a changed shape or height ends the region while the button is held");
+    anchored.anchor = {4,72,4};
+    check(press.allows({4,72,4}, true, 2, make) && press.region() == anchored && press.anchors() == 3,
+          "the next block of the same press anchors again");
     press.follow(false, 2);
     check(!press.region(), "a release ends the region");
     check(press.allows({0,0,0}, false, 2, make) && !press.region(), "a call without a held press does not anchor");
