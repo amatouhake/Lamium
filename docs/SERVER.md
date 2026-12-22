@@ -3,8 +3,8 @@
 An optional part of Lamium that runs where the world is simulated and tells
 the client what it cannot know by itself. **Status: a prototype on the
 branch `server-companion-prototype`, built only with
-`--server_companion=y`; seen working in single player (2026-12-22), not
-adopted and in no release.** What was checked: [VALIDATION.md](VALIDATION.md).
+`--server_companion=y`; seen working in single player and on a local
+dedicated server (2026-12-23), not adopted and in no release.** What was checked: [VALIDATION.md](VALIDATION.md).
 
 ## Contract
 

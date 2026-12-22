@@ -12,6 +12,29 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Lamium Server on a dedicated server (2026-12-23)
+
+Lamium Server `8acb5ace` (DLL SHA-256
+`09a00b51bb333d1a65aaad4d20c171cdaf52b1bbbac534d8f9f05b2b56eba63b`) on a
+local BDS 1.26.60.6 with LeviLamina 26.60.7; the client is the prototype
+build `17d37e92` (DLL SHA-256
+`46cca2d022cd8d943353e41ba93470ac0e43acc25582cf5e849e296c554da468`) on the
+everyday 1.26.60.05 instance. The maintainer, all three items of the
+checklist:
+- Seen: a chest, a barrel and a shulker box with items show their contents
+  unopened; more than 8 blocks away the row reads "Unavailable" and the
+  contents return on coming closer; contents changed and looked at again are
+  up to date, sooner than the one to two seconds the checklist named.
+- In the logs: the hello and its answer once on joining, no warning from
+  either side.
+- Seen without a player, by starting and stopping the server: the config
+  file is written on the first start; an unreadable one is reported, left as
+  it is, and the defaults are used.
+
+Not checked: two players at once, config values other than the defaults,
+large chests and loot not made yet on a dedicated server, another player
+changing the contents while they are aimed at.
+
 ## Server side prototype: the aimed container's contents (2026-12-22)
 
 Build `17d37e92` of the branch `server-companion-prototype` with
