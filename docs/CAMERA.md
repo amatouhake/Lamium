@@ -194,7 +194,7 @@ without it.
 
 ## Code
 
-All in `src/features/camera/` unless noted.
+All in `src/client/features/camera/` unless noted.
 
 - `CameraSessions.cpp/.h`: session ownership, Zoom FOV, perspective
   save/restore (`setPlayerViewPerspective`), the

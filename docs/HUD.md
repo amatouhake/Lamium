@@ -360,14 +360,14 @@ choices. The hotbar is not part of it.
   not composited again by other screens; the settings screen hides the HUD,
   the HUD layout editor shows it.
 
-- `src/ui/HudElement.h` (pure): anchor/offset model, drop-to-anchor, snap,
+- `src/client/ui/HudElement.h` (pure): anchor/offset model, drop-to-anchor, snap,
   scale steps (`clampHudScale`), default placements. `HudEditorLayout.h`
   (pure): editor geometry. `HudEditor.cpp/.h`: the editor screen.
   `HudContents.h` (pure): which switches each element's Contents popover
   lists and its row layout, drawn by `drawContentsPopover`
   (`ListViewWidgets.h`). `HudLines.h` (pure): line height and per-line bands.
   `Toast.h`: toast timing and grouping.
-- `src/features/information/`: `InfoLines.h` / `InfoHud.cpp` (Info lines),
+- `src/client/features/information/`: `InfoLines.h` / `InfoHud.cpp` (Info lines),
   `TargetCard.h`, `TargetRows.h`, `TargetPick.h`, `TargetInfo.cpp`,
   `SchematicTarget.h` (Target), `DebugLines.h` / `DebugVanillaHud.cpp`
   (Debug), `ChatPosition.cpp`, `ScoreboardPosition.cpp`,

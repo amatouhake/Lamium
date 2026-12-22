@@ -306,7 +306,7 @@ on that a rebuild cannot catch (**Meaning**), or **Rebuild** when the SDK
 signatures are all it relies on. *Trace* files compile only with a trace
 or probe build option (`xmake.lua`) and never ship in a release.
 
-### `src/app/ClientTasks.cpp`
+### `src/client/app/ClientTasks.cpp`
 Hooks: `ClientTasksMenuUpdate`
 Meaning: `MinecraftGame::update` runs on the client thread every frame, also
 before a world is joined, where LeviLamina's client thread executor does not
@@ -319,17 +319,17 @@ sneaking); `Actor::getEyePos()` is 0.1 further on x and z. Fails open to
 `getEyePos()`'s height when the two heights differ by more than 0.12.
 Re-check with a trace of `HitResult::mStartPos` against both (L-446).
 
-### `src/app/FrameStages.cpp`
+### `src/client/app/FrameStages.cpp`
 Hooks: `ProfileGameUpdate`, `ProfileTick`, `ProfileLevelTick`, `ProfileRenderFrame`, `ProfilePreRender`, `ProfileRenderLevel`, `ProfileQueueEntities`, `ProfileBlockEntities`, `ProfileEntityEffects`, `ProfileChunkTick`, `ProfileUi`
 Trace (`frame_profile`, L-105): timing only, each calls the original unchanged.
 
-### `src/features/camera/CameraInteraction.cpp`
+### `src/client/features/camera/CameraInteraction.cpp`
 Hooks: `LookStartBreak`, `LookContinueBreak`, `LookFinishBreak`, `LookStartBuild`, `LookContinueBuild`, `LookBuild`, `LookUse`, `LookUseAttack`, `LookUseOn`, `LookInteract`, `LookAttack`, `SurvivalStartBreak`, `SurvivalFinishBreak`, `SurvivalStartBuild`, `SurvivalBuild`, `SurvivalUse`, `SurvivalUseAttack`, `SurvivalUseOn`, `SurvivalInteract`, `SurvivalAttack`, `BodyHit`
 Meaning: Freelook and FreeCamera redirect interactions to the body's view;
 relies on GameMode and SurvivalMode calling these in the same order and on
 the entity event id for being hit (FreeCamera "leave on hit").
 
-### `src/features/camera/CameraSessions.cpp`
+### `src/client/features/camera/CameraSessions.cpp`
 Hooks: `FovHook`, `FreeCameraSetupHook`, `FreeCameraInterpolatedPosition`, `TurnHook`, `DimensionHook`, `FocusHook`, `PerspectiveLockHook`, `ExtractFreeCameraInput`
 Meaning: the camera matrices `setupCamera` produces, the interpolated actor
 position used for rendering, turn deltas in degrees (pitch, yaw; Smooth
@@ -338,17 +338,17 @@ before the player moves). Smooth camera reads the client's input mode to
 leave controller and touch turning alone. Checked by Zoom, Freelook and
 FreeCamera smoke tests.
 
-### `src/features/camera/CameraTrace.cpp`
+### `src/client/features/camera/CameraTrace.cpp`
 Hooks: `CameraDependenciesTraceHook`, `CameraTraceHook`
 Trace.
 
-### `src/features/camera/FreeCameraCulling.cpp`
+### `src/client/features/camera/FreeCameraCulling.cpp`
 Hooks: `TerrainCullerRequest`, `TerrainPreRender`
 Meaning: the native culler type values (3 requested, 5 retained) and the
 virtual slot of `updateLevelCullerType`. Gated (FreeCamera terrain); also
 uses the common loader policy and checks that the slot points into game code.
 
-### `src/features/camera/FreeCameraHide.cpp`
+### `src/client/features/camera/FreeCameraHide.cpp`
 Hooks: `FreeCameraHand`, `FreeCameraHud`
 Meaning: the first-person hand pass (`ItemInHandRenderer::renderFirstPerson`)
 and the HUD screen's draw (`ScreenView::render`, the `.hud_screen` root
@@ -356,7 +356,7 @@ name, the hotbar control names `desktop_hotbar`, `pocket_hotbar`,
 `hotbar_panel` and their `mVisible` flag, set back after the draw). The
 hotbar part is gated (FreeCamera hide).
 
-### `src/features/information/DebugVanillaHud.cpp`
+### `src/client/features/information/DebugVanillaHud.cpp`
 Hooks: `DebugPositionSprite`, `DebugPositionText`, `DebugPaperDoll`
 Meaning: the vanilla HUD's position panel is named `player_position` (label
 `player_position_text`), the days played panel beside it
@@ -377,14 +377,14 @@ draw runs every frame whether the doll shows or not (read in game
 2026-12-08). If the field moves, the doll keeps fading as vanilla or, at
 worst, a float in the renderer is overwritten each frame.
 
-### `src/features/information/StatusEffectsVanilla.cpp`
+### `src/client/features/information/StatusEffectsVanilla.cpp`
 Hooks: `VanillaEffectIcons`
 Meaning: `HudMobEffectsRenderer` draws the HUD's effect icons on the right
 (the hud screen's `mob_effects_renderer`). Skipped only while the Status
 Effects HUD read the effects that frame; a change only stops the hiding or
 hides those icons with the HUD showing the same effects (L-147).
 
-### `src/features/information/BossBarPosition.cpp`
+### `src/client/features/information/BossBarPosition.cpp`
 Hooks: `BossBarHudRender`, `BossBarTextRender`, `BossBarSpriteRender`
 Meaning: the HUD stacks the boss bars in a grid named `boss_health_grid`
 (`hud.boss_health_grid`: 182 wide, 30 % of the screen tall, top middle,
@@ -401,7 +401,7 @@ leaves it vanilla. Hidden boss bars (L-334) are skipped here as well as by
 order. The first measured box is logged once. Built 2026-11-14 (L-323);
 what was seen in game is in VALIDATION.md.
 
-### `src/features/information/ScoreboardPosition.cpp`
+### `src/client/features/information/ScoreboardPosition.cpp`
 Hooks: `ScoreboardHudRender`, `ScoreboardTextRender`, `ScoreboardBackgroundRender`
 Meaning: the HUD has the scoreboard as a panel named `sidebar`
 (`scoreboard.scoreboard_sidebar`, anchored to the middle of the right edge,
@@ -415,7 +415,7 @@ the way (logged once when it is the sidebar itself) or invalid geometry
 leaves it vanilla. Checked locally on `f90e1f61` (L-321). A part hidden from Game HUD (L-334) is recognized the same way
 and its draw is skipped instead of moved.
 
-### `src/features/information/ChatPosition.cpp`
+### `src/client/features/information/ChatPosition.cpp`
 Hooks: `ChatHudRender`, `ChatTextRender`, `ChatBackgroundRender`
 Meaning: the HUD has `chat_panel` immediately under an unclipped
 `chat_stack`, with native `chat_text`/`chat_background` components. The
@@ -433,11 +433,11 @@ Basic scope and the
 message-expiry/long-message regression passed on `b28a40d` (L-174);
 broader coverage remains in VALIDATION.
 
-### `src/features/information/FrameTiming.cpp`
+### `src/client/features/information/FrameTiming.cpp`
 Hooks: `FrameCompleted`
 Rebuild.
 
-### `src/features/inspection/EnglishSearch.cpp`
+### `src/client/features/inspection/EnglishSearch.cpp`
 Hooks: `SearchHook`
 Meaning: the crafting screen filters by the text passed to `_filterByText`.
 Enchanted books (L-344) read `ItemStackBase::constructItemEnchantsFromUserData`,
@@ -446,11 +446,11 @@ without the `enchantment.` prefix) and `mStringId`. These reads ask their
 own capability (English Search): on an unverified game a book is found by
 its own name and ID only.
 
-### `src/features/inspection/hover/HoverTracker.cpp`
+### `src/client/features/inspection/hover/HoverTracker.cpp`
 Hooks: `ContainerSlotHoveredHook`, `CraftingSlotHoveredHook`, `ContainerSlotUnhoveredHook`, `ContainerScreenLeaveHook`
 Meaning: hover events arrive per slot with the container's collection names.
 
-### `src/features/inspection/ShulkerSlotItem.cpp`
+### `src/client/features/inspection/ShulkerSlotItem.cpp`
 Hooks: `ShulkerSlotCorner`
 Meaning: every item in a game slot (the HUD's hotbar, inventory and
 container screens) is drawn by an `InventoryItemRenderer`, in its owner
@@ -462,7 +462,7 @@ after-render listener reads the real stack there and draws the corners.
 The box's `Items` tags are read as the container previews read them
 (`Name`, `Damage`).
 
-### `src/features/inspection/Inspection.cpp`
+### `src/client/features/inspection/Inspection.cpp`
 Hooks: `ShulkerContentsText`, `DurabilityHovertext`, `TooltipFontDraw`, `TooltipPainter`, `BundlePanelHide`
 Meaning: the hover text's line layout and the placeholder glyph line the
 painter covers with hunger-bar icons; fonts' sheet scales. A shulker box's
@@ -492,24 +492,24 @@ Item details (L-319) read, under the Item details capability (decided 2026-11-14
 (`MobEffect::getNameById` 1..38, `mDescriptionId`, `mIsHarmful`, `mAttributeModifiers`). The game asks for a slot's
 hover text when the pointer reaches it and keeps it, so a setting changed meanwhile shows at the next hover.
 
-### `src/features/inspection/LockedTrades.cpp`
+### `src/client/features/inspection/LockedTrades.cpp`
 Hooks: `TierVisibleHook`, `OfferHook`
 Meaning: the trade screen's binding names and the trade offer packet's NBT
 (tiers, locked flags).
 
-### `src/features/inspection/render/IconTrace.cpp`
+### `src/client/features/inspection/render/IconTrace.cpp`
 Hooks: `SlotRenderHook`, `RenderTypeHook`, `ChunkHook`, `NewHook`, `BlitHook`, `EntityConstantsHook`, `ScreenGlintHook`
 Trace.
 
-### `src/features/interaction/AutomationTrace.cpp`
+### `src/client/features/interaction/AutomationTrace.cpp`
 Hooks: `Down`, `Up`
 Trace.
 
-### `src/features/interaction/BreakingRestriction.cpp`
+### `src/client/features/interaction/BreakingRestriction.cpp`
 Hooks: `FinishBreak`, `StopBreak`, `ChangeDimension`
 Meaning: breaking goes through `GameMode::destroyBlock` once per block.
 
-### `src/features/interaction/EdgeGuard.cpp`
+### `src/client/features/interaction/EdgeGuard.cpp`
 Hooks: `EdgeGuardHook`, `EdgeGuardInputHook`, `EdgeGuardSendHook`, `EdgeGuardPlaceHook`, `EdgeGuardSurvivalPlaceHook`, `EdgeGuardBuildHook`, `EdgeGuardSurvivalBuildHook`, `EdgeGuardStartBuildHook`, `EdgeGuardSurvivalStartBuildHook`
 Meaning: the movement request's fields and collision shapes in
 `fetchCollisionShapes`; `PlayerMovement::calculateMoveVector` giving the move
@@ -554,7 +554,7 @@ are logged and left alone. Only function addresses persist, no input/entity
 pointers. Capture records local processed/raw inputs; application records
 the actual replay entity before and after vanilla applies stored input.
 
-### `src/features/interaction/EdgeGuardHistory.cpp`
+### `src/client/features/interaction/EdgeGuardHistory.cpp`
 Hooks: `EdgeGuardCaptureHook`
 Meaning: the actual selected `IReplayableActorInput::capture` copies the
 local player's `MoveInputComponent` for later correction replay. Under the
@@ -574,38 +574,38 @@ against a correction that already moves the feet off support: a fall while
 slab bridging is recorded despite preserved input; L-162 closed on 2026-10-13
 with that limit.
 
-### `src/features/interaction/InventoryMoveTrace.cpp`
+### `src/client/features/interaction/InventoryMoveTrace.cpp`
 Hooks: `InventoryMoveExtract`, `InventoryMoveClear`, `InventoryMoveLocks`, `InventoryMoveCalc`, `InventoryMoveUpdate`, `InventoryMoveSend`, `InventoryMoveCorrection`, `InventoryMoveAbsorb`, `InventoryMoveMapping`
 Trace.
 
-### `src/features/interaction/MiningSession.cpp`
+### `src/client/features/interaction/MiningSession.cpp`
 Hooks: `SessionStart`, `SessionContinue`, `SessionStop`
 Meaning: the start, continue and stop order of block breaking.
 
-### `src/features/interaction/SwiftPlacement.cpp`
+### `src/client/features/interaction/SwiftPlacement.cpp`
 Hooks: `SwiftPlacementGameModeStart`, `SwiftPlacementSurvivalModeStart`, `SwiftPlacementContinue`
 Meaning: `continueBuildBlock`'s `buildDelayScale` scales the held build
 delay (`mLastBuildTime`); a press's own block is in the client's world when
 `startBuildBlock` returns (whether it went into its kind), L-59.
 
-### `src/features/interaction/PlacementRestriction.cpp`
+### `src/client/features/interaction/PlacementRestriction.cpp`
 Hooks: `PlacementRestrictionGameModeStart`, `PlacementRestrictionSurvivalModeStart`, `PlacementRestrictionContinue`, `PlacementRestrictionDimension`
 Meaning: a use press's first block goes through `startBuildBlock` (on the
 clicked block and face); while held, `continueBuildBlock` repeats it at the
 game's pace and places on the face it is given when the hit result and build
 context say a fresh click there (L-15, as Placement assist's L-265 traces).
 
-### `src/features/interaction/PeriodicInput.cpp`
+### `src/client/features/interaction/PeriodicInput.cpp`
 Hooks: `RegisterDown`, `RegisterUp`, `DestroyOwner`, `Update`, `ChangeDimension`
 Meaning: the button handler names Lamium presses through
 (`button.destroy_or_attack`, `button.build_or_interact`) and
 `InputHandler::tick` running once per client tick.
 
-### `src/features/interaction/PermanentSneak.cpp`
+### `src/client/features/interaction/PermanentSneak.cpp`
 Hooks: `ExtractSneakInput`, `SneakDimensionChange`
 Meaning: the sneak bit in the extracted input.
 
-### `src/features/interaction/PlacementTrace.cpp`
+### `src/client/features/interaction/PlacementTrace.cpp`
 Hooks: `Calculate`, `PlacementTraceGameModeUseOn`, `PlacementTraceSurvivalModeUseOn`, `PlacementTraceSend`, `PlacementTraceUseItem`
 Trace (`placement_trace`), read only. L-265 lines: both sides of
 `useItemOn` (client and local server) with the actor's rotation and the
@@ -614,29 +614,29 @@ each client use, `GameMode::useItem` presses with the hit type, and the
 sent `PlayerAuthInputPacket` rotations and `InventoryTransactionPacket` item
 use fields around a use.
 
-### `src/features/inventory/FakeOffhand.cpp`
+### `src/client/features/inventory/FakeOffhand.cpp`
 Hooks: `BuildAction`, `ReportUse`, `ReportOn`, `EquipmentEcho`, `HotbarEcho`, `ChangeDimension`
 Meaning: the build action tick, the order of the server's equipment and
 hotbar echoes after a slot change, and their packet fields.
 
-### `src/features/inventory/FakeOffhandTrace.cpp`
+### `src/client/features/inventory/FakeOffhandTrace.cpp`
 Hooks: `TickBuild`, `HandleBuild`, `PressButton`, `ResetBai`, `ClearBai`
 Trace.
 
-### `src/features/inventory/game/InventoryMove.cpp`
+### `src/client/features/inventory/game/InventoryMove.cpp`
 Hooks: `MoveAddAction`
 Meaning: inventory transactions are built from `addAction` calls the
 server validates (Lamium only sends what vanilla could).
 
-### `src/features/inventory/game/LegacyFlowTrace.cpp`
+### `src/client/features/inventory/game/LegacyFlowTrace.cpp`
 Hooks: `UpdateTransactions`, `PopulateLegacy`, `AddAction`, `SetItem`, `SetItemForceBalance`, `PickBlock`, `SwapSlots`, `SelectSlot`, `SendComplex`, `SendInventory`, `ItemStackResponse`, `LegacySlotUpdate`, `LegacyContentUpdate`
 Trace.
 
-### `src/features/inventory/game/RequestTracker.cpp`
+### `src/client/features/inventory/game/RequestTracker.cpp`
 Hooks: `ResponseHook`
 Meaning: item stack responses report a request's id and result.
 
-### `src/features/inventory/RepeatTrades.cpp`
+### `src/client/features/inventory/RepeatTrades.cpp`
 Hooks: `RepeatTradeRow`, `RepeatTradeInput`, `RepeatTradeTick`, `RepeatTradeLeave`, `RepeatTradeRefresh`
 Meaning: the global Shift + right-click button ID, remapped to the row's own
 right-click mapping only on components that map it to the trade-row event;
@@ -645,15 +645,15 @@ the native auto-trade callback, and predicted offer uses reconciled against
 successful owned request responses and resulting inventory. Gated (Repeated
 trades); unknown routes stay vanilla. No transaction is constructed by Lamium.
 
-### `src/features/inventory/game/RestockTrace.cpp`
+### `src/client/features/inventory/game/RestockTrace.cpp`
 Hooks: `CreateHud`
 Trace.
 
-### `src/features/inventory/game/ScreenTracker.cpp`
+### `src/client/features/inventory/game/ScreenTracker.cpp`
 Hooks: `ContainerScreenLeaveHook`
 Rebuild.
 
-### `src/features/inventory/game/TransferRoutes.cpp`
+### `src/client/features/inventory/game/TransferRoutes.cpp`
 Hooks: `TransferAutoPlaceOrder`, `TransferAutoPlaceStackOrder`, `TransferAutoPlaceOutputsOrder`, `TransferDropSelected`
 Meaning: a Shift + left press outside every slot reaches no control (global
 button 1485818800), so with items held `pressAsPlainClick` sends the view the
@@ -675,18 +675,18 @@ outside the window) and only reads the cursor first. Re-trace with
 `transfer_trace` after a game update: the drop key and Ctrl + drop key
 over a slot, left and right click outside with items held.
 
-### `src/features/inventory/game/TransferTrace.cpp`
+### `src/client/features/inventory/game/TransferTrace.cpp`
 Hooks: `TransferTakeAllTrace`, `TransferPlaceAllTrace`, `TransferAutoPlaceTrace`, `TransferAddAllTrace`, `TransferTakeAmountTrace`, `TransferTakePlaceTrace`, `TransferPlaceOneTrace`, `TransferTakeHalfTrace`, `TransferButtonTrace`, `TransferDropItemTrace`, `TransferDropSelectedTrace`, `TransferManagerDropTrace`, `TransferResponseTrace`
 Trace (`transfer_trace`): read-only L-169 input, cursor, collection and native
 auto-place order observations; screen button ids, cursor handlers, the
 open request and unsent batch size, and item stack responses with times. Protected by the game-version gate. The
 after-handler snapshot is prediction, not authoritative completion.
 
-### `src/features/inventory/game/TextInputTracker.cpp`
+### `src/client/features/inventory/game/TextInputTracker.cpp`
 Hooks: `TextEditSelectedHook`
 Rebuild.
 
-### `src/features/inventory/HandRestock.cpp`
+### `src/client/features/inventory/HandRestock.cpp`
 Hooks: `CaptureHud`, `Use`, `UseOn`, `StartUse`, `CompleteUse`, `FocusLost`, `ComplexSend`, `Drop`, `SlotUpdate`, `ContentUpdate`, `EntityEvent`
 Meaning: the HUD container controller (`CaptureHud` reads
 `HudScreenController::mHudScreenManagerController` after its constructor; the
@@ -694,7 +694,7 @@ model's factory left the SDK in 26.60), the order of use, consume and the
 server's slot updates, and the entity event for a totem pop. Restocks are
 confirmed from the inventory, not from these events alone.
 
-### `src/features/interaction/SneakPlacement.cpp`
+### `src/client/features/interaction/SneakPlacement.cpp`
 Hooks: `SneakPlacementInput`, `SneakPlacementSend`, `SneakPlacementGameModeBuild`, `SneakPlacementGameModeStartBuild`, `SneakPlacementGameModeUseOn`, `SneakPlacementSurvivalModeBuild`, `SneakPlacementSurvivalModeStartBuild`, `SneakPlacementSurvivalModeUseOn`
 Meaning (L-293): `SneakPlacementSend` (`LoopbackPacketSender::$send`) reads
 the `Sneaking` bit of each sent `PlayerAuthInputPacket`; the local server
@@ -733,7 +733,7 @@ it is in a Realm; every remote join logs that answer, and a Realm join the kind 
 Realm's data goes by its level id. On a version move, check that the game's alternatives are no larger than the SDK's
 `sizeof` (the getter writes the whole optional through the hidden return pointer; a larger one overruns the stack).
 
-### `src/features/inventory/EnchantOrderGame.cpp`
+### `src/client/features/inventory/EnchantOrderGame.cpp`
 Hooks: `EnchantOrderTooltipPainter`
 L-170. A hook on `InventoryItemRenderer::$render` to paint the list before the slots was tried and removed
 (2026-11-12): drawing there turned the list and enchanted items white. Reads the enchantments from `Enchant::mEnchants()` (`mEnchantType`, `mFrequency`, `mIsDisabled`,
@@ -756,7 +756,7 @@ box of the control `selected_item_icon` (name and 21-unit size read from the log
 label from `selected_stack_size_text` (12x10 units, read from the log 2026-11-12).
 Gated (Enchantment order). After a game update: read a few costs from the anvil again and open the planner beside it.
 
-### `src/features/inventory/BookPaste.cpp`
+### `src/client/features/inventory/BookPaste.cpp`
 Hooks: `BookScreenTick`, `BookScreenValid`, `PageBoxFocus`, `TextTrySet`, `ContextText`
 Meaning (L-259): `ContextText` is `TextEditContext::feedText`, where a paste
 arrives after `feedAction(Paste)`. A paste into the page box of an editable book
@@ -816,11 +816,11 @@ after reopening the book, Japanese text (whole characters, no split sequences), 
 selection replaced by a paste, and a paste one frame after typing. Type into a full
 page too: nothing happens and no page is added.
 
-### `src/features/inventory/WeaponSwitch.cpp`
+### `src/client/features/inventory/WeaponSwitch.cpp`
 Hooks: `WeaponAttack`, `WeaponSurvivalAttack`
 Meaning: an attack runs `GameMode::attack` before the swing reaches the server.
 
-### `src/features/lighting/NightVision.cpp`
+### `src/client/features/lighting/NightVision.cpp`
 Hooks: `BaseLightHook`, `NetherLightHook`, `VisionInsert`, `VisionPreRender`, `EffectAnswer`, `EffectScreen`
 Meaning: `BaseLightData`'s night vision fields. Gated (Night vision).
 Under Vibrant Visuals (L-444): the frame builder is given the player's vision
@@ -851,7 +851,7 @@ real answer. Check after a game update: with Night vision on, a shader mod drawi
 world itself (it follows the play screen's question) brightens, the End's
 sky under Fancy stays black, and no effect icon appears.
 
-### `src/features/map/Minimap.cpp`
+### `src/client/features/map/Minimap.cpp`
 Hooks: `FrameAlphaHook`, `CommandListHook`
 Meaning: the available commands packet lists `tp` or `teleport` when the
 player may use it (world map teleport). Block colors (L-324): the top
@@ -863,24 +863,24 @@ that template is not in the symbol data) maps a face ("up", "*") to a
 key. Re-check with the test packs in
 [tests/packs/map-color](../tests/packs/map-color/README.md).
 
-### `src/features/map/PlayerLocationTrace.cpp`
+### `src/client/features/map/PlayerLocationTrace.cpp`
 Hooks: `UpdateHook`, `HideHook`
 Trace.
 
-### `src/features/map/WaypointMarkers.cpp`
+### `src/client/features/map/WaypointMarkers.cpp`
 Hooks: `CameraCopyHook`, `CameraPositionHook`
 Meaning: the camera copied from `setupCamera` is the one the world is drawn
 with this frame.
 
-### `src/features/research/LanguageTrace.cpp`
+### `src/client/features/research/LanguageTrace.cpp`
 Hooks: `LanguageSettingsTick`, `LanguageSelected`, `LanguageChosen`, `LanguageGameChanged`, `LanguageFontChanged`, `LanguagePacksChanged`, `LanguagePackStack`, `LanguageServerPacks`, `LanguageServerStack`
 Trace. L-167 observations; read-only except the research-only `server_pack_skip` option, which empties the server stack's resource packs before the client applies it.
 
-### `src/features/research/ResearchTrace.cpp`
+### `src/client/features/research/ResearchTrace.cpp`
 Hooks: `FovSampleHook`
 Trace.
 
-### `src/features/research/WorldProbe.cpp`
+### `src/client/features/research/WorldProbe.cpp`
 Hooks: `ProbeHook`, `ProbePanelText`, `ProbePanelSprite`, `ProbeBundleHide`, `ProbeMoveHook`, `ProbeOverlayHook`, `ProbeSetupHook`, `ProbeSetupA`, `ProbeSetupD`, `ProbeBookHook`
 Trace (`world_probe`). Read-only: the client level's chunk tick range (L-249), nearby
 actors' `AgeableComponent`/`BreedableComponent` (L-33) and the eight `EnderDragon` part
@@ -896,37 +896,37 @@ of `ActorShaderManager::$_getOverlayColor` and the `setupShaderParameters` overl
 actor type (L-449); `ScreenController::$handleEvent` (`ProbeBookHook`) logs the recipe book
 toggle and, for L-368, swallows its first press and calls its handler.
 
-### `src/features/research/CraftTrace.cpp`
+### `src/client/features/research/CraftTrace.cpp`
 Hooks: `CraftSlotHovered`, `CraftAutoPlace`, `CraftTakePlace`, `CraftPlaceOne`, `CraftEvacuate`, `CraftServerAction`, `CraftTick`, `CraftResponse`, `BookScreenSelect`, `BookManagerSelect`, `BookAutoCraft`, `StoneHovered`, `StoneTakeAmount`
 Trace (L-359 and L-165; `craft_trace`). Its F7, F8 and F9 move items on a crafting screen through `_handleTakeAmount`, `_handlePlaceAll`, `_handleAutoPlace` and `_evacuateCraftingGrid`; The `Book` hooks (L-397) sit on the recipe book's `CraftingScreenController::_handleRecipeSelect` and the manager's `handleRecipeSelect` and `autoCraftItem`, which the SDK declares `MCNAPI`: each is looked up by its mangled name with `ll::memory::SymbolView` at start, logged as found or not, and hooked only when found. It logs the book's cells (each `recipe_` collection's size and shown items through `_getVisualItemStack`) whenever they change; F6 also logs the cells showing the item under the pointer in Lamium's lists, then calls the last screen select again (Ctrl: at the `mRecipes` index of the recipe in use for the item under the pointer in Lamium's lists), Shift + F6 the last auto craft, F10 the last manager select. It also logs an opened container's `mBlockPos`, `mEntityUniqueID`, type and `container_items` (L-359 step 8). On a stonecutter screen (L-380) it logs `ContainerScreenController::$_onContainerSlotHovered` and `_handleTakeAmount` and, every frame, the screen's collections when they change; F6 and F9 call the virtual `_onContainerSlotPressed` on the result list `stones` (the cell hovered last, or the next), to find how the result is chosen.
 
-### `src/features/research/RepeatTradeTrace.cpp`
+### `src/client/features/research/RepeatTradeTrace.cpp`
 Hooks: `RepeatOffer`, `RepeatButton`, `RepeatSlotPressed`, `RepeatTick`, `RepeatLeave`, `RepeatRequestBatch`, `RepeatResponse`, `RepeatInventorySlot`, `RepeatInventoryContent`, `RepeatNotify`, `RepeatActorEvent`, `RepeatAutoPlace`, `RepeatViewButton`, `RepeatComponentButton`, `RepeatPressedMapping`
 Trace (L-166, read-only; `repeat_trade_trace`).
 
-### `src/features/schematic/GhostActors.cpp`
+### `src/client/features/schematic/GhostActors.cpp`
 Hooks: `GhostActorShader`, `GhostActorLightPair`
 Meaning: block actor renderers set their light through these two
 overloads (the position overload gained `BlockLightingFlags` in 26.60). Used only for ghost block actors (gated with ghost blocks).
 
-### `src/features/inventory/game/DesyncProbe.cpp`
+### `src/client/features/inventory/game/DesyncProbe.cpp`
 Hooks: `ProbeUseItem`, `ProbeSend`, `ProbeToServer`, `ProbeContent`, `ProbeSlot`, `ProbeResponse`
 Trace (`desync_probe`, L-299): logs inventory packets both ways and slot differences; F8 (held slot) or F9 (two slots beside it) arms one client-only hotbar swap inside the item use, made through the inventory setters (no item is created).
 
-### `src/features/schematic/BlendQueueProbe.cpp`
+### `src/client/features/schematic/BlendQueueProbe.cpp`
 Hooks: `ProbeRender`, `ProbeAlpha`, `ProbePre`
 Trace (`blend_queue_probe`, L-442): reads the view's and the camera's own chunk queues (also right after `preRenderUpdate`) and terrain layer ids, writes nothing.
 
-### `src/features/schematic/GhostProbe.cpp`
+### `src/client/features/schematic/GhostProbe.cpp`
 Hooks: `EffectsPassHook`
 Trace (ghost probe).
 
-### `src/features/schematic/PlacementAssistTrace.cpp`
+### `src/client/features/schematic/PlacementAssistTrace.cpp`
 Hooks: `AssistTraceSlot`, `AssistTraceContent`, `AssistTraceBlock`, `AssistTraceToServer`, `AssistTraceResponse`
 Trace (`assist_trace`): the server's slot, container and block updates
 after the assist's placements and swaps.
 
-### `src/features/schematic/PlacementAssist.cpp`
+### `src/client/features/schematic/PlacementAssist.cpp`
 Hooks: `PlacementAssistSend`, `PlacementAssistGameModeBuild`, `PlacementAssistGameModeStartBuild`, `PlacementAssistSurvivalModeBuild`, `PlacementAssistSurvivalModeStartBuild`, `PlacementAssistUseItem`, `PlacementAssistStopBuild`
 Meaning (L-265, docs/PLACEMENT-ASSIST.md "Known"): the build hooks and
 `GameMode::useItem` (a press that meets no block, hit type `NoHit`) are where
@@ -947,7 +947,7 @@ from the chosen one gets the chosen click. Protected by the
 `PlacementAssist` capability; without it nothing is taken. Every hook acts
 on the client thread only; the integrated server's calls pass through.
 
-### `src/features/schematic/GhostPick.cpp`
+### `src/client/features/schematic/GhostPick.cpp`
 Hooks: `GhostPickHook`
 Meaning: `LocalPlayer::pickBlock` is the client's pick block input, called
 on the client thread with the game's own hit (start, direction, position),
@@ -958,7 +958,7 @@ block not carried is given through a legacy transaction with
 delete), only for items `CreativeItemRegistry` lists (gated: Schematic
 pick, creative inventory give).
 
-### `src/features/schematic/GhostRenderer.cpp`
+### `src/client/features/schematic/GhostRenderer.cpp`
 Hooks: `GhostBlendPass`, `GhostPass`
 Meaning: the block tessellator's private fields Lamium sets on its own
 tessellator (render layer, shape set, region; and, from `GhostBlocks.cpp`
@@ -972,7 +972,7 @@ write depth; `beacon_beam_transparent` without it) and the material name
 `holo_hand_pointer`. Gated
 (Schematic ghost blocks; entity models in `GhostMarks.cpp`).
 
-### `src/features/visuals/BlockHighlightHooks.cpp`
+### `src/client/features/visuals/BlockHighlightHooks.cpp`
 Hooks: `HighlightBlock`, `HighlightShape`, `HighlightSection`, `HighlightRebuild`
 Meaning: the vertices a designated cube adds to the chunk mesh (none added
 means the block is hidden); `tessellateInWorld` as the dispatcher every
@@ -983,7 +983,7 @@ one 16-block section build, named by the first block tessellated in it;
 `BlockType::mIsOpaqueFullBlock` as covering a neighbour's face; and when
 chunks rebuild. The tessellator's `faces` argument is not the drawn faces
 (it read all six for blocks that added no quad).
-Gated (Block highlight). The list screen (`src/ui/HighlightView.cpp`, no
+Gated (Block highlight). The list screen (`src/client/ui/HighlightView.cpp`, no
 hooks) reads every type from `BlockTypeRegistry::mBlockLookupMap`, its
 `mDefaultState` for the display name and the icon (`ItemStack::reinit`
 from a block), and counts the recorded marks by the block now at each
@@ -992,7 +992,7 @@ cell. Its Entity highlight list (L-449) reads every type from the level's
 identifier's `mCanonicalName`), adds the runtime actors' type names, so a
 failed read leaves only those, and names them by `entity.<id>.name`.
 
-### `src/features/visuals/ConnectedSprites.cpp`
+### `src/client/features/visuals/ConnectedSprites.cpp`
 Hooks: `SpriteAtlas`, `SpritePackIndex`, `SpritePackLoad`
 Meaning (`SpritePackIndex` sits on `ResourcePackLoader` since 26.60): the terrain atlas's `texture_data` entries (`texture_name`
 "atlas.terrain"), the resource pack lookup (`getPackStackIndexOfResource`:
@@ -1001,7 +1001,7 @@ the pair overload of `load` the atlas reads images through; the sprite
 places from `BlockGraphics::getTextureUVCoordinateSet`. Gated (Connected
 Textures): on an unverified game nothing is added.
 
-### `src/features/visuals/ConnectedTexturesHooks.cpp`
+### `src/client/features/visuals/ConnectedTexturesHooks.cpp`
 Hooks: `ConnectedBlock`, `ConnectedDown`, `ConnectedUp`, `ConnectedNorth`, `ConnectedSouth`, `ConnectedWest`, `ConnectedEast`, `ConnectedPane`, `ConnectedPaneGlass`, `ConnectedRebuild`
 Meaning: the chunk mesh's vertex positions and UVs for glass and panes,
 `BlockGraphics` texture slots, and when chunks rebuild. Gated (Connected
@@ -1009,7 +1009,7 @@ Textures). The six face hooks come from one macro and are on
 `BlockTessellator::tessellateFaceDown`, `tessellateFaceUp`, `tessellateNorth`,
 `tessellateSouth`, `tessellateWest` and `tessellateEast`.
 
-### `src/features/visuals/HideEffects.cpp`
+### `src/client/features/visuals/HideEffects.cpp`
 Hooks: `EffectLocalScreen`, `NauseaMeshVisibility`, `NauseaMetadataVisibility`, `BossBarSpriteVisibility`, `BossBarTextVisibility`, `LegacyParticleVisibility`, `DataParticleVisibility`, `RainParticleVisibility`, `RainEffectMapping`, `RainEmitterVisibility`, `MediumFogVisibility`, `WeatherVisibility`, `PortalScreenVisibility`
 Meaning: the local player's portal effect time (`mPortalEffectTime`, 0 to 1 in
 a portal; the purple screen follows it); the nausea overlay's material and texture, the boss bar's control
@@ -1017,7 +1017,7 @@ names, particle effect names, the camera medium flags and fog values that
 `setupFog` reads, and the weather density fields. Gated: fog and camera
 medium, weather densities, the nausea mesh.
 
-### `src/features/visuals/HideOffhand.cpp`
+### `src/client/features/visuals/HideOffhand.cpp`
 Hooks: `OffhandFirstPerson`, `OffhandItem`, `OffhandVisibility`, `OffhandAttachable`, `OffhandAttachableNoChecks`, `OffhandMap`
 Meaning: the off hand is drawn through these calls in first person.
 Since 26.60 the first-person pass draws the main hand through `renderItem` and
@@ -1026,7 +1026,7 @@ a flat offhand item straight through `renderObject`; `OffhandVisibility` skips a
 off hand is drawn by `_renderPhotoMapItem` with `isMainHand` false; `OffhandMap`
 skips that call (`_renderMiniMapHand` runs after it and does not draw the map).
 
-### `src/features/visuals/ServerPacks.cpp`
+### `src/client/features/visuals/ServerPacks.cpp`
 Hooks: `ServerPacksJoin`, `ServerPacksStack`
 Meaning: `onStartJoinGame`'s first argument says whether the join is a local
 world; `ResourcePackStackPacket` arrives after the download/acceptance
@@ -1034,11 +1034,11 @@ handshake, and its `mTexturePackIdsAndVersions` is the resource stack the
 client applies (emptying it leaves vanilla textures, checked on BDS
 2026-10-14). Gated: the packet change.
 
-### `src/input/CustomInput.cpp`
+### `src/client/input/CustomInput.cpp`
 Hooks: `CustomInputFocusLost`
 Rebuild.
 
-### `src/overlay/WorldOverlay.cpp`
+### `src/client/overlay/WorldOverlay.cpp`
 Hooks: `WorldLines`
 Meaning: the overlay materials `debug`, `lightning`, `holo_hand_pointer`
 and `selection_box` (LineColor.h), and that `renderEntityEffects` runs once
@@ -1050,7 +1050,7 @@ and that the client level's `getChunkTickRange()` gives the simulation
 distance and `BlockSource::getHeightmapPos` the surface (L-249, simulated
 chunks).
 
-### `src/ui/SettingsScreen.cpp`
+### `src/client/ui/SettingsScreen.cpp`
 Hooks: `SettingsSceneRender`, `SettingsWorldBackground`, `SettingsSceneExit`, `SettingsSceneEntrance`, `SettingsSearchText`
 Meaning: the common dialog screen owns focus and the cursor while Lamium
 draws over it, and text arrives through `handleTextChar`.

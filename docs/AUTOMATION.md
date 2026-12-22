@@ -142,15 +142,15 @@ vanilla's scale. `SwiftPlacement.h` is the pure part
 
 ## Code
 
-- `src/features/interaction/AutoClick.h` (pure, `tests/AutoClickTests.cpp`):
+- `src/client/features/interaction/AutoClick.h` (pure, `tests/AutoClickTests.cpp`):
   the state machine per button. `configure` follows the settings every tick
   (only changes act), `tick` counts client ticks and never queues catch-up
   clicks, `physical` hands the button to the user, `forgetHeld`, `suspend`,
   and `update` yields the edges for one native input update.
-- `src/features/interaction/AutomationInput.h` (pure,
+- `src/client/features/interaction/AutomationInput.h` (pure,
   `tests/AutomationInputTests.cpp`): the session intent shared with
   Permanent sneak/Sprint. `AutoMode.h`: the mode enum and its names.
-- `src/features/interaction/PeriodicInput.cpp`: the Auto attack/use adapter.
+- `src/client/features/interaction/PeriodicInput.cpp`: the Auto attack/use adapter.
   Hooks `InputHandler::registerButtonDownHandler`/`registerButtonUpHandler`
   capture the vanilla callbacks for `button.destroy_or_attack` and
   `button.build_or_interact`, scoped to their owning `InputHandler` (weak
@@ -162,7 +162,7 @@ vanilla's scale. `SwiftPlacement.h` is the pure part
   `ClientLevelTickEvent`; `endSession` switches both off at world exit.
   Eligibility (`eligible`) also excludes sleeping, riding and Lamium's own
   screens.
-- `src/features/interaction/PermanentSneak.cpp` (both features):
+- `src/client/features/interaction/PermanentSneak.cpp` (both features):
   `ExtractSneakInput` hooks `ClientInputUpdateSystem::extractRawHIDInput`,
   checks that the input is the primary local client's
   (`ClientMoveInputHandler::getMoveInput`), and passes vanilla a transient

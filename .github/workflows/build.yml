@@ -43,7 +43,7 @@ jobs:
           # --no-renames lists a moved file's old path too, so moving a build
           # input into docs/ still builds.
           changed=$(git diff --no-renames --name-only "$BASE...$HEAD")
-          # Text the build never reads. The translations (src/ui/Translations*.h)
+          # Text the build never reads. The translations (src/client/ui/Translations*.h)
           # are compiled into the DLL, so they count as code.
           text='^(docs/|\.github/ISSUE_TEMPLATE/|\.github/pull_request_template\.md$|[^/]+\.md$)'
           # Text a build step checks: the generated settings list and mockup

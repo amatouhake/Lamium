@@ -3,7 +3,7 @@
 AGENTS.md rule 3: every feature restores vanilla when disabled, on world
 exit and dimension change, and one that holds input or changes game state
 also on focus loss. This table says, for each row of the feature table in
-`src/app/Runtime.cpp`, who handles each event. `scripts/Check-Lifecycle.ps1`
+`src/client/app/Runtime.cpp`, who handles each event. `scripts/Check-Lifecycle.ps1`
 (CI) fails when a feature row has no line here or a line names no row.
 
 The check proves that a feature's answer is written down, not that the code

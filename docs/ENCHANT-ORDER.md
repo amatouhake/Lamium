@@ -292,13 +292,13 @@ detail; these are not to be undone without asking.
 
 | Part | File |
 |---|---|
-| Order search, cost rules, matching a stack to the plan (pure): `plan`, `Rules` (`goal`, `refuseAt = 40`), `levelCost`, `carried`, `stepFor`, `Input::onItem` | `src/features/inventory/EnchantPlan.h` |
-| Chooser edits, progress, slot marks, when a plan changes by itself (pure): `allHighest`, `grouped`, `release`, `progress`, `follow`, `anvilSay`, `gridSlot`, `stageOf`, `decide` | `src/features/inventory/EnchantOrder.h` |
-| Game reads, the session's plan, the panels beside the anvil, press/wheel handling (`anvilPress`, `anvilWheel`) | `src/features/inventory/EnchantOrderGame.cpp` |
-| Planner page | `src/features/inventory/EnchantView.cpp` |
-| Choosing column (both places) and layouts (`layColumn`, `fitPanel`, `EnchantStepsLayout`) | `src/features/inventory/EnchantChooser.cpp`, `src/features/inventory/EnchantLayout.h` |
-| Steps' side (both places) | `src/features/inventory/EnchantSteps.cpp` |
-| Mouse events kept from the anvil screen; opening over the anvil (`ui::openEnchantOrder(client, true)`) | `src/input/CustomInput.cpp`, `src/ui/SettingsScreen.cpp` |
+| Order search, cost rules, matching a stack to the plan (pure): `plan`, `Rules` (`goal`, `refuseAt = 40`), `levelCost`, `carried`, `stepFor`, `Input::onItem` | `src/client/features/inventory/EnchantPlan.h` |
+| Chooser edits, progress, slot marks, when a plan changes by itself (pure): `allHighest`, `grouped`, `release`, `progress`, `follow`, `anvilSay`, `gridSlot`, `stageOf`, `decide` | `src/client/features/inventory/EnchantOrder.h` |
+| Game reads, the session's plan, the panels beside the anvil, press/wheel handling (`anvilPress`, `anvilWheel`) | `src/client/features/inventory/EnchantOrderGame.cpp` |
+| Planner page | `src/client/features/inventory/EnchantView.cpp` |
+| Choosing column (both places) and layouts (`layColumn`, `fitPanel`, `EnchantStepsLayout`) | `src/client/features/inventory/EnchantChooser.cpp`, `src/client/features/inventory/EnchantLayout.h` |
+| Steps' side (both places) | `src/client/features/inventory/EnchantSteps.cpp` |
+| Mouse events kept from the anvil screen; opening over the anvil (`ui::openEnchantOrder(client, true)`) | `src/client/input/CustomInput.cpp`, `src/client/ui/SettingsScreen.cpp` |
 
 Tests: `tests/EnchantPlanTests.cpp` (the planner against exhaustive search
 for both goals, the edits of `EnchantOrder.h`, the layouts). No hooks of its

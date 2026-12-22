@@ -1,5 +1,5 @@
 param(
-    [string]$Catalog = (Join-Path $PSScriptRoot '../src/app/Capabilities.h'),
+    [string]$Catalog = (Join-Path $PSScriptRoot '../src/client/app/Capabilities.h'),
     [string]$Inventory = (Join-Path $PSScriptRoot '../docs/GAME-UPDATES.md')
 )
 $ErrorActionPreference = 'Stop'

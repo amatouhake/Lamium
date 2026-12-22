@@ -1,6 +1,6 @@
 // Lamium mockup kit. Load after lamium-data.js (generated from src/), then draw with Lamium.*.
 // Every color, size, row and string comes from that file: a mockup never retypes them.
-// Drawing mirrors src/ui/Widgets.cpp, ListViewWidgets.cpp and SettingsTableView.cpp in GUI units.
+// Drawing mirrors src/client/ui/Widgets.cpp, ListViewWidgets.cpp and SettingsTableView.cpp in GUI units.
 // How to make a mockup with it: docs/demos/README.md "Making a mockup".
 (function () {
   'use strict';
@@ -31,7 +31,7 @@
   L.setLang = (code) => { const i = codes.indexOf(code); if (i >= 0) L.lang = i; };
   L.langCode = () => codes[L.lang];
   L.pick = (value) => (Array.isArray(value) ? value[L.lang] ?? value[0] : value ?? '');
-  // A real string by its key in src/ui/Translations*.h; {} (and {:.1f}-style) fill from args in order.
+  // A real string by its key in src/client/ui/Translations*.h; {} (and {:.1f}-style) fill from args in order.
   L.t = (key, ...args) => {
     const entry = D.strings[key];
     if (!entry) { report(`文字列キーがありません: ${key}`); return key; }

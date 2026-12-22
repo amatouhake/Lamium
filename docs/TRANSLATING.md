@@ -10,9 +10,9 @@ and code names are spelled the same way.
 
 ## Where the text lives
 
-- `src/ui/Translations.h`: every key with its English and Japanese text.
-- `src/ui/TranslationsZhCN.h`: Simplified Chinese, and
-  `src/ui/TranslationsZhTW.h`: Traditional Chinese. Each has one row per key
+- `src/client/ui/Translations.h`: every key with its English and Japanese text.
+- `src/client/ui/TranslationsZhCN.h`: Simplified Chinese, and
+  `src/client/ui/TranslationsZhTW.h`: Traditional Chinese. Each has one row per key
   in the same order as `Translations.h`. The build fails if a key is missing
   or out of order.
 

@@ -30,7 +30,7 @@ if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
 # a different build number. Warned on every build, refused for a tag, since
 # mid-update builds legitimately differ.
 $sdk = [regex]::Match($xmake, 'add_requires\("levilamina-client-sdk\s+(\d+)\.(\d+)\.\d+"')
-$versions = Get-Content -LiteralPath (Join-Path $projectDirectory 'src/app/Versions.cpp') -Raw
+$versions = Get-Content -LiteralPath (Join-Path $projectDirectory 'src/client/app/Versions.cpp') -Raw
 $verified = [regex]::Match($versions, 'verifiedGame\[4\]\s*=\s*\{\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\s*\}')
 if (-not $sdk.Success -or -not $verified.Success) { throw 'SDK version or verifiedGame not found.' }
 $readme = Get-Content -LiteralPath (Join-Path $projectDirectory 'README.md') -Raw
@@ -44,7 +44,7 @@ $problems = @()
 if ($sdkGame -ne ($verifiedParts[0..2] -join '.')) { $problems += "the SDK targets Minecraft $sdkGame" }
 if (($supportedParts -join '.') -ne $verifiedGame) { $problems += "README.md supports $($supported.Value.Split(' ')[-1])" }
 if ($problems) {
-    $message = "The verified game is $verifiedGame (src/app/Versions.cpp) but $($problems -join ' and '); gated capabilities stay vanilla until the GAME-UPDATES.md playbook is done."
+    $message = "The verified game is $verifiedGame (src/client/app/Versions.cpp) but $($problems -join ' and '); gated capabilities stay vanilla until the GAME-UPDATES.md playbook is done."
     if ($env:GITHUB_REF_TYPE -eq 'tag') { throw $message }
     Write-Warning $message
 }

@@ -12,7 +12,7 @@ $demos = Join-Path $root 'docs/demos'
 $problems = @()
 
 $data = Get-Content -LiteralPath (Join-Path $demos 'kit/lamium-data.js') -Raw
-$widgets = Get-Content -LiteralPath (Join-Path $root 'src/ui/Widgets.h') -Raw
+$widgets = Get-Content -LiteralPath (Join-Path $root 'src/client/ui/Widgets.h') -Raw
 # The palette namespace up to the opacity namespace holds every color token, game-sampled ones included.
 $block = [regex]::Match($widgets, '(?s)namespace palette \{(.*?)namespace opacity').Groups[1].Value
 $block = [regex]::Replace($block, '//[^\n]*', '')

@@ -9,8 +9,8 @@ steppers, tips, resets need a second press) are in [DESIGN.md](DESIGN.md);
 this document adds the detail.
 
 The exact inventory is in the catalogs, not copied here: feature and action
-rows in `src/ui/SettingsRows.h`, options in `src/settings/Options.h`,
-append-only action ids and default keys in `src/input/Binding.h`.
+rows in `src/client/ui/SettingsRows.h`, options in `src/client/settings/Options.h`,
+append-only action ids and default keys in `src/client/input/Binding.h`.
 
 ## Behavior
 
@@ -344,13 +344,13 @@ append-only action ids and default keys in `src/input/Binding.h`.
 
 ## Code
 
-- `src/input/Binding.h` (actions, defaults, matching kind; `Target`, an
+- `src/client/input/Binding.h` (actions, defaults, matching kind; `Target`, an
   action or a row's option, and `Slots`, the bound row keys after the
   actions),
-  `src/input/ToggleAction.h`, `src/input/Actions.cpp`,
-  `src/input/CustomInput.cpp` (queues actions to the client thread).
-- `src/ui/SettingsRows.h`, `src/settings/Options.h`,
-  `src/settings/SettingsStore.cpp` (`orderedBindings`).
+  `src/client/input/ToggleAction.h`, `src/client/input/Actions.cpp`,
+  `src/client/input/CustomInput.cpp` (queues actions to the client thread).
+- `src/client/ui/SettingsRows.h`, `src/client/settings/Options.h`,
+  `src/client/settings/SettingsStore.cpp` (`orderedBindings`).
 
 ## Limits
 

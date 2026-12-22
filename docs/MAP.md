@@ -322,7 +322,7 @@ The LMR2 region files are specified in [MAP-FORMAT.md](MAP-FORMAT.md).
 
 ## Code
 
-Under `src/features/map/` unless stated; pure parts tested in
+Under `src/client/features/map/` unless stated; pure parts tested in
 `tests/MapTests.cpp`, `WorldMapTests.cpp`, `MapRegionFormatTests.cpp`,
 `WaypointTests.cpp`, `SlimeChunkTests.cpp`.
 - `Minimap.cpp`: scanning (`scanChunk`, masks), colors (`blockColor`), cave
@@ -338,7 +338,7 @@ Under `src/features/map/` unless stated; pure parts tested in
   marks inside; L-462), `MapImageExport.cpp` (PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order),
   `MapLayers.cpp` (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.*`.
 - `WaypointStore.cpp`, `WaypointSession.cpp` (`resolve`), `ServerIdentity.h`,
-  `WaypointMarkers.cpp`, `Waypoints.h`, `src/features/map/WaypointsView.cpp`.
+  `WaypointMarkers.cpp`, `Waypoints.h`, `src/client/features/map/WaypointsView.cpp`.
 - zstd is an xmake package (THIRD_PARTY_NOTICES.md, PROVENANCE), linked into
   `LamiumTests`. `scripts/Lmr2Fixture.py` independently writes the golden
   file in `tests/fixtures/lmr2` and reads C++ output: after `xmake run

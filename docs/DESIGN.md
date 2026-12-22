@@ -75,7 +75,7 @@ touch."
 
 - Dark translucent panels over the live world, flat fills, 1-unit frames.
   No gradients, glow, blur or decorative motion.
-- Only rectangles and text, through `src/ui/Widgets.h`; the game font as is.
+- Only rectangles and text, through `src/client/ui/Widgets.h`; the game font as is.
   Symbols outside its glyphs (arrows, pictographs) are drawn from rectangles
   (`arrow`, `chevron`, `changeArrow`), never put in text: they fall back to
   another font or a box, differently per language.

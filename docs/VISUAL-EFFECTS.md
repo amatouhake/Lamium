@@ -58,7 +58,7 @@ portal screen added 2026-10-12 (L-148).
 
 ## Code
 
-- `src/features/visuals/HideEffects.cpp`: hooks and `configure`. Each
+- `src/client/features/visuals/HideEffects.cpp`: hooks and `configure`. Each
   effect is gated by a capability (`app/Capabilities.h`: `HideWeather`,
   `HideParticles`, `HideNausea`, `HideFog`, `HidePortal`; `HideBossBars` is
   driven by Game HUD's `information.hidesBossBars()`). An incomplete hook set
@@ -85,7 +85,7 @@ portal screen added 2026-10-12 (L-148).
     `LocalPlayer::$normalTick`).
   - Boss bars: `BossBarSpriteVisibility`, `BossBarTextVisibility`
     (`SpriteComponent::render`, `TextComponent::$render`).
-- `src/features/visuals/EffectVisibility.h` (pure): effect bits and
+- `src/client/features/visuals/EffectVisibility.h` (pure): effect bits and
   `effectMask`, `overlayMeshBit` (exact material/resource pairs),
   `visibleMedium`, `hidesDistanceFog`, `farFog`, `BossBarRoute`,
   `hiddenWeatherLayers`, `rainEffectMatches`. Tested in
@@ -208,7 +208,7 @@ frames (continued in L-79):
   spyglass was not tried. A hide path would go through the texture.
 
 That tooling was the `effects_trace` build option, removed with L-403;
-git keeps it (`src/features/visuals/EffectTrace.cpp` and the option in
+git keeps it (`src/client/features/visuals/EffectTrace.cpp` and the option in
 `xmake.lua` at `89b8aabf`). What it did, for whoever restores it:
 
 - Gate comparison: with the gate closed it records every mesh, blit,

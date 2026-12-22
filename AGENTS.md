@@ -69,17 +69,17 @@ xmake build LamiumNativeTests && xmake run LamiumNativeTests   # SDK-type tests
   (`%LOCALAPPDATA%/.xmake/packages/l/levilamina-client-sdk/*/*/include/mc/`).
   Search there before guessing a name.
 - Windows: use `python`, not `python3`. Files are UTF-8 (Japanese and Chinese
-  in `src/ui/Translations*.h`); prefer the edit tool to shell rewrites.
+  in `src/client/ui/Translations*.h`); prefer the edit tool to shell rewrites.
 
 ## Architecture and rules
 
 ```
-src/app        Runtime (feature lifecycle, logging, settings access)
-src/settings   Settings struct, option catalog (Options.h), JSON store
-src/input      Actions and default keys (Binding.h), dispatch (Actions.cpp)
-src/ui         Settings screen and its own parts, shared widgets, layout math, translations
-src/overlay    World-space geometry (pure) and rendering (WorldOverlay.cpp)
-src/features   One folder per area; hooks and the area's screens live here
+src/client/app       Runtime (feature lifecycle, logging, settings access)
+src/client/settings  Settings struct, option catalog (Options.h), JSON store
+src/client/input     Actions and default keys (Binding.h), dispatch (Actions.cpp)
+src/client/ui        Settings screen and its own parts, shared widgets, layout math, translations
+src/client/overlay   World-space geometry (pure) and rendering (WorldOverlay.cpp)
+src/client/features  One folder per area; hooks and the area's screens live here
 tests          Pure unit tests (no game types). tests-native: SDK-type tests
 ```
 
@@ -115,7 +115,7 @@ tests          Pure unit tests (no game types). tests-native: SDK-type tests
 6. **Translations**: English, Japanese, `zh_CN` and `zh_TW` for every key;
    the Chinese files keep `Translations.h`'s order (the build checks it).
    Keep `Name: {}` labels with an ASCII ": ". See docs/TRANSLATING.md.
-7. **UI** draws only rectangles and text through `src/ui/Widgets.h` (read
+7. **UI** draws only rectangles and text through `src/client/ui/Widgets.h` (read
    its header comment). A control the shared files (`Widgets.h`,
    `ListViewWidgets.h`) lack goes into them, never into the screen's file or
    copied from another screen; no color literals (`Check-UiTokens.ps1`). A

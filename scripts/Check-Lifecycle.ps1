@@ -1,12 +1,12 @@
 # Every feature says how it handles world exit, dimension change and focus
 # loss (AGENTS.md rule 3, L-402): each row of the feature table in
-# src/app/Runtime.cpp has a line in docs/LIFECYCLE.md with all three cells
+# src/client/app/Runtime.cpp has a line in docs/LIFECYCLE.md with all three cells
 # filled, and each line there names a row. Diagnostic rows (a name ending in
 # "diagnostics" or "probe") are exempt. It checks that the answer is written,
 # not that the code does it.
 $ErrorActionPreference = 'Stop'
 $projectDirectory = Split-Path $PSScriptRoot -Parent
-$runtime = Get-Content -LiteralPath (Join-Path $projectDirectory 'src/app/Runtime.cpp') -Raw
+$runtime = Get-Content -LiteralPath (Join-Path $projectDirectory 'src/client/app/Runtime.cpp') -Raw
 $table = [regex]::Match($runtime, '(?s)Feature const features\[\] = \{(.*?)\n\};')
 if (-not $table.Success) { throw 'Lifecycle check: the feature table in Runtime.cpp was not found.' }
 $features = @([regex]::Matches($table.Groups[1].Value, '(?m)^\s*\{"([^"]+)"') | ForEach-Object { $_.Groups[1].Value } |

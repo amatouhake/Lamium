@@ -162,13 +162,13 @@ uses stay available.
 
 ## Code
 
-- `src/features/inventory/FakeOffhand.cpp`: hooks
+- `src/client/features/inventory/FakeOffhand.cpp`: hooks
   `ClientInstance::_tickBuildAction` (build ticks), `GameMode::useItem` /
   `useItemOn` (selection reports), `LegacyClientNetworkHandler::handle` for
   MobEquipment and PlayerHotbar (echo undo),
   `LevelRendererPlayer::onWillChangeDimension`; `targetUse()` (L-189 game
   checks), `primaryPasses`, `nativeDown` (called from
-  `src/features/interaction/PeriodicInput.cpp`'s use-button wrapper).
+  `src/client/features/interaction/PeriodicInput.cpp`'s use-button wrapper).
 - Pure: `FakeOffhandPlan.h` (`primaryPass`, `secondaryInstant`,
   `targetUseOf`, `plants`, `plantsOn`, the tool lists, `undoesRestore`,
   queued-press and hold-edge decisions, slot choices), tested in

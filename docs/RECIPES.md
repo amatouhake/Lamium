@@ -296,7 +296,7 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   panels do (`ui/WindowFade.h`; maintainer 2026-11-19).
 
 ## Code
-- `src/features/recipes/RecipeIndex.h`: the game's table by name, the
+- `src/client/features/recipes/RecipeIndex.h`: the game's table by name, the
   default recipe per item, groups and `plan()`. `RawView.h`: a plan as
   gather and make lists. `RawMaterials.h`: the reduction. Pure;
   `tests/RecipeIndexTests.cpp`, `tests/RawMaterialsTests.cpp`.
@@ -353,7 +353,7 @@ What bothered is in VALIDATION-LOG of that day; what was agreed is built:
   schematic's, from the last check's material lines of the selected
   placement (none while another placement's pass is the last)
   (`Verification.h` `planTargets`).
-- `recipe_trace` (`src/features/research/RecipeTrace.cpp`) writes the table
+- `recipe_trace` (`src/client/features/research/RecipeTrace.cpp`) writes the table
   to a file and logs sample plans.
 
 ## Known

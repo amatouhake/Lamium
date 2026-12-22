@@ -73,7 +73,7 @@ A setting of its own, off by default, and it works with Recipes off
   and what it sees.
 
 ## Code
-- `src/features/recipes/MassCraftPlan.h` (pure; `tests/RecipeIndexTests.cpp`): the recipe a
+- `src/client/features/recipes/MassCraftPlan.h` (pure; `tests/RecipeIndexTests.cpp`): the recipe a
   grid lays out, what a take added, the stacks beyond an ingredient's
   share. The run is `massCraft` in `RecipePlace.cpp`, through the slot
   calls Item transfer uses.

@@ -155,7 +155,7 @@ and drops 2026-10-15 (L-169, 0.2.3).
 
 ## Code
 
-- `src/features/inventory/transfer/TransferGesture.h` (pure, tested in
+- `src/client/features/inventory/transfer/TransferGesture.h` (pure, tested in
   `tests/TransferGestureTests.cpp`): gesture selection from button and
   modifiers (`mouseGesture`, `dragGesture`, `wheelGesture`, `keyGesture`),
   route directions (`routed`), sides and
@@ -164,14 +164,14 @@ and drops 2026-10-15 (L-169, 0.2.3).
   `chooseSource`/`chooseDestination`, `conservedMove`, `droppedMove`,
   `amount`, `vanillaShift`/`wornItem`, `batchPerTick` (64) and
   `dropAmountBytes`.
-- `src/features/inventory/game/TransferSession.cpp`: input callbacks (owned
+- `src/client/features/inventory/game/TransferSession.cpp`: input callbacks (owned
   values only, under `inputLock`), hover tracking (`Slot`, `Slot::cursor`),
   the queue and batches, `placeHeld` (vanilla `_handlePlaceAll`, then
   `CursorMatchingClick` moves in the same batch), drop key reading, and stop
   conditions. Moves call vanilla `_handleAutoPlace(amount, collection,
   index)`; the inventory screen uses explicit placement between hotbar and
   main inventory to avoid auto-equip.
-- `src/features/inventory/game/TransferRoutes.cpp`: discovers storage
+- `src/client/features/inventory/game/TransferRoutes.cpp`: discovers storage
   collections from the screen's own registered routes (excluding inventory
   aliases, cursor, armor/offhand, catalogs and crafting previews). During one
   synchronous Lamium `_handleAutoPlace` call, the manager's amount/stack

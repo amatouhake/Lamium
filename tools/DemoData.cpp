@@ -67,7 +67,7 @@ json palette() {
         TOKEN(brewingFuelLight), TOKEN(windowSunk), TOKEN(closeHover), TOKEN(closeMark), TOKEN(slot), TOKEN(slotDark),
         TOKEN(slotLight), TOKEN(slotMissing)};
 #undef TOKEN
-    // The map's own colors (radar dots, waypoints), packed RGBA in src/features/map.
+    // The map's own colors (radar dots, waypoints), packed RGBA in src/client/features/map.
     auto packed = [](std::uint32_t c) { return std::format("#{:02x}{:02x}{:02x}", map::channel(c, 0), map::channel(c, 1), map::channel(c, 2)); };
     json mapColors = {{"radarPlayer", packed(map::dotColor(map::DotKind::Player))}, {"radarHostile", packed(map::dotColor(map::DotKind::Hostile))},
         {"radarPassive", packed(map::dotColor(map::DotKind::Passive))}, {"radarItem", packed(map::dotColor(map::DotKind::Item))}};
