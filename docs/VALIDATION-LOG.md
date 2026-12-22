@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Container contents as pictures (2026-12-23)
+
+Prototype build `71c23c33` (DLL SHA-256
+`1a0e007f4bff4e8213401abe8f55f81b1923eefbef7c9ef06673ea38225a6894`) on the
+everyday 1.26.60.05 instance. The maintainer, both items of the checklist:
+- Seen: every kind in the chest and the shulker box of the round before has
+  its picture, with no bare frame and no empty place, so the count's type was
+  the cause of both; the sums read well over the pictures, four digits too.
+- Noted: some may find the pictures a little small.
+
 ## Container contents as pictures: no pictures (2026-12-23)
 
 Prototype build `c691010c` (DLL SHA-256
@@ -21,7 +31,7 @@ everyday 1.26.60.05 instance. The maintainer, with two screenshots:
   of a chest's seven nothing at all; the sums stood in their places. The
   item data wrote Count as an int, not a byte (`Tag{std::uint8_t}` picks the
   int), so the game read a stack of none. That accounts for the frames; the
-  two empty places are not explained yet.
+  two empty places went with the same fix (the entry above).
 - Seen: a sum of 1280 inside its cell; the switch takes only the contents
   away and brings them back.
 - The maintainer expects no need for names once the pictures show.

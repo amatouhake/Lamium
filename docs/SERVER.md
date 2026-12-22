@@ -104,7 +104,9 @@ crosshair, where the real slots of a large chest would not.
 - Whether it is adopted, and then whether it grows on main behind the build
   option or on a branch.
 - Seen in game: a guest in a hosted world.
-- Whether pictures without names are enough. A box of the real slots beside
+- Whether the pictures are large enough: some may find them small, and only
+  the whole card's scale (HUD layout) makes them larger. The maintainer
+  misses no names (2026-12-23). A box of the real slots beside
   the crosshair (the mockup's C) can follow; it needs each item's slot in the
   reply, which lists only the filled ones in order.
 - The settings row shows also in a build without `--server_companion=y`, and
