@@ -66,6 +66,7 @@
 #include "features/inventory/FakeOffhand.h"
 #include "features/inventory/FakeOffhandTrace.h"
 #include "features/information/FrameTiming.h"
+#include "features/information/ServerContents.h"
 #include "features/information/TargetInfo.h"
 #include "features/map/Minimap.h"
 #include "features/map/WaypointSession.h"
@@ -82,6 +83,7 @@
 #include "overlay/WorldOverlay.h"
 #include "ui/SettingsScreen.h"
 #include "settings/SettingsStore.h"
+#include "server/ServerSide.h"
 #include "ll/api/mod/RegisterHelper.h"
 #include "ll/api/io/FileSink.h"
 #include "ll/api/io/PatternFormatter.h"
@@ -177,6 +179,8 @@ Feature const features[] = {
     {"Frame timing", started<information::startFrameTiming>, information::stopFrameTiming},
     {"Frame profile diagnostics", started<stages::start>, stages::stop},
     {"Target icons", started<information::startTargetIcons>, information::stopTargetIcons},
+    {"Server side", started<server::start>, server::stop},
+    {"Server contents", started<information::serverContents::start>, information::serverContents::stop},
     {"Minimap", started<map::start>, map::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},
     {"World map store", started<map::store::start>, map::store::stop},

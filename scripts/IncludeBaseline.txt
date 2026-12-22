@@ -12,6 +12,7 @@ app features/schematic
 app features/visuals
 app input
 app overlay
+app server
 app settings
 app ui
 features/camera app
@@ -19,6 +20,7 @@ features/camera input
 features/camera settings
 features/camera ui
 features/information app
+features/information common
 features/information features/camera
 features/information features/inspection
 features/information features/interaction
@@ -102,6 +104,7 @@ overlay features/map
 overlay features/recipes
 overlay features/visuals
 overlay ui
+server common
 settings features/camera
 settings features/information
 settings features/interaction

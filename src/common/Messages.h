@@ -1,0 +1,125 @@
+#pragma once
+#include "common/Wire.h"
+#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace lamium::common {
+// What Lamium's client and its server side say to each other. The server
+// side only reads the world; nothing here asks it to change anything.
+inline constexpr std::uint16_t protocolNumber = 1;
+inline constexpr std::uint32_t containerContentsFeature = 1u << 0;
+// How far from the player's body a container may be read, in blocks.
+inline constexpr float containerReach = 8;
+inline constexpr std::size_t maxSlots = 54, maxName = 256, maxCustomName = 128;
+inline constexpr std::size_t maxMessage = 32 * 1024;
+
+struct Hello {
+    std::uint16_t protocol = protocolNumber;
+    std::uint32_t features = 0;
+    bool operator==(Hello const&) const = default;
+};
+inline std::string encode(Hello const& hello) {
+    WireWriter out;
+    out.number(hello.protocol);
+    out.number(hello.features);
+    return out.take();
+}
+inline std::optional<Hello> decodeHello(std::string_view bytes) {
+    WireReader in(bytes);
+    Hello hello;
+    hello.protocol = in.number<std::uint16_t>();
+    hello.features = in.number<std::uint32_t>();
+    if (!in.finished()) return std::nullopt;
+    return hello;
+}
+
+struct BlockAt {
+    int dimension = 0, x = 0, y = 0, z = 0;
+    bool operator==(BlockAt const&) const = default;
+};
+struct ContainerRequest {
+    std::uint32_t id = 0;
+    BlockAt block;
+    bool operator==(ContainerRequest const&) const = default;
+};
+inline std::string encode(ContainerRequest const& request) {
+    WireWriter out;
+    out.number(request.id);
+    for (int value : {request.block.dimension, request.block.x, request.block.y, request.block.z}) out.number(value);
+    return out.take();
+}
+inline std::optional<ContainerRequest> decodeContainerRequest(std::string_view bytes) {
+    WireReader in(bytes);
+    ContainerRequest request;
+    request.id = in.number<std::uint32_t>();
+    request.block.dimension = in.number<int>();
+    request.block.x = in.number<int>();
+    request.block.y = in.number<int>();
+    request.block.z = in.number<int>();
+    if (!in.finished()) return std::nullopt;
+    return request;
+}
+
+enum class ContainerStatus : std::uint8_t {
+    Contents,
+    LootNotMade, // Its loot is decided when it is first opened; reading must not decide it.
+    Unavailable, // Out of reach, another dimension, not loaded or no container it reads.
+    Count
+};
+struct ContainerItem {
+    std::string name; // Item identifier
+    std::int16_t aux = 0;
+    std::uint8_t count = 0;
+    std::string customName;
+    bool operator==(ContainerItem const&) const = default;
+};
+struct ContainerReply {
+    std::uint32_t id = 0;
+    ContainerStatus status = ContainerStatus::Unavailable;
+    std::uint8_t slots = 0;           // How many the container has
+    std::vector<ContainerItem> items; // The filled ones, in slot order
+    bool operator==(ContainerReply const&) const = default;
+};
+inline std::string encode(ContainerReply const& reply) {
+    WireWriter out;
+    out.number(reply.id);
+    out.number(static_cast<std::uint8_t>(reply.status));
+    out.number(reply.slots);
+    auto const count = std::min(reply.items.size(), maxSlots);
+    out.number(static_cast<std::uint8_t>(count));
+    for (std::size_t i = 0; i < count; ++i) {
+        auto const& item = reply.items[i];
+        out.text(item.name, maxName);
+        out.number(item.aux);
+        out.number(item.count);
+        out.text(item.customName, maxCustomName);
+    }
+    return out.take();
+}
+inline std::optional<ContainerReply> decodeContainerReply(std::string_view bytes) {
+    WireReader in(bytes);
+    ContainerReply reply;
+    reply.id = in.number<std::uint32_t>();
+    auto const status = in.number<std::uint8_t>();
+    reply.slots = in.number<std::uint8_t>();
+    std::size_t const count = in.number<std::uint8_t>();
+    if (!in.ok() || status >= static_cast<std::uint8_t>(ContainerStatus::Count) || reply.slots > maxSlots
+        || count > reply.slots)
+        return std::nullopt;
+    reply.status = static_cast<ContainerStatus>(status);
+    for (std::size_t i = 0; i < count && in.ok(); ++i) {
+        ContainerItem item;
+        item.name = in.text(maxName);
+        item.aux = in.number<std::int16_t>();
+        item.count = in.number<std::uint8_t>();
+        item.customName = in.text(maxCustomName);
+        reply.items.push_back(std::move(item));
+    }
+    if (!in.finished()) return std::nullopt;
+    return reply;
+}
+}

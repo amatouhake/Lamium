@@ -6,6 +6,7 @@
 #include "features/information/NoteSounds.h"
 #include "features/information/PlayerList.h"
 #include "features/information/SchematicTarget.h"
+#include "features/information/ServerContents.h"
 #include "features/information/TargetPick.h"
 #include "features/schematic/BlockEntityCheck.h"
 #include "features/schematic/GhostRenderer.h"
@@ -779,6 +780,13 @@ std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includ
         for (auto& row : blockEntityDetails(source, hit.mBlock, block, static_cast<int>(player->getDimensionId())))
             if (!fixedStates.contains(row.labelIsKey ? ui::translated(row.label) : row.label))
                 result.details.push_back(std::move(row));
+    // What only the server side knows, asked for where its card would show it.
+    if (includeBlockEntity) {
+        auto const type = block.getBlockType().mBlockEntityType;
+        if (type == BlockActorType::Chest || type == BlockActorType::BarrelBlock || type == BlockActorType::ShulkerBox)
+            serverContents::appendRows(result.details, static_cast<int>(player->getDimensionId()), hit.mBlock.x,
+                                       hit.mBlock.y, hit.mBlock.z);
+    }
     // A listed highlight type says so (L-320), shown like the schematic rows
     // whether or not other details are.
     try {

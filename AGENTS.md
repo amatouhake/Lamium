@@ -74,13 +74,15 @@ xmake build LamiumNativeTests && xmake run LamiumNativeTests   # SDK-type tests
 ## Architecture and rules
 
 ```
+src/common           Messages between client and server side (docs/SERVER.md)
+src/server           The server side: reads the world, includes nothing of the client
 src/client/app       Runtime (feature lifecycle, logging, settings access)
 src/client/settings  Settings struct, option catalog (Options.h), JSON store
 src/client/input     Actions and default keys (Binding.h), dispatch (Actions.cpp)
 src/client/ui        Settings screen and its own parts, shared widgets, layout math, translations
 src/client/overlay   World-space geometry (pure) and rendering (WorldOverlay.cpp)
 src/client/features  One folder per area; hooks and the area's screens live here
-tests          Pure unit tests (no game types). tests-native: SDK-type tests
+tests                Pure unit tests (no game types). tests-native: SDK-type tests
 ```
 
 1. **Pure logic in headers, game glue in .cpp.** Layout, geometry, planning

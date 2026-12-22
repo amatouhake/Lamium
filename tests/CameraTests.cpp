@@ -382,6 +382,8 @@ int main() try {
         check(wanted, "toggle: using the wheel while holding the key keeps Zoom on");
         check(!key.release(false, true), "hold mode: the release ends Zoom");
     }
+    extern void serverCompanionTests();
+    serverCompanionTests();
     lamium::Settings settings;
     settings.camera.magnification = -9;
     settings.normalize();
