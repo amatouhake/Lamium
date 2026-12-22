@@ -214,6 +214,7 @@ Show the targeted block or mob: icon, name, health, growth and more, with whethe
 | Growth | Bar | How growth is shown, a crop's stage for example: as a bar or as a number. |
 | States and details | Off | Off leaves the schematic rows, health, growth and the position. On adds the block's own states and a mob's further details, such as whether it is in love. |
 | Block entity data | On | What the block entity stores: a sign's text, a note block's pitch, a lectern's page, a banner's patterns. A container's contents are never shown. |
+| Container contents | On | What is in the chest, barrel or shulker box under the crosshair, without opening it: each kind of item with its total. Works in your own worlds and on servers with Lamium Server. |
 | Position | Off | Show the targeted block or mob: icon, name, health, growth and more, with whether a mob is a baby or an animal is in love. |
 | Distance | Off | How far the aimed block or mob is, from your eye to the surface you look at. During FreeCamera or Freelook, from the camera. |
 | Look up to | 6 blocks | How far from the viewpoint (the player, or the camera during Freelook and FreeCamera) the card looks for a target. Range: 2 to 64 |

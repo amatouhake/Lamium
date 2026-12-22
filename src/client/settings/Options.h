@@ -394,6 +394,7 @@ inline constexpr auto options = std::to_array<Option>({
     choice<&Settings::information, &Settings::Information::targetGrowth, growthMeterLabels>("information.targetGrowth", "targetInfo", "targetGrowth"),
     toggle<&Settings::information, &Settings::Information::targetStates>("information.targetStates", "targetInfo", "targetStates"),
     toggle<&Settings::information, &Settings::Information::targetBlockData>("information.targetBlockData", "targetInfo", "targetBlockData"),
+    toggle<&Settings::information, &Settings::Information::targetContents>("information.targetContents", "targetInfo", "targetContents"),
     toggle<&Settings::information, &Settings::Information::targetCoordinates>("information.targetCoordinates", "targetInfo", "targetCoordinates"),
     toggle<&Settings::information, &Settings::Information::targetMeasure>("information.targetMeasure", "targetInfo", "targetMeasure"),
     {"information.targetDistance", "targetInfo", "targetDistance",

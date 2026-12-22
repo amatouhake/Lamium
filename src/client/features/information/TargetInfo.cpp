@@ -600,7 +600,7 @@ std::optional<ViewRay> targetRay(IClientInstance& client, float targetDistance, 
     return ViewRay{eye.x, eye.y, eye.z, view.x, view.y, view.z, reach};
 }
 std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includeStates, std::optional<ViewRay> ray,
-                                            bool includeSchematic, bool includeLiquids, bool includeBlockEntity) {
+                                            bool includeSchematic, bool includeLiquids, bool includeBlockEntity, bool includeContents) {
     auto* player = client.getLocalPlayer();
     if (!player) return {};
     Pick pick;
@@ -780,12 +780,12 @@ std::optional<TargetInfo> collectTargetInfo(IClientInstance& client, bool includ
         for (auto& row : blockEntityDetails(source, hit.mBlock, block, static_cast<int>(player->getDimensionId())))
             if (!fixedStates.contains(row.labelIsKey ? ui::translated(row.label) : row.label))
                 result.details.push_back(std::move(row));
-    // What only the server side knows, asked for where its card would show it.
-    if (includeBlockEntity) {
+    // What only the server side knows, asked for only while the card shows it.
+    if (includeContents) {
         auto const type = block.getBlockType().mBlockEntityType;
         if (type == BlockActorType::Chest || type == BlockActorType::BarrelBlock || type == BlockActorType::ShulkerBox)
-            serverContents::appendRows(result.details, static_cast<int>(player->getDimensionId()), hit.mBlock.x,
-                                       hit.mBlock.y, hit.mBlock.z);
+            serverContents::append(result, static_cast<int>(player->getDimensionId()), hit.mBlock.x, hit.mBlock.y,
+                                   hit.mBlock.z);
     }
     // A listed highlight type says so (L-320), shown like the schematic rows
     // whether or not other details are.

@@ -5,11 +5,8 @@
 #include "common/Packets.h"
 #include "features/information/ContentsQuery.h"
 #include "features/schematic/Nbt.h"
-#include "ui/Localization.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
-#include "mc/deps/nbt/CompoundTag.h"
-#include "mc/world/item/ItemStack.h"
 #include <atomic>
 #include <format>
 #include <mutex>
@@ -21,14 +18,13 @@ namespace lamium::information::serverContents {
 namespace {
 using Clock = std::chrono::steady_clock;
 constexpr int helloTries = 5;
-constexpr std::size_t mostRows = 8; // Kinds of item before "more"
 std::atomic<bool> running{false};
 std::mutex lock; // Guards all below: replies arrive outside the frame.
 ContentsQuery query;
 std::optional<common::Hello> server;
 int hellos = 0;
 Clock::time_point lastHello{};
-std::unordered_map<std::string, std::string> names;
+std::unordered_map<std::string, std::string> icons;
 ll::event::ListenerPtr exitListener;
 TraceBudget problems;
 
@@ -37,24 +33,18 @@ void forget() {
     query.reset();
     server.reset();
     hellos = 0;
-    names.clear();
+    icons.clear();
 }
-// The item as the player reads it, in the client's language.
-std::string itemName(common::ContainerItem const& item) {
-    if (!item.customName.empty()) return item.customName;
-    auto [found, fresh] = names.try_emplace(std::format("{} {}", item.name, item.aux), item.name);
-    if (!fresh) return found->second;
-    try {
+// The item as binary NBT, which the card draws its icon from.
+std::string const& itemData(common::ContainerItem const& item) {
+    auto [found, fresh] = icons.try_emplace(std::format("{} {}", item.name, item.aux));
+    if (fresh) {
         schematic::nbt::Root root;
         root.compound.set("Name", {item.name});
         root.compound.set("Count", {std::uint8_t{1}});
         root.compound.set("Damage", {item.aux});
-        if (auto tag = CompoundTag::fromBinaryNbt(schematic::nbt::write(root))) {
-            auto stack = ItemStack::fromTag(*tag);
-            if (!stack.isNull())
-                if (auto name = stack.getName(); !name.empty()) found->second = std::move(name);
-        }
-    } catch (...) {}
+        found->second = schematic::nbt::write(root);
+    }
     return found->second;
 }
 class HelloHandler : public ll::network::PacketHandlerBase<HelloHandler, common::HelloToClient> {
@@ -114,7 +104,7 @@ void frame() {
         common::HelloToServer{common::encode(common::Hello{})}.sendToServer();
     } catch (...) { traceLog(problems, 20, "Server contents: the hello could not be sent"); }
 }
-void appendRows(std::vector<TargetInfo::DetailRow>& rows, int dimension, int x, int y, int z) {
+void append(TargetInfo& target, int dimension, int x, int y, int z) {
     if (!running) return;
     try {
         common::BlockAt const block{dimension, x, y, z};
@@ -131,28 +121,21 @@ void appendRows(std::vector<TargetInfo::DetailRow>& rows, int dimension, int x, 
         }
         if (request) common::ContainerRequestPacket{common::encode(*request)}.sendToServer();
         if (!reply) return;
-        auto add = [&](std::string label, std::string value, bool valueIsKey, bool labelIsKey) {
-            TargetInfo::DetailRow row{std::move(label), std::move(value), valueIsKey, {}, DetailKind::BlockEntity};
-            row.labelIsKey = labelIsKey;
-            rows.push_back(std::move(row));
+        auto add = [&](std::string value, bool valueIsKey) {
+            target.details.push_back({"target.contents", std::move(value), valueIsKey, {}, DetailKind::Contents});
         };
-        if (reply->status != common::ContainerStatus::Contents) {
-            add("target.contents", reply->status == common::ContainerStatus::LootNotMade ? "target.contentsLoot" : "unavailable",
-                true, true);
-            return;
-        }
-        add("target.contents", std::format("{} / {}", reply->items.size(), reply->slots), false, true);
-        auto const totals = contentsTotals(reply->items);
+        if (reply->status != common::ContainerStatus::Contents)
+            return add(reply->status == common::ContainerStatus::LootNotMade ? "target.contentsLoot" : "unavailable", true);
+        add(std::format("{} / {}", reply->items.size(), reply->slots), false);
         std::scoped_lock guard(lock);
-        for (std::size_t i = 0; i < totals.size() && i < mostRows; ++i)
-            add(itemName(totals[i].item), std::to_string(totals[i].count), false, false);
-        if (totals.size() > mostRows) add("target.contentsMore", std::to_string(totals.size() - mostRows), false, true);
-    } catch (...) { traceLog(problems, 20, "Server contents: the rows could not be read"); }
+        for (auto const& total : contentsTotals(reply->items))
+            target.contents.push_back({itemData(total.item), total.count});
+    } catch (...) { traceLog(problems, 20, "Server contents: the contents could not be read"); }
 }
 #else
 void start() {}
 void stop() {}
 void frame() {}
-void appendRows(std::vector<TargetInfo::DetailRow>&, int, int, int, int) {}
+void append(TargetInfo&, int, int, int, int) {}
 #endif
 }

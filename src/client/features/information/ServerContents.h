@@ -1,6 +1,5 @@
 #pragma once
 #include "features/information/TargetInfo.h"
-#include <vector>
 namespace lamium::information::serverContents {
 // The aimed container's contents as Lamium's server side reads them
 // (docs/SERVER.md). Without the server_companion build option, or on a server
@@ -9,6 +8,6 @@ void start();
 void stop();
 // Once a frame of play: introduces the client to the server side.
 void frame();
-// Rows for a chest, barrel or shulker box at this place; asks when needed.
-void appendRows(std::vector<TargetInfo::DetailRow>& rows, int dimension, int x, int y, int z);
+// Adds what a chest, barrel or shulker box at this place holds; asks when needed.
+void append(TargetInfo& target, int dimension, int x, int y, int z);
 }

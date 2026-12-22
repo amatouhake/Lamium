@@ -178,6 +178,7 @@ Json encode(Settings const& settings) {
                          {"targetFullRange", settings.information.targetFullRange},
                          {"targetStates", settings.information.targetStates},
                          {"targetBlockData", settings.information.targetBlockData},
+                         {"targetContents", settings.information.targetContents},
                          {"targetCoordinates", settings.information.targetCoordinates},
                          {"targetMeasure", settings.information.targetMeasure},
                          {"targetSchematic", settings.information.targetSchematic},
@@ -515,6 +516,7 @@ Settings decodeSettings(std::string_view text) {
         value.information.targetGrowth = settingsValue(info, "targetGrowth", value.information.targetGrowth);
         value.information.targetDistance = settingsValue(info, "targetDistance", value.information.targetDistance);
         value.information.targetFullRange = settingsValue(info, "targetFullRange", value.information.targetFullRange);
+        value.information.targetContents = settingsValue(info, "targetContents", value.information.targetContents);
         value.information.targetCoordinates = settingsValue(info, "targetCoordinates", value.information.targetCoordinates);
         value.information.targetMeasure = settingsValue(info, "targetMeasure", value.information.targetMeasure);
         // Test builds of 2026-10-15 saved a number here (0 meant hidden).

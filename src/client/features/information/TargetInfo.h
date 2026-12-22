@@ -10,7 +10,7 @@ namespace lamium::information {
 // Schematic: the selected placement's block here when it differs (L-93),
 // shown whether or not other details are; Highlight likewise: the block is a
 // listed highlight type (L-320).
-enum class DetailKind { Other, Health, Armor, Growth, Schematic, Highlight, BlockEntity };
+enum class DetailKind { Other, Health, Armor, Growth, Schematic, Highlight, BlockEntity, Contents };
 // Schematic rows take the verifier's colors: red for a wrong or extra block,
 // yellow for a wrong state, light blue for a missing one; an ignored place
 // (L-183) is dimmed.
@@ -47,6 +47,9 @@ struct TargetInfo {
         std::string before; // A change: drawn before an arrow, then `value`.
     };
     std::vector<DetailRow> details;
+    // The aimed container's items by kind, the most first (docs/SERVER.md): a Contents row says how full it is.
+    struct Content { std::string stack; int count = 0; }; // Its icon as binary NBT, and the sum
+    std::vector<Content> contents;
     struct BlockPosition { int x, y, z; };
     std::optional<BlockPosition> blockPosition = std::nullopt;
     bool ghost = false; // A schematic ghost, not a real block: the name takes the ghost's color.
@@ -157,7 +160,8 @@ std::optional<ViewRay> targetRay(IClientInstance&, float targetDistance, bool ta
 // `includeLiquids`: real water and lava the ray meets are the target (L-264).
 std::optional<TargetInfo> collectTargetInfo(IClientInstance&, bool includeStates = false,
                                             std::optional<ViewRay> ray = std::nullopt, bool includeSchematic = true,
-                                            bool includeLiquids = false, bool includeBlockEntity = false);
+                                            bool includeLiquids = false, bool includeBlockEntity = false,
+                                            bool includeContents = false);
 // Water's own texture as a tinted icon, for screens that would otherwise draw
 // the water item's untinted gray (L-294). Empty when it cannot be read.
 TargetIcon waterIcon();

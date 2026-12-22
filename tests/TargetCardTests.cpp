@@ -321,6 +321,38 @@ void targetCardTests() {
         rows = cardRows(sign, states, 20);
         check(rows.size() == 1 && rows[0].label == "ground_sign_direction", "other details alone hide the block entity rows");
     }
+    // The aimed container's contents (docs/SERVER.md) have their own switch and stay last, over their pictures.
+    {
+        TargetInfo chest{"Chest", "minecraft:chest"};
+        chest.states = {"a: 1", "b: 2", "c: 3"};
+        chest.details.push_back({"target.contents", "2 / 27", false, {}, DetailKind::Contents});
+        chest.details.push_back({"Findable", "1", false, {}, DetailKind::BlockEntity});
+        CardOptions options;
+        options.details = options.blockData = true;
+        check(cardRows(chest, options, 20).size() == 4, "the contents wait for their switch");
+        options.contents = true;
+        auto rows = cardRows(chest, options, 20);
+        check(rows.size() == 5 && rows.back().contents && rows.back().value == "2 / 27", "the contents are the last row");
+        rows = cardRows(chest, options, 2);
+        check(rows.size() == 2 && rows.back().contents, "a short card keeps the contents row");
+        check(cardRows(chest, options, 0).empty(), "no room, no contents row");
+        CardOptions alone;
+        alone.contents = true;
+        check(cardRows(chest, alone).size() == 1, "the contents alone show no block entity data");
+        check(cardRows(TargetInfo{"Stone", "minecraft:stone"}, alone).empty(), "a block that holds nothing has no contents row");
+        auto grid = contentsGrid(11, 6);
+        check(grid.columns == 9 && grid.lines == 2 && grid.shown == 11 && grid.hidden == 0, "eleven kinds take two lines");
+        grid = contentsGrid(3, 6);
+        check(grid.columns == 3 && grid.lines == 1 && grid.shown == 3, "a few kinds make a narrow line");
+        grid = contentsGrid(18, 2);
+        check(grid.shown == 18 && grid.hidden == 0, "two full lines need no mark");
+        grid = contentsGrid(54, 2);
+        check(grid.lines == 2 && grid.shown == 17 && grid.hidden == 37, "the last place counts what does not fit");
+        check(contentsGrid(0, 3).lines == 0 && contentsGrid(5, 0).hidden == 5, "nothing to draw without kinds or room");
+        check(lamium::decodeSettings("{}").information.targetContents
+                  && !lamium::decodeSettings(R"({"information":{"targetContents":false}})").information.targetContents,
+              "the contents are shown unless switched off");
+    }
     // A settings file from before the split keeps its rows; a fresh one shows the data.
     {
         check(lamium::decodeSettings(R"({"information":{"targetStates":false}})").information.targetBlockData == false

@@ -95,8 +95,8 @@ void serverCompanionTests() {
     {
         auto totals = information::contentsTotals({{"dirt", 0, 10, ""}, {"stone", 0, 64, ""}, {"dirt", 0, 60, ""},
                                                   {"dirt", 1, 1, ""}, {"stone", 0, 1, "Named"}});
-        check(totals.size() == 4 && totals[0].item.name == "dirt" && totals[0].count == 70 && totals[1].count == 64
-                  && totals[2].item.aux == 1 && totals[3].item.customName == "Named",
-              "equal items add up, the most first");
+        check(totals.size() == 3 && totals[0].item.name == "dirt" && totals[0].count == 70 && totals[1].count == 65
+                  && totals[2].item.aux == 1,
+              "equal items add up whatever they are named, the most first");
     }
 }

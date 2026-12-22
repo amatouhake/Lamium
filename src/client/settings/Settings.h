@@ -369,6 +369,7 @@ struct Settings {
         bool targetFullRange = false; // Up to the render distance instead (L-308)
         bool targetStates = false; // Other details: states and mob rows
         bool targetBlockData = true; // What the block entity stores (L-395)
+        bool targetContents = true; // The aimed container's items, from the server side (docs/SERVER.md)
         bool targetCoordinates = false;
         bool targetMeasure = false; // The distance to the target (L-308)
         bool targetSchematic = true; // Ghosts and schematic differences on the card

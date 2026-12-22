@@ -1263,7 +1263,8 @@
     return { x, y, w, h };
   };
   // InfoHud.cpp drawInventoryGrid's cells (slotSize 20, look D: a faint frame around the whole cell).
-  // stacks: by slot, holes are empty: [{icon(p, x, y), count}]. frames false: icons alone (a proposal).
+  // stacks: by slot, holes are empty: [{icon(p, x, y), count}]. frames false: icons alone, as drawTargetCard draws a
+  // container's contents by kind.
   L.hudSlots = (p, x, y, columns, count, stacks, { frames = true } = {}) => {
     for (let i = 0; i < count; i++) {
       const cx = x + (i % columns) * 20, cy = y + Math.floor(i / columns) * 20;
@@ -1271,7 +1272,7 @@
       const s = stacks[i];
       if (!s) continue;
       s.icon(p, cx + 2, cy + 2);
-      if (s.count > 1) L.slotCount(p, cx + 1, cy + 1, L.slotCountText(s.count));
+      if (s.count > 1) L.slotCount(p, cx + 1, cy + 1, String(s.count));
     }
   };
   // Widgets.cpp slot: an item's 18-unit slot on a Lamium panel, its 16x16 icon area filled.

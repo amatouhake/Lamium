@@ -64,7 +64,7 @@ inline std::vector<ContentsTotal> contentsTotals(std::vector<common::ContainerIt
     std::vector<ContentsTotal> totals;
     for (auto const& item : items) {
         auto same = std::find_if(totals.begin(), totals.end(), [&](auto const& total) {
-            return total.item.name == item.name && total.item.aux == item.aux && total.item.customName == item.customName;
+            return total.item.name == item.name && total.item.aux == item.aux; // A picture shows no given name.
         });
         if (same == totals.end()) same = totals.insert(totals.end(), {item, 0});
         same->count += item.count;

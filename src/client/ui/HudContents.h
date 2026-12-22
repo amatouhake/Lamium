@@ -32,7 +32,7 @@ inline Contents contentsOf(HudElementId id, std::vector<std::string> const& line
         break;
     case HudElementId::Target:
         add({"information.targetIcon", "information.targetIdentifier", "information.targetStates", "information.targetBlockData",
-             "information.targetCoordinates", "information.targetMeasure"});
+             "information.targetContents", "information.targetCoordinates", "information.targetMeasure"});
         break;
     case HudElementId::Durability:
         add({"information.durabilityMainHand", "information.durabilityOffhand", "information.durabilityArmor", "information.durabilityElytra",

@@ -13,22 +13,22 @@
 <main class="lk-page">
   <div>
     <h1>照準先のコンテナの中身: どう見せるか</h1>
-    <p class="lk-lede">サーバー側の Lamium が返す中身を、開けずに見せるときの表示です。「今」は試作で動いている行の表示で、案 A と B はカードの中、案 C は照準の横に出します。
+    <p class="lk-lede">サーバー側の Lamium が返す中身を、開けずに見せるときの表示です。「今」は最初の試作の行の表示で、案 A と B はカードの中、案 C は照準の横に出します。
       アイテムの絵は仮のものです（ゲームの絵は入れません）。画面は GUI 480×270（1920×1080 で GUI 4 倍）の大きさです。</p>
-    <p class="lk-meta">docs/SERVER.md · 2026-12-23 · 決めること: 中身の見せ方と、専用の設定を置くか</p>
+    <p class="lk-meta">docs/SERVER.md · 2026-12-23 · 案 A に決定</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
   <h2>専用の設定を置く場合</h2>
   <div id="settings"></div>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項</b>
     <ul>
-      <li>見せ方: 今の行、A、B、C のどれにするか。選べる設定にするか、一つに絞るか。</li>
-      <li>並び: 種類ごとの合計（今・A）と、実物どおりの位置（B・C）のどちらが役に立つか。位置を出すには、サーバーの返事に位置を足す必要があります（今の返事は中身のあるスロットだけを順に並べたもの）。</li>
-      <li>名前: A・B・C は絵と数だけで、名前は出ません。見分けにくいアイテムのために名前が要るか。</li>
-      <li>設定: 今は「ブロックエンティティのデータ」に含まれます。専用のスイッチに分けるか。</li>
-      <li>C は「照準先の情報」をオフにしていても出すか。</li>
+      <li>案 A だけにする。選べる設定にはしない。照準に重ならず、全種類が見え、サーバーの返事を変えずに作れるため。</li>
+      <li>数は略さない。4 桁は少し小さく描く（大きいチェストの満杯で 3456）。</li>
+      <li>「コンテナの中身」を専用のスイッチにして、標準はオン。オフのときはサーバーに問い合わせない。</li>
+      <li>カードの一部なので、「照準先の情報」がオフなら中身も出さない。</li>
+      <li>名前が出ないことで困るかは、ゲームで試して見る。位置も欲しくなったら、案 C を足せる（サーバーの返事に位置が要る）。</li>
     </ul>
   </section>
 </main>
@@ -90,13 +90,13 @@ const summary = (c) => ({ label: Lamium.t('target.contents'), value: c.status ? 
 const card = (stage, c, rows, body) => Lamium.targetCard(stage, {
   name: Lamium.pick(NAMES[c.block]), id: 'minecraft:' + c.block, icon: CHEST, rows, body });
 
-function today(stage) { // ServerContents.cpp appendRows: at most eight kinds
+function today(stage) { // the first prototype (17d37e92): at most eight kinds
   const c = now(), rows = [summary(c)];
   world(stage);
   if (!c.status) {
     const t = totals(c);
     for (const k of t.slice(0, 8)) rows.push({ label: Lamium.pick(k.name), value: String(k.count) });
-    if (t.length > 8) rows.push({ label: Lamium.t('target.contentsMore'), value: String(t.length - 8) });
+    if (t.length > 8) rows.push({ label: Lamium.pick(['More kinds', 'ほかの種類', '其他种类', '其他種類']), value: String(t.length - 8) });
   }
   card(stage, c, rows);
 }
@@ -124,7 +124,7 @@ const VIEWS = [
   { kind: 'today', title: '今（試作）: カードの行', draw: today,
     note: '種類ごとの合計を多い順に 8 行まで。名前が読めますが、種類が多いとカードが照準に重なるまで伸び、9 種類目からは「ほかの種類」の数だけになります。' },
   { title: '案 A: カードの中に、種類ごとの絵と合計', draw: kinds,
-    note: '今と同じ合計を、絵と数で横に並べます。全種類が入っても小さく、今のやり取りのまま作れます。名前は出ません。1000 以上は「1k」のように短くなります。' },
+    note: '今と同じ合計を、絵と数で横に並べます。全種類が入っても小さく、今のやり取りのまま作れます。名前は出ません。4 桁の数は少し小さく描きます。' },
   { title: '案 B: カードの中に、実物どおりのスロット', draw: slots,
     note: '持ち物の表示と同じ枠で、空きも位置もそのまま見えます。大きいチェストではカードが照準に重なります。返事に位置を足す必要があります。' },
   { title: '案 C: 照準の横に、シュルカーボックスのプレビューと同じ箱', draw: beside,
@@ -132,18 +132,10 @@ const VIEWS = [
 ];
 // Scrolled so that Target info's rows are in view.
 const FIRST = Lamium.rows('section.hud').filter((r) => !r.child).findIndex((r) => r.id === 'targetInfo');
-function settingsRows() {
+function settingsRows(proposal) { // the switch is in the generated rows since it was built
   const rows = Lamium.rows('section.hud');
-  Lamium.rows.insertAfter(rows, 'information.targetBlockData', {
-    kind: 'option', id: 'information.targetContents', child: true,
-    name: Lamium.text(['Container contents', 'コンテナの中身', '容器内容物', '容器內容物']),
-    help: Lamium.text([
-      'What is in the aimed chest, barrel or shulker box, without opening it. Works in your own worlds and on servers with Lamium Server.',
-      '照準先のチェスト、樽、シュルカーボックスの中身を、開けずに表示します。自分のワールドと、Lamium Server が入ったサーバーで使えます。',
-      '不打开即可显示准星所指的箱子、木桶或潜影盒里的物品。可在自己的世界和装有 Lamium Server 的服务器上使用。',
-      '不打開即可顯示準星所指的儲物箱、木桶或界伏蚌盒裡的物品。可在自己的世界和裝有 Lamium Server 的伺服器上使用。']),
-    control: { type: 'switch', on: true }, keys: [],
-  });
+  if (proposal) Lamium.rows.change(rows, 'information.targetContents', {});
+  else Lamium.rows.remove(rows, 'information.targetContents');
   return rows;
 }
 function controls() {
@@ -157,9 +149,9 @@ function draw() {
     VIEWS.map((v) => ({ kind: v.kind || 'proposal', title: v.title, note: v.note, ...STAGE, draw: v.draw })));
   Lamium.page.compare(document.getElementById('settings'), [
     { kind: 'today', title: '「ブロックエンティティのデータ」に含まれる', note: '中身だけを消すことはできません。今の説明文は「チェストなどの収納の中身は表示しません」なので、このままなら書き換えが要ります。',
-      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetBlockData' }) },
+      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetBlockData', rows: settingsRows(false) }) },
     { kind: 'proposal', title: 'すぐ下に専用のスイッチ', note: 'サーバー側が無いときの見せ方（グレーにするか、説明だけにするか）は、採用が決まってから詰めます。',
-      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetContents', rows: settingsRows() }) },
+      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetContents', rows: settingsRows(true) }) },
   ]);
 }
 Lamium.ready(() => { controls(); draw(); });

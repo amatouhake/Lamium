@@ -71,9 +71,22 @@ unknown packet, never misread bytes.
 
 ## Container contents
 
-Aiming at a chest, barrel or shulker box adds rows to the target card, under
-the setting Block data: filled and total slots, then up to eight kinds of
-item with their sums, the most first, and how many kinds are left out.
+Aiming at a chest, barrel or shulker box adds its contents to the target
+card: a row with the filled and total slots, and under it each kind of item
+as its picture with the sum, the most first, nine to a line
+([mockup](demos/container-contents.html), A). Why sums by kind: what is in it
+and how much is the question, and it stays small enough to keep clear of the
+crosshair, where the real slots of a large chest would not.
+
+- "Container contents" under Target info, on by default, with a key of its
+  own. Off, the server side is not asked. The contents are part of the card:
+  with Target info off there are none.
+- Sums are whole numbers, also past 999 (a full large chest is 3456), the
+  four digits drawn smaller. Items that differ only by a given name add up,
+  since a picture shows no name.
+- Kinds that do not fit the screen under the card's other rows are counted
+  in the last place ("+7"). An item the client does not know has a frame in
+  place of its picture.
 
 - The client asks when the aimed block changes and again each second; an
   answer older than three seconds is dropped, and so is one for another
@@ -91,11 +104,12 @@ item with their sums, the most first, and how many kinds are left out.
 - Whether it is adopted, and then whether it grows on main behind the build
   option or on a branch.
 - Seen in game: a guest in a hosted world.
-- Where the contents show (card rows now, pictures or slots in the card, or a
-  box by the crosshair), and a setting of its own:
-  [mockup](demos/container-contents.html). Slots in their real places need the
-  position in the reply, which lists only the filled ones in order. The help
-  of Block entity data still says a container's contents are never shown.
+- Whether pictures without names are enough. A box of the real slots beside
+  the crosshair (the mockup's C) can follow; it needs each item's slot in the
+  reply, which lists only the filled ones in order.
+- The settings row shows also in a build without `--server_companion=y`, and
+  says nothing where the server has no Lamium Server. FEATURES.md, which says
+  contents are never shown, changes with the adoption.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - DESIGN.md's "Client-side only", which adoption would reword.
 - Lamium Server's release package, its CI build and its place in the game
