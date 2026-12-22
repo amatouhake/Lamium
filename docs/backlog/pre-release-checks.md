@@ -11,10 +11,9 @@ Do not infer game success from a build or unit-test result.
 
 0.12.0: main as of the version bump (maintainer 2026-12-22). The changes
 since 0.11.0 were reviewed and the review's fixes checked in game on
-`9fd7affa` and `9684e6bf` (VALIDATION-LOG 2026-12-22). Left: the smoke of the
-version bump commit's CI package with a settings file from 0.11.0: it loads
-as 0.12.0, its breaking mode (Plane) arrives as Layer (L-15), and a look at
-the new features.
+`9fd7affa` and `9684e6bf`; the version bump commit's CI package (`6297f29a`)
+passed its smoke with a settings file from 0.11.0 (VALIDATION-LOG
+2026-12-22). Left: the tag on `6297f29a`, its CI run and the draft release.
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second

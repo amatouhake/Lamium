@@ -21,6 +21,24 @@ standing at a block's edge, the camera flies freely instead of being held at
 the edge as before. Not checked: servers, and that the body stays guarded
 while FreeCamera is on.
 
+## 0.12.0 release smoke (2026-12-22)
+
+The commit's CI package of `6297f29a` (run 50988728746, DLL SHA-256
+`51db578862db5dc2112f50b8800624e1436dcd55239b2696f84541b6c3fc89ce`,
+manifest 0.12.0), DLL, PDB and manifest copied into the 1.26.60.05 Dev
+instance with the everyday instance's 0.11.0 settings file, the
+maintainer, all four items of the checklist:
+- Seen: the game starts, a world loads, the settings show version 0.12.0
+  with the everyday instance's settings.
+- Seen: the breaking restriction, saved as Plane, on Layer with the anchor
+  row only, taking a floor down a row at a time (L-15).
+- Seen: Placement restriction, Swift placement, Swift mining, the waypoint
+  light beam and Simulated chunks working when switched on.
+- Seen: a changed setting kept over a restart of the game.
+- The saved file (read by the agent) differs from 0.11.0's only by the
+  converted breaking mode, the new rows and what was changed in play.
+Not seen: the tag's own build (a fresh build of the same commit), servers.
+
 ## Swift placement keeps the game's pace once a hold stacked (2026-12-22, L-59)
 
 `9684e6bf` on `main`, default build, DLL SHA-256
