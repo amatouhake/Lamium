@@ -303,7 +303,8 @@ BlockEntityNames blockEntityNames() {
             // The game names an item from its stack; the smallest one is enough.
             schematic::nbt::Root root;
             root.compound.set("Name", {std::string(id)});
-            root.compound.set("Count", {std::uint8_t{1}});
+            // A byte: the game reads a count of another type as none. std::uint8_t would be stored as an int.
+            root.compound.set("Count", {std::int8_t{1}});
             if (auto tag = CompoundTag::fromBinaryNbt(schematic::nbt::write(root))) {
                 auto stack = ItemStack::fromTag(*tag);
                 if (!stack.isNull()) return stack.getName();
