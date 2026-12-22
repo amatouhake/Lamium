@@ -21,6 +21,18 @@ standing at a block's edge, the camera flies freely instead of being held at
 the edge as before. Not checked: servers, and that the body stays guarded
 while FreeCamera is on.
 
+## Late anchoring checked; Swift placement alone piles blocks up (2026-12-22, L-15, L-59)
+
+`9fd7affa` on `main`, default build, DLL SHA-256
+`e871d586e263b7939f32e7ad2d52f744bf1762e03e61bc8f60275b6a81642c8e`,
+1.26.60.05 Dev, by the maintainer. As expected: with Placement restriction on
+(Line), a press begun at the sky and swept over the floor keeps to the first
+placed block's row; changing the height with the shape key and the wheel while
+holding goes on restricted from the next block. Not as expected: with the
+restriction off and Swift placement on, a held slab doubles on the floor and
+held turtle eggs go in several at once. Not looked at: 0.11.0's Plane loading
+as Layer, a press begun on a chest, bridging into the air. Servers not checked.
+
 ## Restrictions, Swift mining and Swift placement on a server (2026-12-22, L-15, L-59, L-493)
 
 By the maintainer, on a server (which one and the build were not named; the
