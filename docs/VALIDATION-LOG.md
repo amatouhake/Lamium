@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Container contents as pictures: no pictures (2026-12-23)
+
+Prototype build `c691010c` (DLL SHA-256
+`081ae0d3754da4d6975e4e9c5108119c7cd7b60fca3eb557b91be994629ccc0f`) on the
+everyday 1.26.60.05 instance. The maintainer, with two screenshots:
+- Failed: the pictures. Most kinds showed the frame of an unknown item, two
+  of a chest's seven nothing at all; the sums stood in their places. The
+  item data wrote Count as an int, not a byte (`Tag{std::uint8_t}` picks the
+  int), so the game read a stack of none. That accounts for the frames; the
+  two empty places are not explained yet.
+- Seen: a sum of 1280 inside its cell; the switch takes only the contents
+  away and brings them back.
+- The maintainer expects no need for names once the pictures show.
+
 ## Lamium Server on a dedicated server (2026-12-23)
 
 Lamium Server `8acb5ace` (DLL SHA-256

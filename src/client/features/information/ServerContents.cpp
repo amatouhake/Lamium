@@ -4,7 +4,8 @@
 #include "app/TraceLog.h"
 #include "common/Packets.h"
 #include "features/information/ContentsQuery.h"
-#include "features/schematic/Nbt.h"
+#include "features/recipes/ItemKey.h"
+#include "features/schematic/SchematicItems.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
 #include <atomic>
@@ -37,13 +38,11 @@ void forget() {
 }
 // The item as binary NBT, which the card draws its icon from.
 std::string const& itemData(common::ContainerItem const& item) {
-    auto [found, fresh] = icons.try_emplace(std::format("{} {}", item.name, item.aux));
+    auto [found, fresh] = icons.try_emplace(recipes::itemKey(item.name, item.aux));
     if (fresh) {
-        schematic::nbt::Root root;
-        root.compound.set("Name", {item.name});
-        root.compound.set("Count", {std::uint8_t{1}});
-        root.compound.set("Damage", {item.aux});
-        found->second = schematic::nbt::write(root);
+        found->second = schematic::items::iconOfKey(found->first);
+        if (!schematic::items::iconStack(found->second))
+            traceLog(problems, 20, "Server contents: no picture for {}", found->first);
     }
     return found->second;
 }
