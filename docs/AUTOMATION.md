@@ -111,7 +111,10 @@ A call that would add to a block of the held kind (`stacksOnto` in
 `HeldBlock.h`: a slab onto a slab, one more turtle egg, sea pickle or snow
 layer), clicked or on the clicked face, keeps it too, inside the placement
 restriction as well (maintainer 2026-12-22: a slab doubled at once and eggs
-went in several at a time).
+went in several at a time). Once a block went into one of its kind, by the
+press or while held, the rest of that hold keeps vanilla's pace until the
+button is let go (`StackedPress`): the call after a slab doubled put the next
+one on top or beside in the same tick (2026-12-22).
 There is no brief-press guard: a quick tap can place a second block on the
 next tick. The maintainer declined a guard (wait for the game's direction
 lock, or a fixed wait after the press) for its side effects. Not tied to

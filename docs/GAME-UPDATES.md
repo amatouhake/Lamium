@@ -583,9 +583,10 @@ Hooks: `SessionStart`, `SessionContinue`, `SessionStop`
 Meaning: the start, continue and stop order of block breaking.
 
 ### `src/features/interaction/SwiftPlacement.cpp`
-Hooks: `SwiftPlacementContinue`
+Hooks: `SwiftPlacementGameModeStart`, `SwiftPlacementSurvivalModeStart`, `SwiftPlacementContinue`
 Meaning: `continueBuildBlock`'s `buildDelayScale` scales the held build
-delay (`mLastBuildTime`), L-59.
+delay (`mLastBuildTime`); a press's own block is in the client's world when
+`startBuildBlock` returns (whether it went into its kind), L-59.
 
 ### `src/features/interaction/PlacementRestriction.cpp`
 Hooks: `PlacementRestrictionGameModeStart`, `PlacementRestrictionSurvivalModeStart`, `PlacementRestrictionContinue`, `PlacementRestrictionDimension`
