@@ -64,8 +64,8 @@ void restrictionRegionTests() {
     check(legacyRestrictionMode("column")->shape == RestrictionMode::Line
           && legacyRestrictionMode("heightBand")->shape == RestrictionMode::Layer && legacyRestrictionMode("heightBand")->heightBand
           && legacyRestrictionMode("layer")->shape == RestrictionMode::Layer && !legacyRestrictionMode("layer")->heightBand
-          && legacyRestrictionMode("plane")->shape == RestrictionMode::Wall && !legacyRestrictionMode("mystery"),
-          "old breaking modes load as the three shapes");
+          && legacyRestrictionMode("plane")->shape == RestrictionMode::Layer && !legacyRestrictionMode("mystery"),
+          "old breaking modes load as the current shapes");
 
     {
         auto south = lookDirection(0, 0), west = lookDirection(0, 90), down = lookDirection(90, 0);

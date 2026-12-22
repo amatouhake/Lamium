@@ -366,7 +366,8 @@ void settingsStoreTests() {
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall && decoded.interaction.placement,
               "Wall and the placement restriction switch load");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"plane"}})");
-        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall, "the old Plane loads as Wall");
+        check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == 0,
+              "the old Plane, the default then, loads as Layer, the default now");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":3}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == 2,
               "Height band loads as Layer with its rows");

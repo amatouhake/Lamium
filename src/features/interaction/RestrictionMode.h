@@ -25,11 +25,12 @@ inline HeightWords heightWords(RestrictionMode mode, int height) {
     return {label, label, height};
 }
 // A breaking mode saved by 0.11.0 or earlier (interaction.breakingMode).
-// Plane became Wall, Column became Line, and Height band became Layer with
-// its rows.
+// Plane becomes Layer: it was the default and always saved, so most files have
+// it unchosen, and on a top face it was a level floor (maintainer 2026-12-22).
+// Column becomes Line, and Height band becomes Layer with its rows.
 struct LegacyMode { RestrictionMode shape; bool heightBand = false; };
 inline std::optional<LegacyMode> legacyRestrictionMode(std::string_view name) {
-    if (name == "plane") return LegacyMode{RestrictionMode::Wall};
+    if (name == "plane") return LegacyMode{RestrictionMode::Layer};
     if (name == "line" || name == "column") return LegacyMode{RestrictionMode::Line};
     if (name == "layer") return LegacyMode{RestrictionMode::Layer};
     if (name == "heightBand") return LegacyMode{RestrictionMode::Layer, true};

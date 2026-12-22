@@ -52,8 +52,10 @@ the row, and for a Wall the toast and the status say its depth instead
 ("1 farther", "1 nearer", "anchor column only"; `heightWords`). Shapes are saved by name, append only. A
 file from before has `breakingMode` instead and loads once
 (`legacyRestrictionMode`): Column as Line, Height band as Layer with
-`breakingBand` as its rows (Height one less), Layer as one row, Plane as
-Wall; saving drops the old keys. The preview radius is bounded to 0-16 cells; it bounds rendering
+`breakingBand` as its rows (Height one less), Layer and Plane as Layer with
+one row; saving drops the old keys. Plane was the default and always saved,
+so most files have it unchosen, and on a top face it was a level floor
+(maintainer 2026-12-22). The preview radius is bounded to 0-16 cells; it bounds rendering
 work, not the allowed region. No Minecraft pointers are stored.
 
 ### Press-anchored lifetime
