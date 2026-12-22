@@ -99,13 +99,19 @@ seen in `MiningSession.cpp`, which already hooks the destroy calls.
 Decided with the maintainer (L-59 first step, 2026-12-20): one switch, no
 pace choice, default off. While held use places blocks, the game's own
 `GameMode::continueBuildBlock` gets `buildDelayScale = 0` instead of 1, so
-it places on every tick instead of every 4 ticks; every other held build
+every held call may place instead of one every 4 ticks (the game runs up to
+eight calls a tick, so several free cells may fill in one); every other held build
 rule (the one-line direction lock set by the second placement, bridging,
 eating, bows and buckets) stays with the game's call. A call aimed at an
 interactive block (the block's own `isInteractiveBlock`) keeps vanilla's
 scale: there the held call opens, closes or toggles the block, or, with
 Sneak placement, could use it instead of placing (seen in game on PR #126,
 2026-12-20), so chests and doors keep their pace.
+A call that would add to a block of the held kind (`stacksOnto` in
+`HeldBlock.h`: a slab onto a slab, one more turtle egg, sea pickle or snow
+layer), clicked or on the clicked face, keeps it too, inside the placement
+restriction as well (maintainer 2026-12-22: a slab doubled at once and eggs
+went in several at a time).
 There is no brief-press guard: a quick tap can place a second block on the
 next tick. The maintainer declined a guard (wait for the game's direction
 lock, or a fixed wait after the press) for its side effects. Not tied to

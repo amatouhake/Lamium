@@ -4,8 +4,8 @@ namespace lamium::interaction {
 // L-59: held block placement without the game's delay, keeping Bedrock's
 // held build rules (direction lock, bridging, interactive blocks). Vanilla
 // passes buildDelayScale = 1.0 (buildingTickDelay = 200 ms = 4 ticks); 0 lets
-// continueBuildBlock place on every tick, the pace chosen after the
-// prototype (1 tick fast enough, 2-3 ticks too slow). No brief-press guard:
+// every continueBuildBlock call place, several a tick into free cells, the
+// pace chosen after the prototype (1 tick fast enough, 2-3 ticks too slow). No brief-press guard:
 // the maintainer declined one (2026-12-20) for its side effects.
 inline constexpr float swiftPlacementScale = 0.0f;
 
@@ -13,8 +13,10 @@ inline constexpr float swiftPlacementScale = 0.0f;
 // Aimed at an interactive block (chest, door) the held call may use it
 // instead of placing, or place in Sneak placement's stead: keep vanilla's
 // pace there (L-59 placement only; seen 2026-12-20 on PR #126).
-inline float swiftPlacementDelayScale(float vanillaScale, bool interactiveTarget) {
-    if (interactiveTarget) return vanillaScale;
+// So does a call that would add to a block of the held kind: a slab doubled
+// at once and turtle eggs went in several at a time (maintainer 2026-12-22).
+inline float swiftPlacementDelayScale(float vanillaScale, bool interactiveTarget, bool stacks) {
+    if (interactiveTarget || stacks) return vanillaScale;
     return swiftPlacementScale < vanillaScale ? swiftPlacementScale : vanillaScale;
 }
 // Placement assist repeats a hold it took by itself every few auth inputs

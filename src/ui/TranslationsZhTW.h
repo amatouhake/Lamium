@@ -323,7 +323,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"feature.periodicUse", "快速右鍵"},
     {"help.periodicInput", "開啟時依所選模式自動點擊；你自己的點擊優先，選單開啟時暫停。"},
     {"help.swiftMining", "按住攻擊鍵時，每次破壞方塊後自動放開並重新按下一次，使下一個方塊跳過遊戲預設的間隔立即開始破壞。在創造模式下同樣有效。"},
-    {"help.swiftPlacement", "手持方塊按住使用時，在不改變基岩版放置規則（方向鎖定、搭橋）的前提下每刻放置一個方塊。對準箱子、門等互動方塊時維持遊戲原本的間隔。短按也可能放置兩個。"},
+    {"help.swiftPlacement", "手持方塊按住使用時，在不改變基岩版放置規則（方向鎖定、搭橋）的前提下無間隔地放置方塊。對準箱子、門等互動方塊，或疊加到同種方塊（半磚、海龜蛋等）時維持遊戲原本的間隔。短按也可能放置兩個。"},
     {"autoInterval", "定時間隔: {:.0f} 刻（{:.2f} 秒）"},
     {"autoClicks", "連點次數: {:.0f} 次/刻（{:.0f} 次/秒）"},
     {"help.interaction.attackTicks", "定時點擊之間的間隔刻數（1 刻 = 0.05 秒）。"},

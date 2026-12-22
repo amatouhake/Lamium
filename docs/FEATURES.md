@@ -637,11 +637,11 @@ the game puts after a break. Works in survival and creative.
 
 ### Swift placement
 
-Holding use with a block places a block every tick instead of at the
-game's pace. Bedrock's own rules stay: after the second block the line is
-locked to one direction and bridging works as usual. Aimed at a chest, door
-or other interactive block, held use keeps the game's pace. A brief press
-can place two blocks.
+Holding use with a block places without the game's delay. Bedrock's own
+rules stay: after the second block the line is locked to one direction and
+bridging works as usual. Aimed at a chest, door or other interactive block,
+or adding to a block of the same kind (slabs, turtle eggs), held use keeps
+the game's pace. A brief press can place two blocks.
 
 ### Tool switch and Weapon switch
 

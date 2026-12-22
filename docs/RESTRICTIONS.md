@@ -138,7 +138,8 @@ work, not the allowed region. No Minecraft pointers are stored.
   hit result from before the first (seen 2026-12-21). Each may place, so Swift
   placement fills several free cells a tick (maintainer 2026-12-21: one a tick
   was too slow); a block that counts its pieces goes in once a tick, the
-  press's own placement included, or the later calls would add to it.
+  press's own placement included, or the later calls would add to it. Adding
+  to one keeps vanilla's delay under Swift placement (AUTOMATION.md).
 - A held slab never merges into another, inside the region either; a press
   does, as vanilla (maintainer 2026-12-21: the crosshair rests on the slab
   just placed, and a floor of slabs doubled).
@@ -266,7 +267,9 @@ not gate other placements. Rules any further placement gate must meet:
   `upperHalf`, `atHalf`, `landing`, `placementTarget`, `ShapeKey`), `RestrictionMode.h`
   (saved names, labels, `heightWords`, the old modes' mapping),
   `overlay/CellSurface.h` (`edgeFade`), `BreakingRestriction.*` (gates, the timed faces,
-  the shape key and its wheel listener), `PlacementRestriction.*` (the
+  the shape key and its wheel listener), `HeldBlock.*` (how
+  a held block goes into its own kind, shared with Swift placement),
+  `PlacementRestriction.*` (the
   anchoring and held-call hooks, the timed faces).
 - `features/interaction/MiningSession.*`, `MiningSessionHooks.h`.
 - `features/interaction/EdgeGuard.*`, `EdgeGuardPlan.h` and the other
