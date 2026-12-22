@@ -1232,6 +1232,48 @@
     const top = y + 12, rows = Math.floor((bottom - top - SL.theadHeight) / SL.rowHeight);
     L.materialRows(p, l.detailLeft, top, l.detailWidth, lines, { rows });
   };
+  // ---- Target card: InfoHud.cpp drawTargetCard at 100 % (z = tz = 1), its default place, card and shadow ----
+  // targetCard(p, {name, id, icon(p, x, y), rows: [{label, value}], body: {w, h, draw(p, x, y)}}) -> {x, y, w, h}.
+  // Plain rows only (no meters or schematic rows). body: a proposal's block under the rows.
+  L.targetCard = (p, { name = '', id = '', icon = null, rows = [], body = null } = {}) => {
+    const padX = 5, padY = 4, lineH = 11, rowH = 12, iconSize = icon ? 16 : 0, iconGap = icon ? 5 : 0, valueCap = 120;
+    const labelW = Math.max(0, ...rows.map((r) => L.textWidth(r.label)));
+    const valueW = Math.max(0, ...rows.map((r) => Math.min(L.textWidth(r.value), valueCap)));
+    const textH = (id ? 2 : 1) * lineH, headerH = Math.max(iconSize, textH);
+    const headerW = iconSize + iconGap + Math.max(L.textWidth(name), id ? L.textWidth(id) : 0);
+    const inner = Math.max(headerW, rows.length ? labelW + 6 + valueW : 0, body ? body.w : 0);
+    const w = inner + 2 * padX, h = headerH + (rows.length || body ? 3 : 0) + rows.length * rowH + (body ? body.h : 0) + 2 * padY;
+    const x = (p.size.width - w) / 2, y = 4; // HudElement.h: TopCenter, hudInset
+    const g = L.group(p, x, y);
+    const opacity = Object.values(D.rows).flat().find((r) => r.id === 'interface.hudBackgroundOpacity')?.control?.position ?? .6;
+    L.fill(g, 1, 0, w - 2, 1, 'panel', opacity);
+    L.fill(g, 0, 1, w, h - 2, 'panel', opacity);
+    L.fill(g, 1, h - 1, w - 2, 1, 'panel', opacity);
+    if (icon) icon(g, padX, padY + (headerH - iconSize) / 2);
+    const tx = padX + iconSize + iconGap, ty = padY + (headerH - textH) / 2;
+    L.label(g, tx, ty, inner - tx + padX + 2, name, { shadow: false });
+    if (id) L.label(g, tx, ty + lineH, inner - tx + padX + 2, id, { color: 'faint', shadow: false });
+    let ry = padY + headerH + 3;
+    for (const r of rows) {
+      L.label(g, padX, ry, labelW + 2, r.label, { color: 'faint', shadow: false });
+      L.label(g, padX + labelW + 6, ry, inner - labelW - 4, r.value, { shadow: false });
+      ry += rowH;
+    }
+    if (body) body.draw(g, padX, ry);
+    return { x, y, w, h };
+  };
+  // InfoHud.cpp drawInventoryGrid's cells (slotSize 20, look D: a faint frame around the whole cell).
+  // stacks: by slot, holes are empty: [{icon(p, x, y), count}]. frames false: icons alone (a proposal).
+  L.hudSlots = (p, x, y, columns, count, stacks, { frames = true } = {}) => {
+    for (let i = 0; i < count; i++) {
+      const cx = x + (i % columns) * 20, cy = y + Math.floor(i / columns) * 20;
+      if (frames) L.frame(p, cx, cy, 20, 20, 'text', .18);
+      const s = stacks[i];
+      if (!s) continue;
+      s.icon(p, cx + 2, cy + 2);
+      if (s.count > 1) L.slotCount(p, cx + 1, cy + 1, L.slotCountText(s.count));
+    }
+  };
   // Widgets.cpp slot: an item's 18-unit slot on a Lamium panel, its 16x16 icon area filled.
   L.slot = (p, x, y, hovered = false) => {
     L.fill(p, x + 1, y + 1, 16, 16, 'keyFill', .9);

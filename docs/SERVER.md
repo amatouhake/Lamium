@@ -91,8 +91,11 @@ item with their sums, the most first, and how many kinds are left out.
 - Whether it is adopted, and then whether it grows on main behind the build
   option or on a branch.
 - Seen in game: a guest in a hosted world.
-- Where the contents show (card rows now, or a grid of slots by the
-  crosshair), and a setting of its own.
+- Where the contents show (card rows now, pictures or slots in the card, or a
+  box by the crosshair), and a setting of its own:
+  [mockup](demos/container-contents.html). Slots in their real places need the
+  position in the reply, which lists only the filled ones in order. The help
+  of Block entity data still says a container's contents are never shown.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - DESIGN.md's "Client-side only", which adoption would reword.
 - Lamium Server's release package, its CI build and its place in the game
