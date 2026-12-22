@@ -179,9 +179,10 @@ while it shows.
 ### Simulated chunks
 
 The edge of the chunks the game simulates around you (where mobs, crops and
-redstone run), as a curtain standing on the ground along the chunk lines,
-with a faint copy through blocks. It uses the simulation distance the game
-reports, and draws nothing when the game reports none. "Other players too"
+redstone run), as lines that do not follow the terrain: upright at its chunk
+corners, and the edge itself every 16 blocks up the world. It uses the
+simulation distance the game reports, and draws nothing when the game
+reports none. "Other players too"
 adds the areas around the other players the game sends positions for (those
 nearby), merged with yours. It does not need Chunk borders on.
 

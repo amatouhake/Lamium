@@ -23,7 +23,7 @@
 
 ## Status
 
-Lamium 0.11.0 is an early (0.x) release. The main settings, hotkey, HUD,
+Lamium 0.12.0 is an early (0.x) release. The main settings, hotkey, HUD,
 target card, camera and overlay flows have been exercised in Minecraft on a
 local single-player setup. Map features also have external BDS checks;
 server coverage for other features, controllers and broad resource-pack/graphics
@@ -159,6 +159,8 @@ requests are handled.
 
 - Some servers may treat seeing mobs and players through walls (Radar, Entity
   highlight, Block highlight's "Through walls") as unfair.
+- **Waypoint light beams:** under Vibrant Visuals a beam sometimes turns
+  stronger or fainter all at once.
 - Map areas recorded before 0.7.0 keep their old colors for add-on blocks
   until they are scanned again.
 - Radar mob faces: a saved setting from before keeps dots; switch "Faces
@@ -188,6 +190,8 @@ requests are handled.
 
 **Player**
 
+- **Swift mining and Swift placement:** a server that limits fast breaking or
+  placing may put blocks back; switch them off there.
 - **Sneak placement:** if a server pulls you back, choose "Crouch briefly".
 - **Death layout restore:** with instant respawn the inventory may be read as
   kept and nothing is restored. In use it sometimes restored after a death you
