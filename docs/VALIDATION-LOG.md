@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Item names in the target card's block entity rows (2026-12-23)
+
+`ddd55a31` as merged into the build `bdcd3d51` of the branch
+`server-companion-prototype` (DLL SHA-256
+`11f701a794a5336982656db2b3c25174c179ef801ef310d4ca65befdb5566fb8`), on the
+everyday 1.26.60.05 instance. The maintainer:
+- Seen: a lectern with a book or a decorated pot with sherds (the checklist
+  asked for either) names its items, not their ids.
+
 ## Edge guard leaves FreeCamera's flight alone (2026-12-22, PR #127)
 
 By the maintainer. The build was not named; `main` has had the fix since
