@@ -8,6 +8,8 @@ dedicated server (2026-12-23), not adopted and in no release.**
 The prototype is finished (maintainer, 2026-12-23): seeing a container's
 contents looks well worth a server side; what is under Open is decided when it
 is built for real. What was checked: [VALIDATION.md](VALIDATION.md).
+The first audience is a small server of friends (maintainer, 2026-12-23); the
+whole plan, sharing what players hold included, is L-500 in the backlog.
 
 ## Contract
 
@@ -107,16 +109,13 @@ crosshair, where the real slots of a large chest would not.
 - Whether it is adopted, and then whether it grows on main behind the build
   option or on a branch.
 - Seen in game: a guest in a hosted world.
-- Whether the contents belong in the target card at all (maintainer,
-  2026-12-23: good as a prototype, to be thought over again before it is
-  adopted). The card is always on the screen, so it must stay small and out of
-  the way. Looked at only while a key is held, the contents could stand large
-  near the crosshair and take the place of opening the container: a faster
-  way to find an item. That makes it a feature of its own, and drops the
-  reason sums were chosen over the real slots. To decide: held or toggled and
-  its default key, slots or sums, its place, whether the card keeps anything,
-  and its name beside the item tooltips' "Container previews". Real slots need
-  each item's slot in the reply, which lists only the filled ones in order.
+- How the contents show ([mockup](demos/container-look.html), L-501). The
+  target card is the wrong home: it is always on the screen, so it must stay
+  small and out of the way, while the contents are looked at on purpose
+  (maintainer, 2026-12-23). They become a feature of their own, shown large
+  while a key is held, faster than opening the container. To decide: the
+  look, size, name and key. Real slots need each item's slot in the reply,
+  which lists only the filled ones in order.
 - The settings row shows also in a build without `--server_companion=y`, and
   says nothing where the server has no Lamium Server. FEATURES.md, which says
   contents are never shown, changes with the adoption.
