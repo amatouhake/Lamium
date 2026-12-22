@@ -104,11 +104,16 @@ crosshair, where the real slots of a large chest would not.
 - Whether it is adopted, and then whether it grows on main behind the build
   option or on a branch.
 - Seen in game: a guest in a hosted world.
-- Whether the pictures are large enough: some may find them small, and only
-  the whole card's scale (HUD layout) makes them larger. The maintainer
-  misses no names (2026-12-23). A box of the real slots beside
-  the crosshair (the mockup's C) can follow; it needs each item's slot in the
-  reply, which lists only the filled ones in order.
+- Whether the contents belong in the target card at all (maintainer,
+  2026-12-23: good as a prototype, to be thought over again before it is
+  adopted). The card is always on the screen, so it must stay small and out of
+  the way. Looked at only while a key is held, the contents could stand large
+  near the crosshair and take the place of opening the container: a faster
+  way to find an item. That makes it a feature of its own, and drops the
+  reason sums were chosen over the real slots. To decide: held or toggled and
+  its default key, slots or sums, its place, whether the card keeps anything,
+  and its name beside the item tooltips' "Container previews". Real slots need
+  each item's slot in the reply, which lists only the filled ones in order.
 - The settings row shows also in a build without `--server_companion=y`, and
   says nothing where the server has no Lamium Server. FEATURES.md, which says
   contents are never shown, changes with the adoption.

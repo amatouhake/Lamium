@@ -20,7 +20,9 @@ everyday 1.26.60.05 instance. The maintainer, both items of the checklist:
 - Seen: every kind in the chest and the shulker box of the round before has
   its picture, with no bare frame and no empty place, so the count's type was
   the cause of both; the sums read well over the pictures, four digits too.
-- Noted: some may find the pictures a little small.
+- Noted: some may find the pictures a little small; the maintainer's card was
+  at 75 % in the HUD layout, which was the reason. Seen again unchanged in
+  `bdcd3d51`.
 
 ## Container contents as pictures: no pictures (2026-12-23)
 
