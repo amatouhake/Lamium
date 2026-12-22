@@ -21,6 +21,19 @@ standing at a block's edge, the camera flies freely instead of being held at
 the edge as before. Not checked: servers, and that the body stays guarded
 while FreeCamera is on.
 
+## Swift placement still runs on after a merge (2026-12-22, L-59)
+
+`37e20747` on `main`, default build, DLL SHA-256
+`f7f0c6b6b608a31e396e8746a18f822df7f5e0f3cd44dc4fadee62dcc6bec15e`,
+1.26.60.05 Dev, by the maintainer. As expected: a held slab doubles at the
+pace of Swift placement off; slabs and plain blocks fill free cells as fast as
+before. Not as expected: once a slab doubled, the hold went on at once
+elsewhere, out of control (a third slab on top, or one beside); the log shows
+the merge and a placement with no delay in the same tick. Turtle eggs placed
+quickly while moving sometimes went in more than one at a time, and with the
+placement restriction on they felt faster than with Swift placement off; the
+log does not show why. Servers not checked.
+
 ## Late anchoring checked; Swift placement alone piles blocks up (2026-12-22, L-15, L-59)
 
 `9fd7affa` on `main`, default build, DLL SHA-256
