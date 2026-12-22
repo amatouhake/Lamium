@@ -12,6 +12,27 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Server side prototype: the aimed container's contents (2026-12-22)
+
+Build `17d37e92` of the branch `server-companion-prototype` with
+`--server_companion=y`, DLL SHA-256
+`46cca2d022cd8d943353e41ba93470ac0e43acc25582cf5e849e296c554da468`, on the
+everyday 1.26.60.05 instance, the maintainer, all four items of the
+checklist:
+- Seen in single player: a chest, a barrel and a shulker box with items show
+  "Contents" and the main items' counts on the target card without being
+  opened; either half of a large chest shows the same contents out of 54;
+  an unopened loot chest says so and holds its loot when opened afterwards.
+- Seen on servers without Lamium's server side: joining works as before and
+  the card has no contents row.
+- In the log: the hello and its answer 1 ms apart in single player, so a
+  host's own packets reach the server side in the same process; no hello on
+  the two servers joined, and no warning from either side.
+
+Not checked: a second player in a hosted world, a dedicated server (no DLL
+yet), contents changing while aimed at, the reach limit, an ender chest,
+items with custom names or variants.
+
 ## Edge guard leaves FreeCamera's flight alone (2026-12-22, PR #127)
 
 By the maintainer. The build was not named; `main` has had the fix since

@@ -3,8 +3,8 @@
 An optional part of Lamium that runs where the world is simulated and tells
 the client what it cannot know by itself. **Status: a prototype on the
 branch `server-companion-prototype`, built only with
-`--server_companion=y`; not adopted, in no release, and not seen in game
-yet.** Whether it is worth keeping is decided from this trial.
+`--server_companion=y`; seen working in single player (2026-12-22), not
+adopted and in no release.** What was checked: [VALIDATION.md](VALIDATION.md).
 
 ## Contract
 
@@ -63,8 +63,9 @@ item with their sums, the most first, and how many kinds are left out.
 
 ## Open
 
-- Seen in game: whether a host's own packets reach the server side in the
-  same process, and both halves of a large chest.
+- Whether it is adopted, and then whether it grows on main behind the build
+  option or on a branch.
+- Seen in game: a guest in a hosted world.
 - Where the contents show (card rows now, or a grid of slots by the
   crosshair), and a setting of its own.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
