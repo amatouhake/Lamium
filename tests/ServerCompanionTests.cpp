@@ -1,5 +1,6 @@
 #include "common/Messages.h"
 #include "features/information/ContentsQuery.h"
+#include "server/Options.h"
 #include "server/RequestLimits.h"
 #include <limits>
 void check(bool, char const*);
@@ -52,10 +53,23 @@ void serverCompanionTests() {
         server::RequestRate rate;
         std::chrono::steady_clock::time_point now{1h};
         int allowed = 0;
-        for (int i = 0; i < 100; ++i) allowed += rate.allow(1, now);
+        for (int i = 0; i < 100; ++i) allowed += rate.allow(1, now, 5);
         check(allowed == 8, "a burst is bounded");
-        check(rate.allow(2, now), "one player's burst does not hold another's");
-        check(rate.allow(1, now + 250ms) && !rate.allow(1, now + 250ms), "the budget returns with time");
+        check(rate.allow(2, now, 5), "one player's burst does not hold another's");
+        check(rate.allow(1, now + 250ms, 5) && !rate.allow(1, now + 250ms, 5), "the budget returns with time");
+    }
+    {
+        server::Options options;
+        check(server::normalized(options) == options && server::features(options) == common::containerContentsFeature,
+              "the defaults stand and serve containers");
+        options.containerReach = 1e9;
+        options.requestsPerSecond = -1;
+        options.containerContents = false;
+        auto fixed = server::normalized(options);
+        check(fixed.containerReach == 64 && fixed.requestsPerSecond == 1, "a config out of range is moved into it");
+        check(server::features(fixed) == 0, "a feature switched off is not offered");
+        options.containerReach = std::numeric_limits<double>::quiet_NaN();
+        check(server::normalized(options).containerReach == common::containerReach, "no number is the default");
     }
     {
         information::ContentsQuery query;

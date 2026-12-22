@@ -179,7 +179,7 @@ Feature const features[] = {
     {"Frame timing", started<information::startFrameTiming>, information::stopFrameTiming},
     {"Frame profile diagnostics", started<stages::start>, stages::stop},
     {"Target icons", started<information::startTargetIcons>, information::stopTargetIcons},
-    {"Server side", started<server::start>, server::stop},
+    {"Server side", [] { server::start(); return true; }, server::stop},
     {"Server contents", started<information::serverContents::start>, information::serverContents::stop},
     {"Minimap", started<map::start>, map::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},

@@ -12,12 +12,13 @@
 #include "mc/world/level/block/actor/ChestBlockActor.h"
 
 namespace lamium::server {
-common::ContainerReply readContainer(ServerPlayer& player, common::ContainerRequest const& request) {
-    common::ContainerReply reply{request.id};
+common::ContainerReply readContainer(ServerPlayer& player, common::ContainerRequest const& request, double reach) {
+    common::ContainerReply reply;
+    reply.id = request.id;
     auto const& at = request.block;
     if (static_cast<int>(player.getDimensionId()) != at.dimension) return reply;
     auto const feet = player.getFeetPos();
-    if (!withinReach(feet.x, feet.y, feet.z, at, common::containerReach)) return reply;
+    if (!withinReach(feet.x, feet.y, feet.z, at, reach)) return reply;
     auto const& source = static_cast<BlockSource const&>(player.getDimensionBlockSource());
     BlockPos const pos{at.x, at.y, at.z};
     if (!source.getChunkAt(pos)) return reply;

@@ -15,6 +15,7 @@ namespace lamium::server {
 #ifdef LAMIUM_SERVER_COMPANION
 namespace {
 std::atomic<bool> running{false};
+Options active; // Written by start() before `running`, read after it.
 // Asked for by stop(), done on the server thread, which owns `rate`.
 std::atomic<bool> forget{false};
 RequestRate rate;
@@ -36,7 +37,7 @@ void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer) no
         if (forget.exchange(false)) rate.clear();
         auto* player = sender(source, subId);
         if (!player) return logProblem("a request came from no known player");
-        if (!rate.allow(player->getOrCreateUniqueID().rawID, std::chrono::steady_clock::now())) return;
+        if (!rate.allow(player->getOrCreateUniqueID().rawID, std::chrono::steady_clock::now(), active.requestsPerSecond)) return;
         answer(*player);
     } catch (std::exception const& error) { logProblem(error.what()); }
     catch (...) { logProblem("a request failed"); }
@@ -49,7 +50,7 @@ public:
             auto hello = common::decodeHello(packet.bytes);
             if (!hello) return logProblem("a malformed hello was dropped");
             ll::mod::NativeMod::current()->getLogger().info("Server side: a client says hello, protocol {}", hello->protocol);
-            common::HelloToClient answer{common::encode(common::Hello{common::protocolNumber, common::containerContentsFeature})};
+            common::HelloToClient answer{common::encode(common::Hello{common::protocolNumber, features(active)})};
             if (answer.canSendTo(player)) answer.sendTo(player);
         });
     }
@@ -59,18 +60,23 @@ public:
     void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
                       common::ContainerRequestPacket const& packet) const {
         serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
+            if (!active.containerContents) return;
             auto request = common::decodeContainerRequest(packet.bytes);
             if (!request) return logProblem("a malformed container request was dropped");
-            common::ContainerReplyPacket answer{common::encode(readContainer(player, *request))};
+            common::ContainerReplyPacket answer{common::encode(readContainer(player, *request, active.containerReach))};
             if (answer.canSendTo(player)) answer.sendTo(player);
         });
     }
 };
 }
-void start() { running = true; }
+void start(Options const& options) {
+    if (running) return;
+    active = normalized(options);
+    running = true;
+}
 void stop() { running = false; forget = true; }
 #else
-void start() {}
+void start(Options const&) {}
 void stop() {}
 #endif
 }

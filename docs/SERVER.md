@@ -27,9 +27,33 @@ adopted and in no release.** What was checked: [VALIDATION.md](VALIDATION.md).
 | `src/server` | the server thread | Answers; includes nothing from `src/client` |
 | `src/client` | the client | Everything Lamium was before; asks and shows |
 
-Today `src/server` is part of the client DLL only, so it answers for single
-player and for a world this client hosts. A DLL for dedicated servers is not
-built yet; it needs a server SDK package.
+`src/server` goes into two DLLs: the client's, where it answers for single
+player and for a world this client hosts, and Lamium Server for dedicated
+servers, which adds only `src/server/app` (its entry and config file).
+
+## Lamium Server
+
+For Bedrock Dedicated Server 1.26.60.6 with LeviLamina 26.60.7. It is a
+project of its own, since the two SDKs cannot be configured together:
+
+```bash
+cd server
+xmake f -P . -a x64 -m release -p windows -y
+xmake build -P . LamiumServer      # -> server/bin/LamiumServer/
+```
+
+Copy that folder into the server's `mods/`. The first start writes
+`mods/LamiumServer/config/config.json`; a change needs a restart:
+
+| Key | Default | Range |
+|---|---|---|
+| `containerContents` | true | Off: the feature is not offered to clients |
+| `containerReach` | 8 | 1 to 64 blocks from the player's body |
+| `requestsPerSecond` | 5 | 1 to 20 for each player |
+
+A value out of range is moved into it. A file that cannot be read is left as
+it is, reported in the log, and the defaults are used. With it installed,
+every player with Lamium can see what is in a closed container within reach.
 
 ## Messages
 
@@ -55,7 +79,8 @@ item with their sums, the most first, and how many kinds are left out.
   answer older than three seconds is dropped, and so is one for another
   block or world (`ContentsQuery.h`).
 - The server side answers within 8 blocks of the player's body, five
-  requests a second with bursts of eight (`RequestLimits.h`).
+  requests a second with bursts of eight (`RequestLimits.h`); a dedicated
+  server's owner can change both.
 - A container whose loot is not made yet says so. Reading it would have to
   decide the loot, which is a change to the world.
 - An ender chest is left out: its items belong to a player.
@@ -70,4 +95,5 @@ item with their sums, the most first, and how many kinds are left out.
   crosshair), and a setting of its own.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - DESIGN.md's "Client-side only", which adoption would reword.
-- A dedicated server's DLL, its settings file and its package.
+- Lamium Server's release package, its CI build and its place in the game
+  update playbook.

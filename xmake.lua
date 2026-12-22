@@ -326,7 +326,7 @@ target("Lamium")
     add_headerfiles("src/**.h")
     add_files("src/**.cpp|server/**.cpp|client/features/information/ServerContents.cpp")
     -- Only these read the option, so switching it compiles them alone.
-    add_files("src/server/**.cpp", "src/client/features/information/ServerContents.cpp",
+    add_files("src/server/**.cpp|app/**.cpp", "src/client/features/information/ServerContents.cpp",
         {defines = has_config("server_companion") and "LAMIUM_SERVER_COMPANION" or nil})
     add_includedirs("src/client", "src")
     after_build(function (target)

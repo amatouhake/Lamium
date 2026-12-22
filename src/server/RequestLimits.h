@@ -15,15 +15,15 @@ inline bool withinReach(double x, double feetY, double z, common::BlockAt const&
     double const dx = gap(x, x, block.x), dy = gap(feetY, feetY + 2, block.y), dz = gap(z, z, block.z);
     return dx * dx + dy * dy + dz * dz <= reach * reach;
 }
-// Each player may ask `burst` times at once and then `perSecond`.
+// Each player may ask `burst` times at once and then so many a second.
 class RequestRate {
     using Clock = std::chrono::steady_clock;
     struct Budget { double left; Clock::time_point at; };
     std::unordered_map<std::int64_t, Budget> players;
 public:
-    static constexpr double perSecond = 5, burst = 8;
+    static constexpr double burst = 8;
     static constexpr std::size_t mostPlayers = 512;
-    bool allow(std::int64_t player, Clock::time_point now) {
+    bool allow(std::int64_t player, Clock::time_point now, double perSecond) {
         // Entries of players long gone hold nothing worth keeping.
         if (players.size() >= mostPlayers && !players.contains(player))
             std::erase_if(players, [&](auto const& entry) { return now - entry.second.at > std::chrono::seconds(10); });

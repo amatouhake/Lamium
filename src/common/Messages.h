@@ -12,7 +12,8 @@ namespace lamium::common {
 // side only reads the world; nothing here asks it to change anything.
 inline constexpr std::uint16_t protocolNumber = 1;
 inline constexpr std::uint32_t containerContentsFeature = 1u << 0;
-// How far from the player's body a container may be read, in blocks.
+// How far from the player's body a container may be read, in blocks, unless
+// the server's owner says otherwise.
 inline constexpr float containerReach = 8;
 inline constexpr std::size_t maxSlots = 54, maxName = 256, maxCustomName = 128;
 inline constexpr std::size_t maxMessage = 32 * 1024;
