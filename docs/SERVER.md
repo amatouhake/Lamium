@@ -1,10 +1,10 @@
 # Lamium's server side (prototype)
 
 An optional part of Lamium that runs where the world is simulated and tells
-the client what it cannot know by itself. **Status: a prototype on the
-branch `server-companion-prototype`, built only with
-`--server_companion=y`; seen working in single player and on a local
-dedicated server (2026-12-23), not adopted and in no release.**
+the client what it cannot know by itself. **Status: on the branch
+`server-companion-prototype`, in every build made there (no build option,
+maintainer 2026-12-23); seen working in single player and on a local
+dedicated server (2026-12-23), not on main yet and in no release.**
 The prototype is finished (maintainer, 2026-12-23): seeing a container's
 contents looks well worth a server side; its real form is built here (L-501),
 and what is under Open is decided with the adoption. What was checked: [VALIDATION.md](VALIDATION.md).
@@ -113,11 +113,13 @@ container.
 
 ## Open
 
-- Whether it is adopted, and then whether it grows on main behind the build
-  option or on a branch.
+- When it reaches main.
 - Seen in game: a guest in a hosted world.
-- The settings row and the layout element show also in a build without
-  `--server_companion=y`, where the key only gives the notice.
+- How the settings screen says that a feature needs the server side, and
+  that it does not work here ([mockup](demos/server-side-rows.html)). The row
+  always shows (maintainer 2026-12-23).
+- How a server's owner manages the features, and whether a world opened to
+  friends answers them (proposed in L-500).
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - DESIGN.md's "Client-side only", which adoption would reword.
 - Lamium Server's release package, its CI build and its place in the game

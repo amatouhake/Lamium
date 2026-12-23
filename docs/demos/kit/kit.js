@@ -964,7 +964,9 @@
         L.label(row, nameX, y + 3, Math.min(L.textWidth(name) + 2, right - nameX), name);
         let cursor = nameX + Math.min(right - nameX, L.textWidth(name)) + 5;
         if (r.children && !hotkeys) { L.label(row, cursor, y + 3, 20, String(r.children), { color: 'faint' }); cursor += L.textWidth(String(r.children)) + 5; }
-        if (r.experimental && cursor + 8 < right) L.badge(row, cursor, y, L.t('experimental'));
+        if (r.experimental && cursor + 8 < right) cursor += L.badge(row, cursor, y, L.t('experimental')) + 5;
+        // A proposal's own mark: {text, color}.
+        if (r.badge && cursor + 8 < right) L.badge(row, cursor, y, L.pick(r.badge.text), r.badge.color);
         if (!hotkeys && r.control && r.control.type === 'switch') L.switch(row, stateX + (T.stateWidth - W.switchWidth) / 2, y + (T.rowHeight - W.switchHeight) / 2, r.control.on);
         keyCell();
         if (r.open && !hotkeys) L.button(row, stateX - (38 - T.stateWidth), y + 2, 38, W.capHeight, L.t('open'));
