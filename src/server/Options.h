@@ -64,12 +64,17 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
     };
     return offer(options.containers.see, common::containerContentsFeature);
 }
-// Every setting with its value, as the command lists them.
+// A setting with its value and what it may be, as the command shows it.
+inline std::string seeLine(Options const& options) {
+    return std::format("containers see: {} (off, operators, everyone)", accessName(options.containers.see));
+}
+inline std::string reachLine(Options const& options) {
+    return std::format("containers reach: {:g} blocks ({:g} to {:g})", options.containers.reach, reachRange.low, reachRange.high);
+}
+inline std::string requestsLine(Options const& options) {
+    return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);
+}
 inline std::string listed(Options const& options) {
-    return std::format("containers see: {} (off, operators, everyone)\n"
-                       "containers reach: {:g} blocks ({:g} to {:g})\n"
-                       "requests: {:g} a second for each player ({:g} to {:g})",
-                       accessName(options.containers.see), options.containers.reach, reachRange.low, reachRange.high,
-                       options.requestsPerSecond, requestRange.low, requestRange.high);
+    return seeLine(options) + "\n" + reachLine(options) + "\n" + requestsLine(options);
 }
 }

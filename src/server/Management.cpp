@@ -105,6 +105,16 @@ void registerCommand() {
     command.overload().execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", listed(options()));
     });
+    // A setting without a value shows the one it has.
+    command.overload().text("containers").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", seeLine(options()));
+    });
+    command.overload().text("containers").text("reach").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", reachLine(options()));
+    });
+    command.overload().text("requests").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", requestsLine(options()));
+    });
     command.overload<SeeParams>().text("containers").text("see").required("who").execute(
         [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
             if (stopped(output)) return;

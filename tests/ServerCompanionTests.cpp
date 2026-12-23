@@ -97,6 +97,10 @@ void serverCompanionTests() {
         auto const list = server::listed(server::closed());
         check(list.starts_with("containers see: off ") && list.find("containers reach: 8 blocks") != std::string::npos,
               "the command lists each setting with its value");
+        check(list == server::seeLine(server::closed()) + "\n" + server::reachLine(server::closed()) + "\n"
+                          + server::requestsLine(server::closed())
+                  && server::requestsLine(options).starts_with("requests: "),
+              "a setting asked for alone reads as in the list");
     }
     {
         information::ContentsQuery query;

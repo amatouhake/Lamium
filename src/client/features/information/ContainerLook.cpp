@@ -33,7 +33,8 @@ std::atomic<bool> told{false}; // One notice a press where nobody answers.
 struct Aimed {
     common::BlockAt block;
     std::string name;
-    std::optional<common::BlockAt> between; // Aimed at the space between the block and this one
+    // Aimed at the space between the block and this one, which only the answer can tell are one chest
+    std::optional<common::BlockAt> between;
 };
 // As the client's own chest knows it, before any answer says so.
 bool pairedHere(BlockSource const& source, common::BlockAt const& block, common::BlockAt const& other) {
@@ -68,8 +69,10 @@ std::optional<Aimed> aimedContainer(IClientInstance& client, std::optional<ViewR
     common::BlockAt const block{dimension, gap->cell.x, gap->cell.y, gap->cell.z};
     auto const other = common::halfAt(block, gap->half);
     // Two chests that only stand side by side do not hide a container behind them.
-    if (hit && !serverContents::oneChest(block, other) && !pairedHere(source, block, other)) return hit;
-    return Aimed{block, source.getBlock(BlockPos{block.x, block.y, block.z}).buildDescriptionName(), other};
+    bool const paired = pairedHere(source, block, other);
+    if (hit && !paired && !serverContents::oneChest(block, other)) return hit;
+    return Aimed{block, source.getBlock(BlockPos{block.x, block.y, block.z}).buildDescriptionName(),
+                 paired ? std::nullopt : std::optional(other)};
 }
 std::string largeChestName(std::string single) {
     static constexpr char const* key = "container.chestDouble";

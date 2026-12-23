@@ -85,13 +85,13 @@ the world starts (`src/server/Management.cpp`).
   2026-12-23). A feature has one for each action; who may not see something
   may not change it either. No lists of players and no groups.
 - `/lamium` is for operators and the console, without cheats. Alone it lists
-  the settings; a change holds at once and is saved.
+  the settings, and a setting without a value shows the one it has; a change
+  holds at once and is saved.
 - A client that said hello is told again when what its player may use changes,
   also within a second of becoming an operator or stopping to be one.
 - A value out of range is refused by the command and moved into the range
   when read from the file. A file that cannot be read, an empty one too, is
-  left as it is and
-  reported in the log, and nobody is offered anything until it is mended: its
+  left as it is and reported in the log, and nobody is offered anything until it is mended: its
   owner may have meant to keep something back.
 
 With the defaults, every player with Lamium can see what is in a closed
