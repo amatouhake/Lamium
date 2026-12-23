@@ -31,6 +31,10 @@ common::ContainerReply readContainer(ServerPlayer& player, common::ContainerRequ
     if (!actor || actor->mType != type) return reply;
     auto const* chest = static_cast<ChestBlockActor const*>(actor);
     ChestBlockActor const* pair = chest->mLargeChestPaired;
+    if (pair) {
+        BlockPos const& other = pair->getPosition();
+        reply.half = common::otherHalf(other.x - pos.x, other.y - pos.y, other.z - pos.z);
+    }
     if (!chest->mLootTable->empty() || (pair && !pair->mLootTable->empty())) {
         reply.status = common::ContainerStatus::LootNotMade;
         return reply;

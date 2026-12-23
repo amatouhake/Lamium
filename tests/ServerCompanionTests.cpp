@@ -20,7 +20,7 @@ void serverCompanionTests() {
     }
     {
         common::ContainerReply reply{5, common::ContainerStatus::Contents, 27,
-            {{0, "minecraft:diamond", 0, 64, ""}, {26, "minecraft:potion", -1, 1, "\xE8\x96\xAC"}}};
+            {{0, "minecraft:diamond", 0, 64, ""}, {26, "minecraft:potion", -1, 1, "\xE8\x96\xAC"}}, common::OtherHalf::North};
         auto bytes = common::encode(reply);
         check(common::decodeContainerReply(bytes) == reply, "a reply survives the wire");
         for (std::size_t n = 0; n < bytes.size(); ++n)
@@ -33,6 +33,9 @@ void serverCompanionTests() {
         check(!common::decodeContainerReply(wrong), "more items than slots are refused");
         wrong[5] = 55;
         check(!common::decodeContainerReply(wrong), "more slots than a large chest are refused");
+        wrong = bytes;
+        wrong[7] = 5;
+        check(!common::decodeContainerReply(wrong), "an unknown side is refused");
         for (auto [first, second] : {std::pair{0, 27}, {3, 3}, {4, 3}}) {
             auto misplaced = reply;
             misplaced.items[0].slot = static_cast<std::uint8_t>(first);
@@ -98,6 +101,37 @@ void serverCompanionTests() {
         check(last && !query.accept({last->id}, now + 4010ms), "an answer after leaving the world is dropped");
         auto next = query.ask(a, now + 4020ms);
         check(next && next->id != last->id, "a new world does not reuse an id");
+    }
+    {
+        // A large chest's halves are two blocks with the same contents: crossing between them keeps the window.
+        common::BlockAt const a{0, 1, 2, 3};
+        for (auto [dx, dz] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            auto const half = common::otherHalf(dx, 0, dz);
+            check(half != common::OtherHalf::None && common::halfAt(a, half) == common::BlockAt{0, 1 + dx, 2, 3 + dz},
+                  "the other half is found from its side");
+        }
+        check(common::otherHalf(0, 1, 0) == common::OtherHalf::None && common::otherHalf(1, 0, 1) == common::OtherHalf::None
+                  && common::otherHalf(2, 0, 0) == common::OtherHalf::None, "only a neighbour is a half");
+        std::chrono::steady_clock::time_point const now{1h};
+        common::ContainerReply reply{0, common::ContainerStatus::Contents, 54, {}, common::OtherHalf::South};
+        auto const b = common::halfAt(a, reply.half);
+        information::ContentsQuery query;
+        reply.id = query.ask(a, now)->id;
+        check(query.accept(reply, now + 50ms) && !query.ask(b, now + 100ms) && query.shown(b, now + 100ms),
+              "the other half shows at once, with nothing to ask");
+        check(!query.ask(a, now + 150ms) && query.shown(a, now + 150ms), "and so does coming back");
+        auto again = query.ask(a, now + 1100ms);
+        check(again && !query.ask(b, now + 1120ms) && query.shown(b, now + 1120ms), "crossing while asking keeps the window");
+        reply.id = again->id;
+        check(query.accept(reply, now + 1150ms) && query.shown(b, now + 1160ms), "and takes that answer");
+        auto other = query.ask(b, now + 2200ms);
+        check(other && other->block == b, "the next question is about the half aimed at");
+        reply.id = other->id;
+        reply.half = common::OtherHalf::North;
+        check(query.accept(reply, now + 2250ms) && query.shown(a, now + 2300ms), "whichever half answered, both show");
+        common::BlockAt const third{0, 1, 2, 5};
+        query.ask(third, now + 2600ms);
+        check(!query.shown(third, now + 2600ms) && !query.shown(a, now + 2600ms), "another container starts anew");
     }
     {
         namespace window = information::containerWindow;

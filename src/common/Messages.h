@@ -80,11 +80,25 @@ struct ContainerItem {
     std::string customName;
     bool operator==(ContainerItem const&) const = default;
 };
+// Where a large chest's other half lies, seen from the block asked about.
+enum class OtherHalf : std::uint8_t { None, East, West, South, North, Count };
+inline OtherHalf otherHalf(int dx, int dy, int dz) {
+    if (dy != 0) return OtherHalf::None;
+    if (dz == 0 && (dx == 1 || dx == -1)) return dx == 1 ? OtherHalf::East : OtherHalf::West;
+    if (dx == 0 && (dz == 1 || dz == -1)) return dz == 1 ? OtherHalf::South : OtherHalf::North;
+    return OtherHalf::None;
+}
+inline BlockAt halfAt(BlockAt block, OtherHalf half) {
+    block.x += half == OtherHalf::East ? 1 : half == OtherHalf::West ? -1 : 0;
+    block.z += half == OtherHalf::South ? 1 : half == OtherHalf::North ? -1 : 0;
+    return block;
+}
 struct ContainerReply {
     std::uint32_t id = 0;
     ContainerStatus status = ContainerStatus::Unavailable;
     std::uint8_t slots = 0;           // How many the container has
     std::vector<ContainerItem> items; // The filled ones, in slot order
+    OtherHalf half = OtherHalf::None;
     bool operator==(ContainerReply const&) const = default;
 };
 inline std::string encode(ContainerReply const& reply) {
@@ -94,6 +108,7 @@ inline std::string encode(ContainerReply const& reply) {
     out.number(reply.slots);
     auto const count = std::min(reply.items.size(), maxSlots);
     out.number(static_cast<std::uint8_t>(count));
+    out.number(static_cast<std::uint8_t>(reply.half));
     for (std::size_t i = 0; i < count; ++i) {
         auto const& item = reply.items[i];
         out.number(item.slot);
@@ -111,10 +126,12 @@ inline std::optional<ContainerReply> decodeContainerReply(std::string_view bytes
     auto const status = in.number<std::uint8_t>();
     reply.slots = in.number<std::uint8_t>();
     std::size_t const count = in.number<std::uint8_t>();
+    auto const half = in.number<std::uint8_t>();
     if (!in.ok() || status >= static_cast<std::uint8_t>(ContainerStatus::Count) || reply.slots > maxSlots
-        || count > reply.slots)
+        || count > reply.slots || half >= static_cast<std::uint8_t>(OtherHalf::Count))
         return std::nullopt;
     reply.status = static_cast<ContainerStatus>(status);
+    reply.half = static_cast<OtherHalf>(half);
     for (std::size_t i = 0; i < count && in.ok(); ++i) {
         ContainerItem item;
         item.slot = in.number<std::uint8_t>();

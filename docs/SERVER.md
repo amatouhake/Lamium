@@ -72,7 +72,7 @@ unknown packet, never misread bytes.
 | `lamium:hello_to_server` | server | Protocol number |
 | `lamium:hello_to_client` | client | Protocol number, features it serves |
 | `lamium:container_request` | server | Request id, dimension, position |
-| `lamium:container_reply` | client | Request id, status, slots, the filled slots' numbers and items |
+| `lamium:container_reply` | client | Request id, status, slots, the filled slots' numbers and items, a large chest's other half |
 
 ## Container contents
 
@@ -98,6 +98,8 @@ container.
 - The client asks when the aimed block changes and again each second; an
   answer older than three seconds is dropped, and so is one for another
   block or world (`ContentsQuery.h`).
+- A large chest's halves are two blocks with one answer: the reply says where
+  the other half lies, so crossing between them keeps the window.
 - The server side answers within 8 blocks of the player's body, five
   requests a second with bursts of eight (`RequestLimits.h`); a dedicated
   server's owner can change both.

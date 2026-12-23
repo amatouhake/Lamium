@@ -14,15 +14,20 @@ public:
     // The request to send now, if any. Call while a container is aimed at.
     std::optional<common::ContainerRequest> ask(common::BlockAt const& block, Time now) {
         if (!aimed || *aimed != block) {
+            // The other half of the chest already answered for: the same contents, so nothing starts anew.
+            bool const same = answer && answersFor(block);
             aimed = block;
-            pending.reset();
-            answer.reset();
+            if (!same) {
+                pending.reset();
+                answer.reset();
+            }
         }
         if (sent && now - *sent < between) return std::nullopt;
         if (pending && now - *sent < patience) return std::nullopt;
         if (!pending && answer && now - answered < refresh) return std::nullopt;
         sent = now;
         pending = ++lastId;
+        askedFor = block;
         return common::ContainerRequest{lastId, block};
     }
     // Only the answer to the last request counts: an older one is about
@@ -32,10 +37,11 @@ public:
         pending.reset();
         answer = std::move(reply);
         answered = now;
+        answerFor = askedFor;
         return true;
     }
     common::ContainerReply const* shown(common::BlockAt const& block, Time now) const {
-        return aimed && *aimed == block && answer && now - answered < keep ? &*answer : nullptr;
+        return answer && answersFor(block) && now - answered < keep ? &*answer : nullptr;
     }
     // The ids go on, so an answer from the world left is never taken.
     void reset() {
@@ -45,10 +51,14 @@ public:
         sent.reset();
     }
 private:
+    bool answersFor(common::BlockAt const& block) const {
+        return block == answerFor || (answer->half != common::OtherHalf::None && block == common::halfAt(answerFor, answer->half));
+    }
     std::optional<common::BlockAt> aimed;
     std::optional<std::uint32_t> pending;
     std::optional<common::ContainerReply> answer;
     std::optional<Time> sent;
+    common::BlockAt askedFor, answerFor;
     Time answered{};
     std::uint32_t lastId = 0;
 };
