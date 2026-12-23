@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The server side after its review (2026-12-23)
+
+L-500 and L-501, build `21cd49f8` of the branch `server-companion-prototype`
+(DLL SHA-256 `c9d38f448ca405d44af6b7e6dfb9708c97c11b01842309d5cd1027b6cd0a9d52`)
+on 1.26.60.05 Dev. The maintainer, all four items of the checklist:
+- Seen in own worlds: the settings of the earlier build (reach 64) are still
+  there and the key shows the contents; `off` stays through entering again,
+  while a world whose settings were never changed shows them (the log agrees).
+- Seen: aimed first through the space between a large chest's halves, with a
+  barrel right behind, the large chest's contents show.
+- Seen: settings, waypoints and schematics load and save as before, their file
+  writer now in `src/common`.
+- The maintainer's note: the present values may be hard to find.
+- On a copy of the local BDS 1.26.60.6 (the agent, `e05a7d9a`): an empty
+  settings file offers nothing and stays as it is; missing keys take defaults.
+- Not tried: a guest in a hosted world.
+
 ## The server side's settings in a hosted world (2026-12-23)
 
 L-500, build `073a9c08` of the branch `server-companion-prototype` (DLL
