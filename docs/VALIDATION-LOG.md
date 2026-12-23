@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Lamium Server's settings changed while a player is there (2026-12-23)
+
+L-500 and L-501, build `c11f0907` of the branch `server-companion-prototype`
+(DLL SHA-256 `832f6ffa686f9b67350b066250bff4e3e6a236e68d5d90539eeba7a0046fe783`)
+on 1.26.60.05 Dev, and Lamium Server of the same code on the local BDS
+1.26.60.6. The maintainer, all four items of the checklist, without rejoining:
+- Seen: the "Server side" mark stands level with the row's text, in Japanese
+  and English.
+- Seen: after `/lamium containers see off` from the chat the contents stop
+  and the settings screen says "(unavailable)" and that it is switched off;
+  after `operators` they are back for the maintainer, an operator.
+- Seen: once the console took the operator rights away, "(unavailable)" and
+  that only operators can use it.
+- Seen on the console beforehand, by the agent: the list, changes saved to
+  `config.json`, values out of range and unknown words refused, and a file
+  that cannot be read left as it is with nothing offered.
+- Not tried: a second player at the same time, `/lamium` from a player who is
+  no operator, the reach and the requests other than their defaults in play.
+
 ## The mark of a feature that needs the server side (2026-12-23)
 
 L-501, build `ca0cbfc2` of the branch `server-companion-prototype` (DLL
