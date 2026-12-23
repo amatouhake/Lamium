@@ -128,7 +128,7 @@ the block's own states and a mob's further details; "Block entity data" adds
 what its block entity stores: a sign's text, a note block's pitch and
 instrument, a lectern's book and page, a banner's patterns. "Distance"
 adds how far the target is from your eye; a field inside another reads
-"Field > Part", and a container's contents are never shown (the game keeps
+"Field > Part", and a container's contents are never among them (the game keeps
 only the copy the world loaded with). Each of these rows has a key that
 switches it. A mob shows whether it is a baby and an adult animal whether
 feeding put it in love; a breeding cooldown cannot be told apart, and the
@@ -137,6 +137,17 @@ the water or lava you aim at instead of looking through it; a schematic's
 water shows either way. The card looks for a target up to its Range,
 or as far as the game draws with "Up to the render distance", which costs more
 while you look across open ground.
+
+### Look into containers
+
+Hold its key (unbound at first) while aiming at a chest, barrel or shulker box
+to see what is inside without opening it. It works in your own worlds and in
+worlds opened by a player with Lamium. A dedicated server needs Lamium Server,
+which is not in a release yet; the settings screen says where it does not work.
+
+While you host a world, guests with Lamium can see into its containers too.
+`/lamium containers see off` stops that, `operators` leaves it to operators.
+How it works: [SERVER.md](SERVER.md).
 
 ### Player list
 

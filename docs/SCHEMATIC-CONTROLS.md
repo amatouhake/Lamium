@@ -251,7 +251,7 @@ screen.
 
 ## Code
 
-- `src/features/schematic/SchematicActions.cpp`: key presses (`press`), menu
+- `src/client/features/schematic/SchematicActions.cpp`: key presses (`press`), menu
   steps (`step`) and commands (`run`), the move target and the Repeat memory
   (`remembered`), lifecycle resets.
 - `MoveTarget.h` (valid targets, cycling), `MoveDirection.h` (view frame),
@@ -260,10 +260,10 @@ screen.
   (`cutAlong`, `withAxis`, `leaveAll`, `noteLayerEdit`), legacy conversion
   (`fromLegacy`, `dualWrite`). `PlacementStore.cpp`: `schematics.json`.
 - `MenuModel.h`: categories, items, the keys each item names,
-  `worksWhileOff`, `keyOnlyAccelerator`. `src/ui/RadialLayout.h`: ring
-  geometry, hit test, `spread`. `src/ui/SettingsScreen.cpp`
+  `worksWhileOff`, `keyOnlyAccelerator`. `src/client/ui/RadialLayout.h`: ring
+  geometry, hit test, `spread`. `src/client/ui/SettingsScreen.cpp`
   (`renderSchematicMenu`) draws it.
-- Actions in `src/input/Binding.h` (groups `schematicMove`,
+- Actions in `src/client/input/Binding.h` (groups `schematicMove`,
   `schematicPlacement`, `schematicLayers`, `schematicShow`, `schematicSave`,
   `schematicScreen`, `schematicCheck`); the default chord is set there.
 - `tests/SchematicTests.cpp`: the above, every-key-has-an-item, the ring fit,

@@ -11,6 +11,10 @@ Do not infer game success from a build or unit-test result.
 
 Not decided yet (BACKLOG "Current execution order" 9).
 
+- The release notes say that a hosted world lets guests with Lamium see into
+  its containers, and how to stop it (`/lamium containers see off`); that a
+  dedicated server needs Lamium Server, and where to get it.
+
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second
 account and unverified game builds stay follow-up coverage below.
@@ -34,6 +38,13 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
+
+### Since 0.12.0
+
+- Look into containers (L-501; an own world and a local dedicated server seen
+  in Japanese 2026-12-23, `073a9c08`), not seen: a guest in a hosted world, two
+  players at once, the window's line for loot not made yet, a large chest
+  across a chunk border at the edge of the loaded area.
 
 ### Left from 0.12.0
 

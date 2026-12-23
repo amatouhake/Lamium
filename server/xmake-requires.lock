@@ -1,0 +1,187 @@
+{
+    __meta__ = {
+        version = "1.0"
+    },
+    ["windows|x64"] = {
+        ["bedrockdata v26.60.6-server.14#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "v26.60.6-server.14"
+        },
+        ["cmake#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "4.5.1"
+        },
+        ["concurrentqueue v1.0.4#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v1.0.4"
+        },
+        ["debug_assert#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v1.3.4"
+        },
+        ["entt v4.0.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v4.0.0"
+        },
+        ["expected-lite v0.8.0#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "v0.8.0"
+        },
+        ["fmt 11.2.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "11.2.0"
+        },
+        ["glm 1.0.1#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "1.0.1"
+        },
+        ["gsl v4.2.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v4.2.0"
+        },
+        ["leveldb 1.23#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "1.23"
+        },
+        ["levibuildscript#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "0.6.2"
+        },
+        ["levilamina-server-sdk 26.60.7#16fb575b"] = {
+            version = "26.60.7"
+        },
+        ["magic_enum v0.9.7#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v0.9.7"
+        },
+        ["ninja#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v1.13.2"
+        },
+        ["nlohmann_json v3.12.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v3.12.0"
+        },
+        ["parallel-hashmap v2.0.0#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v2.0.0"
+        },
+        ["pcg_cpp v1.0.0#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "v1.0.0"
+        },
+        ["pfr 2.1.1#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "2.1.1"
+        },
+        ["prelink v0.8.8#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "v0.8.8"
+        },
+        ["rapidjson 2025.02.05#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "2025.02.05"
+        },
+        ["snappy#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "1.2.2"
+        },
+        ["stb 2025.03.14#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "2025.03.14"
+        },
+        ["symbolprovider v1.3.0#f56260b5"] = {
+            repo = {
+                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
+                url = "https://github.com/LiteLDev/xmake-repo.git"
+            },
+            version = "v1.3.0"
+        },
+        ["type_safe v0.2.4#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "9d41396887095bcf502e5d58b14e19c553622b58",
+                url = "https://gitlab.com/tboox/xmake-repo.git"
+            },
+            version = "v0.2.4"
+        }
+    }
+}

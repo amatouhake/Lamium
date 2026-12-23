@@ -1,6 +1,6 @@
 // Lamium mockup kit. Load after lamium-data.js (generated from src/), then draw with Lamium.*.
 // Every color, size, row and string comes from that file: a mockup never retypes them.
-// Drawing mirrors src/ui/Widgets.cpp, ListViewWidgets.cpp and SettingsTableView.cpp in GUI units.
+// Drawing mirrors src/client/ui/Widgets.cpp, ListViewWidgets.cpp and SettingsTableView.cpp in GUI units.
 // How to make a mockup with it: docs/demos/README.md "Making a mockup".
 (function () {
   'use strict';
@@ -31,7 +31,7 @@
   L.setLang = (code) => { const i = codes.indexOf(code); if (i >= 0) L.lang = i; };
   L.langCode = () => codes[L.lang];
   L.pick = (value) => (Array.isArray(value) ? value[L.lang] ?? value[0] : value ?? '');
-  // A real string by its key in src/ui/Translations*.h; {} (and {:.1f}-style) fill from args in order.
+  // A real string by its key in src/client/ui/Translations*.h; {} (and {:.1f}-style) fill from args in order.
   L.t = (key, ...args) => {
     const entry = D.strings[key];
     if (!entry) { report(`文字列キーがありません: ${key}`); return key; }
@@ -261,8 +261,8 @@
   };
   L.badge = (p, x, y, text, color = 'experimental') => {
     const w = L.textWidth(text) + 5;
-    L.frame(p, x, y + 1, w, T.rowHeight - 3, color);
-    L.label(p, x + 3, y + 2, w - 3, text, { color });
+    L.frame(p, x, y + 2, w, W.capHeight, color);
+    L.label(p, x + 3, y + 3, w - 3, text, { color });
     return w;
   };
   L.field = (p, x, y, w, h, { text = '', placeholder = '', focused = false } = {}) => {
@@ -964,7 +964,10 @@
         L.label(row, nameX, y + 3, Math.min(L.textWidth(name) + 2, right - nameX), name);
         let cursor = nameX + Math.min(right - nameX, L.textWidth(name)) + 5;
         if (r.children && !hotkeys) { L.label(row, cursor, y + 3, 20, String(r.children), { color: 'faint' }); cursor += L.textWidth(String(r.children)) + 5; }
-        if (r.experimental && cursor + 8 < right) L.badge(row, cursor, y, L.t('experimental'));
+        if (r.experimental && cursor + 8 < right) cursor += L.badge(row, cursor, y, L.t('experimental')) + 5;
+        if (r.serverSide && cursor + 8 < right) cursor += L.badge(row, cursor, y, L.t('serverSide.badge'), 'dim') + 5;
+        // A proposal's own mark: {text, color}.
+        if (r.badge && cursor + 8 < right) L.badge(row, cursor, y, L.pick(r.badge.text), r.badge.color);
         if (!hotkeys && r.control && r.control.type === 'switch') L.switch(row, stateX + (T.stateWidth - W.switchWidth) / 2, y + (T.rowHeight - W.switchHeight) / 2, r.control.on);
         keyCell();
         if (r.open && !hotkeys) L.button(row, stateX - (38 - T.stateWidth), y + 2, 38, W.capHeight, L.t('open'));
@@ -1231,6 +1234,49 @@
     L.label(p, dx + dw / 2, y, dw / 2, L.t('schematic.materials.short', short), { color: short ? 'warning' : 'accent', align: 'right' });
     const top = y + 12, rows = Math.floor((bottom - top - SL.theadHeight) / SL.rowHeight);
     L.materialRows(p, l.detailLeft, top, l.detailWidth, lines, { rows });
+  };
+  // ---- Target card: InfoHud.cpp drawTargetCard at 100 % (z = tz = 1), its default place, card and shadow ----
+  // targetCard(p, {name, id, icon(p, x, y), rows: [{label, value}], body: {w, h, draw(p, x, y)}}) -> {x, y, w, h}.
+  // Plain rows only (no meters or schematic rows). body: a proposal's block under the rows.
+  L.targetCard = (p, { name = '', id = '', icon = null, rows = [], body = null } = {}) => {
+    const padX = 5, padY = 4, lineH = 11, rowH = 12, iconSize = icon ? 16 : 0, iconGap = icon ? 5 : 0, valueCap = 120;
+    const labelW = Math.max(0, ...rows.map((r) => L.textWidth(r.label)));
+    const valueW = Math.max(0, ...rows.map((r) => Math.min(L.textWidth(r.value), valueCap)));
+    const textH = (id ? 2 : 1) * lineH, headerH = Math.max(iconSize, textH);
+    const headerW = iconSize + iconGap + Math.max(L.textWidth(name), id ? L.textWidth(id) : 0);
+    const inner = Math.max(headerW, rows.length ? labelW + 6 + valueW : 0, body ? body.w : 0);
+    const w = inner + 2 * padX, h = headerH + (rows.length || body ? 3 : 0) + rows.length * rowH + (body ? body.h : 0) + 2 * padY;
+    const x = (p.size.width - w) / 2, y = 4; // HudElement.h: TopCenter, hudInset
+    const g = L.group(p, x, y);
+    const opacity = Object.values(D.rows).flat().find((r) => r.id === 'interface.hudBackgroundOpacity')?.control?.position ?? .6;
+    L.fill(g, 1, 0, w - 2, 1, 'panel', opacity);
+    L.fill(g, 0, 1, w, h - 2, 'panel', opacity);
+    L.fill(g, 1, h - 1, w - 2, 1, 'panel', opacity);
+    if (icon) icon(g, padX, padY + (headerH - iconSize) / 2);
+    const tx = padX + iconSize + iconGap, ty = padY + (headerH - textH) / 2;
+    L.label(g, tx, ty, inner - tx + padX + 2, name, { shadow: false });
+    if (id) L.label(g, tx, ty + lineH, inner - tx + padX + 2, id, { color: 'faint', shadow: false });
+    let ry = padY + headerH + 3;
+    for (const r of rows) {
+      L.label(g, padX, ry, labelW + 2, r.label, { color: 'faint', shadow: false });
+      L.label(g, padX + labelW + 6, ry, inner - labelW - 4, r.value, { shadow: false });
+      ry += rowH;
+    }
+    if (body) body.draw(g, padX, ry);
+    return { x, y, w, h };
+  };
+  // InfoHud.cpp drawInventoryGrid's cells (slotSize 20, look D: a faint frame around the whole cell).
+  // stacks: by slot, holes are empty: [{icon(p, x, y), count}]. frames false: icons alone, as drawTargetCard draws a
+  // container's contents by kind.
+  L.hudSlots = (p, x, y, columns, count, stacks, { frames = true } = {}) => {
+    for (let i = 0; i < count; i++) {
+      const cx = x + (i % columns) * 20, cy = y + Math.floor(i / columns) * 20;
+      if (frames) L.frame(p, cx, cy, 20, 20, 'text', .18);
+      const s = stacks[i];
+      if (!s) continue;
+      s.icon(p, cx + 2, cy + 2);
+      if (s.count > 1) L.slotCount(p, cx + 1, cy + 1, String(s.count));
+    }
   };
   // Widgets.cpp slot: an item's 18-unit slot on a Lamium panel, its 16x16 icon area filled.
   L.slot = (p, x, y, hovered = false) => {

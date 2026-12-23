@@ -33,7 +33,7 @@ Code in this repository that did not start in this repository.
 
 | Source | What came in | License / notice |
 | --- | --- | --- |
-| [levilamina-mod-template](https://github.com/LiteLDev/levilamina-mod-template) | Build and packaging scaffolding, `src/app/MemoryOperators.cpp` | CC0-1.0 |
+| [levilamina-mod-template](https://github.com/LiteLDev/levilamina-mod-template) | Build and packaging scaffolding, `src/client/app/MemoryOperators.cpp` | CC0-1.0 |
 | [LaminaView](https://github.com/amatouhake/LaminaView) | Camera integration lessons | Earlier mod by Lamium's author; MIT |
 | [LaminaPeek](https://github.com/amatouhake/LaminaPeek) | Item-content readers, hover integration, preview rendering | Earlier mod by Lamium's author; MIT |
 | [LaminaSort](https://github.com/amatouhake/LaminaSort) | Inventory planning, item classification, container transfers | Earlier mod by Lamium's author; MIT |

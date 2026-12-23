@@ -3,7 +3,7 @@
 AGENTS.md rule 3: every feature restores vanilla when disabled, on world
 exit and dimension change, and one that holds input or changes game state
 also on focus loss. This table says, for each row of the feature table in
-`src/app/Runtime.cpp`, who handles each event. `scripts/Check-Lifecycle.ps1`
+`src/client/app/Runtime.cpp`, who handles each event. `scripts/Check-Lifecycle.ps1`
 (CI) fails when a feature row has no line here or a line names no row.
 
 The check proves that a feature's answer is written down, not that the code
@@ -48,6 +48,8 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Fake offhand | CustomInput | own | CustomInput |
 | Frame timing | n/a: measures only | n/a: measures only | n/a: measures only |
 | Target icons | own | polled | n/a: draw-only |
+| Server side | n/a: answers per request, keeps only request rates and what each client was told | n/a: checked per request | n/a: reads only |
+| Server contents | own | polled (the asked block names its dimension) | CustomInput (held key) |
 | Minimap | own | n/a: per frame | CustomInput (held keys) |
 | Waypoints | own | n/a: arrival per frame | n/a: holds no input |
 | World map store | own | polled: an area image being saved is dropped (L-462); regions are per dimension | n/a: holds no input |

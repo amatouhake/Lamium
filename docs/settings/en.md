@@ -221,6 +221,10 @@ Show the targeted block or mob: icon, name, health, growth and more, with whethe
 | Schematic information | On | Show the ghost under the crosshair as the target, and what differs from the selected schematic in the block you look at. |
 | Target water and lava | Off | Show the water or lava under the crosshair, source or flow, instead of looking through it. Real liquid in front of a ghost is then shown over the ghost. |
 
+#### Look into containers *Server side*
+
+While the key is held, show what is in the chest, barrel or shulker box under the crosshair without opening it. Works in your own worlds and on servers with Lamium Server.
+
 #### Player list
 
 Key: `Tab`

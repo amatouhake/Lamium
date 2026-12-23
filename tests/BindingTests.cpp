@@ -196,7 +196,14 @@ void bindingTests() {
             held.observe(token, false, false);
             return dispatch.update(chords, held.value());
         }
-        void focusLost() { held.invalidate(); }
+        void focusLost() { held.focusLost(); }
+        // A screen opens or closes: what runs is let go of, and what is down waits for a new press.
+        std::vector<Transition> screenChanged() { held.invalidate(); return dispatch.reset(); }
+        Dispatch screenGone() {
+            Dispatch result{dispatch.resume(chords, held.down())};
+            for (auto [slot, pressed] : result.transitions) held.take(chords[slot]);
+            return result;
+        }
     };
     auto only = [](Dispatch const& result, std::vector<Transition> expected) { return result.transitions == expected; };
     auto on = [](Action action) { return Transition{static_cast<size_t>(action), true}; };
@@ -403,6 +410,59 @@ void bindingTests() {
         keys.press(z, false);
         keys.chords = {};
         check(only(keys.dispatch.update(keys.chords, keys.held.value()), {}), "unbound actions never fire");
+    }
+    {
+        // A key still down when the last screen closes: it acts where it only shows something.
+        auto const look = Action::LookInside, list = Action::PlayerList;
+        Keys keys;
+        keys.bind(look, {b});
+        keys.bind(Action::Zoom, {b});
+        keys.bind(shortA, {b});
+        keys.press(b);
+        check(keys.screenChanged() == std::vector<Transition>{off(Action::Zoom), off(shortA), off(look)},
+            "a screen opening lets go of a held key");
+        check(only(keys.press(b), {}), "a key held on a screen does nothing there");
+        keys.screenChanged();
+        check(only(keys.screenGone(), {on(look)}), "still down as the screen closes, only the key that shows something acts");
+        check(only(keys.screenGone(), {}) && only(keys.press(b), {}), "it acts once, not again on key repeat");
+        check(only(keys.release(b), {off(look)}), "it ends as the key is let go");
+        check(only(keys.screenGone(), {}), "a key let go before the close does nothing");
+        check(only(keys.press(b), {on(Action::Zoom), on(shortA), on(look)}), "the next press starts them all again");
+        keys.release(b);
+        keys.press(b, false);
+        check(only(keys.screenGone(), {on(look)}), "a key pressed while the screen had the input counts too");
+        keys.release(b);
+
+        keys.press(b);
+        keys.focusLost();
+        keys.dispatch.reset();
+        keys.press(b);
+        check(only(keys.screenGone(), {}), "a key held as the window lost focus does not act, also behind a screen");
+        keys.release(b);
+
+        keys.bind(Action::Zoom, {});
+        keys.bind(shortA, {ctrl, b});
+        keys.bind(list, {shift, b});
+        keys.press(ctrl); keys.press(b);
+        keys.screenChanged();
+        check(only(keys.screenGone(), {}), "a longer chord that is down takes the key, as on a press");
+        keys.release(ctrl); keys.release(b);
+        keys.press(b); keys.press(shift);
+        keys.screenChanged();
+        check(only(keys.screenGone(), {on(look)}), "a chord down in another order is not that chord");
+        keys.release(shift); keys.release(b);
+        keys.press(shift, false); keys.press(b, false);
+        check(only(keys.screenGone(), {on(list)}) && only(keys.release(shift), {off(list)}),
+            "a chord resumes as a whole and ends with any of its keys");
+        keys.release(b);
+        size_t resumed = 0;
+        for (size_t i = 0; i < actions.size(); ++i)
+            if (resumesAfterScreen(static_cast<Action>(i))) {
+                ++resumed;
+                check(actions[i].behavior == Behavior::Hold && actions[i].matching == Matching::Ordinary, "only held keys resume");
+            }
+        check(resumed == 5 && !resumesAfterScreen(Action::Zoom) && !resumesAfterScreen(Action::FakeOffhandUse)
+            && !resumesAfterScreen(Action::AdjustSchematic), "keys that change how play works wait for a new press");
     }
     {
         // Every press order of a mixed-device chord: the ordinary binding fires

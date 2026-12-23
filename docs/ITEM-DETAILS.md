@@ -139,7 +139,7 @@ long as the button is).
 ## Code
 
 - One hook, `DurabilityHovertext` on `ItemStackBase::getFormattedHovertext`
-  (`src/features/inspection/Inspection.cpp`), appends the lines to the
+  (`src/client/features/inspection/Inspection.cpp`), appends the lines to the
   game's own text. The game lays out and places whatever text it is given;
   Lamium does not resize or move the tooltip. The hook body is wrapped in
   `try`/`catch (...)`: on a failure the text is returned with whatever was
@@ -148,11 +148,11 @@ long as the button is).
   locked trade, so the hook also runs from there, once per item hovered: the
   text is remembered until the pointer moves to another item, a new offer
   arrives or the settings change.
-- Pure: `src/features/inspection/ItemDetails.h` (`details::lines`,
+- Pure: `src/client/features/inspection/ItemDetails.h` (`details::lines`,
   `wrapped`, `clip`, `plain`, `toldBelowName`, `snbtKey`, `snbtText`, `effectTint`,
   `modifierLine`, the limits),
   tested in `tests/ItemDetailsTests.cpp`; `enchantPlan::workPenalty` and
-  `priorUses` in `src/features/inventory/EnchantPlan.h`, tested in
+  `priorUses` in `src/client/features/inventory/EnchantPlan.h`, tested in
   `tests/EnchantPlanTests.cpp`.
 - A shulker box's contents in its tooltip are Container previews' (L-463):
   `ShulkerContentsText` checks `containerPreviews`, `shulkerPreviews` and

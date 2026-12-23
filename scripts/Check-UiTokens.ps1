@@ -17,7 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $projectDirectory = Split-Path $PSScriptRoot -Parent
-$shared = @('src/ui/Widgets.h', 'src/ui/Widgets.cpp', 'src/ui/ListViewWidgets.h', 'src/ui/ListViewWidgets.cpp')
+$shared = @('src/client/ui/Widgets.h', 'src/client/ui/Widgets.cpp', 'src/client/ui/ListViewWidgets.h', 'src/client/ui/ListViewWidgets.cpp')
 $patterns = [ordered]@{
     # A literal starts with a number; Rgb{c.r, c.g, c.b} converts a game or waypoint color and is not one.
     # A returned brace list of three numbers with a fraction is one too (whole numbers are a direction).
@@ -31,7 +31,7 @@ $patterns = [ordered]@{
     opacity = '\bpalette::\w+,\s*\d*\.\d+f\b'
 }
 $counts = [ordered]@{}
-foreach ($folder in 'src/ui', 'src/features', 'src/overlay') {
+foreach ($folder in 'src/client/ui', 'src/client/features', 'src/client/overlay') {
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $projectDirectory $folder) -Recurse -File -Include '*.cpp', '*.h' | Sort-Object FullName) {
         $relative = [IO.Path]::GetRelativePath($projectDirectory, $file.FullName).Replace('\', '/')
         if ($shared -contains $relative) { continue }

@@ -12,6 +12,129 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The server side after its review (2026-12-23)
+
+L-500 and L-501, build `21cd49f8` of the branch `server-companion-prototype`
+(DLL SHA-256 `c9d38f448ca405d44af6b7e6dfb9708c97c11b01842309d5cd1027b6cd0a9d52`)
+on 1.26.60.05 Dev. The maintainer, all four items of the checklist:
+- Seen in own worlds: the settings of the earlier build (reach 64) are still
+  there and the key shows the contents; `off` stays through entering again,
+  while a world whose settings were never changed shows them (the log agrees).
+- Seen: aimed first through the space between a large chest's halves, with a
+  barrel right behind, the large chest's contents show.
+- Seen: settings, waypoints and schematics load and save as before, their file
+  writer now in `src/common`.
+- The maintainer's note: the present values may be hard to find.
+- On a copy of the local BDS 1.26.60.6 (the agent, `e05a7d9a`): an empty
+  settings file offers nothing and stays as it is; missing keys take defaults.
+- Not tried: a guest in a hosted world.
+
+## The server side's settings in a hosted world (2026-12-23)
+
+L-500, build `073a9c08` of the branch `server-companion-prototype` (DLL
+SHA-256 `cd5766322535a93f46bef0a4705550900237ddeece3b69e12fec829cf8f615fe`) on
+1.26.60.05 Dev. The maintainer, all three items of the checklist:
+- Seen in an own world without cheats: `/lamium` lists the settings; `off`
+  stops the contents and says "(unavailable)" on the settings screen,
+  `operators` brings them back for the host.
+- Seen: `off` stays through leaving and entering that world, while another
+  world shows the contents (the log agrees).
+- Seen: with `/lamium containers reach 64` a container far away is read.
+- Lamium Server of the same code answered the console as before on a copy of
+  the local BDS 1.26.60.6 (the agent), also when built with the import-library
+  recipe of `8c5c5433`; no client joined that build.
+- Not tried: a guest in that world.
+
+## Lamium Server's settings changed while a player is there (2026-12-23)
+
+L-500 and L-501, build `c11f0907` of the branch `server-companion-prototype`
+(DLL SHA-256 `832f6ffa686f9b67350b066250bff4e3e6a236e68d5d90539eeba7a0046fe783`)
+on 1.26.60.05 Dev, and Lamium Server of the same code on the local BDS
+1.26.60.6. The maintainer, all four items of the checklist, without rejoining:
+- Seen: the "Server side" mark stands level with the row's text, in Japanese
+  and English.
+- Seen: after `/lamium containers see off` from the chat the contents stop
+  and the settings screen says "(unavailable)" and that it is switched off;
+  after `operators` they are back for the maintainer, an operator.
+- Seen: once the console took the operator rights away, "(unavailable)" and
+  that only operators can use it.
+- Seen on the console beforehand, by the agent: the list, changes saved to
+  `config.json`, values out of range and unknown words refused, and a file
+  that cannot be read left as it is with nothing offered.
+- Not tried: a second player at the same time, `/lamium` from a player who is
+  no operator, the reach and the requests other than their defaults in play.
+
+## The mark of a feature that needs the server side (2026-12-23)
+
+L-501, build `ca0cbfc2` of the branch `server-companion-prototype` (DLL
+SHA-256 `306edc9af1347e4c38f6a458b6c81f9cf4ca704ff54e357bc6ddbcaeea185cfc`) on
+1.26.60.05 Dev. The maintainer, all three items of the checklist:
+- Seen in an own world: the "Server side" mark beside "Look into containers",
+  no "(unavailable)", and the contents as before.
+- Seen: "(unavailable)" and the reason first in the footer on the local BDS
+  with an older Lamium Server (another version) and on a server without it.
+- Noted: the mark sits slightly higher than the row's text, in Japanese and
+  English. It was drawn one unit above the key caps; moved down after this.
+
+## Held keys once the last screen closes (2026-12-23)
+
+L-501, build `93821fc7` of the branch `server-companion-prototype` (DLL
+SHA-256 `b2237dc459f599c020dee820c3d07e33762d6e826554e905079fd6bfc1814b9b`) on
+1.26.60.05 Dev. The maintainer, all four items of the checklist:
+- Seen: Look into containers' key pressed while a chest or the inventory is
+  open or closing, and held, shows the contents once a container is aimed at,
+  and hides them when let go; the Player list's key does the same as the
+  inventory closes.
+- Seen: Zoom's key held as the inventory closes does nothing until pressed
+  again; after Alt+Tab and back neither the player list nor the contents are
+  stuck on.
+- Not tried by name: the larger minimap, the flipped world display and the
+  radar's faces, which take the same path.
+
+## Look into containers: the space between a large chest's halves (2026-12-23)
+
+L-501, build `f35097fa` of the branch `server-companion-prototype` (DLL
+SHA-256 `bed6a3f4e91f191d7faab1f4aa6b79d8881875b4482cac073851dfa952877639`) on
+1.26.60.05 Dev, and Lamium Server on the local BDS 1.26.60.6. The maintainer,
+all three items of the checklist:
+- Seen, in an own world and on the server: the window stays while the
+  crosshair rests between the halves and crosses them. Between two single
+  chests side by side nothing shows, and each shows its own contents.
+- Noted: the key pressed while a chest or the inventory is open or closing
+  does nothing after it, until pressed again. That is the rule for every key
+  (SETTINGS-KEYMAP.md, "Chord matching"); what to change is open in L-501.
+
+## Look into containers: crossing a large chest (2026-12-23)
+
+L-501, build `8d712861` of the branch `server-companion-prototype` (DLL
+SHA-256 `d0523be434d7df2b8c2d86e513567817d4bf35f93ae3e6b693b43bafbd61c860`) on
+1.26.60.05 Dev, and Lamium Server of the same code on the local BDS 1.26.60.6.
+The maintainer:
+- Failed, in an own world and on the server: crossing a large chest's halves.
+  Better than before, but no shape fills the space between them, so the
+  window is gone while the crosshair is in it. The next build takes that
+  space for the chest.
+- Seen on the server: farther than 8 blocks reads "Unavailable".
+
+## Look into containers: the chest's window beside the crosshair (2026-12-23)
+
+L-501, build `0cb6b682` of the branch `server-companion-prototype` (DLL
+SHA-256 `2ebcab6699f4552fde1fa8e9c505395ff9c44a439ca0c5eb259f27ecfe63edf1`) on
+1.26.60.05 Dev. The maintainer, all four items of the checklist:
+- Seen, in an own world: a chest, a large chest, a barrel and a shulker box
+  show the chest's window right of the crosshair while the key is held, with
+  places and counts as when opened, and it goes on release. In the HUD layout
+  the gap to the crosshair stays at any size, it moves, and Reset brings it
+  back. A server without Lamium Server gives the notice. The target card has
+  no contents row.
+- Noted: the window goes away for a moment when the crosshair crosses from
+  one half of a large chest to the other. Each half was asked for as a
+  container of its own; the next build keeps the window.
+- From the server's console: the maintainer joined the local BDS 1.26.60.6
+  twice with this build and Lamium Server answered its hello. What the window
+  showed there was not reported.
+- Not seen: loot not made yet, out of reach, an item the client does not know.
+
 ## Item names in the target card's block entity rows (2026-12-23)
 
 `ddd55a31` as merged into the build `bdcd3d51` of the branch
@@ -20,6 +143,76 @@ it was not a full re-run of every entry.
 everyday 1.26.60.05 instance. The maintainer:
 - Seen: a lectern with a book or a decorated pot with sherds (the checklist
   asked for either) names its items, not their ids.
+
+## Container contents as pictures (2026-12-23)
+
+Prototype build `71c23c33` (DLL SHA-256
+`1a0e007f4bff4e8213401abe8f55f81b1923eefbef7c9ef06673ea38225a6894`) on the
+everyday 1.26.60.05 instance. The maintainer, both items of the checklist:
+- Seen: every kind in the chest and the shulker box of the round before has
+  its picture, with no bare frame and no empty place, so the count's type was
+  the cause of both; the sums read well over the pictures, four digits too.
+- Noted: some may find the pictures a little small; the maintainer's card was
+  at 75 % in the HUD layout, which was the reason. Seen again unchanged in
+  `bdcd3d51`.
+
+## Container contents as pictures: no pictures (2026-12-23)
+
+Prototype build `c691010c` (DLL SHA-256
+`081ae0d3754da4d6975e4e9c5108119c7cd7b60fca3eb557b91be994629ccc0f`) on the
+everyday 1.26.60.05 instance. The maintainer, with two screenshots:
+- Failed: the pictures. Most kinds showed the frame of an unknown item, two
+  of a chest's seven nothing at all; the sums stood in their places. The
+  item data wrote Count as an int, not a byte (`Tag{std::uint8_t}` picks the
+  int), so the game read a stack of none. That accounts for the frames; the
+  two empty places went with the same fix (the entry above).
+- Seen: a sum of 1280 inside its cell; the switch takes only the contents
+  away and brings them back.
+- The maintainer expects no need for names once the pictures show.
+
+## Lamium Server on a dedicated server (2026-12-23)
+
+Lamium Server `8acb5ace` (DLL SHA-256
+`09a00b51bb333d1a65aaad4d20c171cdaf52b1bbbac534d8f9f05b2b56eba63b`) on a
+local BDS 1.26.60.6 with LeviLamina 26.60.7; the client is the prototype
+build `17d37e92` (DLL SHA-256
+`46cca2d022cd8d943353e41ba93470ac0e43acc25582cf5e849e296c554da468`) on the
+everyday 1.26.60.05 instance. The maintainer, all three items of the
+checklist:
+- Seen: a chest, a barrel and a shulker box with items show their contents
+  unopened; more than 8 blocks away the row reads "Unavailable" and the
+  contents return on coming closer; contents changed and looked at again are
+  up to date, sooner than the one to two seconds the checklist named.
+- In the logs: the hello and its answer once on joining, no warning from
+  either side.
+- Seen without a player, by starting and stopping the server: the config
+  file is written on the first start; an unreadable one is reported, left as
+  it is, and the defaults are used.
+
+Not checked: two players at once, config values other than the defaults,
+large chests and loot not made yet on a dedicated server, another player
+changing the contents while they are aimed at.
+
+## Server side prototype: the aimed container's contents (2026-12-22)
+
+Build `17d37e92` of the branch `server-companion-prototype` with
+`--server_companion=y`, DLL SHA-256
+`46cca2d022cd8d943353e41ba93470ac0e43acc25582cf5e849e296c554da468`, on the
+everyday 1.26.60.05 instance, the maintainer, all four items of the
+checklist:
+- Seen in single player: a chest, a barrel and a shulker box with items show
+  "Contents" and the main items' counts on the target card without being
+  opened; either half of a large chest shows the same contents out of 54;
+  an unopened loot chest says so and holds its loot when opened afterwards.
+- Seen on servers without Lamium's server side: joining works as before and
+  the card has no contents row.
+- In the log: the hello and its answer 1 ms apart in single player, so a
+  host's own packets reach the server side in the same process; no hello on
+  the two servers joined, and no warning from either side.
+
+Not checked: a second player in a hosted world, a dedicated server (no DLL
+yet), contents changing while aimed at, the reach limit, an ender chest,
+items with custom names or variants.
 
 ## Edge guard leaves FreeCamera's flight alone (2026-12-22, PR #127)
 

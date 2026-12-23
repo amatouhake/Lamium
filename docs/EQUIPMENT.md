@@ -16,7 +16,7 @@ Auto elytra. All use the screenless move shared with
 
 ## Shared move
 
-`movePair` (`src/features/inventory/game/InventoryMove.{h,cpp}`) changes two
+`movePair` (`src/client/features/inventory/game/InventoryMove.{h,cpp}`) changes two
 player-owned slots at once: inventory slots, the offhand or an armor slot.
 It refuses (changing nothing) while another transaction, item-stack request
 or move is in progress. Inside the client legacy request scope it calls the
@@ -114,12 +114,12 @@ would, and marks it sent (see Known).
 
 ## Code
 
-- `src/features/interaction/ToolGuard.cpp`, `ElytraSwap.cpp`;
-  `src/features/inventory/ToolSwitch.cpp`, `WeaponSwitch.cpp`,
+- `src/client/features/interaction/ToolGuard.cpp`, `ElytraSwap.cpp`;
+  `src/client/features/inventory/ToolSwitch.cpp`, `WeaponSwitch.cpp`,
   `FetchSlot.h`; pure: `EquipmentPlan.h` (durability limits, enchantment
   distance, replacement and chestplate choice, the mining decision, the
   elytra state machine and Riptide wait), `ToolChoice.h`, `WeaponChoice.h`.
-- Mining: `src/features/interaction/MiningSession.cpp` owns GameMode
+- Mining: `src/client/features/interaction/MiningSession.cpp` owns GameMode
   start/continue/stopDestroyBlock (highest priority). Breaking Restriction,
   Tool protection and Tool switch each answer a gate (`MiningSession.h`:
   Proceed, Pause, End, Restart) in that order; the first answer other than

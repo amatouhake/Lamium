@@ -1,10 +1,11 @@
 # Keeps the includes between source areas from growing (L-404). An area is
-# src/app, src/settings, src/input, src/ui, src/overlay or one folder under
-# src/features. The area-to-area edges that exist are listed in
+# src/client/app, src/client/settings, src/client/input, src/client/ui, src/client/overlay or one folder under
+# src/client/features. The area-to-area edges that exist are listed in
 # IncludeBaseline.txt; an include that makes a new edge fails until the edge is
 # added on purpose (-Update), and an edge that is gone fails too, so the
 # baseline shrinks with the code. Includes of the SDK and libraries are not
-# areas and are not counted.
+# areas and are not counted. src/common and src/server are areas too, so an
+# include from them into the client would be a new edge.
 param(
     [switch]$Update,
     [string]$Baseline = (Join-Path $PSScriptRoot 'IncludeBaseline.txt')
@@ -13,9 +14,9 @@ $ErrorActionPreference = 'Stop'
 $projectDirectory = Split-Path $PSScriptRoot -Parent
 $source = Join-Path $projectDirectory 'src'
 function Get-Area([string]$path) {
-    $parts = $path -split '/'
+    $parts = ($path -replace '^client/', '') -split '/'
     if ($parts[0] -eq 'features' -and $parts.Count -gt 2) { return "features/$($parts[1])" }
-    if ($parts.Count -gt 1 -and $parts[0] -in 'app', 'settings', 'input', 'ui', 'overlay') { return $parts[0] }
+    if ($parts.Count -gt 1 -and $parts[0] -in 'common', 'server', 'app', 'settings', 'input', 'ui', 'overlay') { return $parts[0] }
     return $null
 }
 $edges = [ordered]@{}
@@ -31,6 +32,9 @@ foreach ($file in Get-ChildItem -LiteralPath $source -Recurse -File -Include '*.
         }
     }
 }
+# A file outside these folders would still be compiled but looked at by no check.
+$stray = Get-ChildItem -LiteralPath $source | Where-Object Name -NotIn 'client', 'common', 'server'
+if ($stray) { throw "src holds only client, common and server, not: $($stray.Name -join ', ')" }
 $sorted = $edges.Keys | Sort-Object
 if ($Update) {
     $lines = @('# Check-Includes.ps1 baseline: one "from to" area edge per line. Add an edge on purpose; it only shrinks otherwise.')

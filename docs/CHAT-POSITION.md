@@ -41,7 +41,7 @@ the chat selected.
 
 ## Code
 
-- `src/features/information/ChatPosition.cpp/.h`. Pure: `chatPosition::placed`
+- `src/client/features/information/ChatPosition.cpp/.h`. Pure: `chatPosition::placed`
   and `translated` (translation plus a uniform scale; shared with the
   scoreboard). `preview` gives the editor sample from owned geometry only.
 - Hooks: `ScreenView::render` opens a render scope only for a visual tree
@@ -54,7 +54,7 @@ the chat selected.
   size for its draw, and restores them right after. Parent-relative positions
   and dirty flags are left alone. No game pointers cross frames.
 - Capability `ChatPosition` ("Chat position (HUD control positions)").
-- Default placement: `HudElementId::Chat` in `src/ui/HudElement.h`.
+- Default placement: `HudElementId::Chat` in `src/client/ui/HudElement.h`.
 
 ## Known
 

@@ -1,6 +1,6 @@
 /* Lamium mockup kit: the page around a mockup and the in-game stage it draws on.
    No color literal for anything Lamium draws: kit.js sets --lm-* from lamium-data.js
-   (generated from src/ui/Widgets.h), so the stage cannot drift from the game.
+   (generated from src/client/ui/Widgets.h), so the stage cannot drift from the game.
    The page chrome (outside the stage) has its own quiet neutrals below. */
 :root {
   color-scheme: dark;

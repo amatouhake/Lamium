@@ -12,8 +12,8 @@ stop and ask the maintainer (AGENTS.md "When to stop").
 
 ## Product
 
-- Client-side only; never require a server mod. Never invent information the
-  client does not have; show "unavailable" instead.
+- Works without any server mod. An optional server side may add what a client cannot know or share by itself; without it, every other
+  feature works as before. Never invent information the client does not have; show "unavailable" instead.
 - One mod, many tools, one settings screen: every feature is found, switched, bound and explained there. Tools with their own state (Shapes,
   Waypoints, Schematics) get a dedicated view built from the same parts.
 - Settings apply and save at once. Esc and Close only close. Only a failed
@@ -75,7 +75,7 @@ touch."
 
 - Dark translucent panels over the live world, flat fills, 1-unit frames.
   No gradients, glow, blur or decorative motion.
-- Only rectangles and text, through `src/ui/Widgets.h`; the game font as is.
+- Only rectangles and text, through `src/client/ui/Widgets.h`; the game font as is.
   Symbols outside its glyphs (arrows, pictographs) are drawn from rectangles
   (`arrow`, `chevron`, `changeArrow`), never put in text: they fall back to
   another font or a box, differently per language.

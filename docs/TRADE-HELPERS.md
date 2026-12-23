@@ -40,10 +40,10 @@ part on 2026-10-13.
 
 ## Code
 
-- `src/features/inventory/RepeatTradeState.h` (pure,
+- `src/client/features/inventory/RepeatTradeState.h` (pure,
   `tests/RepeatTradeTests.cpp`): request phases and exact cost, output and
   use checks.
-- `src/features/inventory/RepeatTrades.cpp`, hooks:
+- `src/client/features/inventory/RepeatTrades.cpp`, hooks:
   - `RepeatTradeRow` (`InputComponent::handleButtonEvent`): only on a
     component that maps plain right click (710676172) to the trade-row event,
     a Shift + right press (1485818800, Shift alone) is passed on as 710676172.
@@ -78,7 +78,7 @@ part on 2026-10-13.
   asked at every invocation; the handler IDs and model layout are behind it,
   and missing or ambiguous handlers keep vanilla input
   ([GAME-UPDATES.md](GAME-UPDATES.md)).
-- `repeat_trade_trace` (xmake option, `src/features/research/RepeatTradeTrace.cpp`):
+- `repeat_trade_trace` (xmake option, `src/client/features/research/RepeatTradeTrace.cpp`):
   read-only `L-166` log lines with a sequence number and steady-clock
   milliseconds: mouse/modifier input, button and toggle event IDs and
   property bags, slot presses, visual offer and small container contents on

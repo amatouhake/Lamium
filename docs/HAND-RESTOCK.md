@@ -87,7 +87,7 @@ after it. Neither the update nor the delay acknowledges the move itself.
 
 ## Moving
 
-`src/features/inventory/game/InventoryMove` (`movePair`) predicts both slots
+`src/client/features/inventory/game/InventoryMove` (`movePair`) predicts both slots
 with the client's own setters under the SDK's client legacy request scope
 and flushes the balanced transaction once; the actual ItemStacks are copied
 so metadata is kept. No manual packet, hand-edited legacy slot list or
@@ -104,7 +104,7 @@ exception after a move stops Hand restock until the next context reset.
 
 ## Code
 
-- `src/features/inventory/HandRestock.cpp` (adapter, hooks),
+- `src/client/features/inventory/HandRestock.cpp` (adapter, hooks),
   `RestockPlan.h`, `RestockUse.h`, `RestockRemainder.h` (pure).
 - Tests: `tests/RestockPlanTests.cpp`, `tests/RestockRemainderTests.cpp`
   (thresholds, depletion, remainders, the shulker and bucket switches,

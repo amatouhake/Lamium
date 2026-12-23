@@ -267,7 +267,7 @@ preview is a separate, later feature. Mistakes in the preview wait for
 
 ## Code
 
-Under `src/features/schematic/` unless stated.
+Under `src/client/features/schematic/` unless stated.
 - Files: `Nbt.*`, `Structure.*` (`parseStructure`, `writeStructure`,
   `writtenFormatVersion`, `otherHalf`), `StructureInflate.*`;
   `SchematicSession.*` (files, placements, load cache, size limits);
@@ -277,7 +277,7 @@ Under `src/features/schematic/` unless stated.
   `Verification.h` (`maxMismatches`), `GhostFaces.h`, `LiquidShape.h`,
   `PlacementOverlap.h`, `RayCells.h`, `PickRay.h`, `SectionLayers.h`,
   `PreviewView.h`, `MaterialAmount.h`,
-  `src/features/schematic/SchematicFiles.h`, `src/features/information/SchematicTarget.h`.
+  `src/client/features/schematic/SchematicFiles.h`, `src/client/features/information/SchematicTarget.h`.
 - Ghost pass: `GhostRenderer.cpp` (sections to build and draw, the blended
   mesh, lifecycle); `GhostMesh.*` (8-block sections, `SectionGroups.h`: their opaque faces joined, `cullAgainstGhosts`,
   `dropBackFaces`, `dropDuplicateQuads`, liquid shells); `GhostBlocks.cpp`,
@@ -286,8 +286,8 @@ Under `src/features/schematic/` unless stated.
   (`classifyCell`, progress, entity spots); `GhostMarks.*` (frames, save area,
   name tags); `EntityModels.*`, `EntitySpots.h`, `RestPose.h`; `GhostPick.*`.
 - Area save: `AreaSave.*`, `SaveArea.h`, `Selection.*`. Previews:
-  `Preview.cpp`. Screen: `src/features/schematic/SchematicsView.cpp`. Lines:
-  `src/overlay/LineColor.h`.
+  `Preview.cpp`. Screen: `src/client/features/schematic/SchematicsView.cpp`. Lines:
+  `src/client/overlay/LineColor.h`.
 - Tests: `tests/SchematicTests.cpp` (`structureWrittenShape` and the rest),
   `BlockEntityCheckTests.cpp`, `CheckIgnoresTests.cpp`, `EntitySpotsTests.cpp`, `SectionGroupsTests.cpp`,
   `SectionLayersTests.cpp`. `LAMIUM_SAMPLE_STRUCTURES` (a folder or

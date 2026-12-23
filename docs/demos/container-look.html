@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look Into Containers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>コンテナをのぞく: キーを押している間だけ、チェストの画面で中身を見せる</h1>
+    <p class="lk-lede">照準先のコンテナの中身を、開けずに素早く確かめるための表示です。キーを押している間だけ出し、離すとすぐ消えます。「今」はサーバーサイドの試作（照準先カードの中に種類ごとの合計）です。
+      アイテムの絵は仮のものです（ゲームの絵は入れません）。画面は 1920×1080 のときの大きさです。</p>
+    <p class="lk-meta">L-501 · 2026-12-23 · 決定: チェストの画面と同じ見た目、照準の右、HUD レイアウトで動かせる · このブランチで実装</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <h2>HUD レイアウト</h2>
+  <div id="place"></div>
+  <h2>設定画面</h2>
+  <div id="settings"></div>
+  <section class="lk-box">
+    <b>決定事項</b>
+    <ul>
+      <li>チェストの画面と同じ見た目で、照準のすぐ右に出す。HUD レイアウトの要素で、位置と大きさを変えられる。</li>
+      <li>今の決まりから: 頼んだときだけ出る表示なので、「プレイヤー一覧」と同じくスイッチは持たず、キーを押している間だけ出す。</li>
+    </ul>
+    <ul>
+      <li>最初の大きさは 100%（ゲームのチェストの画面と同じ大きさ）。</li>
+      <li>照準先カードの「コンテナの中身」は消す。</li>
+      <li>名前は「コンテナをのぞく」。最初のキーは未割り当て。</li>
+      <li>サーバー側に Lamium が無いときに押したら、短い知らせを出す。</li>
+    </ul>
+  </section>
+</main>
+<script>
+// ---- Placeholder pictures (8 x 8, two units a pixel; palette tokens only) ----
+const picture = (rows, pal) => (p, x, y) => {
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (pal[ch]) Lamium.fill(p, x + i * 2, y + j * 2, 2, 2, pal[ch]); }));
+};
+const KINDS = [
+  { name: Lamium.text(['Dirt', '土', '泥土', '泥土']), icon: picture(['AAAAAAAA', 'ABAAABAA', 'AAAAAAAA', 'AAABAAAB', 'AAAAAAAA', 'ABAAAABA', 'AAAAAAAA', 'AAAABAAA'], { A: 'vanilla.brewingFuel', B: 'faint' }) },
+  { name: Lamium.text(['Cobblestone', '丸石', '圆石', '鵝卵石']), icon: picture(['AABAAABA', 'ABBBABBB', 'BAAABAAA', 'AABAAABA', 'ABBBABBB', 'BAAABAAA', 'AABAAABA', 'ABBBABBB'], { A: 'dim', B: 'faint' }) },
+  { name: Lamium.text(['Oak Log', 'オークの原木', '橡木原木', '橡木原木']), icon: picture(['.AAAAAA.', 'ABBBBBBA', 'ABAAAABA', 'ABABBABA', 'ABABBABA', 'ABAAAABA', 'ABBBBBBA', '.AAAAAA.'], { A: 'vanilla.brewingFuel', B: 'shapeYellow' }) },
+  { name: Lamium.text(['Torch', '松明', '火把', '火把']), icon: picture(['...AA...', '...AA...', '...BB...', '...BB...', '...BB...', '...BB...', '...BB...', '...BB...'], { A: 'warning', B: 'vanilla.brewingFuel' }) },
+  { name: Lamium.text(['Arrow', '矢', '箭', '箭']), icon: picture(['.....AAA', '......AA', '.....B.A', '....B...', '...B....', 'CCB.....', 'CC......', 'C.C.....'], { A: 'shapeWhite', B: 'dim', C: 'shapeWhite' }) },
+  { name: Lamium.text(['Redstone Dust', 'レッドストーンダスト', '红石粉', '紅石粉']), icon: picture(['........', '..A..A..', '.AAA.AA.', '..AAAA..', '.AAAAA..', '..AA.AA.', '.A....A.', '........'], { A: 'vanilla.heart' }) },
+  { name: Lamium.text(['Diamond', 'ダイヤモンド', '钻石', '鑽石']), icon: picture(['..AAAA..', '.ABBBBA.', 'ABBAABBA', '.ABBBBA.', '..ABBA..', '...AA...', '........', '........'], { A: 'info', B: 'shapeCyan' }) },
+  { name: Lamium.text(['Iron Ingot', '鉄インゴット', '铁锭', '鐵錠']), icon: picture(['........', '....AAA.', '..AAAAAB', '.AAAAABB', 'AAAAABB.', 'BAABBB..', '.BBB....', '........'], { A: 'shapeWhite', B: 'dim' }) },
+  { name: Lamium.text(['Coal', '石炭', '煤炭', '煤炭']), icon: picture(['........', '...AAA..', '..ABAAA.', '.AAAAAAA', '.AAABAAA', '.AAAAAA.', '..AAAA..', '........'], { A: 'shade', B: 'faint' }) },
+  { name: Lamium.text(['Wheat', '小麦', '小麦', '小麥']), icon: picture(['.....A.A', '...A.AA.', '....AAA.', '.A.AAA..', '..AAB...', '.AAB....', '..B.....', '.B......'], { A: 'warning', B: 'vanilla.brewingFuel' }) },
+  { name: Lamium.text(['Emerald', 'エメラルド', '绿宝石', '綠寶石']), icon: picture(['...AA...', '..ABBA..', '.ABBBBA.', '.ABBBBA.', '.ABBBBA.', '.ABBBBA.', '..ABBA..', '...AA...'], { A: 'accentDeep', B: 'accent' }) },
+];
+const CHEST = picture(['AAAAAAAA', 'ABBBBBBA', 'ABBBBBBA', 'AAACCAAA', 'ABBCCBBA', 'ABBBBBBA', 'ABBBBBBA', 'AAAAAAAA'], { A: 'shade', B: 'vanilla.brewingFuel', C: 'shapeWhite' });
+const NAMES = {
+  chest: Lamium.text(['Chest', 'チェスト', '箱子', '儲物箱']),
+  large: Lamium.text(['Large Chest', 'ラージチェスト', '大型箱子', '大型儲物箱']),
+  barrel: Lamium.text(['Barrel', '樽', '木桶', '木桶']),
+};
+// The prototype's row and card line, kept here since the feature replaced them.
+const CARD_ROW = {"kind":"option","id":"information.targetContents","name":["Container contents","コンテナの中身","容器内容物","容器內容物"],"help":["What is in the chest, barrel or shulker box under the crosshair, without opening it: each kind of item with its total. Works in your own worlds and on servers with Lamium Server.","照準先のチェスト、樽、シュルカーボックスの中身を、開けずに表示します。アイテムの種類ごとに合計の数が出ます。自分のワールドと、Lamium Server が入ったサーバーで使えます。","不打开即可显示准星所指的箱子、木桶或潜影盒里的物品，每种物品显示总数。可在自己的世界和装有 Lamium Server 的服务器上使用。","不必開啟即可顯示準心所指的儲物箱、木桶或界伏蚌盒裡的物品，每種物品顯示總數。可在自己的世界和裝有 Lamium Server 的伺服器上使用。"],"control":{"type":"switch","on":true},"keys":[],"child":true};
+const CARD_LINE = Lamium.text(["Contents", "中身", "内容物", "內容物"]);
+const NO_SERVER = Lamium.text(['This server has no Lamium Server', 'このサーバーには Lamium Server がありません', '此服务器没有 Lamium Server', '此伺服器沒有 Lamium Server']);
+// [slot, kind, count]
+const CASES = {
+  mixed: { label: 'ラージチェスト（11 種類）', block: 'large', slots: 54, stacks: [
+    [0, 1, 64], [1, 1, 64], [2, 1, 64], [3, 1, 23], [4, 0, 64], [5, 0, 41], [8, 6, 12],
+    [9, 2, 64], [10, 2, 17], [13, 3, 48], [17, 10, 5], [18, 7, 64], [19, 7, 30], [22, 8, 64], [23, 8, 52],
+    [27, 5, 64], [28, 5, 9], [31, 4, 64], [32, 4, 33], [40, 9, 26], [45, 1, 64], [53, 0, 1]] },
+  few: { label: '樽（3 種類）', block: 'barrel', slots: 27, stacks: [[0, 9, 40], [1, 9, 12], [4, 3, 16], [13, 6, 3]] },
+  full: { label: 'ラージチェスト（1 種類で満杯）', block: 'large', slots: 54, stacks: Array.from({ length: 54 }, (_, i) => [i, 1, 64]) },
+  empty: { label: '空', block: 'chest', slots: 27, stacks: [] },
+  loot: { label: '未開封', block: 'chest', slots: 27, status: () => Lamium.t('target.contentsLoot') },
+  far: { label: '8 ブロックより遠い', block: 'chest', slots: 27, status: () => Lamium.t('unavailable') },
+  none: { label: 'サーバー側に Lamium が無い', block: 'chest', slots: 27, stacks: [], noServer: true },
+};
+const SIZES = [['1', '100%'], ['1.25', '125%'], ['1.5', '150%']];
+const SCREENS = { 4: { width: 480, height: 270 }, 3: { width: 640, height: 360 } }; // 1920 x 1080 at that GUI scale
+const state = { box: 'mixed', size: '1', held: 'on', gui: '4', others: 'on' };
+const EFFECTS = [
+  { name: Lamium.text(['Speed', '移動速度上昇', '速度', '速度']), level: '2', time: '2:45', icon: true },
+  { name: Lamium.text(['Night Vision', '暗視', '夜视', '夜視']), level: '1', time: '6:10', icon: true },
+];
+const GAP = 12; // From the crosshair's center to the window.
+
+const now = () => CASES[state.box];
+function totals(c) { // summed by kind, the most first
+  const sums = new Map();
+  for (const [, kind, count] of c.stacks) sums.set(kind, (sums.get(kind) || 0) + count);
+  return [...sums].map(([kind, count]) => ({ ...KINDS[kind], count })).sort((a, b) => b.count - a.count);
+}
+function world(stage) {
+  const { width, height } = stage.size;
+  Lamium.scene(stage, { x: width / 2, y: height / 2 - 14, unit: 30, cells: [{ x: 0, y: 0, z: 0, kind: 'block', shade: 'vanilla.brewingFuel' }] });
+  Lamium.crosshair(stage, width / 2, height / 2);
+  if (state.others !== 'on') return;
+  // HudElement.h defaults: the minimap at the top right, the effects at the right, 48 below the middle.
+  const side = Math.round(height * .2);
+  Lamium.minimap(stage, width - 4 - side - 10, 4, { side, screenHeight: height });
+  const size = Lamium.statusEffects(Lamium.group(stage, -999, 0), 0, 0, EFFECTS);
+  Lamium.statusEffects(stage, width - 4 - size.w, (height - size.h) / 2 + 48, EFFECTS);
+}
+function card(stage, prototype) {
+  const c = now(), rows = [], t = c.stacks ? totals(c) : [];
+  if (prototype && !c.noServer)
+    rows.push({ label: Lamium.pick(CARD_LINE), value: c.status ? c.status() : `${c.stacks.length} / ${c.slots}` });
+  const body = prototype && t.length ? { w: Math.min(9, t.length) * 20, h: Math.ceil(t.length / 9) * 20,
+    draw: (p, x, y) => Lamium.hudSlots(p, x, y, 9, t.length, t, { frames: false }) } : null;
+  const id = { chest: 'chest', large: 'chest', barrel: 'barrel' }[c.block];
+  return Lamium.targetCard(stage, { name: Lamium.pick(NAMES[c.block === 'large' ? 'chest' : c.block]), id: 'minecraft:' + id, icon: CHEST, rows, body });
+}
+// The chest's window, `size` times as large, kept on the screen as placeElement does. Returns its box.
+function chestWindow(stage, c, place) {
+  const w = 176, h = 20 + (c.status ? 1 : c.slots / 9) * 18 + 8, size = Number(state.size);
+  const { width, height } = stage.size, at = place(w * size, h * size, width, height);
+  const clamp = (v, length, screen) => Math.max(0, Math.min(v, screen - length));
+  const box = { x: clamp(at.x, w * size, width), y: clamp(at.y, h * size, height), w: w * size, h: h * size };
+  const g = Lamium.group(stage, box.x, box.y);
+  Object.assign(g.style, { transformOrigin: '0 0', transform: `scale(${size})`, overflow: 'visible' });
+  const ink = { color: 'vanilla.windowInk', shadow: false };
+  Lamium.gameWindow(g, 0, 0, w, h);
+  Lamium.label(g, 8, 6, w - 16, Lamium.pick(NAMES[c.block]), ink);
+  if (c.status) Lamium.label(g, 7, 24, w - 14, c.status(), { ...ink, align: 'center' });
+  else windowSlots(g, 7, 20, c);
+  return box;
+}
+function windowSlots(g, x, y, c) {
+  for (let i = 0; i < c.slots; i++) Lamium.sunkFace(g, x + (i % 9) * 18, y + Math.floor(i / 9) * 18, 18, 18);
+  for (const [slot, kind, count] of c.stacks) {
+    const sx = x + (slot % 9) * 18, sy = y + Math.floor(slot / 9) * 18;
+    KINDS[kind].icon(g, sx + 1, sy + 1);
+    if (count > 1) Lamium.slotCount(g, sx, sy, String(count));
+  }
+}
+const right = (w, h, sw, sh) => ({ x: sw / 2 + GAP, y: (sh - h) / 2 });
+const moved = (w, h, sw, sh) => ({ x: 4, y: (sh - h) / 2 });
+// Held: the window, or the notice where nobody answers.
+function shown(stage, place) {
+  world(stage);
+  card(stage, false);
+  if (state.held !== 'on') return;
+  const c = now();
+  if (c.noServer) return Lamium.notice(stage, stage.size.width / 2, stage.size.height / 2 + 15, 300, Lamium.pick(NO_SERVER));
+  chestWindow(stage, c, place);
+}
+const VIEWS = [
+  { kind: 'today', title: '今（試作）: 照準先カードの中に合計', draw: (s) => { world(s); card(s, true); },
+    note: '照準を合わせている間ずっと出ます。名前もスロットの位置も出ません。キーは関係ありません。' },
+  { title: '照準のすぐ右に、チェストの画面で', draw: (s) => shown(s, right),
+    note: '高さが変わっても照準には重ならず、ラージチェストも 125% まで横に収まります。GUI 4 倍の 150% では収まらず、照準に重なります。右側のミニマップとステータス効果は、重なる分が押している間だけ隠れます。' },
+];
+// The editor always shows a sample, whatever the key and the target are.
+function editor(stage, place, name) {
+  world(stage);
+  const box = place ? chestWindow(stage, CASES.mixed, place) : card(stage, true);
+  Lamium.hudTag(stage, box, name, { shown: place ? null : true }); // A held key has no switch (HUD.md).
+  const tag = box.y < 13 ? 13 : 0; // The tag is then below, and the toolbar keeps clear of it.
+  Lamium.hudToolbar(stage, { ...box, h: box.h + tag }, { scale: place ? Math.round(Number(state.size) * 100) : 100, look: !place, contents: !place });
+}
+const PLACES = [
+  { kind: 'today', title: '今（試作）: 照準先カードごと動かす', draw: (s) => editor(s, null, Lamium.t('feature.targetInfo')),
+    note: '中身はカードの一部なので、カードと一緒にしか動きません。' },
+  { title: '最初は照準の右', draw: (s) => editor(s, right, Lamium.pick(FEATURE.name)),
+    note: 'ほかの HUD と同じ画面で、位置と大きさを変えられます。動かすまでは、大きさを変えても照準との間隔を保ちます。見た目はチェストの画面そのままなので「見た目」のメニューは無く、「プレイヤー一覧」と同じくスイッチもありません。' },
+  { title: '左端へ動かした例', draw: (s) => editor(s, moved, Lamium.pick(FEATURE.name)),
+    note: '動かしたあとは、ほかの HUD と同じく近い画面の端を基準に置かれます。リセットで照準の右に戻ります。' },
+];
+const FEATURE = Lamium.rows.find(Lamium.rows('section.hud'), 'lookInside'); // Built: the row is today's.
+// Scrolled so that Target info's rows are in view.
+const FIRST = Lamium.rows('section.hud').filter((r) => !r.child).findIndex((r) => r.id === 'targetInfo');
+function cardRows() {
+  const rows = Lamium.rows('section.hud');
+  Lamium.rows.remove(rows, 'lookInside');
+  Lamium.rows.insertAfter(rows, 'information.targetBlockData', CARD_ROW);
+  return rows;
+}
+function proposalRows() {
+  const rows = Lamium.rows('section.hud');
+  Lamium.rows.change(rows, 'lookInside', {});
+  return rows;
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '照準先', Object.entries(CASES).map(([k, v]) => [k, v.label]), state.box, (v) => { state.box = v; draw(); });
+  Lamium.page.choice(c, '大きさ', SIZES, state.size, (v) => { state.size = v; draw(); });
+  Lamium.page.choice(c, 'キー', [['on', '押している'], ['off', '離している']], state.held, (v) => { state.held = v; draw(); });
+  Lamium.page.choice(c, '画面', [['4', 'GUI 4 倍（480×270）'], ['3', 'GUI 3 倍（640×360）']], state.gui, (v) => { state.gui = v; draw(); });
+  Lamium.page.choice(c, 'ほかの HUD', [['on', '最初の位置'], ['off', 'なし']], state.others, (v) => { state.others = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  for (const [id, views] of [['view', VIEWS], ['place', PLACES]])
+    Lamium.page.compare(document.getElementById(id),
+      views.map((v) => ({ kind: v.kind || 'proposal', title: v.title, note: v.note, ...SCREENS[state.gui], draw: v.draw })));
+  Lamium.page.compare(document.getElementById('settings'), [
+    { kind: 'today', title: '試作のとき: 「照準先の情報」の中の 1 行', note: 'カードの一部なので、「照準先の情報」を切ると中身も見られません。',
+      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetContents', rows: cardRows() }) },
+    { kind: 'proposal', title: '独立した機能として、すぐ下に', note: '「プレイヤー一覧」と同じく、スイッチは無くキーだけです。「照準先の情報」を切っていても使えます。キーは未割り当てで描いています。',
+      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['lookInside'], first: FIRST, selected: 'lookInside', rows: proposalRows() }) },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

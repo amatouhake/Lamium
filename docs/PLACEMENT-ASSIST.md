@@ -130,7 +130,7 @@ Decided by the maintainer on 2026-11-28.
 
 ## Code
 
-- `src/features/schematic/AssistPlan.h` (pure, `tests/AssistPlanTests.cpp`):
+- `src/client/features/schematic/AssistPlan.h` (pure, `tests/AssistPlanTests.cpp`):
   the candidates for a cell (the clickable neighbors below, beside, above;
   side faces clicked at a quarter and three quarters high, top and bottom
   in the middle) under thirteen looks (the player's own, then the four
@@ -141,7 +141,7 @@ Decided by the maintainer on 2026-11-28.
   contents and fill, growth) to the neighbors, the world and later use,
   while facing, axis, half, hinge and counts stay the placement's;
   `turnedMove`/`keysOf`/`viewOf` for the faked auth input.
-- `src/features/schematic/PlacementAssist.cpp` (game glue, the `Placement
+- `src/client/features/schematic/PlacementAssist.cpp` (game glue, the `Placement
   assist` feature row): `takePress` (from the build hooks and from
   `useItem` with no block hit) finds the ghost with the ghost pick's ray
   (`ghosts::aimedGhost`), leaves a cell holding a block that cannot be

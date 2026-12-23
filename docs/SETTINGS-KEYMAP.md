@@ -9,8 +9,8 @@ steppers, tips, resets need a second press) are in [DESIGN.md](DESIGN.md);
 this document adds the detail.
 
 The exact inventory is in the catalogs, not copied here: feature and action
-rows in `src/ui/SettingsRows.h`, options in `src/settings/Options.h`,
-append-only action ids and default keys in `src/input/Binding.h`.
+rows in `src/client/ui/SettingsRows.h`, options in `src/client/settings/Options.h`,
+append-only action ids and default keys in `src/client/input/Binding.h`.
 
 ## Behavior
 
@@ -182,6 +182,13 @@ append-only action ids and default keys in `src/input/Binding.h`.
 
 - A chord is stored in press order; its last input completes it. Actions
   activate only on that completing press, never while keys merely stay held.
+  A screen that opens or closes lets go of every held key.
+- The exception (maintainer 2026-12-23): when the last screen closes, a held
+  key that only shows something acts if it is still down, also when it was
+  pressed on that screen: Look into containers, Player list, the larger
+  minimap, the flipped world display and the radar's faces
+  (`input::resumesAfterScreen`). Zoom, Freelook, Fake offhand and the others
+  wait for a new press, and so does every key held as the window lost focus.
 - Ordinary chords are order-sensitive and a more specific completed chord
   suppresses an overlapping shorter one for that activation: with `B` and
   `F3+B`, F3 then B fires only `F3+B`; B first may fire B at once and is not
@@ -344,13 +351,13 @@ append-only action ids and default keys in `src/input/Binding.h`.
 
 ## Code
 
-- `src/input/Binding.h` (actions, defaults, matching kind; `Target`, an
+- `src/client/input/Binding.h` (actions, defaults, matching kind; `Target`, an
   action or a row's option, and `Slots`, the bound row keys after the
   actions),
-  `src/input/ToggleAction.h`, `src/input/Actions.cpp`,
-  `src/input/CustomInput.cpp` (queues actions to the client thread).
-- `src/ui/SettingsRows.h`, `src/settings/Options.h`,
-  `src/settings/SettingsStore.cpp` (`orderedBindings`).
+  `src/client/input/ToggleAction.h`, `src/client/input/Actions.cpp`,
+  `src/client/input/CustomInput.cpp` (queues actions to the client thread).
+- `src/client/ui/SettingsRows.h`, `src/client/settings/Options.h`,
+  `src/client/settings/SettingsStore.cpp` (`orderedBindings`).
 
 ## Limits
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サーバー側がいる機能の見せ方</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>サーバー側がいる機能の見せ方</h1>
+    <p class="lk-lede">「コンテナをのぞく」は、ワールドを動かしている側にも Lamium が必要です。使えない場所でも行は隠さず、サーバー側がいる機能だと分かるようにする案です。「今いる場所」を切り替えて見比べてください。</p>
+    <p class="lk-meta">L-501 · 2026-12-23 · 決定: 案 A</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>決定事項</b>
+    <ul>
+      <li>案 A: 灰色の「サーバー側」の印を、どこにいてもいつも付ける。参加する前から分かるので、使えないサーバーでも違和感が少ない。</li>
+      <li>使えない場所では名前の横に短く「使用不可」と出す。名前に入っていれば、スイッチをキーで切り替えたときの通知でも分かる。</li>
+      <li>理由は説明の 1 行目に出す。行は隠さず、薄くもせず、キーと大きさはどこでも変えられる。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const state = { place: 'none' };
+const T4 = (...words) => Lamium.text(words);
+const NAME = 'lookInside';
+const WHAT = T4('While the key is held, show what is in the container under the crosshair.',
+  'キーを押している間、照準先のコンテナの中身を、開けずに表示します。', '按住按键时，不打开即可显示准星所指容器里的物品。', '按住按鍵時，不必開啟即可顯示準心所指容器裡的物品。');
+const WHERE = T4('Works in your own worlds and on servers with Lamium Server.',
+  '自分のワールドと、Lamium Server を入れたサーバーで使えます。', '可在自己的世界和装有 Lamium Server 的服务器上使用。', '可在自己的世界和裝有 Lamium Server 的伺服器上使用。');
+// why: the reason in the footer; mark: C's own words for it.
+const PLACES = {
+  out: { label: 'ワールドの外' },
+  own: { label: '自分のワールド' },
+  with: { label: 'Lamium Server のあるサーバー' },
+  none: { label: 'Lamium Server のないサーバー', why: 'lookInside.noServer', mark: T4('No server side', 'サーバー側なし', '无服务器端', '無伺服器端') },
+  off: { label: 'サーバーがオフにしている', why: 'serverSide.off',
+    mark: T4('Off on server', 'サーバーでオフ', '服务器已关闭', '伺服器已關閉') },
+  old: { label: 'バージョンが合わない', why: 'serverSide.otherVersion',
+    mark: T4('Other version', 'バージョン違い', '版本不同', '版本不同') },
+};
+const why = () => Lamium.t(PLACES[state.place].why);
+const usable = () => !PLACES[state.place].mark;
+const FIRST = Lamium.rows('section.hud').filter((r) => !r.child).findIndex((r) => r.id === 'targetInfo');
+// What the row says: `suffix` after its name where it does not work, `always` the built mark, `badge` another.
+function rows({ suffix, always, badge }) {
+  const all = Lamium.rows('section.hud'), row = Lamium.rows.find(all, NAME);
+  const name = Lamium.pick(row.name);
+  Lamium.rows.change(all, NAME, { name: suffix && !usable() ? `${name} (${Lamium.t('serverSide.unavailable')})` : name, serverSide: always, badge });
+  return all;
+}
+// The reason comes first: the footer has two lines.
+const footer = () => usable() ? `${Lamium.pick(WHAT)}\n${Lamium.pick(WHERE)}` : `${why()}\n${Lamium.pick(WHAT)}`;
+const screen = (extra) => (s) => Lamium.settings(s, { nav: 'section.hud', open: [NAME], first: FIRST, selected: NAME, ...extra() });
+const VIEWS = [
+  { kind: 'today', title: 'これまで: どこでも同じ', note: '使えないことは、キーを押したときの通知で初めて分かります。',
+    draw: screen(() => ({ rows: rows({}), footer: `${Lamium.pick(WHAT)}\n${Lamium.pick(WHERE)}` })) },
+  { kind: 'proposal', title: '案 A（決定）: 印はいつも、使えないときは名前の横にも',
+    note: '灰色の印で、どこにいてもサーバー側がいる機能だと分かります。使えない場所では「停止中」と同じ形で名前の横に出し、理由は下の説明の 1 行目に出します。',
+    draw: screen(() => ({ rows: rows({ suffix: true, always: true }), footer: footer() })) },
+  { kind: 'proposal', title: '案 B: 使えないときだけ',
+    note: '「停止中」とまったく同じ見せ方です。使える場所では、選んで説明を読むまでサーバー側がいるとは分かりません。',
+    draw: screen(() => ({ rows: rows({ suffix: true }), footer: footer() })) },
+  { kind: 'proposal', title: '案 C: 印の言葉と色が変わる',
+    note: '印 1 つで両方を伝えます。短く済みますが、使えない場所では黄色い印になり、注意に見えます。',
+    draw: screen(() => ({ rows: rows(usable() ? { always: true } : { badge: { text: PLACES[state.place].mark, color: 'warning' } }), footer: footer() })) },
+];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '今いる場所', Object.entries(PLACES).map(([k, v]) => [k, v.label]), state.place, (v) => { state.place = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() { Lamium.page.compare(document.getElementById('view'), VIEWS); }
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

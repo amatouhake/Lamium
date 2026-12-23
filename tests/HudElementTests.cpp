@@ -97,4 +97,19 @@ void hudElementTests() {
     check(hudConditional(HudElementId::Target) && hudConditional(HudElementId::PlayerList)
           && !hudConditional(HudElementId::Info) && !hudConditional(HudElementId::Chat),
           "only elements that appear by situation are shown as frames");
+    // The container view keeps its gap to the crosshair at any size and screen until it is moved (L-501).
+    {
+        auto beside = defaultHudElement(HudElementId::Container);
+        for (auto [w, h] : {std::pair{480.f, 270.f}, {640.f, 360.f}})
+            for (float scale : {1.f, 1.25f}) {
+                auto at = placeElement(w, h, 176 * scale, 136 * scale, beside);
+                check(at.x == w / 2 + 12 && at.y == (h - 136 * scale) / 2, "it stays right of the crosshair");
+            }
+        auto wide = placeElement(480, 270, 264, 204, beside);
+        check(wide.x == 480 - 264, "one too wide for its place stays on the screen");
+        auto dropped = placeAt(beside, 4, 60, 176, 136, 480, 270);
+        check(dropped.anchor == Anchor::MiddleLeft && placeElement(480, 270, 176, 136, dropped).x == 4,
+              "a drop holds it by the nearest edge, as any element");
+        check(snapTo(beside, Anchor::TopLeft).anchor == Anchor::TopLeft, "a snap leaves the crosshair");
+    }
 }

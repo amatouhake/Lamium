@@ -84,6 +84,10 @@ void hudEditorLayoutTests() {
     check(scaleHandles(Anchor::TopCenter, scaled, 640, 360).size() == 2
           && scaleHandles(Anchor::Center, scaled, 640, 360).size() == 4,
           "an edge anchor gets two handles and the center four");
+    auto besideHandles = scaleHandles(Anchor::BesideCrosshair, scaled, 640, 360);
+    check(besideHandles.size() == 2 && besideHandles[0].corner.x == scaled.x + scaled.w
+              && elementPoint(Anchor::BesideCrosshair, scaled).x == scaled.x,
+          "beside the crosshair it grows away from it, by its two right corners");
     auto atEdge = scaleHandles(Anchor::TopLeft, Box{600, 330, 40, 30}, 640, 360);
     check(atEdge.size() == 1 && atEdge[0].box.x == 640 - handleSize && atEdge[0].box.y == 360 - handleSize,
           "a handle at the screen edge stays on the screen");

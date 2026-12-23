@@ -909,6 +909,18 @@ void settingsStoreTests() {
               "100 % and 128 blocks chosen after the change are kept");
     }
     {
+        // L-501: only the container view hangs beside the crosshair.
+        Settings kept;
+        kept.hud.container.scale = 125;
+        writeSettings(path, kept);
+        auto back = readSettings(path).hud.container;
+        check(back.anchor == ui::Anchor::BesideCrosshair && back.dx == 12 && back.scale == 125, "its place survives a save");
+        check(decodeSettings(R"({"hud":{"target":{"anchor":9}}})").hud.target.anchor == ui::Anchor::TopCenter
+                  && decodeSettings(R"({"hud":{"container":{"anchor":10}}})").hud.container.anchor == ui::Anchor::BesideCrosshair
+                  && decodeSettings(R"({"hud":{"container":{"anchor":-1}}})").hud.container.anchor == ui::Anchor::BesideCrosshair,
+              "an anchor the element cannot have is its default");
+    }
+    {
         // L-357: standard-size text, off unless chosen (maintainer 2026-11-30).
         check(!decodeSettings(R"({"hud":{"target":{"scale":150}}})").hud.target.standardText
                   && !decodeSettings(R"({"hud":{"minimap":{"scale":150}}})").hud.minimap.standardText,
