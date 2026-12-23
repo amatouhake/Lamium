@@ -551,6 +551,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"serverSide.badge", "Server side", "サーバー側"},
     {"serverSide.unavailable", "unavailable", "使用不可"},
     {"serverSide.off", "This server has it switched off", "このサーバーではオフになっています"},
+    {"serverSide.operators", "On this server only operators can use it", "このサーバーではオペレーターだけが使えます"},
     {"serverSide.otherVersion", "This server has another version of Lamium Server", "このサーバーの Lamium Server とはバージョンが合いません"},
     {"feature.inventoryHud", "Inventory HUD", "インベントリ HUD"},
     {"help.inventoryHud", "Show the inventory as a grid during play, with stack counts and durability.", "プレイ中にインベントリの中身をスロットの並びで表示します。個数と耐久値も表示します。"},

@@ -1585,6 +1585,7 @@ window.LAMIUM_DATA = {
  "serverSide.badge": ["Server side","サーバー側","服务器端","伺服器端"],
  "serverSide.unavailable": ["unavailable","使用不可","不可用","無法使用"],
  "serverSide.off": ["This server has it switched off","このサーバーではオフになっています","此服务器已将其关闭","此伺服器已將其關閉"],
+ "serverSide.operators": ["On this server only operators can use it","このサーバーではオペレーターだけが使えます","此服务器仅允许管理员使用","此伺服器僅允許管理員使用"],
  "serverSide.otherVersion": ["This server has another version of Lamium Server","このサーバーの Lamium Server とはバージョンが合いません","此服务器的 Lamium Server 版本不一致","此伺服器的 Lamium Server 版本不一致"],
  "feature.inventoryHud": ["Inventory HUD","インベントリ HUD","背包 HUD","物品欄 HUD"],
  "help.inventoryHud": ["Show the inventory as a grid during play, with stack counts and durability.","プレイ中にインベントリの中身をスロットの並びで表示します。個数と耐久値も表示します。","游戏中以格子显示背包内容，包括数量和耐久度。","遊玩時以格狀顯示物品欄，包括堆疊數量和耐久度。"],

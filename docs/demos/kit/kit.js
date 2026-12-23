@@ -261,8 +261,8 @@
   };
   L.badge = (p, x, y, text, color = 'experimental') => {
     const w = L.textWidth(text) + 5;
-    L.frame(p, x, y + 1, w, T.rowHeight - 3, color);
-    L.label(p, x + 3, y + 2, w - 3, text, { color });
+    L.frame(p, x, y + 2, w, W.capHeight, color);
+    L.label(p, x + 3, y + 3, w - 3, text, { color });
     return w;
   };
   L.field = (p, x, y, w, h, { text = '', placeholder = '', focused = false } = {}) => {

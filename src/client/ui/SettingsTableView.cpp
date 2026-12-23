@@ -765,8 +765,9 @@ void drawKeyCell(MinecraftUIRenderContext& context, IClientInstance& current, fl
 }
 float badge(MinecraftUIRenderContext& context, float x, float y, std::string text, Rgb color) {
     float w = textWidth(context, text) + 5;
-    frame(context,x,y+1,w,SettingsTable::rowHeight-3,color);
-    label(context,x+3,y+1+boxTextInset(),w-3,std::move(text),color);
+    // On the key caps' line, so its letters stand on the row's.
+    frame(context,x,y+2,w,capHeight,color);
+    label(context,x+3,y+2+boxTextInset(),w-3,std::move(text),color);
     return w;
 }
 // Name cell with optional trailing count and badges (experimental, needs the server side), truncated to fit.

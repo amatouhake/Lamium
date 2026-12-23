@@ -7,13 +7,17 @@
 #include "mc/network/ServerNetworkHandler.h"
 #include "mc/server/ServerPlayer.h"
 #include "mc/legacy/ActorUniqueID.h"
+#include "mc/world/level/Level.h"
 #include <atomic>
+#include <unordered_map>
 
 namespace lamium::server {
 namespace {
 std::atomic<bool> running{false};
-Options active; // Written by start() before `running`, read after it.
-// Asked for by stop(), done on the server thread, which owns `rate`.
+Options active; // Written by start() before `running`, then only on the server thread.
+// What each client was last told it may use, by the player's id.
+std::unordered_map<std::int64_t, std::uint32_t> told;
+// Asked for by stop(), done on the server thread, which owns `rate` and `told`.
 std::atomic<bool> forget{false};
 RequestRate rate;
 std::atomic<int> problemsLogged{0};
@@ -31,13 +35,21 @@ template <class Answer>
 void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer) noexcept {
     if (!running) return;
     try {
-        if (forget.exchange(false)) rate.clear();
+        if (forget.exchange(false)) {
+            rate.clear();
+            told.clear();
+        }
         auto* player = sender(source, subId);
         if (!player) return logProblem("a request came from no known player");
         if (!rate.allow(player->getOrCreateUniqueID().rawID, std::chrono::steady_clock::now(), active.requestsPerSecond)) return;
         answer(*player);
     } catch (std::exception const& error) { logProblem(error.what()); }
     catch (...) { logProblem("a request failed"); }
+}
+void sayHello(Player& player, std::uint32_t offered) {
+    common::HelloToClient answer{common::encode(common::Hello{common::protocolNumber, offered})};
+    if (answer.canSendTo(player)) answer.sendTo(player);
+    told[player.getOrCreateUniqueID().rawID] = offered;
 }
 class HelloHandler : public ll::network::PacketHandlerBase<HelloHandler, common::HelloToServer> {
 public:
@@ -47,8 +59,7 @@ public:
             auto hello = common::decodeHello(packet.bytes);
             if (!hello) return logProblem("a malformed hello was dropped");
             ll::mod::NativeMod::current()->getLogger().info("Server side: a client says hello, protocol {}", hello->protocol);
-            common::HelloToClient answer{common::encode(common::Hello{common::protocolNumber, features(active)})};
-            if (answer.canSendTo(player)) answer.sendTo(player);
+            sayHello(player, features(active, player.isOperator()));
         });
     }
 };
@@ -57,10 +68,10 @@ public:
     void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
                       common::ContainerRequestPacket const& packet) const {
         serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
-            if (!active.containerContents) return;
+            if (!allows(active.containers.see, player.isOperator())) return;
             auto request = common::decodeContainerRequest(packet.bytes);
             if (!request) return logProblem("a malformed container request was dropped");
-            common::ContainerReplyPacket answer{common::encode(readContainer(player, *request, active.containerReach))};
+            common::ContainerReplyPacket answer{common::encode(readContainer(player, *request, active.containers.reach))};
             if (answer.canSendTo(player)) answer.sendTo(player);
         });
     }
@@ -72,4 +83,22 @@ void start(Options const& options) {
     running = true;
 }
 void stop() { running = false; forget = true; }
+Options const& options() { return active; }
+void change(Options const& options) { active = normalized(options); }
+void tellChanges(Level& level) {
+    if (!running || told.empty()) return;
+    try {
+        std::unordered_map<std::int64_t, std::uint32_t> here;
+        level.forEachPlayer([&](Player& player) {
+            auto const known = told.find(player.getOrCreateUniqueID().rawID);
+            if (known == told.end()) return true;
+            auto const offered = features(active, player.isOperator());
+            if (offered != known->second) sayHello(player, offered);
+            here.emplace(known->first, offered);
+            return true;
+        });
+        told = std::move(here); // Players who left are forgotten.
+    } catch (std::exception const& error) { logProblem(error.what()); }
+    catch (...) { logProblem("a change could not be told"); }
+}
 }

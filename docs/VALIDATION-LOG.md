@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The mark of a feature that needs the server side (2026-12-23)
+
+L-501, build `ca0cbfc2` of the branch `server-companion-prototype` (DLL
+SHA-256 `306edc9af1347e4c38f6a458b6c81f9cf4ca704ff54e357bc6ddbcaeea185cfc`) on
+1.26.60.05 Dev. The maintainer, all three items of the checklist:
+- Seen in an own world: the "Server side" mark beside "Look into containers",
+  no "(unavailable)", and the contents as before.
+- Seen: "(unavailable)" and the reason first in the footer on the local BDS
+  with an older Lamium Server (another version) and on a server without it.
+- Noted: the mark sits slightly higher than the row's text, in Japanese and
+  English. It was drawn one unit above the key caps; moved down after this.
+
 ## Held keys once the last screen closes (2026-12-23)
 
 L-501, build `93821fc7` of the branch `server-companion-prototype` (DLL

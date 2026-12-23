@@ -547,6 +547,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"serverSide.badge", "服务器端"},
     {"serverSide.unavailable", "不可用"},
     {"serverSide.off", "此服务器已将其关闭"},
+    {"serverSide.operators", "此服务器仅允许管理员使用"},
     {"serverSide.otherVersion", "此服务器的 Lamium Server 版本不一致"},
     {"feature.inventoryHud", "背包 HUD"},
     {"help.inventoryHud", "游戏中以格子显示背包内容，包括数量和耐久度。"},

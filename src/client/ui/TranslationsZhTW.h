@@ -547,6 +547,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"serverSide.badge", "伺服器端"},
     {"serverSide.unavailable", "無法使用"},
     {"serverSide.off", "此伺服器已將其關閉"},
+    {"serverSide.operators", "此伺服器僅允許管理員使用"},
     {"serverSide.otherVersion", "此伺服器的 Lamium Server 版本不一致"},
     {"feature.inventoryHud", "物品欄 HUD"},
     {"help.inventoryHud", "遊玩時以格狀顯示物品欄，包括堆疊數量和耐久度。"},

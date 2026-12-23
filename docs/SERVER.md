@@ -46,7 +46,7 @@ key and options can be set anywhere (maintainer 2026-12-23,
   surprise on a server without it (`FeatureInfo::serverSide`).
 - Where it does not work, " (unavailable)" after the name, as " (paused)" is,
   and the reason first in the footer: no Lamium Server, switched off there,
-  or another version. Outside a world and while the server side is still
+  for operators only, or another version. Outside a world and while the server side is still
   asked nothing is said (`ServerSupport.h`).
 - The toast of a feature with a switch carries the same word, as the paused
   one does; no feature of this kind has a switch yet.
@@ -63,17 +63,29 @@ xmake build -P . LamiumServer      # -> server/bin/LamiumServer/
 ```
 
 Copy that folder into the server's `mods/`. The first start writes
-`mods/LamiumServer/config/config.json`; a change needs a restart:
+`mods/LamiumServer/config/config.json`, read at the start:
 
-| Key | Default | Range |
-|---|---|---|
-| `containerContents` | true | Off: the feature is not offered to clients |
-| `containerReach` | 8 | 1 to 64 blocks from the player's body |
-| `requestsPerSecond` | 5 | 1 to 20 for each player |
+| Key | Command | Default | Values |
+|---|---|---|---|
+| `containers.see` | `/lamium containers see <who>` | everyone | off, operators, everyone |
+| `containers.reach` | `/lamium containers reach <blocks>` | 8 | 1 to 64 blocks from the player's body |
+| `requestsPerSecond` | `/lamium requests <number>` | 5 | 1 to 20 for each player |
 
-A value out of range is moved into it. A file that cannot be read is left as
-it is, reported in the log, and the defaults are used. With it installed,
-every player with Lamium can see what is in a closed container within reach.
+- A setting that says who may do something names one action, and its value
+  means the same everywhere: nobody, operators or everyone (maintainer
+  2026-12-23). A feature has one for each action; who may not see something
+  may not change it either. No lists of players and no groups.
+- `/lamium` is for operators and the console. Alone it lists the settings;
+  a change holds at once and is saved.
+- A client that said hello is told again when what its player may use changes,
+  also within a second of becoming an operator or stopping to be one.
+- A value out of range is refused by the command and moved into the range
+  when read from the file. A file that cannot be read is left as it is and
+  reported in the log, and nobody is offered anything until it is mended: its
+  owner may have meant to keep something back.
+
+With the defaults, every player with Lamium can see what is in a closed
+container within reach.
 
 ## Messages
 
@@ -85,7 +97,7 @@ another version then sees an unknown packet, never misread bytes.
 | Packet | To | Says |
 |---|---|---|
 | `lamium:hello_to_server` | server | Protocol number |
-| `lamium:hello_to_client` | client | Protocol number, features it serves |
+| `lamium:hello_to_client` | client | Protocol number, features this player may use, and which only operators may; again when that changes |
 | `lamium:container_request` | server | Request id, dimension, position |
 | `lamium:container_reply` | client | Request id, status, slots, the filled slots' numbers and items, a large chest's other half |
 
@@ -130,8 +142,7 @@ container.
 
 - When it reaches main.
 - Seen in game: a guest in a hosted world.
-- How a server's owner manages the features, and whether a world opened to
-  friends answers them (proposed in L-500).
+- Whether a world opened to friends answers its guests (proposed in L-500).
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - DESIGN.md's "Client-side only", which adoption would reword.
 - Lamium Server's release package, its CI build and its place in the game

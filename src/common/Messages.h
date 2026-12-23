@@ -12,6 +12,8 @@ namespace lamium::common {
 // side only reads the world; nothing here asks it to change anything.
 inline constexpr std::uint16_t protocolNumber = 1;
 inline constexpr std::uint32_t containerContentsFeature = 1u << 0;
+// The upper half of a hello's features: served here, but only to operators, and this player is none.
+constexpr std::uint32_t operatorsOnly(std::uint32_t feature) { return feature << 16; }
 // How far from the player's body a container may be read, in blocks, unless
 // the server's owner says otherwise.
 inline constexpr float containerReach = 8;

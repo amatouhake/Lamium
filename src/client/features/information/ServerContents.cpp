@@ -108,6 +108,7 @@ Support support(bool inWorld) {
         facts.answered = server.has_value();
         facts.gaveUp = hellos >= helloTries && Clock::now() - lastHello > std::chrono::seconds(2);
         facts.offered = server && (server->features & common::containerContentsFeature);
+        facts.operatorsOnly = server && (server->features & common::operatorsOnly(common::containerContentsFeature));
         return supportOf(facts);
     } catch (...) { return Support::Outside; }
 }

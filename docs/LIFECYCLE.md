@@ -48,7 +48,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Fake offhand | CustomInput | own | CustomInput |
 | Frame timing | n/a: measures only | n/a: measures only | n/a: measures only |
 | Target icons | own | polled | n/a: draw-only |
-| Server side | n/a: answers per request, keeps only request rates | n/a: checked per request | n/a: reads only |
+| Server side | n/a: answers per request, keeps only request rates and what each client was told | n/a: checked per request | n/a: reads only |
 | Server contents | own | polled (the asked block names its dimension) | CustomInput (held key) |
 | Minimap | own | n/a: per frame | CustomInput (held keys) |
 | Waypoints | own | n/a: arrival per frame | n/a: holds no input |

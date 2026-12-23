@@ -73,16 +73,27 @@ void serverCompanionTests() {
     }
     {
         server::Options options;
-        check(server::normalized(options) == options && server::features(options) == common::containerContentsFeature,
-              "the defaults stand and serve containers");
-        options.containerReach = 1e9;
+        check(server::normalized(options) == options && server::features(options, false) == common::containerContentsFeature,
+              "the defaults stand and serve containers to everyone");
+        options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
-        options.containerContents = false;
+        options.containers.see = server::Access::off;
         auto fixed = server::normalized(options);
-        check(fixed.containerReach == 64 && fixed.requestsPerSecond == 1, "a config out of range is moved into it");
-        check(server::features(fixed) == 0, "a feature switched off is not offered");
-        options.containerReach = std::numeric_limits<double>::quiet_NaN();
-        check(server::normalized(options).containerReach == common::containerReach, "no number is the default");
+        check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 1, "a config out of range is moved into it");
+        check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,
+              "a feature switched off is offered to nobody, operators included");
+        fixed.containers.see = server::Access::operators;
+        check(server::features(fixed, true) == common::containerContentsFeature
+                  && server::features(fixed, false) == common::operatorsOnly(common::containerContentsFeature),
+              "one for operators is offered to them, and the others are told why not");
+        options.containers.reach = std::numeric_limits<double>::quiet_NaN();
+        check(server::normalized(options).containers.reach == common::containerReach, "no number is the default");
+        check(!server::allows(server::closed().containers.see, true), "a config that cannot be read answers nobody");
+        check(server::reachRange.holds(64) && !server::reachRange.holds(64.5) && !server::reachRange.holds(options.containers.reach),
+              "a range refuses what is outside it and what is no number");
+        auto const list = server::listed(server::closed());
+        check(list.starts_with("containers see: off ") && list.find("containers reach: 8 blocks") != std::string::npos,
+              "the command lists each setting with its value");
     }
     {
         information::ContentsQuery query;
@@ -166,10 +177,12 @@ void serverCompanionTests() {
         check(supportOf({true, true}) == Support::Asking && !says(Support::Asking), "nor while the server side is asked");
         check(supportOf({true}) == Support::NoServer && supportOf({true, true, false, true}) == Support::NoServer
                   && says(Support::NoServer), "a server without it, or one that never answers");
-        check(supportOf({true, true, true, false, false, true}) == Support::Off && says(Support::Off), "one that switched it off");
-        check(supportOf({true, true, true, false, true, false}) == Support::OtherVersion && says(Support::OtherVersion),
+        check(supportOf({true, true, true, false, false, false, true}) == Support::Off && says(Support::Off), "one that switched it off");
+        check(supportOf({true, true, true, false, false, true, true}) == Support::OperatorsOnly && says(Support::OperatorsOnly),
+              "one that keeps it for operators");
+        check(supportOf({true, true, true, false, true, false, false}) == Support::OtherVersion && says(Support::OtherVersion),
               "one that writes the messages differently");
-        check(supportOf({true, true, true, true, true, true}) == Support::Works && !says(Support::Works), "and one that answers");
+        check(supportOf({true, true, true, true, true, false, true}) == Support::Works && !says(Support::Works), "and one that answers");
     }
     {
         namespace window = information::containerWindow;
