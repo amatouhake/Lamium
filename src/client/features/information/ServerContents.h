@@ -22,4 +22,6 @@ void stop();
 void frame();
 // What this container holds; asks when needed. Call each frame it is looked into.
 View look(common::BlockAt const& block);
+// Whether the last answer says these two are the halves of one large chest.
+bool oneChest(common::BlockAt const& a, common::BlockAt const& b);
 }

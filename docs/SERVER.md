@@ -99,7 +99,9 @@ container.
   answer older than three seconds is dropped, and so is one for another
   block or world (`ContentsQuery.h`).
 - A large chest's halves are two blocks with one answer: the reply says where
-  the other half lies, so crossing between them keeps the window.
+  the other half lies, so crossing between them keeps the window. No shape
+  fills the narrow space between them, so a ray through it is taken for the
+  chest when the reply says the two are one (`ChestGap.h`).
 - The server side answers within 8 blocks of the player's body, five
   requests a second with bursts of eight (`RequestLimits.h`); a dedicated
   server's owner can change both.

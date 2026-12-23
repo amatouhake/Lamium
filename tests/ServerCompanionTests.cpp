@@ -1,8 +1,10 @@
 #include "common/Messages.h"
+#include "features/information/ChestGap.h"
 #include "features/information/ContainerWindow.h"
 #include "features/information/ContentsQuery.h"
 #include "server/Options.h"
 #include "server/RequestLimits.h"
+#include <cmath>
 #include <limits>
 void check(bool, char const*);
 void serverCompanionTests() {
@@ -119,6 +121,9 @@ void serverCompanionTests() {
         reply.id = query.ask(a, now)->id;
         check(query.accept(reply, now + 50ms) && !query.ask(b, now + 100ms) && query.shown(b, now + 100ms),
               "the other half shows at once, with nothing to ask");
+        check(query.oneChest(a, b, now + 100ms) && query.oneChest(b, a, now + 100ms) && !query.oneChest(a, a, now + 100ms)
+                  && !query.oneChest(a, {0, 1, 2, 2}, now + 100ms) && !query.oneChest(a, b, now + 4000ms),
+              "one chest are only the two the answer names");
         check(!query.ask(a, now + 150ms) && query.shown(a, now + 150ms), "and so does coming back");
         auto again = query.ask(a, now + 1100ms);
         check(again && !query.ask(b, now + 1120ms) && query.shown(b, now + 1120ms), "crossing while asking keeps the window");
@@ -132,6 +137,25 @@ void serverCompanionTests() {
         common::BlockAt const third{0, 1, 2, 5};
         query.ask(third, now + 2600ms);
         check(!query.shown(third, now + 2600ms) && !query.shown(a, now + 2600ms), "another container starts anew");
+    }
+    {
+        // Chests at x 0 and 1: a ray may pass between them at x = 1.
+        auto const chests = [](schematic::Point const& p) { return p.y == 64 && p.z == 0 && (p.x == 0 || p.x == 1); };
+        auto const through = [&](double x, double y, double z, double dx, double dy, double dz, double limit, auto const& is) {
+            double const length = std::sqrt(dx * dx + dy * dy + dz * dz);
+            return information::chestGap(x, y, z, dx / length, dy / length, dz / length, limit, is);
+        };
+        auto gap = through(1.01, 64.4, -2.5, 0, 0, 1, 20, chests);
+        check(gap && gap->cell.x == 1 && gap->half == common::OtherHalf::West, "a ray straight between the halves");
+        gap = through(.99, 65.6, -1.5, 0, -1, 1, 20, chests);
+        check(gap && gap->cell.x == 0 && gap->half == common::OtherHalf::East, "and one from above, from the other side");
+        check(!through(1.01, 64.4, -2.5, 0, 0, 1, 2, chests), "a block before them hides them");
+        check(!through(.02, 64.4, -2.5, 0, 0, 1, 20, chests) && !through(1.01, 64.95, -2.5, 0, 0, 1, 20, chests)
+                  && !through(1.01, 64.4, -2.5, 0, 0, -1, 20, chests), "past the outer side, over them or away is no gap");
+        check(!through(1.01, 64.4, -2.5, 0, 0, 1, 20, [](schematic::Point const& p) { return p == schematic::Point{1, 64, 0}; }),
+              "one chest has no gap");
+        check(through(.5, 64.4, -2.5, 0, 0, 1, 20, [](schematic::Point const& p) { return p.x == 0 && p.y == 64 && (p.z == 0 || p.z == 1); }).has_value(),
+              "chests one behind the other along the ray count too");
     }
     {
         namespace window = information::containerWindow;

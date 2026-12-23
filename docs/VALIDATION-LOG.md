@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Look into containers: crossing a large chest (2026-12-23)
+
+L-501, build `8d712861` of the branch `server-companion-prototype` (DLL
+SHA-256 `d0523be434d7df2b8c2d86e513567817d4bf35f93ae3e6b693b43bafbd61c860`) on
+1.26.60.05 Dev, and Lamium Server of the same code on the local BDS 1.26.60.6.
+The maintainer:
+- Failed, in an own world and on the server: crossing a large chest's halves.
+  Better than before, but no shape fills the space between them, so the
+  window is gone while the crosshair is in it. The next build takes that
+  space for the chest.
+- Seen on the server: farther than 8 blocks reads "Unavailable".
+
 ## Look into containers: the chest's window beside the crosshair (2026-12-23)
 
 L-501, build `0cb6b682` of the branch `server-companion-prototype` (DLL

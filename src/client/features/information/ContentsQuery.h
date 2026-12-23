@@ -43,6 +43,10 @@ public:
     common::ContainerReply const* shown(common::BlockAt const& block, Time now) const {
         return answer && answersFor(block) && now - answered < keep ? &*answer : nullptr;
     }
+    // Whether the answer at hand is about both: the halves of one large chest.
+    bool oneChest(common::BlockAt const& a, common::BlockAt const& b, Time now) const {
+        return a != b && shown(a, now) && shown(b, now);
+    }
     // The ids go on, so an answer from the world left is never taken.
     void reset() {
         aimed.reset();

@@ -138,10 +138,15 @@ View look(common::BlockAt const& block) {
     } catch (...) { traceLog(problems, 20, "Server contents: the contents could not be read"); }
     return view;
 }
+bool oneChest(common::BlockAt const& a, common::BlockAt const& b) {
+    std::scoped_lock guard(lock);
+    return running && query.oneChest(a, b, Clock::now());
+}
 #else
 void start() {}
 void stop() {}
 void frame() {}
 View look(common::BlockAt const&) { return {}; }
+bool oneChest(common::BlockAt const&, common::BlockAt const&) { return false; }
 #endif
 }

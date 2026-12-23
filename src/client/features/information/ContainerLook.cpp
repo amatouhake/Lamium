@@ -1,4 +1,5 @@
 #include "features/information/ContainerLook.h"
+#include "features/information/ChestGap.h"
 #include "features/information/ContainerWindow.h"
 #include "features/information/ServerContents.h"
 #include "features/inspection/render/ItemIcon.h"
@@ -31,19 +32,34 @@ std::atomic<bool> told{false}; // One notice a press where nobody answers.
 struct Aimed {
     common::BlockAt block;
     std::string name;
+    std::optional<common::BlockAt> between; // Aimed at the space between the block and this one
 };
 std::optional<Aimed> aimedContainer(IClientInstance& client, std::optional<ViewRay> const& ray) {
     auto* player = client.getLocalPlayer();
     if (!player || !ray) return std::nullopt;
+    auto& source = player->getDimensionBlockSource();
+    int const dimension = static_cast<int>(player->getDimensionId());
     // The real block: a schematic ghost holds nothing.
     auto target = collectTargetInfo(client, false, ray, false);
-    if (!target || !target->blockPosition) return std::nullopt;
-    auto const [x, y, z] = *target->blockPosition;
-    // The kinds the server side reads (server/ContainerReader.cpp).
-    auto const type = player->getDimensionBlockSource().getBlock(BlockPos{x, y, z}).getBlockType().mBlockEntityType;
-    if (type != BlockActorType::Chest && type != BlockActorType::BarrelBlock && type != BlockActorType::ShulkerBox)
-        return std::nullopt;
-    return Aimed{{static_cast<int>(player->getDimensionId()), x, y, z}, std::move(target->name)};
+    std::optional<Aimed> hit;
+    if (target && target->blockPosition) {
+        auto const [x, y, z] = *target->blockPosition;
+        // The kinds the server side reads (server/ContainerReader.cpp).
+        auto const type = source.getBlock(BlockPos{x, y, z}).getBlockType().mBlockEntityType;
+        if (type == BlockActorType::Chest || type == BlockActorType::BarrelBlock || type == BlockActorType::ShulkerBox)
+            hit = Aimed{{dimension, x, y, z}, std::move(target->name), std::nullopt};
+    }
+    // A large chest has a space between its halves that the crosshair goes through.
+    double const limit = target ? target->distance.value_or(ray->reach) : ray->reach;
+    auto const gap = chestGap(ray->x, ray->y, ray->z, ray->dx, ray->dy, ray->dz, limit, [&](schematic::Point const& cell) {
+        return source.getBlock(BlockPos{cell.x, cell.y, cell.z}).getBlockType().mBlockEntityType == BlockActorType::Chest;
+    });
+    if (!gap) return hit;
+    common::BlockAt const block{dimension, gap->cell.x, gap->cell.y, gap->cell.z};
+    auto const other = common::halfAt(block, gap->half);
+    // Two chests that only stand side by side do not hide a container behind them.
+    if (hit && !serverContents::oneChest(block, other)) return hit;
+    return Aimed{block, source.getBlock(BlockPos{block.x, block.y, block.z}).buildDescriptionName(), other};
 }
 std::string largeChestName(std::string single) {
     static constexpr char const* key = "container.chestDouble";
@@ -110,6 +126,7 @@ std::optional<ui::hud_editor::Box> draw(MinecraftUIRenderContext& context, float
         return std::nullopt;
     }
     if (view.state == State::Waiting) return std::nullopt;
+    if (aimed->between && !serverContents::oneChest(aimed->block, *aimed->between)) return std::nullopt;
     auto title = view.slots == window::largeChest ? largeChestName(std::move(aimed->name)) : std::move(aimed->name);
     return drawWindow(context, width, height, element, std::move(title), view, false);
 }
