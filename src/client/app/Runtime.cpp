@@ -83,6 +83,7 @@
 #include "overlay/WorldOverlay.h"
 #include "ui/SettingsScreen.h"
 #include "settings/SettingsStore.h"
+#include "server/Management.h"
 #include "server/ServerSide.h"
 #include "ll/api/mod/RegisterHelper.h"
 #include "ll/api/io/FileSink.h"
@@ -179,7 +180,7 @@ Feature const features[] = {
     {"Frame timing", started<information::startFrameTiming>, information::stopFrameTiming},
     {"Frame profile diagnostics", started<stages::start>, stages::stop},
     {"Target icons", started<information::startTargetIcons>, information::stopTargetIcons},
-    {"Server side", [] { server::start(); return true; }, server::stop},
+    {"Server side", [] { server::start(); server::management::start(); return true; }, [] { server::management::stop(); server::stop(); }},
     {"Server contents", started<information::serverContents::start>, information::serverContents::stop},
     {"Minimap", started<map::start>, map::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},

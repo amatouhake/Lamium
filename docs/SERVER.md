@@ -34,7 +34,7 @@ whole plan, sharing what players hold included, is L-500 in the backlog.
 
 `src/server` goes into two DLLs: the client's, where it answers for single
 player and for a world this client hosts, and Lamium Server for dedicated
-servers, which adds only `src/server/app` (its entry and config file).
+servers, which adds only `src/server/app` (its entry).
 
 ## On the settings screen
 
@@ -62,8 +62,16 @@ xmake f -P . -a x64 -m release -p windows -y
 xmake build -P . LamiumServer      # -> server/bin/LamiumServer/
 ```
 
-Copy that folder into the server's `mods/`. The first start writes
-`mods/LamiumServer/config/config.json`, read at the start:
+Copy that folder into the server's `mods/`.
+
+## The settings of the server side
+
+The same on a dedicated server and in a world a client hosts (maintainer
+2026-12-23); the settings screen has nothing for them. Only the console and
+where they are kept differ: `mods/LamiumServer/config/config.json`, written at
+the first start, or `lamium/server.json` in the world's own folder, written
+once a setting is changed, so that it stays with the world. Both are read as
+the world starts (`src/server/Management.cpp`).
 
 | Key | Command | Default | Values |
 |---|---|---|---|
@@ -75,8 +83,8 @@ Copy that folder into the server's `mods/`. The first start writes
   means the same everywhere: nobody, operators or everyone (maintainer
   2026-12-23). A feature has one for each action; who may not see something
   may not change it either. No lists of players and no groups.
-- `/lamium` is for operators and the console. Alone it lists the settings;
-  a change holds at once and is saved.
+- `/lamium` is for operators and the console, without cheats. Alone it lists
+  the settings; a change holds at once and is saved.
 - A client that said hello is told again when what its player may use changes,
   also within a second of becoming an operator or stopping to be one.
 - A value out of range is refused by the command and moved into the range
@@ -142,8 +150,6 @@ container.
 
 - When it reaches main.
 - Seen in game: a guest in a hosted world.
-- Where a host changes the settings of a world opened to friends (L-500).
-  Its guests are answered like the host (maintainer 2026-12-23).
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - Lamium Server's release package. CI builds it and keeps the build of each
   run; the release holds only the client yet.

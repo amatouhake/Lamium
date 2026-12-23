@@ -8,7 +8,7 @@ namespace lamium::server {
 // servers (server/xmake.lua). It includes nothing from src/client.
 void start(Options const& options = {});
 void stop();
-// On the server's thread only, while it runs.
+// Management.h reads and changes them, on the server's thread only.
 Options const& options();
 void change(Options const& options);
 // Tells each client that said hello when what it may use has changed: a
