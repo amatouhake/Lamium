@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Look into containers: the space between a large chest's halves (2026-12-23)
+
+L-501, build `f35097fa` of the branch `server-companion-prototype` (DLL
+SHA-256 `bed6a3f4e91f191d7faab1f4aa6b79d8881875b4482cac073851dfa952877639`) on
+1.26.60.05 Dev, and Lamium Server on the local BDS 1.26.60.6. The maintainer,
+all three items of the checklist:
+- Seen, in an own world and on the server: the window stays while the
+  crosshair rests between the halves and crosses them. Between two single
+  chests side by side nothing shows, and each shows its own contents.
+- Noted: the key pressed while a chest or the inventory is open or closing
+  does nothing after it, until pressed again. That is the rule for every key
+  (SETTINGS-KEYMAP.md, "Chord matching"); what to change is open in L-501.
+
 ## Look into containers: crossing a large chest (2026-12-23)
 
 L-501, build `8d712861` of the branch `server-companion-prototype` (DLL
