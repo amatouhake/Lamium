@@ -84,6 +84,9 @@ the world starts (`src/server/Management.cpp`).
   means the same everywhere: nobody, operators or everyone (maintainer
   2026-12-23). A feature has one for each action; who may not see something
   may not change it either. No lists of players and no groups.
+- A feature's settings stand under its name (`containers see`, `containers
+  reach`); one for the whole server side stands alone (`requests` counts
+  every message of a player, whichever feature it is for).
 - `/lamium` is for operators and the console, without cheats. Alone it lists
   the settings, and a setting without a value shows the one it has; a change
   holds at once and is saved.

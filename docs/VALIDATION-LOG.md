@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## A server side setting asked for without a value (2026-12-24)
+
+L-500 and L-501, build `f9f7dcb4` of main (DLL SHA-256
+`25f4b13cc91414fad8a7bda7474929db5ce0bb5018052fff1d5f0636ebfdc5e5`) on
+1.26.60.05 Dev. The maintainer, both items of the checklist, in an own world:
+- Seen: `/lamium containers see`, `/lamium containers reach` and
+  `/lamium requests` without a value show the present one.
+- Seen: from beyond the reach of 8, a large chest aimed at through its seam
+  with a barrel behind reads "Unavailable"; closer, its contents show.
+- On a copy of the local BDS 1.26.60.6 (the agent): the same three on the
+  console.
+
 ## The server side after its review (2026-12-23)
 
 L-500 and L-501, build `21cd49f8` of the branch `server-companion-prototype`
