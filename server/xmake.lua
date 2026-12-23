@@ -28,7 +28,7 @@ target("LamiumServer")
     set_languages("c++20")
     add_rules("@levibuildscript/linkrule")
     add_rules("@levibuildscript/modpacker", {modVersion = lamiumVersion})
-    add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1", "LAMIUM_SERVER_COMPANION")
+    add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
     set_exceptions("none") -- To avoid conflicts with /EHa.
     add_cxflags("/EHa", "/utf-8", "/W4")
     add_cxflags("/EHs", "-Wno-microsoft-cast", "-Wno-invalid-offsetof", "-Wno-pragma-system-header-outside-header",

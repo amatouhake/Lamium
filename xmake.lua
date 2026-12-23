@@ -237,12 +237,6 @@ option("camera_position_probe")
     set_description("Experimental render-only camera translation while Zoom is held")
 option_end()
 
-option("server_companion")
-    set_default(false)
-    set_showmenu(true)
-    set_description("Prototype (docs/SERVER.md): answer the aimed container's contents from the world this client hosts and show them on the target card")
-option_end()
-
 includes("packages/levilamina-client-sdk.lua")
 -- A new SDK (game or LeviLamina version): follow the playbook in
 -- docs/GAME-UPDATES.md; the verified game in src/client/app/Versions.cpp changes last.
@@ -324,10 +318,8 @@ target("Lamium")
     set_languages("c++20")
     set_symbols("debug")
     add_headerfiles("src/**.h")
-    add_files("src/**.cpp|server/**.cpp|client/features/information/ServerContents.cpp")
-    -- Only these read the option, so switching it compiles them alone.
-    add_files("src/server/**.cpp|app/**.cpp", "src/client/features/information/ServerContents.cpp",
-        {defines = has_config("server_companion") and "LAMIUM_SERVER_COMPANION" or nil})
+    -- src/server/app is the entry of Lamium Server (server/xmake.lua).
+    add_files("src/**.cpp|server/app/**.cpp")
     add_includedirs("src/client", "src")
     after_build(function (target)
         local destination = path.join(os.projectdir(), "bin", target:name())

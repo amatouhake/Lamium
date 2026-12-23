@@ -1,4 +1,3 @@
-#ifdef LAMIUM_SERVER_COMPANION
 #include "server/ContainerReader.h"
 #include "server/RequestLimits.h"
 #include "mc/server/ServerPlayer.h"
@@ -58,4 +57,3 @@ common::ContainerReply readContainer(ServerPlayer& player, common::ContainerRequ
     return reply;
 }
 }
-#endif

@@ -1,5 +1,4 @@
 #include "features/information/ServerContents.h"
-#ifdef LAMIUM_SERVER_COMPANION
 #include "app/Runtime.h"
 #include "app/TraceLog.h"
 #include "common/Packets.h"
@@ -11,10 +10,8 @@
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
-#endif
 
 namespace lamium::information::serverContents {
-#ifdef LAMIUM_SERVER_COMPANION
 namespace {
 using Clock = std::chrono::steady_clock;
 constexpr int helloTries = 5;
@@ -142,11 +139,4 @@ bool oneChest(common::BlockAt const& a, common::BlockAt const& b) {
     std::scoped_lock guard(lock);
     return running && query.oneChest(a, b, Clock::now());
 }
-#else
-void start() {}
-void stop() {}
-void frame() {}
-View look(common::BlockAt const&) { return {}; }
-bool oneChest(common::BlockAt const&, common::BlockAt const&) { return false; }
-#endif
 }

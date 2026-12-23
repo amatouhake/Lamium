@@ -4,8 +4,7 @@
 #include <vector>
 namespace lamium::information::serverContents {
 // What a container holds, as Lamium's server side reads it (docs/SERVER.md).
-// Without the server_companion build option, or on a server without it,
-// nothing is sent and the state says so.
+// On a server without it nothing is sent and the state says so.
 enum class State { NoServer, Waiting, Contents, LootNotMade, Unavailable };
 struct Filled {
     int slot = 0, count = 0;

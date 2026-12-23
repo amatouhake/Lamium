@@ -1,5 +1,4 @@
 #include "server/ServerSide.h"
-#ifdef LAMIUM_SERVER_COMPANION
 #include "common/Packets.h"
 #include "server/ContainerReader.h"
 #include "server/RequestLimits.h"
@@ -9,10 +8,8 @@
 #include "mc/server/ServerPlayer.h"
 #include "mc/legacy/ActorUniqueID.h"
 #include <atomic>
-#endif
 
 namespace lamium::server {
-#ifdef LAMIUM_SERVER_COMPANION
 namespace {
 std::atomic<bool> running{false};
 Options active; // Written by start() before `running`, read after it.
@@ -75,8 +72,4 @@ void start(Options const& options) {
     running = true;
 }
 void stop() { running = false; forget = true; }
-#else
-void start(Options const&) {}
-void stop() {}
-#endif
 }
