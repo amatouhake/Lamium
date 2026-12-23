@@ -12,7 +12,6 @@ inline bool toggleAction(Settings& value, Action action) {
     case Action::TargetInfo: field = &value.information.target; break;
     case Action::TargetDetails: field = &value.information.targetStates; break;
     case Action::TargetBlockData: field = &value.information.targetBlockData; break;
-    case Action::TargetContents: field = &value.information.targetContents; break;
     case Action::TargetPosition: field = &value.information.targetCoordinates; break;
     case Action::TargetMeasure: field = &value.information.targetMeasure; break;
     case Action::InfoHud: field = &value.information.hud; break;

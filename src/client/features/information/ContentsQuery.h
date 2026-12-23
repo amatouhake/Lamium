@@ -1,14 +1,11 @@
 #pragma once
 #include "common/Messages.h"
-#include <algorithm>
 #include <chrono>
 #include <optional>
-#include <string>
 #include <utility>
-#include <vector>
 
 namespace lamium::information {
-// When the card asks the server side for the aimed container's contents and
+// When the container view asks the server side for the aimed container's contents and
 // which answer it may show. Pure; ServerContents.cpp sends and receives.
 class ContentsQuery {
 public:
@@ -55,21 +52,4 @@ private:
     Time answered{};
     std::uint32_t lastId = 0;
 };
-struct ContentsTotal {
-    common::ContainerItem item; // Its count is unused; `count` is the sum.
-    int count = 0;
-};
-// Equal items as one line, the most first; ties keep the slot order.
-inline std::vector<ContentsTotal> contentsTotals(std::vector<common::ContainerItem> const& items) {
-    std::vector<ContentsTotal> totals;
-    for (auto const& item : items) {
-        auto same = std::find_if(totals.begin(), totals.end(), [&](auto const& total) {
-            return total.item.name == item.name && total.item.aux == item.aux; // A picture shows no given name.
-        });
-        if (same == totals.end()) same = totals.insert(totals.end(), {item, 0});
-        same->count += item.count;
-    }
-    std::stable_sort(totals.begin(), totals.end(), [](auto const& a, auto const& b) { return a.count > b.count; });
-    return totals;
-}
 }

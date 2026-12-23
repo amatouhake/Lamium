@@ -21,7 +21,7 @@ inline Options normalized(Options options) {
     };
     Options const defaults;
     options.version = defaults.version;
-    options.containerReach = within(options.containerReach, 1, 64, defaults.containerReach);
+    options.containerReach = within(options.containerReach, 1, common::farthestContainerReach, defaults.containerReach);
     options.requestsPerSecond = within(options.requestsPerSecond, 1, 20, defaults.requestsPerSecond);
     return options;
 }

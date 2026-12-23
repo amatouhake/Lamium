@@ -6,8 +6,8 @@ branch `server-companion-prototype`, built only with
 `--server_companion=y`; seen working in single player and on a local
 dedicated server (2026-12-23), not adopted and in no release.**
 The prototype is finished (maintainer, 2026-12-23): seeing a container's
-contents looks well worth a server side; what is under Open is decided when it
-is built for real. What was checked: [VALIDATION.md](VALIDATION.md).
+contents looks well worth a server side; its real form is built here (L-501),
+and what is under Open is decided with the adoption. What was checked: [VALIDATION.md](VALIDATION.md).
 The first audience is a small server of friends (maintainer, 2026-12-23); the
 whole plan, sharing what players hold included, is L-500 in the backlog.
 
@@ -72,54 +72,46 @@ unknown packet, never misread bytes.
 | `lamium:hello_to_server` | server | Protocol number |
 | `lamium:hello_to_client` | client | Protocol number, features it serves |
 | `lamium:container_request` | server | Request id, dimension, position |
-| `lamium:container_reply` | client | Request id, status, slots, filled slots' items |
+| `lamium:container_reply` | client | Request id, status, slots, the filled slots' numbers and items |
 
 ## Container contents
 
-Aiming at a chest, barrel or shulker box adds its contents to the target
-card: a row with the filled and total slots, and under it each kind of item
-as its picture with the sum, the most first, nine to a line
-([mockup](demos/container-contents.html), A). Why sums by kind: what is in it
-and how much is the question, and it stays small enough to keep clear of the
-crosshair, where the real slots of a large chest would not.
+"Look into containers" (L-501): while its key is held, the chest, barrel or
+shulker box under the crosshair shows its contents in the look of the
+game's own chest window, each item in its slot
+([mockup](demos/container-look.html)). It is looked at on purpose, so it is
+no part of the always visible target card, and it is faster than opening the
+container.
 
-- "Container contents" under Target info, on by default, with a key of its
-  own. Off, the server side is not asked. The contents are part of the card:
-  with Target info off there are none.
-- Sums are whole numbers, also past 999 (a full large chest is 3456), the
-  four digits drawn smaller. Items that differ only by a given name add up,
-  since a picture shows no name.
-- Kinds that do not fit the screen under the card's other rows are counted
-  in the last place ("+7"). An item the client does not know has a frame in
-  place of its picture.
-
+- A key and no switch, as the player list has; the key starts unbound.
+- A HUD layout element, on the right of the crosshair at 100 %. Until it is
+  moved its left edge keeps 12 units to the crosshair at any size
+  (`Anchor::BesideCrosshair`); a drop gives it an ordinary anchor. It has no
+  Look or Contents: it is the game's window.
+- Title: the block's name, "Large Chest" for both halves of one. A name given
+  to the container is not shown.
+- A container whose loot is not made yet, and one out of reach, say so in one
+  line in place of the slots.
+- An item the client does not know has a frame in place of its picture.
+- Where the server has no Lamium Server, a press on a container shows a
+  notice, once a press.
 - The client asks when the aimed block changes and again each second; an
   answer older than three seconds is dropped, and so is one for another
   block or world (`ContentsQuery.h`).
 - The server side answers within 8 blocks of the player's body, five
   requests a second with bursts of eight (`RequestLimits.h`); a dedicated
   server's owner can change both.
-- A container whose loot is not made yet says so. Reading it would have to
-  decide the loot, which is a change to the world.
+- Loot that is not made yet is not read: that would have to decide it, which
+  is a change to the world.
 - An ender chest is left out: its items belong to a player.
-- Out of reach reads "Unavailable". Without a server side there is no row.
 
 ## Open
 
 - Whether it is adopted, and then whether it grows on main behind the build
   option or on a branch.
 - Seen in game: a guest in a hosted world.
-- How the contents show ([mockup](demos/container-look.html), L-501). The
-  target card is the wrong home: it is always on the screen, so it must stay
-  small and out of the way, while the contents are looked at on purpose
-  (maintainer, 2026-12-23). They become a feature of their own, shown
-  large while a key is held, faster than opening the container: the chest's
-  own window right of the crosshair, a HUD layout element. To decide: its
-  first size, the name, the key and what stays on the card. Real slots need each item's slot in the reply,
-  which lists only the filled ones in order.
-- The settings row shows also in a build without `--server_companion=y`, and
-  says nothing where the server has no Lamium Server. FEATURES.md, which says
-  contents are never shown, changes with the adoption.
+- The settings row and the layout element show also in a build without
+  `--server_companion=y`, where the key only gives the notice.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - DESIGN.md's "Client-side only", which adoption would reword.
 - Lamium Server's release package, its CI build and its place in the game

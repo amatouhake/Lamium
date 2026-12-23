@@ -15,7 +15,7 @@
     <h1>コンテナをのぞく: キーを押している間だけ、チェストの画面で中身を見せる</h1>
     <p class="lk-lede">照準先のコンテナの中身を、開けずに素早く確かめるための表示です。キーを押している間だけ出し、離すとすぐ消えます。「今」はサーバーサイドの試作（照準先カードの中に種類ごとの合計）です。
       アイテムの絵は仮のものです（ゲームの絵は入れません）。画面は 1920×1080 のときの大きさです。</p>
-    <p class="lk-meta">L-501 · 2026-12-23 · 決定: チェストの画面と同じ見た目、照準の右、HUD レイアウトで動かせる · 残り: 大きさ、カード、名前、キー、知らせ</p>
+    <p class="lk-meta">L-501 · 2026-12-23 · 決定: チェストの画面と同じ見た目、照準の右、HUD レイアウトで動かせる · このブランチで実装</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
@@ -29,13 +29,11 @@
       <li>チェストの画面と同じ見た目で、照準のすぐ右に出す。HUD レイアウトの要素で、位置と大きさを変えられる。</li>
       <li>今の決まりから: 頼んだときだけ出る表示なので、「プレイヤー一覧」と同じくスイッチは持たず、キーを押している間だけ出す。</li>
     </ul>
-    <b>確認したいこと（かっこ内は提案）</b>
     <ul>
-      <li>最初の大きさ（100%。ゲームのチェストの画面と同じ大きさ）。</li>
-      <li>照準先カードの「コンテナの中身」（消す）。</li>
-      <li>名前（「コンテナをのぞく」）。</li>
-      <li>最初のキー（未割り当て）。</li>
-      <li>サーバー側に Lamium が無いときに押したら（短い知らせを出す）。</li>
+      <li>最初の大きさは 100%（ゲームのチェストの画面と同じ大きさ）。</li>
+      <li>照準先カードの「コンテナの中身」は消す。</li>
+      <li>名前は「コンテナをのぞく」。最初のキーは未割り当て。</li>
+      <li>サーバー側に Lamium が無いときに押したら、短い知らせを出す。</li>
     </ul>
   </section>
 </main>
@@ -63,6 +61,9 @@ const NAMES = {
   large: Lamium.text(['Large Chest', 'ラージチェスト', '大型箱子', '大型儲物箱']),
   barrel: Lamium.text(['Barrel', '樽', '木桶', '木桶']),
 };
+// The prototype's row and card line, kept here since the feature replaced them.
+const CARD_ROW = {"kind":"option","id":"information.targetContents","name":["Container contents","コンテナの中身","容器内容物","容器內容物"],"help":["What is in the chest, barrel or shulker box under the crosshair, without opening it: each kind of item with its total. Works in your own worlds and on servers with Lamium Server.","照準先のチェスト、樽、シュルカーボックスの中身を、開けずに表示します。アイテムの種類ごとに合計の数が出ます。自分のワールドと、Lamium Server が入ったサーバーで使えます。","不打开即可显示准星所指的箱子、木桶或潜影盒里的物品，每种物品显示总数。可在自己的世界和装有 Lamium Server 的服务器上使用。","不必開啟即可顯示準心所指的儲物箱、木桶或界伏蚌盒裡的物品，每種物品顯示總數。可在自己的世界和裝有 Lamium Server 的伺服器上使用。"],"control":{"type":"switch","on":true},"keys":[],"child":true};
+const CARD_LINE = Lamium.text(["Contents", "中身", "内容物", "內容物"]);
 const NO_SERVER = Lamium.text(['This server has no Lamium Server', 'このサーバーには Lamium Server がありません', '此服务器没有 Lamium Server', '此伺服器沒有 Lamium Server']);
 // [slot, kind, count]
 const CASES = {
@@ -106,7 +107,7 @@ function world(stage) {
 function card(stage, prototype) {
   const c = now(), rows = [], t = c.stacks ? totals(c) : [];
   if (prototype && !c.noServer)
-    rows.push({ label: Lamium.t('target.contents'), value: c.status ? c.status() : `${c.stacks.length} / ${c.slots}` });
+    rows.push({ label: Lamium.pick(CARD_LINE), value: c.status ? c.status() : `${c.stacks.length} / ${c.slots}` });
   const body = prototype && t.length ? { w: Math.min(9, t.length) * 20, h: Math.ceil(t.length / 9) * 20,
     draw: (p, x, y) => Lamium.hudSlots(p, x, y, 9, t.length, t, { frames: false }) } : null;
   const id = { chest: 'chest', large: 'chest', barrel: 'barrel' }[c.block];
@@ -168,22 +169,18 @@ const PLACES = [
   { title: '左端へ動かした例', draw: (s) => editor(s, moved, Lamium.pick(FEATURE.name)),
     note: '動かしたあとは、ほかの HUD と同じく近い画面の端を基準に置かれます。リセットで照準の右に戻ります。' },
 ];
-const FEATURE = {
-  kind: 'feature', id: 'lookInside', name: Lamium.text(['Look into containers', 'コンテナをのぞく', '查看容器内部', '查看容器內部']),
-  help: Lamium.text([
-    'While the key is held, show what is in the chest, barrel or shulker box under the crosshair without opening it. Works in your own worlds and on servers with Lamium Server.',
-    'キーを押している間、照準先のチェスト・樽・シュルカーボックスの中身を、開けずに表示します。自分のワールドと、Lamium Server を入れたサーバーで使えます。',
-    '按住按键时，无需打开即可显示准星所指的箱子、木桶或潜影盒里的物品。可在自己的世界和装有 Lamium Server 的服务器上使用。',
-    '按住按鍵時，不必開啟即可顯示準星所指的儲物箱、木桶或界伏盒裡的物品。可在自己的世界和裝有 Lamium Server 的伺服器上使用。']),
-  children: 1, keys: [], // No switch: it shows only on request (DESIGN.md), as the player list.
-};
+const FEATURE = Lamium.rows.find(Lamium.rows('section.hud'), 'lookInside'); // Built: the row is today's.
 // Scrolled so that Target info's rows are in view.
 const FIRST = Lamium.rows('section.hud').filter((r) => !r.child).findIndex((r) => r.id === 'targetInfo');
+function cardRows() {
+  const rows = Lamium.rows('section.hud');
+  Lamium.rows.remove(rows, 'lookInside');
+  Lamium.rows.insertAfter(rows, 'information.targetBlockData', CARD_ROW);
+  return rows;
+}
 function proposalRows() {
   const rows = Lamium.rows('section.hud');
-  Lamium.rows.remove(rows, 'information.targetContents');
-  const link = { ...Lamium.rows.find(rows, 'link.playerList'), id: 'link.lookInside' };
-  Lamium.rows.insertAfter(rows, 'targetInfo', FEATURE, link);
+  Lamium.rows.change(rows, 'lookInside', {});
   return rows;
 }
 function controls() {
@@ -201,8 +198,8 @@ function draw() {
     Lamium.page.compare(document.getElementById(id),
       views.map((v) => ({ kind: v.kind || 'proposal', title: v.title, note: v.note, ...SCREENS[state.gui], draw: v.draw })));
   Lamium.page.compare(document.getElementById('settings'), [
-    { kind: 'today', title: '今（試作）: 「照準先の情報」の中の 1 行', note: 'カードの一部なので、「照準先の情報」を切ると中身も見られません。',
-      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetContents' }) },
+    { kind: 'today', title: '試作のとき: 「照準先の情報」の中の 1 行', note: 'カードの一部なので、「照準先の情報」を切ると中身も見られません。',
+      draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetContents', rows: cardRows() }) },
     { kind: 'proposal', title: '独立した機能として、すぐ下に', note: '「プレイヤー一覧」と同じく、スイッチは無くキーだけです。「照準先の情報」を切っていても使えます。キーは未割り当てで描いています。',
       draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['lookInside'], first: FIRST, selected: 'lookInside', rows: proposalRows() }) },
   ]);

@@ -12,13 +12,16 @@ namespace lamium::ui {
 // Elements are info lines, target, status, toast and the zoom magnification.
 // The debug view is not an element: it is fixed to the screen edges. Pure
 // math; InfoHud draws. Append new ids: they index saved boxes.
-enum class HudElementId { Info, Target, Status, Toast, Magnification, Durability, Minimap, Schematic, PlayerList, Inventory, UsedSlots, StatusEffects, Chat, PaperDoll, Scoreboard, BossBars };
+enum class HudElementId { Info, Target, Status, Toast, Magnification, Durability, Minimap, Schematic, PlayerList, Inventory, UsedSlots, StatusEffects, Chat, PaperDoll, Scoreboard, BossBars, Container };
 // How many elements there are: arrays indexed by HudElementId take their size from here.
-inline constexpr size_t hudElementCount = static_cast<size_t>(HudElementId::BossBars) + 1;
+inline constexpr size_t hudElementCount = static_cast<size_t>(HudElementId::Container) + 1;
 enum class Anchor {
     TopLeft, TopCenter, TopRight,
     MiddleLeft, Center, MiddleRight,
     BottomLeft, BottomCenter, BottomRight,
+    // Its left edge hangs from the screen's middle, so it keeps its gap to the crosshair at any size (L-501).
+    // Only a default: a drop or a snap gives one of the nine above.
+    BesideCrosshair,
 };
 struct AnchorFactors { float x, y; };
 inline constexpr AnchorFactors anchorFactors(Anchor anchor) {
@@ -27,12 +30,17 @@ inline constexpr AnchorFactors anchorFactors(Anchor anchor) {
     case Anchor::TopCenter: return {.5f, 0};
     case Anchor::TopRight: return {1, 0};
     case Anchor::MiddleLeft: return {0, .5f};
-    case Anchor::Center: return {.5f, .5f};
+    case Anchor::Center:
+    case Anchor::BesideCrosshair: return {.5f, .5f};
     case Anchor::MiddleRight: return {1, .5f};
     case Anchor::BottomLeft: return {0, 1};
     case Anchor::BottomCenter: return {.5f, 1};
     default: return {1, 1};
     }
+}
+// The point of the element that sits there: the same share of its size, but for the one beside the crosshair.
+inline constexpr AnchorFactors elementFactors(Anchor anchor) {
+    return anchor == Anchor::BesideCrosshair ? AnchorFactors{0, .5f} : anchorFactors(anchor);
 }
 // Line: a background behind each line (Info, Status and the player list; L-98, L-128). Append: saved as ints.
 enum class ElementBackground { None, Card, Line };
@@ -78,7 +86,7 @@ inline float stepHudScale(float scale, int direction) {
 inline constexpr bool hudConditional(HudElementId id) {
     return id == HudElementId::Target || id == HudElementId::Status || id == HudElementId::Toast
         || id == HudElementId::Magnification || id == HudElementId::Schematic || id == HudElementId::PlayerList
-        || id == HudElementId::Scoreboard || id == HudElementId::BossBars;
+        || id == HudElementId::Scoreboard || id == HudElementId::BossBars || id == HudElementId::Container;
 }
 // Drawn by the game and only moved by Lamium (L-174, L-309): the editor
 // frames them in another color and offers position and scale but no look
@@ -132,6 +140,8 @@ inline constexpr HudElement defaultHudElement(HudElementId id) {
     case HudElementId::Scoreboard: return {Anchor::MiddleRight, 0, 0, 100, ElementBackground::None, true};
     // The game's own place on desktop UI: top center, its grid 2 units down (L-323).
     case HudElementId::BossBars: return {Anchor::TopCenter, 0, 2, 100, ElementBackground::None, true};
+    // Right of the crosshair, clear of it (docs/demos/container-look.html).
+    case HudElementId::Container: return {Anchor::BesideCrosshair, 12, 0, 100, ElementBackground::None, false};
     // Above the armor and absorption rows over the hotbar.
     default: return {Anchor::BottomCenter, 0, -72, 100, ElementBackground::Card, false};
     }
@@ -153,6 +163,7 @@ inline constexpr std::string_view hudElementKey(HudElementId id) {
     case HudElementId::PaperDoll: return "paperDoll";
     case HudElementId::Scoreboard: return "scoreboard";
     case HudElementId::BossBars: return "bossBars";
+    case HudElementId::Container: return "container";
     default: return "toast";
     }
 }
@@ -179,11 +190,11 @@ inline ElementPlacement placeElement(float screenW, float screenH, float elemW, 
                                      HudElement const& element) {
     if (!std::isfinite(screenW) || !std::isfinite(screenH) || screenW <= 0 || screenH <= 0
         || !std::isfinite(elemW) || !std::isfinite(elemH) || elemW < 0 || elemH < 0) return {};
-    auto factors = anchorFactors(element.anchor);
+    auto factors = anchorFactors(element.anchor), own = elementFactors(element.anchor);
     float dx = std::isfinite(element.dx) ? element.dx : 0;
     float dy = std::isfinite(element.dy) ? element.dy : 0;
-    return {placeAxis(anchorOrigin(screenW, elemW, factors.x), dx, elemW, screenW, factors.x),
-            placeAxis(anchorOrigin(screenH, elemH, factors.y), dy, elemH, screenH, factors.y)};
+    return {placeAxis(screenW * factors.x - elemW * own.x, dx, elemW, screenW, factors.x),
+            placeAxis(screenH * factors.y - elemH * own.y, dy, elemH, screenH, factors.y)};
 }
 // 0 start, 1 middle, 2 end along one axis. The nearer screen edge holds the
 // element, so it grows away from that edge; only an element whose gaps to

@@ -128,7 +128,7 @@ the block's own states and a mob's further details; "Block entity data" adds
 what its block entity stores: a sign's text, a note block's pitch and
 instrument, a lectern's book and page, a banner's patterns. "Distance"
 adds how far the target is from your eye; a field inside another reads
-"Field > Part", and a container's contents are never shown (the game keeps
+"Field > Part", and a container's contents are never among them (the game keeps
 only the copy the world loaded with). Each of these rows has a key that
 switches it. A mob shows whether it is a baby and an adult animal whether
 feeding put it in love; a breeding cooldown cannot be told apart, and the
@@ -137,6 +137,11 @@ the water or lava you aim at instead of looking through it; a schematic's
 water shows either way. The card looks for a target up to its Range,
 or as far as the game draws with "Up to the render distance", which costs more
 while you look across open ground.
+
+### Look into containers
+
+Needs Lamium's server side, a prototype so far: [SERVER.md](SERVER.md)
+"Container contents".
 
 ### Player list
 

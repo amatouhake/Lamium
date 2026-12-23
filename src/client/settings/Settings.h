@@ -191,6 +191,7 @@ struct Settings {
         ui::HudElement minimap = ui::defaultHudElement(ui::HudElementId::Minimap);
         ui::HudElement schematic = ui::defaultHudElement(ui::HudElementId::Schematic);
         ui::HudElement playerList = ui::defaultHudElement(ui::HudElementId::PlayerList);
+        ui::HudElement container = ui::defaultHudElement(ui::HudElementId::Container);
         ui::HudElement inventory = ui::defaultHudElement(ui::HudElementId::Inventory);
         ui::HudElement usedSlots = ui::defaultHudElement(ui::HudElementId::UsedSlots);
         ui::HudElement chat = ui::defaultHudElement(ui::HudElementId::Chat);
@@ -369,7 +370,6 @@ struct Settings {
         bool targetFullRange = false; // Up to the render distance instead (L-308)
         bool targetStates = false; // Other details: states and mob rows
         bool targetBlockData = true; // What the block entity stores (L-395)
-        bool targetContents = true; // The aimed container's items, from the server side (docs/SERVER.md)
         bool targetCoordinates = false;
         bool targetMeasure = false; // The distance to the target (L-308)
         bool targetSchematic = true; // Ghosts and schematic differences on the card
@@ -543,7 +543,8 @@ struct Settings {
             element.dy = std::clamp(element.dy, -ui::hudOffsetLimit, ui::hudOffsetLimit);
             if (!std::isfinite(element.scale)) element.scale = defaultValue.scale;
             element.scale = std::clamp(element.scale, ui::hudScaleMin, ui::hudScaleMax);
-            if (static_cast<unsigned>(element.anchor) > 8) element.anchor = defaultValue.anchor;
+            // Beside the crosshair only for the element that starts there.
+            if (static_cast<unsigned>(element.anchor) > 8 && element.anchor != defaultValue.anchor) element.anchor = defaultValue.anchor;
             if (static_cast<unsigned>(element.background) > (lines ? 2u : 1u)) element.background = defaultValue.background;
         };
         normalizeElement(hud.info, ui::defaultHudElement(ui::HudElementId::Info), true);
@@ -555,6 +556,8 @@ struct Settings {
         normalizeElement(hud.minimap, ui::defaultHudElement(ui::HudElementId::Minimap));
         normalizeElement(hud.schematic, ui::defaultHudElement(ui::HudElementId::Schematic));
         normalizeElement(hud.playerList, ui::defaultHudElement(ui::HudElementId::PlayerList), true);
+        normalizeElement(hud.container, ui::defaultHudElement(ui::HudElementId::Container));
+        hud.container.background = ui::ElementBackground::None;
         normalizeElement(hud.inventory, ui::defaultHudElement(ui::HudElementId::Inventory));
         normalizeElement(hud.usedSlots, ui::defaultHudElement(ui::HudElementId::UsedSlots));
         normalizeElement(hud.chat, ui::defaultHudElement(ui::HudElementId::Chat));

@@ -9,7 +9,6 @@
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
 #include <atomic>
-#include <format>
 #include <mutex>
 #include <unordered_map>
 #endif
@@ -36,7 +35,7 @@ void forget() {
     hellos = 0;
     icons.clear();
 }
-// The item as binary NBT, which the card draws its icon from.
+// The item as binary NBT, which its picture is drawn from.
 std::string const& itemData(common::ContainerItem const& item) {
     auto [found, fresh] = icons.try_emplace(recipes::itemKey(item.name, item.aux));
     if (fresh) {
@@ -103,38 +102,46 @@ void frame() {
         common::HelloToServer{common::encode(common::Hello{})}.sendToServer();
     } catch (...) { traceLog(problems, 20, "Server contents: the hello could not be sent"); }
 }
-void append(TargetInfo& target, int dimension, int x, int y, int z) {
-    if (!running) return;
+View look(common::BlockAt const& block) {
+    View view;
+    if (!running) return view;
     try {
-        common::BlockAt const block{dimension, x, y, z};
+        if (!common::HelloToServer::canSendToServer()) return view;
         std::optional<common::ContainerRequest> request;
         std::optional<common::ContainerReply> reply;
         {
             std::scoped_lock guard(lock);
-            if (!server || !(server->features & common::containerContentsFeature)
-                || !common::ContainerRequestPacket::canSendToServer())
-                return;
+            if (!server) {
+                if (hellos < helloTries) view.state = State::Waiting;
+                return view;
+            }
+            // Its owner has switched the feature off.
+            view.state = State::Unavailable;
+            if (!(server->features & common::containerContentsFeature) || !common::ContainerRequestPacket::canSendToServer())
+                return view;
+            view.state = State::Waiting;
             auto const now = Clock::now();
             request = query.ask(block, now);
             if (auto const* shown = query.shown(block, now)) reply = *shown;
         }
+        // Sent without the lock: in single player the answer may come at once.
         if (request) common::ContainerRequestPacket{common::encode(*request)}.sendToServer();
-        if (!reply) return;
-        auto add = [&](std::string value, bool valueIsKey) {
-            target.details.push_back({"target.contents", std::move(value), valueIsKey, {}, DetailKind::Contents});
-        };
-        if (reply->status != common::ContainerStatus::Contents)
-            return add(reply->status == common::ContainerStatus::LootNotMade ? "target.contentsLoot" : "unavailable", true);
-        add(std::format("{} / {}", reply->items.size(), reply->slots), false);
+        if (!reply) return view;
+        view.slots = reply->slots;
+        if (reply->status != common::ContainerStatus::Contents) {
+            view.state = reply->status == common::ContainerStatus::LootNotMade ? State::LootNotMade : State::Unavailable;
+            return view;
+        }
         std::scoped_lock guard(lock);
-        for (auto const& total : contentsTotals(reply->items))
-            target.contents.push_back({itemData(total.item), total.count});
+        for (auto const& item : reply->items) view.items.push_back({item.slot, item.count, itemData(item)});
+        view.state = State::Contents;
     } catch (...) { traceLog(problems, 20, "Server contents: the contents could not be read"); }
+    return view;
 }
 #else
 void start() {}
 void stop() {}
 void frame() {}
-void append(TargetInfo&, int, int, int, int) {}
+View look(common::BlockAt const&) { return {}; }
 #endif
 }

@@ -1,4 +1,6 @@
 #include "features/information/InfoHud.h"
+#include "features/information/ContainerLook.h"
+#include "common/Messages.h"
 #include "app/PlayerEye.h"
 #include "features/recipes/RecipeState.h"
 #include "features/camera/FreeCameraHide.h"
@@ -238,13 +240,11 @@ void slotCount(MinecraftUIRenderContext& context, offhand::Box icon, float unit,
     if (opacity <= 0) return;
     auto const& handle = context.mClient.getMinecraftGame_DEPRECATED().getFontRepository()->getFontFromFontType("default");
     Bedrock::NotNullNonOwnerPtr<FontHandle const> const fontRef{Bedrock::NonOwnerPointer<FontHandle const>{handle}};
-    std::string text = std::to_string(count);
-    // A container's sum can have four digits, drawn smaller to stay in the cell; a stack's count never has.
-    float const right = icon.x + 17 * unit, bottom = icon.y + 18 * unit;
-    if (text.size() > 3) unit *= .75f;
     TextMeasureData const textData{unit, 0.0f, false, false, false, ::ui::TextAlignment::Right};
     CaretMeasureData const caret{-1, false};
+    std::string text = std::to_string(count);
     glm::vec2 size = context.getMeasureStrategy().measureText(fontRef, text, 1000, 1000, textData, caret).mSize;
+    float right = icon.x + 17 * unit, bottom = icon.y + 18 * unit;
     auto draw = [&](float offset, mce::Color const& color) {
         context.drawText(ui::fontOf(handle), RectangleArea{right - size.x + offset, right + offset,
                          bottom - size.y + offset, bottom + offset}, std::string(text), color, 1.0f,
@@ -738,18 +738,12 @@ std::optional<ui::hud_editor::Box> drawTargetCard(MinecraftUIRenderContext& cont
     CardOptions options;
     options.details = settings.targetStates;
     options.blockData = settings.targetBlockData;
-    options.contents = settings.targetContents;
     options.coordinates = settings.targetCoordinates;
     options.distance = settings.targetMeasure;
     options.health = settings.targetHealth == 1 ? Meter::Bar : settings.targetHealth == 2 ? Meter::Number : Meter::Hearts;
     options.armor = settings.targetArmor == 1 ? Meter::Bar : settings.targetArmor == 2 ? Meter::Number : Meter::Icons;
     options.growth = settings.targetGrowth == 1 ? Meter::Number : Meter::Bar;
     int capacity = std::max(0, static_cast<int>((height - 40) / rowH));
-    // A container's items by kind (docs/SERVER.md): cells of the inventory grid's size, without its frames. The
-    // rows leave them at least one line.
-    float const cell = inventoryHud::slotSize * z;
-    int const kinds = settings.targetContents ? static_cast<int>(target.contents.size()) : 0;
-    if (kinds > 0) capacity = std::max(1, capacity - static_cast<int>(std::ceil(cell / rowH)));
     auto rows = cardRows(target, options, static_cast<size_t>(capacity));
     ItemStack rebuilt;
     auto const* stack = settings.targetIcon ? iconStack(target, rebuilt) : nullptr;
@@ -824,10 +818,7 @@ std::optional<ui::hud_editor::Box> drawTargetCard(MinecraftUIRenderContext& cont
     auto rowHeight = [&](size_t i) { return heightOf(rows[i]) + (linesOf(i) - 1) * lineH; };
     float rowsH = 0;
     for (size_t i = 0; i < rows.size(); ++i) rowsH += rowHeight(i);
-    auto const grid = contentsGrid(!rows.empty() && rows.back().contents ? kinds : 0,
-                                   std::max(1, static_cast<int>((height - 40 - rowsH) / cell)));
-    boxW = std::max(boxW, grid.columns * cell + 2 * padX);
-    float boxH = headerH + (rows.empty() ? 0 : 3 * z + rowsH) + grid.lines * cell + 2 * padY;
+    float boxH = headerH + (rows.empty() ? 0 : 3 * z + rowsH) + 2 * padY;
     auto placement = ui::placeElement(width, height, boxW, boxH, element);
     ui::hud_editor::Box finalBox{placement.x, placement.y, boxW, boxH};
     if (measureOnly) return finalBox;
@@ -912,26 +903,6 @@ std::optional<ui::hud_editor::Box> drawTargetCard(MinecraftUIRenderContext& cont
         for (size_t line = 1; line < valueLines[i].size(); ++line)
             ui::labelScaled(context, valueX, y + static_cast<float>(line) * lineH, left + contentW - valueX + 2,
                             valueLines[i][line], tz, color, ui::Align::Left, element.shadow);
-    }
-    if (grid.lines > 0) {
-        std::vector<inspection::render::IconAt> icons;
-        std::vector<offhand::Box> places;
-        for (int i = 0; i < grid.shown; ++i) {
-            // Whole GUI units, as in the inventory grid.
-            float const x = left + (i % grid.columns) * cell, cellY = y + static_cast<float>(i / grid.columns) * cell;
-            offhand::Box const place{std::round(x + 2 * z), std::round(cellY + 2 * z), 16 * z, 16 * z};
-            places.push_back(place);
-            // An item this client does not know has a frame in place of its picture.
-            if (auto const* item = schematic::items::iconStack(target.contents[static_cast<size_t>(i)].stack))
-                icons.push_back({item, place.x, place.y, z});
-            else ui::frame(context, place.x, place.y, place.w, place.h, ui::palette::keyEdge);
-        }
-        inspection::render::drawItemIcons(context, icons, 17);
-        for (size_t i = 0; i < places.size(); ++i)
-            if (target.contents[i].count > 1) slotCount(context, places[i], z, target.contents[i].count);
-        if (grid.hidden > 0)
-            ui::labelScaled(context, left + (grid.columns - 1) * cell, y + (grid.lines - 1) * cell + (cell - 10 * z) / 2, cell,
-                            "+" + std::to_string(grid.hidden), z, ui::palette::faint, ui::Align::Center, element.shadow);
     }
     context.flushText(0, std::nullopt);
     return finalBox;
@@ -1794,7 +1765,15 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
     // over everything (L-128); the card waits while the list is held.
     bool listHeld = !preview && playerList::held();
     HUD_TRACE(3);
-    auto drawList = [&] {
+    auto drawHeld = [&] {
+        if (!skipped(ui::HudElementId::Container)) {
+            Measuring measuring{preview, ui::HudElementId::Container};
+            Fading fading{preview, ui::HudElementId::Container};
+            if (preview) box(ui::HudElementId::Container) = containerLook::drawSample(context, width, height, hud.container, measureOnly);
+            else if (containerLook::held())
+                box(ui::HudElementId::Container) = containerLook::draw(context, width, height, hud.container,
+                                                                       viewRay(common::farthestContainerReach));
+        }
         Measuring measuring{preview, ui::HudElementId::PlayerList};
         Fading fading{preview, ui::HudElementId::PlayerList};
         if ((preview || listHeld) && !skipped(ui::HudElementId::PlayerList))
@@ -1825,7 +1804,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
         {
             LAMIUM_STAGE(TargetRead);
             cardTarget = collectTargetInfo(context.mClient, true, targetRay, settings.targetSchematic, settings.targetLiquids,
-                                           cardDetails, settings.targetContents);
+                                           cardDetails);
         }
         if (!cardTarget && preview) {
             TargetInfo sample{ui::translated("feature.targetInfo"), "minecraft:grass_block"};
@@ -1931,7 +1910,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
         }
     }
     HUD_TRACE(8);
-    if (skipped(ui::HudElementId::Info) || (!preview && (!settings.hud || (settings.debug && settings.debugHideHud)))) { drawList(); return boxes; }
+    if (skipped(ui::HudElementId::Info) || (!preview && (!settings.hud || (settings.debug && settings.debugHideHud)))) { drawHeld(); return boxes; }
     PlayerInfoRequest request;
     request.coordinates = settings.coordinates || settings.scaledCoordinates || settings.block || settings.chunk
         || settings.slimeChunk || settings.speed || settings.horizontalSpeed || settings.verticalSpeed;
@@ -1945,7 +1924,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
     request.difficulty = settings.difficulty;
     request.sprinting = settings.sprinting;
     auto info = [&] { LAMIUM_STAGE(InfoRead); return collectPlayerInfo(context.mClient, request, cameraPose(context.mClient)); }();
-    if (!info.present) { drawList(); return boxes; }
+    if (!info.present) { drawHeld(); return boxes; }
     auto timing = (settings.fps || settings.frameTime) ? frameStatistics() : std::optional<FrameStatistics>{};
     auto ping = settings.ping ? connectionPing(context.mClient) : std::optional<std::int64_t>{};
     bool anySpeed = settings.speed || settings.horizontalSpeed || settings.verticalSpeed;
@@ -1980,7 +1959,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
         Fading fading{preview, ui::HudElementId::Info};
         box(ui::HudElementId::Info) = drawElement(context, width, height, hud.info, lines, runtime.ui.hudRowHeight);
     }
-    drawList();
+    drawHeld();
     return boxes;
 }
 void forgetEffectRows() { shownEffects.clear(); }

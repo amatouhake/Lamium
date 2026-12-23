@@ -15,6 +15,7 @@ inline constexpr std::uint32_t containerContentsFeature = 1u << 0;
 // How far from the player's body a container may be read, in blocks, unless
 // the server's owner says otherwise.
 inline constexpr float containerReach = 8;
+inline constexpr float farthestContainerReach = 64; // The most the owner may set
 inline constexpr std::size_t maxSlots = 54, maxName = 256, maxCustomName = 128;
 inline constexpr std::size_t maxMessage = 32 * 1024;
 
@@ -72,6 +73,7 @@ enum class ContainerStatus : std::uint8_t {
     Count
 };
 struct ContainerItem {
+    std::uint8_t slot = 0;
     std::string name; // Item identifier
     std::int16_t aux = 0;
     std::uint8_t count = 0;
@@ -94,6 +96,7 @@ inline std::string encode(ContainerReply const& reply) {
     out.number(static_cast<std::uint8_t>(count));
     for (std::size_t i = 0; i < count; ++i) {
         auto const& item = reply.items[i];
+        out.number(item.slot);
         out.text(item.name, maxName);
         out.number(item.aux);
         out.number(item.count);
@@ -114,10 +117,13 @@ inline std::optional<ContainerReply> decodeContainerReply(std::string_view bytes
     reply.status = static_cast<ContainerStatus>(status);
     for (std::size_t i = 0; i < count && in.ok(); ++i) {
         ContainerItem item;
+        item.slot = in.number<std::uint8_t>();
         item.name = in.text(maxName);
         item.aux = in.number<std::int16_t>();
         item.count = in.number<std::uint8_t>();
         item.customName = in.text(maxCustomName);
+        // In slot order, so no slot is named twice and none lies outside the container.
+        if (item.slot >= reply.slots || (!reply.items.empty() && item.slot <= reply.items.back().slot)) return std::nullopt;
         reply.items.push_back(std::move(item));
     }
     if (!in.finished()) return std::nullopt;

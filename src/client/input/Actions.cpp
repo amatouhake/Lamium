@@ -18,6 +18,7 @@
 #include "features/information/TargetInfo.h"
 #include "features/schematic/RayCells.h"
 #include "mc/world/level/dimension/Dimension.h"
+#include "features/information/ContainerLook.h"
 #include "features/information/PlayerList.h"
 #include "features/inventory/Inventory.h"
 #include "features/recipes/ItemList.h"
@@ -330,6 +331,7 @@ void executeAction(IClientInstance& client, input::Action action, bool held) {
     }
     if (action == input::Action::MinimapEnlarge) { map::setEnlarged(true); return; }
     if (action == input::Action::PlayerList) { information::playerList::setHeld(true); return; }
+    if (action == input::Action::LookInside) { information::containerLook::setHeld(true); return; }
     if (action == input::Action::RadarFaces) { map::setFacesHeld(true); return; }
     if (action == input::Action::HideWaypoints) { map::markers::setHidden(true); return; }
     if (action == input::Action::AddWaypoint) {
@@ -443,6 +445,7 @@ void releaseAction(input::Action action) {
     if (action == input::Action::FakeOffhandUse) inventory::fakeOffhand::release();
     if (action == input::Action::MinimapEnlarge) map::setEnlarged(false);
     if (action == input::Action::PlayerList) information::playerList::setHeld(false);
+    if (action == input::Action::LookInside) information::containerLook::setHeld(false);
     if (action == input::Action::RadarFaces) map::setFacesHeld(false);
     if (action == input::Action::HideWaypoints) map::markers::setHidden(false);
     if (action == input::Action::AdjustSchematic) schematic::actions::setAdjustHeld(false);

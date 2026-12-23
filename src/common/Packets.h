@@ -40,6 +40,7 @@ struct ContainerRequestPacket : MessagePacket<ContainerRequestPacket, ll::networ
 };
 struct ContainerReplyPacket : MessagePacket<ContainerReplyPacket, ll::network::PacketSide::Client> {
     static constexpr std::string_view CustomPacketId{"lamium:container_reply"};
+    static constexpr uint PacketVersion{2}; // 2: each item says its slot
     using MessagePacket::MessagePacket;
 };
 }

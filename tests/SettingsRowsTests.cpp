@@ -230,7 +230,7 @@ void settingsRowsTests() {
         check(same(std::get<float>(option.read(value)), settings::stepValue(steps, count - 2)),
               std::format("option {}'s - comes back from the right end", option.id).c_str());
     }
-    check(numbers == 50, "50 number rows, every one a slider");
+    check(numbers == 51, "51 number rows, every one a slider");
     // L-469: positions over a stop list and back, and where a typed value between two stops goes.
     {
         using namespace settings;
@@ -379,7 +379,7 @@ void settingsRowsTests() {
             check(english(height, 0) == "anchor row only" && english(height, 2) == "2 up" && english(height, -3) == "3 down",
                   "the restriction height reads by direction, not by sign");
         }
-        check(percents == 28 && unlimited == 2 && never == 1, "28 percent rows, two that end in no limit and one whose 0 keeps");
+        check(percents == 29 && unlimited == 2 && never == 1, "29 percent rows, two that end in no limit and one whose 0 keeps");
         check(ui::translations::find("number.unlimited", "ja_JP") == "無制限" && ui::translations::find("number.never", "ja_JP") == "消さない"
               && ui::translations::find("number.unlimited", "zh_CN") == "无限制" && ui::translations::find("number.unlimited", "zh_TW") == "無限制"
               && ui::translations::find("number.never", "zh_CN") == "不移除",
@@ -823,7 +823,7 @@ void settingsRowsTests() {
             check(input::actions[static_cast<size_t>(*primary)].feature == feature.id
                 && (!feature.toggle.empty() || sessions.contains(feature.id) || feature.id == "settings"
                     || feature.id == "schematicMenu" || feature.id == "schematicRepeat"
-                    || feature.id == "playerList" || feature.id == "worldMap"
+                    || feature.id == "playerList" || feature.id == "lookInside" || feature.id == "worldMap"
                     || feature.id == "calculator" || feature.id == "enchantOrder" || feature.id == "savedData"
                     || feature.id == "gameLanguage"), // Named commands: a key without a switch.
                 "a parent key belongs to the feature's own state or screen opener");

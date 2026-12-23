@@ -86,7 +86,10 @@ function world(stage) {
   Lamium.scene(stage, { x: 240, y: 121, unit: 30, cells: [{ x: 0, y: 0, z: 0, kind: 'block', shade: 'vanilla.brewingFuel' }] });
   Lamium.crosshair(stage, 240, 135);
 }
-const summary = (c) => ({ label: Lamium.t('target.contents'), value: c.status ? Lamium.t(c.status) : `${c.stacks.length} / ${c.slots}` });
+// The prototype's row and card line, kept here since the feature replaced them.
+const CARD_ROW = {"kind":"option","id":"information.targetContents","name":["Container contents","コンテナの中身","容器内容物","容器內容物"],"help":["What is in the chest, barrel or shulker box under the crosshair, without opening it: each kind of item with its total. Works in your own worlds and on servers with Lamium Server.","照準先のチェスト、樽、シュルカーボックスの中身を、開けずに表示します。アイテムの種類ごとに合計の数が出ます。自分のワールドと、Lamium Server が入ったサーバーで使えます。","不打开即可显示准星所指的箱子、木桶或潜影盒里的物品，每种物品显示总数。可在自己的世界和装有 Lamium Server 的服务器上使用。","不必開啟即可顯示準心所指的儲物箱、木桶或界伏蚌盒裡的物品，每種物品顯示總數。可在自己的世界和裝有 Lamium Server 的伺服器上使用。"],"control":{"type":"switch","on":true},"keys":[],"child":true};
+const CARD_LINE = Lamium.text(["Contents", "中身", "内容物", "內容物"]);
+const summary = (c) => ({ label: Lamium.pick(CARD_LINE), value: c.status ? Lamium.t(c.status) : `${c.stacks.length} / ${c.slots}` });
 const card = (stage, c, rows, body) => Lamium.targetCard(stage, {
   name: Lamium.pick(NAMES[c.block]), id: 'minecraft:' + c.block, icon: CHEST, rows, body });
 
@@ -132,10 +135,9 @@ const VIEWS = [
 ];
 // Scrolled so that Target info's rows are in view.
 const FIRST = Lamium.rows('section.hud').filter((r) => !r.child).findIndex((r) => r.id === 'targetInfo');
-function settingsRows(proposal) { // the switch is in the generated rows since it was built
+function settingsRows(proposal) {
   const rows = Lamium.rows('section.hud');
-  if (proposal) Lamium.rows.change(rows, 'information.targetContents', {});
-  else Lamium.rows.remove(rows, 'information.targetContents');
+  if (proposal) Lamium.rows.insertAfter(rows, 'information.targetBlockData', CARD_ROW);
   return rows;
 }
 function controls() {

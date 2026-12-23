@@ -12,11 +12,11 @@ text differ, this text wins.
 
 Elements: **Info lines**, **Target**, **Status**, **Toast**, **Zoom
 magnification**, **Durability**, **Minimap**, **Schematic HUD**, **Player
-list**, **Inventory**, **Used slots HUD** and **Status effects** are Lamium's;
-**Chat**, **Paper doll**, **Scoreboard** and **Boss bars** are the game's own
-parts, in the editor only while Game HUD places them. Feature documents
-describe the contents of the latter elements. The **Debug** panel is fixed
-to the screen edges and is not an element.
+list**, **Inventory**, **Used slots HUD**, **Status effects** and **Look into containers**
+([SERVER.md](SERVER.md)) are Lamium's; **Chat**, **Paper doll**, **Scoreboard** and
+**Boss bars** are the game's own parts, in the editor only while Game HUD places them.
+Feature documents describe the contents of the latter elements. The **Debug** panel is
+fixed to the screen edges and is not an element.
 
 ## Placement (every element)
 
@@ -64,7 +64,7 @@ to the screen edges and is not an element.
   warnings, no automatic avoidance and, for now, no element list.
 - Selecting an element opens a small toolbar next to it (below, or above
   when there is no room): snap-to 3x3, scale, a "Look" popover (below), a
-  "Contents" popover (below), then a divider and Reset. Game parts have no Look.
+  "Contents" popover (below), then a divider and Reset. Game parts and Look into containers have no Look.
   Contents ends with "More settings >" (L-487): the element's row in the settings; Esc there comes back to it.
 - With nothing selected, the idle panel links "Game HUD settings >" to the
   Game HUD feature's row; Esc and the header button return with nothing selected (L-488).
@@ -114,7 +114,7 @@ to the screen edges and is not an element.
 - Every element with a switch can be shown or hidden from the editor. For
   Lamium's elements it is the feature's own switch (Info HUD, Target info,
   Status, toggle toasts, magnification, Durability, minimap, Schematic HUD,
-  inventory, used slots, status effects); the player list has none (a held
+  inventory, used slots, status effects); the player list and look into containers have none (a held
   key). A game part offers it only while Placed or Hidden.
 - The switch is the settings screen's switch, joined to the selected
   element's name tag: the name keeps the end at the element's corner and the
@@ -124,7 +124,7 @@ to the screen edges and is not an element.
 - Looks:
   - Shown: contents and a frame.
   - Shows by situation (target, automation status, toast, magnification,
-    schematic, player list, scoreboard, boss bars): contents at half opacity
+    schematic, player list, look into containers, scoreboard, boss bars): contents at half opacity
     and a dashed frame.
   - Hidden: no contents, a dark veil (like a disabled settings row), gray
     diagonal dots, a quieter frame and its name on a darker gray tag;

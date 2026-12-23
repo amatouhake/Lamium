@@ -154,7 +154,7 @@ inline constexpr std::array<std::string_view,3> biomeDisplayLabels{
     "biomeDisplay.name", "biomeDisplay.nameAndId", "biomeDisplay.id"};
 inline constexpr auto anchorLabels = std::to_array<std::string_view>(
     {"anchor.topLeft", "anchor.topCenter", "anchor.topRight", "anchor.middleLeft", "anchor.center",
-     "anchor.middleRight", "anchor.bottomLeft", "anchor.bottomCenter", "anchor.bottomRight"});
+     "anchor.middleRight", "anchor.bottomLeft", "anchor.bottomCenter", "anchor.bottomRight", "anchor.besideCrosshair"});
 // The minimap's width in blocks is an amount: a slider on the zoom steps (L-473).
 inline constexpr auto mapWidthStops = [] {
     std::array<float, map::zoomSteps.size()> out{};
@@ -205,6 +205,7 @@ inline ui::HudElement const& hudElement(Settings const& value, ui::HudElementId 
     case ui::HudElementId::Minimap: return value.hud.minimap;
     case ui::HudElementId::Schematic: return value.hud.schematic;
     case ui::HudElementId::PlayerList: return value.hud.playerList;
+    case ui::HudElementId::Container: return value.hud.container;
     case ui::HudElementId::Inventory: return value.hud.inventory;
     case ui::HudElementId::UsedSlots: return value.hud.usedSlots;
     case ui::HudElementId::StatusEffects: return value.hud.statusEffects;
@@ -225,6 +226,7 @@ inline ui::HudElement& hudElement(Settings& value, ui::HudElementId id) {
     case ui::HudElementId::Minimap: return value.hud.minimap;
     case ui::HudElementId::Schematic: return value.hud.schematic;
     case ui::HudElementId::PlayerList: return value.hud.playerList;
+    case ui::HudElementId::Container: return value.hud.container;
     case ui::HudElementId::Inventory: return value.hud.inventory;
     case ui::HudElementId::UsedSlots: return value.hud.usedSlots;
     case ui::HudElementId::StatusEffects: return value.hud.statusEffects;
@@ -236,8 +238,8 @@ inline ui::HudElement& hudElement(Settings& value, ui::HudElementId id) {
     }
 }
 // What HUD layout's show/hide switches (L-334): a Lamium element's own
-// feature switch, a game part's show value. None for the player list (a held
-// key) and for a game part that is not placed: its show value does nothing.
+// feature switch, a game part's show value. None for the player list and a
+// container's contents (held keys) and for a game part that is not placed: its show value does nothing.
 inline bool* hudShownField(Settings& value, ui::HudElementId id) {
     auto& info = value.information;
     switch (id) {
@@ -394,7 +396,6 @@ inline constexpr auto options = std::to_array<Option>({
     choice<&Settings::information, &Settings::Information::targetGrowth, growthMeterLabels>("information.targetGrowth", "targetInfo", "targetGrowth"),
     toggle<&Settings::information, &Settings::Information::targetStates>("information.targetStates", "targetInfo", "targetStates"),
     toggle<&Settings::information, &Settings::Information::targetBlockData>("information.targetBlockData", "targetInfo", "targetBlockData"),
-    toggle<&Settings::information, &Settings::Information::targetContents>("information.targetContents", "targetInfo", "targetContents"),
     toggle<&Settings::information, &Settings::Information::targetCoordinates>("information.targetCoordinates", "targetInfo", "targetCoordinates"),
     toggle<&Settings::information, &Settings::Information::targetMeasure>("information.targetMeasure", "targetInfo", "targetMeasure"),
     {"information.targetDistance", "targetInfo", "targetDistance",
@@ -417,6 +418,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::information, &Settings::Information::playerListDimension>("information.playerListDimension", "playerList", "playerListDimension"),
     toggle<&Settings::information, &Settings::Information::playerListDistance>("information.playerListDistance", "playerList", "playerListDistance"),
     toggle<&Settings::information, &Settings::Information::playerListMembers>("information.playerListMembers", "playerList", "playerListMembers"),
+    hudNumeric<ui::HudElementId::Container, &ui::HudElement::scale>("hud.container.scale", "lookInside", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
     hudNumeric<ui::HudElementId::PlayerList, &ui::HudElement::scale>("hud.playerList.scale", "playerList", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
     hudChoice<ui::HudElementId::PlayerList, &ui::HudElement::background, lineBackgroundLabels>("hud.playerList.background", "playerList", "hudBackground"),
     hudToggle<ui::HudElementId::PlayerList, &ui::HudElement::shadow>("hud.playerList.shadow", "playerList", "hudShadow"),

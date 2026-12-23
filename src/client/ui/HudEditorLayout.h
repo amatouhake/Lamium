@@ -20,7 +20,7 @@ using Boxes = std::array<std::optional<Box>, hudElementCount>; // Indexed by Hud
 // InfoHud draws the minimap, durability, magnification, status, target, toast, then info; later ones are on top.
 inline constexpr std::array<HudElementId, hudElementCount> drawOrder{
     HudElementId::BossBars, HudElementId::Scoreboard, HudElementId::PaperDoll, HudElementId::Chat, HudElementId::Minimap, HudElementId::Schematic, HudElementId::Inventory, HudElementId::UsedSlots, HudElementId::StatusEffects, HudElementId::Durability, HudElementId::Magnification, HudElementId::Status, HudElementId::Target, HudElementId::Toast,
-    HudElementId::Info, HudElementId::PlayerList};
+    HudElementId::Info, HudElementId::Container, HudElementId::PlayerList};
 
 // The anchor point on the screen (anchors sit on the screen edge).
 inline Point anchorPoint(Anchor anchor, float screenW, float screenH) {
@@ -29,7 +29,7 @@ inline Point anchorPoint(Anchor anchor, float screenW, float screenH) {
 }
 // The point of the element that stays on its anchor when the element grows.
 inline Point elementPoint(Anchor anchor, Box box) {
-    auto f = anchorFactors(anchor);
+    auto f = elementFactors(anchor);
     return {box.x + box.w * f.x, box.y + box.h * f.y};
 }
 // Dots for the dashed anchor guide, from the anchor to the element point.
@@ -94,7 +94,7 @@ inline constexpr float handleSize = 5;
 struct Handle { Box box; Point corner; };
 inline std::vector<Handle> scaleHandles(Anchor anchor, Box element, float screenW, float screenH) {
     std::vector<Handle> handles;
-    auto f = anchorFactors(anchor);
+    auto f = elementFactors(anchor);
     for (int c = 0; c < 4; ++c) {
         float cx = static_cast<float>(c % 2), cy = static_cast<float>(c / 2);
         if (cx == f.x || cy == f.y) continue;

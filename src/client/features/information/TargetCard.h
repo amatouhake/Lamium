@@ -17,7 +17,6 @@ enum class Meter { Hearts, Icons, Bar, Number };
 struct CardOptions {
     bool details = false;   // Other block states and mob details
     bool blockData = false; // What the block entity stores (L-395)
-    bool contents = false;  // The aimed container's items, from the server side
     bool coordinates = false;
     bool distance = false;
     Meter health = Meter::Hearts;
@@ -35,19 +34,7 @@ struct CardRow {
     std::string icon;             // Item icon before the value (binary NBT)
     Tone tone = Tone::Normal;
     std::string before;           // A change: this, an arrow, then the value
-    bool contents = false;        // How full the container is: the last row, its items' pictures under it
 };
-// The pictures under the contents row: nine to a line in at most `lines` lines. When not every kind fits, the
-// last place says how many are left out.
-struct ContentsGrid { int columns = 0, lines = 0, shown = 0, hidden = 0; };
-inline ContentsGrid contentsGrid(int kinds, int lines) {
-    constexpr int perLine = 9;
-    if (kinds <= 0) return {};
-    if (lines <= 0) return {0, 0, 0, kinds};
-    int const used = std::min((kinds + perLine - 1) / perLine, lines);
-    int const shown = kinds <= used * perLine ? kinds : used * perLine - 1;
-    return {std::min(kinds, perLine), used, shown, kinds - shown};
-}
 // One heart is 2 HP and the slots follow the maximum (L-88), ten per line.
 // Past five lines the hearts can no longer be read, so the row becomes a bar.
 inline constexpr int heartsPerLine = 10, maxHeartLines = 5;
@@ -72,18 +59,6 @@ size_t rowsFitting(size_t count, Lines lines, size_t capacity) {
 // The card grows with its content: the caller passes the rows the screen holds (L-300).
 inline std::vector<CardRow> cardRows(TargetInfo const& target, CardOptions const& options, size_t limit = 8) {
     std::vector<CardRow> rows;
-    // The contents row comes last, over its pictures, and keeps its place when the others are cut.
-    auto const full = std::find_if(target.details.begin(), target.details.end(),
-                                   [](auto const& detail) { return detail.kind == DetailKind::Contents; });
-    if (options.contents && limit > 0 && full != target.details.end()) {
-        auto without = options;
-        without.contents = false;
-        rows = cardRows(target, without, limit - 1);
-        CardRow row{full->label, full->value, full->labelIsKey, full->valueIsKey};
-        row.contents = true;
-        rows.push_back(std::move(row));
-        return rows;
-    }
     auto add = [&](CardRow row) { if (rows.size() < limit) rows.push_back(std::move(row)); };
     // Schematic rows first, under the name they correct, so a short card keeps them.
     for (auto const& detail : target.details)

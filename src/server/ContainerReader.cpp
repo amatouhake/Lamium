@@ -48,7 +48,7 @@ common::ContainerReply readContainer(ServerPlayer& player, common::ContainerRequ
     for (int slot = 0; slot < slots; ++slot) {
         auto const& stack = container->getItem(slot);
         if (stack.isNull() || stack.mCount == 0) continue;
-        reply.items.push_back({stack.getTypeName(), stack.getAuxValue(), stack.mCount, stack.getCustomName()});
+        reply.items.push_back({static_cast<std::uint8_t>(slot), stack.getTypeName(), stack.getAuxValue(), stack.mCount, stack.getCustomName()});
     }
     reply.status = common::ContainerStatus::Contents;
     return reply;

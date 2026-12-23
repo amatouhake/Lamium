@@ -65,9 +65,9 @@ std::optional<ContentsLayout> contentsShown;
 float screenW = 0, screenH = 0;
 bool resetArmed = false; // "Reset layout" asks for a second press.
 
-constexpr std::array<std::string_view, 9> growLabels{
+constexpr std::array<std::string_view, 10> growLabels{
     "grow.topLeft", "grow.topCenter", "grow.topRight", "grow.middleLeft", "grow.center",
-    "grow.middleRight", "grow.bottomLeft", "grow.bottomCenter", "grow.bottomRight"};
+    "grow.middleRight", "grow.bottomLeft", "grow.bottomCenter", "grow.bottomRight", "grow.middleLeft"};
 std::string_view elementName(HudElementId id) {
     switch (id) {
     case HudElementId::Info: return "feature.infoHud";
@@ -78,6 +78,7 @@ std::string_view elementName(HudElementId id) {
     case HudElementId::Minimap: return "feature.minimap";
     case HudElementId::Schematic: return "feature.schematicHud";
     case HudElementId::PlayerList: return "feature.playerList";
+    case HudElementId::Container: return "feature.lookInside";
     case HudElementId::Inventory: return "feature.inventoryHud";
     case HudElementId::UsedSlots: return "feature.usedSlots";
     case HudElementId::StatusEffects: return "feature.statusEffects";
@@ -98,6 +99,7 @@ HudElement& layoutElement(Settings::Hud& hud, HudElementId id) {
     case HudElementId::Minimap: return hud.minimap;
     case HudElementId::Schematic: return hud.schematic;
     case HudElementId::PlayerList: return hud.playerList;
+    case HudElementId::Container: return hud.container;
     case HudElementId::Inventory: return hud.inventory;
     case HudElementId::UsedSlots: return hud.usedSlots;
     case HudElementId::StatusEffects: return hud.statusEffects;

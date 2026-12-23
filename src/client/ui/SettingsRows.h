@@ -30,7 +30,7 @@ namespace group_members {
 inline constexpr std::string_view camera[] = {"zoom", "freelook", "freecamera", "smoothCamera"};
 inline constexpr std::string_view look[] = {"nightVision", "hideOffhand", "hideEffects", "connectedTextures"};
 inline constexpr std::string_view wholeHud[] = {"hudText", "toasts", "gameHud", "paperDoll", "automationStatus"};
-inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "playerList", "debugView"};
+inline constexpr std::string_view information[] = {"infoHud", "targetInfo", "lookInside", "playerList", "debugView"};
 inline constexpr std::string_view handStatus[] = {"durabilityHud", "inventoryHud", "usedSlots", "offhandSlot", "saturation", "statusEffects"};
 inline constexpr std::string_view inWorld[] = {"chunkBorders", "simulatedChunks", "hitboxes", "lightOverlay", "redstoneOverlay", "shapes", "blockHighlight", "entityHighlight"};
 inline constexpr std::string_view map[] = {"minimap", "mapMarks", "radar", "slimeChunks", "mapSimulated", "waypoints", "worldMap"};
@@ -122,6 +122,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"swiftPlacement", "feature.swiftPlacement", "help.swiftPlacement", "interaction.swiftPlacement", false, input::Action::SwiftPlacement},
     {"infoHud", "feature.infoHud", "help.infoHud", "information.hud", false, input::Action::InfoHud},
     {"targetInfo", "feature.targetInfo", "help.targetInfo", "information.target", false, input::Action::TargetInfo},
+    {"lookInside", "feature.lookInside", "help.lookInside", "", false, input::Action::LookInside},
     {"playerList", "feature.playerList", "help.playerList", "", false, input::Action::PlayerList},
     {"durabilityHud", "feature.durabilityHud", "help.durabilityHud", "information.durabilityHud", false, input::Action::ToggleDurabilityHud},
     {"inventoryHud", "feature.inventoryHud", "help.inventoryHud", "information.inventoryHud", false, input::Action::ToggleInventoryHud},
@@ -260,7 +261,6 @@ inline std::optional<input::Action> optionAction(std::string_view option) {
     if (option == "information.targetMeasure") return input::Action::TargetMeasure;
     if (option == "information.targetStates") return input::Action::TargetDetails;
     if (option == "information.targetBlockData") return input::Action::TargetBlockData;
-    if (option == "information.targetContents") return input::Action::TargetContents;
     if (option == "information.targetCoordinates") return input::Action::TargetPosition;
     if (option == "map.caveView") return input::Action::MinimapView;
     if (option == "map.netherView") return input::Action::MinimapNetherView;
@@ -451,6 +451,7 @@ inline std::optional<HudElementId> layoutElement(std::string_view feature) {
     if (feature == "minimap") return HudElementId::Minimap;
     if (feature == "schematicHud") return HudElementId::Schematic;
     if (feature == "playerList") return HudElementId::PlayerList;
+    if (feature == "lookInside") return HudElementId::Container;
     if (feature == "inventoryHud") return HudElementId::Inventory;
     if (feature == "usedSlots") return HudElementId::UsedSlots;
     if (feature == "gameHud") return HudElementId::Chat;

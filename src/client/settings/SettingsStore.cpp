@@ -178,7 +178,6 @@ Json encode(Settings const& settings) {
                          {"targetFullRange", settings.information.targetFullRange},
                          {"targetStates", settings.information.targetStates},
                          {"targetBlockData", settings.information.targetBlockData},
-                         {"targetContents", settings.information.targetContents},
                          {"targetCoordinates", settings.information.targetCoordinates},
                          {"targetMeasure", settings.information.targetMeasure},
                          {"targetSchematic", settings.information.targetSchematic},
@@ -364,6 +363,7 @@ Json encode(Settings const& settings) {
                    {"minimap", encodeHudElement(settings.hud.minimap)},
                    {"schematic", encodeHudElement(settings.hud.schematic)},
                    {"playerList", encodeHudElement(settings.hud.playerList)},
+                   {"container", encodeHudElement(settings.hud.container)},
                    {"inventory", inventoryElementJson(settings.hud.inventory)},
                    {"usedSlots", encodeHudElement(settings.hud.usedSlots)},
                    {"statusEffects", encodeHudElement(settings.hud.statusEffects)},
@@ -516,7 +516,6 @@ Settings decodeSettings(std::string_view text) {
         value.information.targetGrowth = settingsValue(info, "targetGrowth", value.information.targetGrowth);
         value.information.targetDistance = settingsValue(info, "targetDistance", value.information.targetDistance);
         value.information.targetFullRange = settingsValue(info, "targetFullRange", value.information.targetFullRange);
-        value.information.targetContents = settingsValue(info, "targetContents", value.information.targetContents);
         value.information.targetCoordinates = settingsValue(info, "targetCoordinates", value.information.targetCoordinates);
         value.information.targetMeasure = settingsValue(info, "targetMeasure", value.information.targetMeasure);
         // Test builds of 2026-10-15 saved a number here (0 meant hidden).
@@ -937,6 +936,7 @@ Settings decodeSettings(std::string_view text) {
         element("minimap", value.hud.minimap, ui::HudElementId::Minimap);
         element("schematic", value.hud.schematic, ui::HudElementId::Schematic);
         element("playerList", value.hud.playerList, ui::HudElementId::PlayerList);
+        element("container", value.hud.container, ui::HudElementId::Container);
         element("inventory", value.hud.inventory, ui::HudElementId::Inventory);
         // A scale saved for the 18-unit slot keeps the grid's size on screen, to the nearest 5 % step as the
         // editor's buttons give (as the minimap's size conversion does).

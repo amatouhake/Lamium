@@ -1,4 +1,5 @@
 #include "common/Messages.h"
+#include "features/information/ContainerWindow.h"
 #include "features/information/ContentsQuery.h"
 #include "server/Options.h"
 #include "server/RequestLimits.h"
@@ -19,7 +20,7 @@ void serverCompanionTests() {
     }
     {
         common::ContainerReply reply{5, common::ContainerStatus::Contents, 27,
-            {{"minecraft:diamond", 0, 64, ""}, {"minecraft:potion", -1, 1, "\xE8\x96\xAC"}}};
+            {{0, "minecraft:diamond", 0, 64, ""}, {26, "minecraft:potion", -1, 1, "\xE8\x96\xAC"}}};
         auto bytes = common::encode(reply);
         check(common::decodeContainerReply(bytes) == reply, "a reply survives the wire");
         for (std::size_t n = 0; n < bytes.size(); ++n)
@@ -32,9 +33,15 @@ void serverCompanionTests() {
         check(!common::decodeContainerReply(wrong), "more items than slots are refused");
         wrong[5] = 55;
         check(!common::decodeContainerReply(wrong), "more slots than a large chest are refused");
+        for (auto [first, second] : {std::pair{0, 27}, {3, 3}, {4, 3}}) {
+            auto misplaced = reply;
+            misplaced.items[0].slot = static_cast<std::uint8_t>(first);
+            misplaced.items[1].slot = static_cast<std::uint8_t>(second);
+            check(!common::decodeContainerReply(common::encode(misplaced)), "a slot outside, twice or out of order is refused");
+        }
         common::ContainerReply full{1, common::ContainerStatus::Contents, common::maxSlots, {}};
         for (std::size_t i = 0; i < common::maxSlots; ++i)
-            full.items.push_back({std::string(400, 'a'), 0, 1, std::string(127, 'b') + "\xE8\x96\xAC"});
+            full.items.push_back({static_cast<std::uint8_t>(i), std::string(400, 'a'), 0, 1, std::string(127, 'b') + "\xE8\x96\xAC"});
         bytes = common::encode(full);
         auto cut = common::decodeContainerReply(bytes);
         check(bytes.size() <= common::maxMessage && cut && cut->items.size() == common::maxSlots,
@@ -93,10 +100,12 @@ void serverCompanionTests() {
         check(next && next->id != last->id, "a new world does not reuse an id");
     }
     {
-        auto totals = information::contentsTotals({{"dirt", 0, 10, ""}, {"stone", 0, 64, ""}, {"dirt", 0, 60, ""},
-                                                  {"dirt", 1, 1, ""}, {"stone", 0, 1, "Named"}});
-        check(totals.size() == 3 && totals[0].item.name == "dirt" && totals[0].count == 70 && totals[1].count == 65
-                  && totals[2].item.aux == 1,
-              "equal items add up whatever they are named, the most first");
+        namespace window = information::containerWindow;
+        check(window::rows(27) == 3 && window::rows(54) == 6 && window::rows(10) == 2, "nine slots a row");
+        check(window::height(0) == window::height(9), "one line of text takes a row's room");
+        auto const last = window::slotAt(53);
+        check(last.x + window::slotSize + window::side == window::width
+                  && last.y + window::slotSize + window::bottom == window::height(54),
+              "the last slot ends at the window's margins");
     }
 }
