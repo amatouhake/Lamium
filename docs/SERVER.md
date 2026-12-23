@@ -112,9 +112,10 @@ crosshair, where the real slots of a large chest would not.
 - How the contents show ([mockup](demos/container-look.html), L-501). The
   target card is the wrong home: it is always on the screen, so it must stay
   small and out of the way, while the contents are looked at on purpose
-  (maintainer, 2026-12-23). They become a feature of their own, shown large
-  while a key is held, faster than opening the container. To decide: the
-  look, size, name and key. Real slots need each item's slot in the reply,
+  (maintainer, 2026-12-23). They become a feature of their own, shown
+  large while a key is held, faster than opening the container. The maintainer
+  leans to the chest's own window beside the crosshair. To decide: right of
+  it or above, fixed or a HUD layout element, size, name and key. Real slots need each item's slot in the reply,
   which lists only the filled ones in order.
 - The settings row shows also in a build without `--server_companion=y`, and
   says nothing where the server has no Lamium Server. FEATURES.md, which says
