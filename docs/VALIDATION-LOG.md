@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Look into containers: the chest's window beside the crosshair (2026-12-23)
+
+L-501, build `0cb6b682` of the branch `server-companion-prototype` (DLL
+SHA-256 `2ebcab6699f4552fde1fa8e9c505395ff9c44a439ca0c5eb259f27ecfe63edf1`) on
+1.26.60.05 Dev. The maintainer, all four items of the checklist:
+- Seen, in an own world: a chest, a large chest, a barrel and a shulker box
+  show the chest's window right of the crosshair while the key is held, with
+  places and counts as when opened, and it goes on release. In the HUD layout
+  the gap to the crosshair stays at any size, it moves, and Reset brings it
+  back. A server without Lamium Server gives the notice. The target card has
+  no contents row.
+- Noted: the window goes away for a moment when the crosshair crosses from
+  one half of a large chest to the other. Each half was asked for as a
+  container of its own; the next build keeps the window.
+- Not seen: Lamium Server on a dedicated server with this build, loot not
+  made yet, out of reach, an item the client does not know.
+
 ## Item names in the target card's block entity rows (2026-12-23)
 
 `ddd55a31` as merged into the build `bdcd3d51` of the branch
