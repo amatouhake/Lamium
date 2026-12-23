@@ -26,8 +26,10 @@ SHA-256 `2ebcab6699f4552fde1fa8e9c505395ff9c44a439ca0c5eb259f27ecfe63edf1`) on
 - Noted: the window goes away for a moment when the crosshair crosses from
   one half of a large chest to the other. Each half was asked for as a
   container of its own; the next build keeps the window.
-- Not seen: Lamium Server on a dedicated server with this build, loot not
-  made yet, out of reach, an item the client does not know.
+- From the server's console: the maintainer joined the local BDS 1.26.60.6
+  twice with this build and Lamium Server answered its hello. What the window
+  showed there was not reported.
+- Not seen: loot not made yet, out of reach, an item the client does not know.
 
 ## Item names in the target card's block entity rows (2026-12-23)
 
