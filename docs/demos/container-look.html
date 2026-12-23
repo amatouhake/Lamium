@@ -15,25 +15,27 @@
     <h1>コンテナをのぞく: キーを押している間だけ、チェストの画面で中身を見せる</h1>
     <p class="lk-lede">照準先のコンテナの中身を、開けずに素早く確かめるための表示です。キーを押している間だけ出し、離すとすぐ消えます。「今」はサーバーサイドの試作（照準先カードの中に種類ごとの合計）です。
       アイテムの絵は仮のものです（ゲームの絵は入れません）。画面は 1920×1080 のときの大きさです。</p>
-    <p class="lk-meta">L-501 · 2026-12-23 · 見た目はチェストの画面と同じ。決めること: 照準の右か上か、位置を動かせるようにするか、大きさ、名前とキー</p>
+    <p class="lk-meta">L-501 · 2026-12-23 · 決定: チェストの画面と同じ見た目、照準の右、HUD レイアウトで動かせる · 残り: 大きさ、カード、名前、キー、知らせ</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
-  <h2>位置: 固定か、HUD レイアウトで動かせるか</h2>
+  <h2>HUD レイアウト</h2>
   <div id="place"></div>
   <h2>設定画面</h2>
   <div id="settings"></div>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項</b>
     <ul>
-      <li>最初の位置は照準の右（A）か上（B）か。</li>
-      <li>位置は固定か、HUD レイアウトの要素にするか。今の決まりでは、プレイ中に Lamium が出すものはすべて HUD レイアウトで動かせます。キーを押している間だけ出る「プレイヤー一覧」もそうです。</li>
-      <li>最初の大きさ。HUD レイアウトの要素にするなら、大きさもそこで変えられます。</li>
-      <li>照準先カードの「コンテナの中身」は消してよいか。案ではどれも消しています。</li>
-      <li>名前は「コンテナをのぞく」でよいか。持ち物の「コンテナのプレビュー」と紛れないように付けた仮の名前です。</li>
-      <li>最初のキー。規則どおり未割り当てにするか、最初から割り当てるか。</li>
-      <li>キーを押している間だけにするか、ズームのように「長押し / 切り替え」を選べるようにするか。</li>
-      <li>サーバー側に Lamium が無いとき、押したら知らせを出すか、何もしないか。案では知らせを出しています。</li>
+      <li>チェストの画面と同じ見た目で、照準のすぐ右に出す。HUD レイアウトの要素で、位置と大きさを変えられる。</li>
+      <li>今の決まりから: 頼んだときだけ出る表示なので、「プレイヤー一覧」と同じくスイッチは持たず、キーを押している間だけ出す。</li>
+    </ul>
+    <b>確認したいこと（かっこ内は提案）</b>
+    <ul>
+      <li>最初の大きさ（100%。ゲームのチェストの画面と同じ大きさ）。</li>
+      <li>照準先カードの「コンテナの中身」（消す）。</li>
+      <li>名前（「コンテナをのぞく」）。</li>
+      <li>最初のキー（未割り当て）。</li>
+      <li>サーバー側に Lamium が無いときに押したら（短い知らせを出す）。</li>
     </ul>
   </section>
 </main>
@@ -77,7 +79,7 @@ const CASES = {
 };
 const SIZES = [['1', '100%'], ['1.25', '125%'], ['1.5', '150%']];
 const SCREENS = { 4: { width: 480, height: 270 }, 3: { width: 640, height: 360 } }; // 1920 x 1080 at that GUI scale
-const state = { box: 'mixed', size: '1.25', held: 'on', gui: '4', others: 'on' };
+const state = { box: 'mixed', size: '1', held: 'on', gui: '4', others: 'on' };
 const EFFECTS = [
   { name: Lamium.text(['Speed', '移動速度上昇', '速度', '速度']), level: '2', time: '2:45', icon: true },
   { name: Lamium.text(['Night Vision', '暗視', '夜视', '夜視']), level: '1', time: '6:10', icon: true },
@@ -134,7 +136,6 @@ function windowSlots(g, x, y, c) {
   }
 }
 const right = (w, h, sw, sh) => ({ x: sw / 2 + GAP, y: (sh - h) / 2 });
-const above = (w, h, sw, sh) => ({ x: (sw - w) / 2, y: sh / 2 - GAP - h });
 const moved = (w, h, sw, sh) => ({ x: 4, y: (sh - h) / 2 });
 // Held: the window, or the notice where nobody answers.
 function shown(stage, place) {
@@ -148,27 +149,23 @@ function shown(stage, place) {
 const VIEWS = [
   { kind: 'today', title: '今（試作）: 照準先カードの中に合計', draw: (s) => { world(s); card(s, true); },
     note: '照準を合わせている間ずっと出ます。名前もスロットの位置も出ません。キーは関係ありません。' },
-  { title: '案 A: 照準のすぐ右', draw: (s) => shown(s, right),
+  { title: '照準のすぐ右に、チェストの画面で', draw: (s) => shown(s, right),
     note: '高さが変わっても照準には重ならず、ラージチェストも 125% まで横に収まります。GUI 4 倍の 150% では収まらず、照準に重なります。右側のミニマップとステータス効果は、重なる分が押している間だけ隠れます。' },
-  { title: '案 B: 照準のすぐ上', draw: (s) => shown(s, above),
-    note: '左右の HUD には重なりませんが、照準先カードを隠します。照準より上は画面の半分しかないので、GUI 4 倍ではラージチェストが 100% でも収まらず、照準に重なります。樽や普通のチェストなら 150% まで収まります。' },
 ];
 // The editor always shows a sample, whatever the key and the target are.
 function editor(stage, place, name) {
   world(stage);
   const box = place ? chestWindow(stage, CASES.mixed, place) : card(stage, true);
-  Lamium.hudTag(stage, box, name, { shown: true });
+  Lamium.hudTag(stage, box, name, { shown: place ? null : true }); // A held key has no switch (HUD.md).
   const tag = box.y < 13 ? 13 : 0; // The tag is then below, and the toolbar keeps clear of it.
   Lamium.hudToolbar(stage, { ...box, h: box.h + tag }, { scale: place ? Math.round(Number(state.size) * 100) : 100, look: !place, contents: !place });
 }
 const PLACES = [
   { kind: 'today', title: '今（試作）: 照準先カードごと動かす', draw: (s) => editor(s, null, Lamium.t('feature.targetInfo')),
     note: '中身はカードの一部なので、カードと一緒にしか動きません。' },
-  { title: '案 1: 固定', draw: (s) => shown(s, right),
-    note: '必ず照準の横に出ます。自分の HUD の並びと重なっても動かせず、大きさを変えるには設定の行が別に要ります。' },
-  { title: '案 2: HUD レイアウトの要素。最初は照準の右', draw: (s) => editor(s, right, Lamium.pick(FEATURE.name)),
-    note: 'ほかの HUD と同じ画面で、位置と大きさを変えられます。動かすまでは、大きさを変えても照準との間隔を保ちます。見た目はチェストの画面そのままなので「見た目」のメニューはありません。' },
-  { title: '案 2 で左端へ動かした例', draw: (s) => editor(s, moved, Lamium.pick(FEATURE.name)),
+  { title: '最初は照準の右', draw: (s) => editor(s, right, Lamium.pick(FEATURE.name)),
+    note: 'ほかの HUD と同じ画面で、位置と大きさを変えられます。動かすまでは、大きさを変えても照準との間隔を保ちます。見た目はチェストの画面そのままなので「見た目」のメニューは無く、「プレイヤー一覧」と同じくスイッチもありません。' },
+  { title: '左端へ動かした例', draw: (s) => editor(s, moved, Lamium.pick(FEATURE.name)),
     note: '動かしたあとは、ほかの HUD と同じく近い画面の端を基準に置かれます。リセットで照準の右に戻ります。' },
 ];
 const FEATURE = {
@@ -178,7 +175,7 @@ const FEATURE = {
     'キーを押している間、照準先のチェスト・樽・シュルカーボックスの中身を、開けずに表示します。自分のワールドと、Lamium Server を入れたサーバーで使えます。',
     '按住按键时，无需打开即可显示准星所指的箱子、木桶或潜影盒里的物品。可在自己的世界和装有 Lamium Server 的服务器上使用。',
     '按住按鍵時，不必開啟即可顯示準星所指的儲物箱、木桶或界伏盒裡的物品。可在自己的世界和裝有 Lamium Server 的伺服器上使用。']),
-  children: 1, control: { type: 'switch', on: false }, keys: [],
+  children: 1, keys: [], // No switch: it shows only on request (DESIGN.md), as the player list.
 };
 // Scrolled so that Target info's rows are in view.
 const FIRST = Lamium.rows('section.hud').filter((r) => !r.child).findIndex((r) => r.id === 'targetInfo');
@@ -206,7 +203,7 @@ function draw() {
   Lamium.page.compare(document.getElementById('settings'), [
     { kind: 'today', title: '今（試作）: 「照準先の情報」の中の 1 行', note: 'カードの一部なので、「照準先の情報」を切ると中身も見られません。',
       draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['targetInfo'], first: FIRST, selected: 'information.targetContents' }) },
-    { kind: 'proposal', title: '独立した機能として、すぐ下に', note: '専用のスイッチとキーを持ちます。「照準先の情報」を切っていても使えます。キーは未割り当てで、「配置と見た目」の行は案 2 のときだけ付きます。',
+    { kind: 'proposal', title: '独立した機能として、すぐ下に', note: '「プレイヤー一覧」と同じく、スイッチは無くキーだけです。「照準先の情報」を切っていても使えます。キーは未割り当てで描いています。',
       draw: (s) => Lamium.settings(s, { nav: 'section.hud', open: ['lookInside'], first: FIRST, selected: 'lookInside', rows: proposalRows() }) },
   ]);
 }
