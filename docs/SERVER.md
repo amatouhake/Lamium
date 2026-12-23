@@ -142,8 +142,8 @@ container.
 
 - When it reaches main.
 - Seen in game: a guest in a hosted world.
-- Whether a world opened to friends answers its guests (proposed in L-500).
+- Where a host changes the settings of a world opened to friends (L-500).
+  Its guests are answered like the host (maintainer 2026-12-23).
 - Which containers follow: hoppers, furnaces, dispensers, entities.
-- DESIGN.md's "Client-side only", which adoption would reword.
 - Lamium Server's release package, its CI build and its place in the game
   update playbook.
