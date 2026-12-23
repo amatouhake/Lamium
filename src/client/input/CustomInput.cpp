@@ -16,6 +16,7 @@
 #include "features/inventory/game/ScreenTracker.h"
 #include "features/inventory/game/TextInputTracker.h"
 #include "features/inventory/game/TransferSession.h"
+#include "ui/SettingsRows.h"
 #include "ui/SettingsScreen.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
@@ -79,6 +80,7 @@ Slots previous;
 ChordDispatch dispatch;
 std::array<ll::event::ListenerPtr, 4> listeners;
 std::string screen;
+bool offPlay = false; // A screen, the game's or Lamium's, had the input at the last frame.
 bool installed = false;
 void releaseStates() {
     for (auto transition : dispatch.reset())
@@ -95,6 +97,7 @@ void invalidate() {
 LL_TYPE_INSTANCE_HOOK(CustomInputFocusLost, ll::memory::HookPriority::Normal, MinecraftGame,
     &MinecraftGame::$onAppFocusLost, void) {
     invalidate();
+    held.focusLost();
     ui::cancelInputCapture();
     recipes::itemList::focusLost();
     inventory::enchantOrder::game::anvilFocusLost();
@@ -115,6 +118,35 @@ void sync(IClientInstance& client) {
         previous = std::move(slots);
     }
 }
+// The chords of the actions that may act now.
+ChordSet allowedChords(Settings const& settings, unsigned layers) {
+    InputState const state{layers, CameraSessions::instance().blocksPerspective(), settings.inventory.recipes, settings.inventory.plan};
+    ChordSet allowed;
+    allowed.resize(previous.chords.size());
+    for (size_t i = 0; i < actions.size(); ++i)
+        if (actionAllowed(static_cast<Action>(i), state)) allowed[i] = previous.chords[i];
+    // A row's key acts in play, as the toggle keys do.
+    if (layers & layer::gameplay)
+        for (size_t i = actions.size(); i < allowed.size(); ++i) allowed[i] = previous.chords[i];
+    return allowed;
+}
+// Each frame: once the last screen is gone, the keys that only show something act if still down. Not on the
+// screen's change alone, as Lamium's own screens still own the input for a moment then.
+void resumeAfterScreen(IClientInstance& client) {
+    bool const was = std::exchange(offPlay,
+        !Runtime::instance().enabled() || ui::ownsInput() || !gameplayScreen(client.getScreenName()));
+    if (!was || offPlay || held.down().empty()) return;
+    auto const published = Runtime::instance().snapshot();
+    auto allowed = allowedChords(*published, layer::gameplay);
+    // Off with its feature, a key says so on a press only.
+    for (size_t i = 0; i < actions.size(); ++i)
+        if (resumesAfterScreen(static_cast<Action>(i)) && !ui::offFeatureOfKey(static_cast<Action>(i), *published).empty())
+            allowed[i].clear();
+    for (auto [index, pressed] : dispatch.resume(allowed, held.down())) {
+        held.take(allowed[index]);
+        post(previous.target(index), pressed, true);
+    }
+}
 // `windowOpen`: a Lamium window over the item screen (the recipe view, the plan window, the bands' editor),
 // which lets through only the actions declared for it (input::whereActs).
 bool process(Token token, bool down, bool cancelled, bool textEditing = false, bool windowOpen = false) {
@@ -130,19 +162,11 @@ bool process(Token token, bool down, bool cancelled, bool textEditing = false, b
     bool const outside = outsideWorldMenu(current->getScreenName(), current->getLocalPlayer() != nullptr);
     auto& tracker = inventory::game::ScreenTracker::getInstance();
     bool const container = tracker.current() && !inventory::game::TextInputTracker::getInstance().isEditing(tracker.currentView());
-    ChordSet allowed;
     auto const published = Runtime::instance().snapshot(); // as sync() reads the bindings
-    auto const& inventoryPrefs = published->inventory;
-    InputState const state{currentLayers(gameplay, container, windowOpen, outside),
-        CameraSessions::instance().blocksPerspective(), inventoryPrefs.recipes, inventoryPrefs.plan};
-    allowed.resize(previous.chords.size());
-    for (size_t i = 0; i < actions.size(); ++i)
-        if (actionAllowed(static_cast<Action>(i), state)) allowed[i] = previous.chords[i];
-    // A row's key acts in play, as the toggle keys do.
-    if (state.layers & layer::gameplay)
-        for (size_t i = actions.size(); i < allowed.size(); ++i) allowed[i] = previous.chords[i];
+    auto const layers = currentLayers(gameplay, container, windowOpen, outside);
+    auto allowed = allowedChords(*published, layers);
     // The game's Ctrl + Alt and Alt keys (coordinate copies, macros) reach the game in play (L-412).
-    if ((state.layers & layer::gameplay) && down && !cancelled)
+    if ((layers & layer::gameplay) && down && !cancelled)
         passGameChords(allowed, dispatch, held.value(), token, gameKeyCodes(*current));
     // A different consumer (notably Zoom's wheel adjustment) may own this
     // event. Preserve held inputs, but always observe key-up releases.
@@ -281,7 +305,11 @@ void startCustomInput() {
                 }), event.isCancelled() || consumed);
         if ((consumed && down) || transfer) event.cancel();
     });
-    listeners[2] = bus.emplaceListener<ll::event::BeforeUIRenderEvent>([](auto& event) { sync(event.uiRenderContext().mClient); });
+    listeners[2] = bus.emplaceListener<ll::event::BeforeUIRenderEvent>([](auto& event) {
+        auto& client = event.uiRenderContext().mClient;
+        sync(client);
+        resumeAfterScreen(client);
+    });
     listeners[3] = bus.emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) {
         invalidate();
         inventory::fakeOffhand::release();
@@ -299,6 +327,6 @@ void stopCustomInput() {
         listener.reset();
     }
     if (installed) { CustomInputFocusLost::unhook(true); installed = false; }
-    held.clear(); screen.clear();
+    held.clear(); screen.clear(); offPlay = false;
 }
 }

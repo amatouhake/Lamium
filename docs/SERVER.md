@@ -83,7 +83,9 @@ game's own chest window, each item in its slot
 no part of the always visible target card, and it is faster than opening the
 container.
 
-- A key and no switch, as the player list has; the key starts unbound.
+- A key and no switch, as the player list has; the key starts unbound. Still
+  held as a screen closes, it shows the contents at once
+  ([SETTINGS-KEYMAP.md](SETTINGS-KEYMAP.md) "Chord matching").
 - A HUD layout element, on the right of the crosshair at 100 %. Until it is
   moved its left edge keeps 12 units to the crosshair at any size
   (`Anchor::BesideCrosshair`); a drop gives it an ordinary anchor. It has no

@@ -424,6 +424,15 @@ constexpr bool actionAllowed(Action action, bool gameplay, bool itemScreen, bool
 }
 // The layers where both actions can fire; none means their bindings never meet.
 constexpr unsigned sharedLayers(Action a, Action b) { return whereActs(a).layers & whereActs(b).layers; }
+// Held actions that only show something: a key still down when the last screen closes shows it at once,
+// where the others wait for a new press (SETTINGS-KEYMAP.md "Chord matching").
+constexpr bool resumesAfterScreen(Action action) {
+    switch (action) {
+    case Action::LookInside: case Action::PlayerList: case Action::MinimapEnlarge: case Action::HideWaypoints:
+    case Action::RadarFaces: return true;
+    default: return false;
+    }
+}
 // Actions that open a Lamium screen or prompt: the screen takes the input,
 // so nothing else held may follow (CustomInput.cpp).
 inline bool opensMenu(Action action) {
@@ -614,15 +623,18 @@ inline std::optional<Target> firesOnRelease(Bindings const& bindings, Target tar
 }
 
 class HeldInputs {
-    Chord held, blocked;
+    // `pressed`: every input down whose release will be seen, blocked ones too.
+    Chord held, blocked, pressed;
 public:
     // Press order is kept: ordinary chords compare against it.
     Chord const& value() const { return held; }
+    Chord const& down() const { return pressed; }
     // True for a fresh press that may complete a chord (every accepted wheel
     // impulse is one); key repeats and blocked inputs are not.
     bool observe(Token token, bool down, bool accepted) {
         if (token.device == Device::Wheel) return down && accepted;
-        if (!down) { std::erase(held, token); std::erase(blocked, token); return false; }
+        if (!down) { std::erase(held, token); std::erase(blocked, token); std::erase(pressed, token); return false; }
+        if (!contains(held, token) && !contains(blocked, token) && !contains(pressed, token)) pressed.push_back(token);
         if (!accepted) {
             if (!contains(held, token) && !contains(blocked, token)) blocked.push_back(token);
             return false;
@@ -636,7 +648,17 @@ public:
             if (!contains(blocked, token)) blocked.push_back(token);
         held.clear();
     }
-    void clear() { held.clear(); blocked.clear(); }
+    // A key let go in another window sends no release here: nothing down now counts until pressed anew.
+    void focusLost() { invalidate(); pressed.clear(); }
+    // Blocked inputs of a chord that acts without a new press (ChordDispatch::resume) are held again.
+    void take(Chord const& chord) {
+        Chord next;
+        for (auto token : pressed)
+            if (contains(held, token) || contains(chord, token)) next.push_back(token);
+        held = std::move(next);
+        std::erase_if(blocked, [&](Token token) { return contains(chord, token); });
+    }
+    void clear() { held.clear(); blocked.clear(); pressed.clear(); }
 };
 
 struct Transition {
@@ -655,7 +677,7 @@ struct Dispatch {
 // latched until one of its inputs is released, so it never fires late. Host
 // code resets this on focus/world/screen changes, rebinding or input
 // ownership changes and delivers the released edges; a pending action then
-// never fires.
+// never fires. resume() is the one start without a press.
 class ChordDispatch {
     enum class Phase { Idle, Active, Pending, Latched };
     std::vector<Phase> phases = std::vector<Phase>(actions.size(), Phase::Idle);
@@ -741,6 +763,24 @@ public:
             for (size_t i = 0; i < chords.size(); ++i)
                 if (phases[i] != Phase::Idle && contains(chords[i], *down)) result.consumed = true;
         return result;
+    }
+    // The last screen closed: starts the actions of resumesAfterScreen() whose chord is still down, unless a
+    // longer chord that is down too would have taken the press. down: HeldInputs::down().
+    std::vector<Transition> resume(ChordSet const& chords, Chord const& down) {
+        std::vector<Transition> started;
+        phases.resize(chords.size(), Phase::Idle);
+        auto whole = [&](size_t i) {
+            return !chords[i].empty() && !pulsed(chords[i]) && completes(chords[i], slotMatching(i), down, chords[i].back());
+        };
+        for (size_t i = 0; i < actions.size(); ++i) {
+            if (phases[i] != Phase::Idle || !resumesAfterScreen(static_cast<Action>(i)) || !whole(i)) continue;
+            bool yields = false;
+            for (size_t j = 0; j < chords.size() && !yields; ++j) yields = whole(j) && moreSpecific(chords[j], chords[i]);
+            if (yields) continue;
+            phases[i] = Phase::Active;
+            started.push_back({i, true});
+        }
+        return started;
     }
     std::vector<Transition> reset() {
         std::vector<Transition> released;

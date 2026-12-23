@@ -182,6 +182,13 @@ append-only action ids and default keys in `src/client/input/Binding.h`.
 
 - A chord is stored in press order; its last input completes it. Actions
   activate only on that completing press, never while keys merely stay held.
+  A screen that opens or closes lets go of every held key.
+- The exception (maintainer 2026-12-23): when the last screen closes, a held
+  key that only shows something acts if it is still down, also when it was
+  pressed on that screen: Look into containers, Player list, the larger
+  minimap, the flipped world display and the radar's faces
+  (`input::resumesAfterScreen`). Zoom, Freelook, Fake offhand and the others
+  wait for a new press, and so does every key held as the window lost focus.
 - Ordinary chords are order-sensitive and a more specific completed chord
   suppresses an overlapping shorter one for that activation: with `B` and
   `F3+B`, F3 then B fires only `F3+B`; B first may fire B at once and is not
