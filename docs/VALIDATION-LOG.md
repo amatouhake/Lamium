@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Held keys once the last screen closes (2026-12-23)
+
+L-501, build `93821fc7` of the branch `server-companion-prototype` (DLL
+SHA-256 `b2237dc459f599c020dee820c3d07e33762d6e826554e905079fd6bfc1814b9b`) on
+1.26.60.05 Dev. The maintainer, all four items of the checklist:
+- Seen: Look into containers' key pressed while a chest or the inventory is
+  open or closing, and held, shows the contents once a container is aimed at,
+  and hides them when let go; the Player list's key does the same as the
+  inventory closes.
+- Seen: Zoom's key held as the inventory closes does nothing until pressed
+  again; after Alt+Tab and back neither the player list nor the contents are
+  stuck on.
+- Not tried by name: the larger minimap, the flipped world display and the
+  radar's faces, which take the same path.
+
 ## Look into containers: the space between a large chest's halves (2026-12-23)
 
 L-501, build `f35097fa` of the branch `server-companion-prototype` (DLL
