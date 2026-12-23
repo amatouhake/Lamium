@@ -206,7 +206,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Feature work and research
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
-- [L-501](backlog/L-501.md) Look into a container while a key is held (Ready): Built on the branch `server-companion-prototype` and seen in game (2026-12-23); the settings row's mark is built, not seen
+- [L-501](backlog/L-501.md) Look into a container while a key is held (Ready): Built on the branch `server-companion-prototype` and seen in game (2026-12-23); the server's `/lamium` settings are built, not seen by a player
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open
