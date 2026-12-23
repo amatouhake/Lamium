@@ -1,7 +1,7 @@
 #include "features/map/DimensionSession.h"
 #include "features/map/MapRegion.h"
 #include "features/map/WaypointSession.h"
-#include "app/AtomicFile.h"
+#include "common/AtomicFile.h"
 #include "app/Runtime.h"
 #include "ui/Localization.h"
 #include "mc/client/game/IClientInstance.h"

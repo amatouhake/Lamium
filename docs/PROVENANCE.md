@@ -102,7 +102,7 @@ Do not rewrite historical records (BACKLOG-DONE.md, VALIDATION-LOG.md).
   the maintainer allowed its source to be opened, from upstream commit
   `2d4facf`, for item rendering and at first also recipe work. The only
   code that came from it was the L-91 glint trial (`8e00a4b1`, 2026-11-14):
-  from BEI's `src/client/ui/gfx/Painter.cpp` (no copyright or SPDX header in the
+  from BEI's `src/ui/gfx/Painter.cpp` (no copyright or SPDX header in the
   file), the three ways its draw context differs around the same two
   `renderGuiItemNew` calls (an off-screen white quad flushed with
   `ui_flush`, zOrder 0, the foil at the icon's alpha). None fixed the

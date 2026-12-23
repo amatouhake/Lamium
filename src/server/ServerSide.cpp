@@ -58,7 +58,9 @@ public:
         serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
             auto hello = common::decodeHello(packet.bytes);
             if (!hello) return logProblem("a malformed hello was dropped");
-            ll::mod::NativeMod::current()->getLogger().info("Server side: a client says hello, protocol {}", hello->protocol);
+            // Once for each visit: a client may repeat it as fast as it may ask.
+            if (!told.contains(player.getOrCreateUniqueID().rawID))
+                ll::mod::NativeMod::current()->getLogger().info("Server side: a client says hello, protocol {}", hello->protocol);
             sayHello(player, features(active, player.isOperator()));
         });
     }
@@ -77,12 +79,17 @@ public:
     }
 };
 }
-void start(Options const& options) {
+void start() {
     if (running) return;
-    active = normalized(options);
+    active = closed();
     running = true;
 }
 void stop() { running = false; forget = true; }
+void newWorld() {
+    active = closed();
+    rate.clear();
+    told.clear();
+}
 Options const& options() { return active; }
 void change(Options const& options) { active = normalized(options); }
 void tellChanges(Level& level) {

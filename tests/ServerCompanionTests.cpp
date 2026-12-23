@@ -79,7 +79,7 @@ void serverCompanionTests() {
         options.requestsPerSecond = -1;
         options.containers.see = server::Access::off;
         auto fixed = server::normalized(options);
-        check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 1, "a config out of range is moved into it");
+        check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
         check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,
               "a feature switched off is offered to nobody, operators included");
         fixed.containers.see = server::Access::operators;

@@ -5,7 +5,8 @@
 Lamium's source is at <https://github.com/amatouhake/Lamium>. A release is
 built from the tag `v<version>` matching the version in `manifest.json`; the
 build steps are in the README's Build section, and `xmake-requires.lock` at
-that tag pins the dependency versions listed below.
+that tag pins the dependency versions listed below. Lamium Server is built from
+`server/`, whose own `xmake-requires.lock` pins its versions.
 
 ## LeviLamina mod template
 

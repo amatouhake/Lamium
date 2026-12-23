@@ -10,7 +10,7 @@
 #include "features/schematic/PlacementStore.h"
 #include "overlay/LocalShapePath.h"
 #include "overlay/ShapeStore.h"
-#include "app/AtomicFile.h"
+#include "common/AtomicFile.h"
 #include "app/Runtime.h"
 #include "app/SessionIds.h"
 #include "ll/api/event/EventBus.h"

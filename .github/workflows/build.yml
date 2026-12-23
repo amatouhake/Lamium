@@ -230,7 +230,7 @@ jobs:
   # the tag. Publishing (and the release notes) stays a manual step; the
   # write token lives only in this job, which runs no build code.
   draft-release:
-    needs: [build, server]
+    needs: build # Lamium Server is no release asset yet, so it holds no release back.
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,5 +1,5 @@
 #include "overlay/ShapeStore.h"
-#include "app/AtomicFile.h"
+#include "common/AtomicFile.h"
 #include <fstream>
 
 namespace lamium::overlay {

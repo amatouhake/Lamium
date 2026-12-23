@@ -1,5 +1,5 @@
 #include "features/map/WaypointStore.h"
-#include "app/AtomicFile.h"
+#include "common/AtomicFile.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <limits>

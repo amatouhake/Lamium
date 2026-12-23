@@ -23,10 +23,9 @@ struct Range {
     double low, high;
     constexpr bool holds(double value) const { return value >= low && value <= high; } // Not a number: no
 };
-inline constexpr Range reachRange{1, common::farthestContainerReach}, requestRange{1, 20};
+inline constexpr Range reachRange{1, common::farthestContainerReach}, requestRange{4, 20}; // A client that looks around asks four times a second.
 
-// What whoever runs the world decides. A client hosting its own world uses
-// the defaults; a dedicated server reads them from its config file.
+// What whoever runs the world decides (Management.h reads and changes it).
 // Plain aggregates: the file's keys are these names.
 struct ContainerOptions {
     Access see = Access::everyone;

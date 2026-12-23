@@ -1,7 +1,8 @@
 -- Lamium Server: the DLL for dedicated servers (docs/SERVER.md). A project of
 -- its own, because the server's SDK and the client's (../xmake.lua) cannot be
 -- configured together:
---   cd server && xmake f -a x64 -m release -p windows -y && xmake build LamiumServer
+--   cd server && xmake f -P . -a x64 -m release -p windows -y && xmake build -P . LamiumServer
+-- (-P . keeps xmake from taking the project one folder up.)
 add_rules("mode.debug", "mode.release")
 set_policy("package.requires_lock", true)
 set_license("LGPL-3.0-only")
@@ -40,4 +41,10 @@ target("LamiumServer")
     set_symbols("debug")
     add_includedirs("../src")
     add_headerfiles("../src/common/**.h", "../src/server/**.h")
-    add_files("../src/server/**.cpp")
+    add_files("../src/common/**.cpp", "../src/server/**.cpp")
+    after_build(function (target)
+        local destination = path.join(os.projectdir(), "bin", target:name())
+        for _, notice in ipairs({"COPYING", "COPYING.LESSER", "THIRD_PARTY_NOTICES.md", "licenses"}) do
+            os.cp(path.join(os.projectdir(), "..", notice), destination)
+        end
+    end)

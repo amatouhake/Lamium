@@ -4,7 +4,8 @@ This document defines Lamium's packaging and update contract.
 
 ## Current status
 
-Lamium is a client-only Windows x64 package. The repository carries a LIP
+Lamium is a Windows x64 package for the client. Lamium Server, for dedicated
+servers ([SERVER.md](SERVER.md)), is built by CI and in no release yet. The repository carries a LIP
 format 4 `lip.toml` (it replaced the LIP v3 `tooth.json` after 0.10.0), and
 levimc.org/mods lists Lamium. In LeviLauncher an
 update (0.1.2 -> 0.1.3) kept user settings, and uninstall removed the package
@@ -117,7 +118,7 @@ Lamium is not a base for other mods (maintainer 2026-11-30):
 
 A release is valid only when these agree:
 
-- Lamium version in `xmake.lua`
+- Lamium version in `xmake.lua` and in `server/xmake.lua`
 - `lip.toml` version
 - Git tag `v<version>`
 - release asset `Lamium-<version>-client-windows-x64.zip`

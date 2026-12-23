@@ -7,7 +7,7 @@ set_policy("package.requires_lock", true)
 
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
 
--- Lamium is a client-only mod. The option is kept because LeviBuildScript's
+-- This project builds the client's DLL only (server/xmake.lua: Lamium Server). The option is kept because LeviBuildScript's
 -- link/pack rules read it, but "client" is the only accepted value.
 option("target_type")
     set_default("client")
@@ -342,7 +342,7 @@ target("LamiumTests")
     add_files("src/client/settings/SettingsStore.cpp")
     add_files("src/client/overlay/ShapeDocument.cpp")
     add_files("src/client/overlay/ShapeStore.cpp")
-    add_files("src/client/app/AtomicFile.cpp")
+    add_files("src/common/AtomicFile.cpp")
     add_files("src/client/features/map/WaypointStore.cpp")
     add_files("src/client/features/map/Dimensions.cpp")
     add_files("src/client/features/inventory/DeathLayoutStore.cpp")

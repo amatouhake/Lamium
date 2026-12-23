@@ -720,7 +720,9 @@ the six build hooks. Protected by the
 
 Runs in the client's own server and in Lamium Server. Reads
 `BlockType::mBlockEntityType`, `ChestBlockActor::mLargeChestPaired` and
-`mLootTable`, `getContainer` and the item stacks; says who asked by
+`mLootTable`, `getContainer` and the item stacks. No gate: it reads typed
+members once the block entity says its own type, as `RecipePlaces.cpp` does,
+and changes nothing. It says who asked by
 `ServerNetworkHandler::_getServerPlayer`; uses LeviLamina's custom packets,
 its command registrar and config files. A hosted world's settings are in the
 folder `LevelStorage::getFullPath` names.

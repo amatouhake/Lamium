@@ -24,7 +24,8 @@ SHA-256 `cd5766322535a93f46bef0a4705550900237ddeece3b69e12fec829cf8f615fe`) on
   world shows the contents (the log agrees).
 - Seen: with `/lamium containers reach 64` a container far away is read.
 - Lamium Server of the same code answered the console as before on a copy of
-  the local BDS 1.26.60.6 (the agent).
+  the local BDS 1.26.60.6 (the agent), also when built with the import-library
+  recipe of `8c5c5433`; no client joined that build.
 - Not tried: a guest in that world.
 
 ## Lamium Server's settings changed while a player is there (2026-12-23)

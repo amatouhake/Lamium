@@ -140,8 +140,14 @@ while you look across open ground.
 
 ### Look into containers
 
-Needs Lamium's server side where the world runs: [SERVER.md](SERVER.md)
-"Container contents".
+Hold its key (unbound at first) while aiming at a chest, barrel or shulker box
+to see what is inside without opening it. It works in your own worlds and in
+worlds opened by a player with Lamium. A dedicated server needs Lamium Server,
+which is not in a release yet; the settings screen says where it does not work.
+
+While you host a world, guests with Lamium can see into its containers too.
+`/lamium containers see off` stops that, `operators` leaves it to operators.
+How it works: [SERVER.md](SERVER.md).
 
 ### Player list
 

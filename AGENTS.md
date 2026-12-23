@@ -1,7 +1,8 @@
 # Lamium agent guide
 
 Lamium is a client-side quality-of-life mod for Minecraft Bedrock on
-LeviLamina Client (Windows x64, C++20, clang-cl, xmake). This file is the
+LeviLamina Client (Windows x64, C++20, clang-cl, xmake), with an optional
+server side (docs/SERVER.md). This file is the
 working manual for any coding agent. Read it fully before changing code.
 
 ## Where things are

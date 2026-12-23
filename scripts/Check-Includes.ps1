@@ -32,6 +32,9 @@ foreach ($file in Get-ChildItem -LiteralPath $source -Recurse -File -Include '*.
         }
     }
 }
+# A file outside these folders would still be compiled but looked at by no check.
+$stray = Get-ChildItem -LiteralPath $source | Where-Object Name -NotIn 'client', 'common', 'server'
+if ($stray) { throw "src holds only client, common and server, not: $($stray.Name -join ', ')" }
 $sorted = $edges.Keys | Sort-Object
 if ($Update) {
     $lines = @('# Check-Includes.ps1 baseline: one "from to" area edge per line. Add an edge on purpose; it only shrinks otherwise.')

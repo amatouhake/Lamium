@@ -1,7 +1,7 @@
 #include "features/schematic/AreaSave.h"
 #include "features/schematic/GhostCommon.h"
 #include "features/schematic/GhostRenderer.h"
-#include "app/AtomicFile.h"
+#include "common/AtomicFile.h"
 #include "ui/Localization.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/deps/nbt/CompoundTag.h"

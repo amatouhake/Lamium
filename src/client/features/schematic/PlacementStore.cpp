@@ -1,5 +1,5 @@
 #include "features/schematic/PlacementStore.h"
-#include "app/AtomicFile.h"
+#include "common/AtomicFile.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <format>

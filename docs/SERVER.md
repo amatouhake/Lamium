@@ -19,8 +19,11 @@ players hold included, is L-500 in the backlog.
   player is the one the connection belongs to, and the position, dimension
   and distance are read again on the server.
 - What it reveals (a closed container's contents) is the choice of whoever
-  runs the world: installing it is the consent. Lamium adds no rule about
-  private chests or claims.
+  runs the world. On a dedicated server installing Lamium Server is the
+  consent; a world a Lamium player hosts answers its guests from the start
+  (maintainer 2026-12-23: they could open the same container), and
+  `/lamium containers see off` stops it. Lamium adds no rule about private
+  chests or claims.
 
 ## Where the code is
 
@@ -75,7 +78,7 @@ the world starts (`src/server/Management.cpp`).
 |---|---|---|---|
 | `containers.see` | `/lamium containers see <who>` | everyone | off, operators, everyone |
 | `containers.reach` | `/lamium containers reach <blocks>` | 8 | 1 to 64 blocks from the player's body |
-| `requestsPerSecond` | `/lamium requests <number>` | 5 | 1 to 20 for each player |
+| `requestsPerSecond` | `/lamium requests <number>` | 5 | 4 to 20 for each player |
 
 - A setting that says who may do something names one action, and its value
   means the same everywhere: nobody, operators or everyone (maintainer
@@ -86,7 +89,8 @@ the world starts (`src/server/Management.cpp`).
 - A client that said hello is told again when what its player may use changes,
   also within a second of becoming an operator or stopping to be one.
 - A value out of range is refused by the command and moved into the range
-  when read from the file. A file that cannot be read is left as it is and
+  when read from the file. A file that cannot be read, an empty one too, is
+  left as it is and
   reported in the log, and nobody is offered anything until it is mended: its
   owner may have meant to keep something back.
 
@@ -138,8 +142,8 @@ container.
   fills the narrow space between them, so a ray through it is taken for the
   chest when the reply says the two are one (`ChestGap.h`).
 - The server side answers within 8 blocks of the player's body, five
-  requests a second with bursts of eight (`RequestLimits.h`); a dedicated
-  server's owner can change both.
+  requests a second with bursts of eight (`RequestLimits.h`); an operator can
+  change both.
 - Loot that is not made yet is not read: that would have to decide it, which
   is a change to the world.
 - An ender chest is left out: its items belong to a player.
