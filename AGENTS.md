@@ -48,6 +48,8 @@ xmake build LamiumTests && xmake run LamiumTests               # pure tests
 xmake build LamiumNativeTests && xmake run LamiumNativeTests   # SDK-type tests
 ```
 
+- A change in `src/common` or `src/server` also builds Lamium Server, a
+  project of its own in `server/` (docs/SERVER.md); CI builds both.
 - Run `LamiumTests` after every change; it must print no failures. Before
   every push run `pwsh -File scripts/Check-All.ps1`: every check CI runs
   that needs no build (game inventory, capabilities, backlog, docs, UI

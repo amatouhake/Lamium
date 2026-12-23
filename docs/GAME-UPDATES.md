@@ -164,14 +164,16 @@ the package/SDK loader-policy alignment in CI.
    `add_requires` version in `xmake.lua`, `lip.toml`'s LeviLamina range
    and the game versions in README.md ("Supported: Minecraft Bedrock" with
    the full build number, install steps, Target); refresh
-   `xmake-requires.lock`.
+   `xmake-requires.lock`. Lamium Server moves with it: the `levilamina`
+   version in `server/xmake.lua`, its lock, and the versions in SERVER.md.
 2. **Build.** `xmake f ... -y`, `xmake build Lamium`, `LamiumTests`,
    `LamiumNativeTests`. Fix compile errors: they are the removed or retyped
    functions and members. Run `scripts/Check-GameInventory.ps1` and
    `scripts/Check-Capabilities.ps1`. Update the shared loader series/minimum
    together with the SDK and package, never a feature-local patch list; to
    keep an older minimum, run `scripts/Check-LoaderImports.ps1` against that
-   loader's DLL and record the result under the gates above.
+   loader's DLL and record the result under the gates above. Build Lamium
+   Server too (SERVER.md).
 3. **Fail-open first.** Before widening anything, run the new game with the
    normal build: every gated capability must log "stays vanilla" and the
    game must not crash. Smoke-test the features without gates (the inventory
@@ -712,6 +714,20 @@ in its `ActorDataFlagComponent` and the move input's `Sneaking` and
 use follows (seen 2026-11-27). `SneakPlacement` is the macro that makes
 the six build hooks. Protected by the
 `SneakPlacement` capability; a use is never held without it.
+
+### The server side (`src/server`, no hooks)
+
+Runs in the client's own server and in Lamium Server. Reads
+`BlockType::mBlockEntityType`, `ChestBlockActor::mLargeChestPaired` and
+`mLootTable`, `getContainer` and the item stacks; says who asked by
+`ServerNetworkHandler::_getServerPlayer`; uses LeviLamina's custom packets
+and, in Lamium Server, its command registrar and config files.
+Meaning: barrels and shulker boxes are `ChestBlockActor`s; one half of a
+large chest answers for both; a loot table that is not empty means loot not
+made yet. After an update, on a local world and on a dedicated server: look
+into a chest, a large chest from both halves, a barrel, a shulker box and an
+unopened structure chest (it must stay unmade), then `/lamium containers see
+off` and back.
 
 ### Saved data per world (`WaypointSession.cpp`, no hooks)
 L-343. At a join, reads `Social::GameConnectionInfo` (`mUnresolvedUrl`, `mHostIpAddress`, `mPort`), `Level::getLevelId`,

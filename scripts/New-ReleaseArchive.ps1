@@ -18,6 +18,8 @@ $lip = (Get-Content -LiteralPath (Join-Path $projectDirectory 'lip.toml') -Raw) 
 $manifest = Get-Content -LiteralPath (Join-Path $package 'manifest.json') -Raw | ConvertFrom-Json
 $lipVersion = [regex]::Match($lip, '(?m)^version = "([^"]+)"$').Groups[1].Value
 if ($lipVersion -ne $version) { throw "lip.toml version $lipVersion differs from xmake.lua $version." }
+$serverVersion = [regex]::Match((Get-Content -LiteralPath (Join-Path $projectDirectory 'server/xmake.lua') -Raw), 'local\s+lamiumVersion\s*=\s*"([^"]+)"').Groups[1].Value
+if ($serverVersion -ne $version) { throw "server/xmake.lua version $serverVersion differs from xmake.lua $version." }
 if ($manifest.version -ne $version) { throw "Built manifest version $($manifest.version) differs from xmake.lua $version." }
 if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
     throw "Tag $env:GITHUB_REF_NAME does not match version v$version."

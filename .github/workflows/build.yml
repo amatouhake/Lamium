@@ -150,6 +150,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Lamium Server, a project of its own (docs/SERVER.md). Its pure parts are
+  # tested with the client's tests.
+  server:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1
+        with:
+          xmake-version: '3.1.1'
+      - name: Cache xmake packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~\AppData\Local\.xmake\packages
+          key: xmake-packages-server-${{ hashFiles('server/xmake-requires.lock') }}
+      - name: Configure server release
+        run: xmake f -P . -a x64 -m release -p windows -y
+      - name: Build Lamium Server
+        run: xmake build -P . LamiumServer
+      - name: Ensure dependency lock was preserved
+        run: git diff --exit-code -- xmake-requires.lock
+      - name: Write the DLL hash to the summary
+        run: |
+          $hash = (Get-FileHash bin/LamiumServer/LamiumServer.dll -Algorithm SHA256).Hash
+          "LamiumServer.dll SHA-256: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload development package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LamiumServer-windows-x64-${{ github.sha }}
+          path: server/bin/LamiumServer/
+          if-no-files-found: error
+          retention-days: 14
+
   docs:
     needs: changes
     if: needs.changes.outputs.code == 'false'
@@ -169,7 +210,7 @@ jobs:
   # checks passed and the other was skipped, so a text-only pull request
   # does not wait for a build that never starts.
   windows-client:
-    needs: [changes, build, docs]
+    needs: [changes, build, server, docs]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -189,7 +230,7 @@ jobs:
   # the tag. Publishing (and the release notes) stays a manual step; the
   # write token lives only in this job, which runs no build code.
   draft-release:
-    needs: build
+    needs: [build, server]
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

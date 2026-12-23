@@ -3,6 +3,7 @@
 -- configured together:
 --   cd server && xmake f -a x64 -m release -p windows -y && xmake build LamiumServer
 add_rules("mode.debug", "mode.release")
+set_policy("package.requires_lock", true)
 set_license("LGPL-3.0-only")
 
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")

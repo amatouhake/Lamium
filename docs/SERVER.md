@@ -145,5 +145,5 @@ container.
 - Where a host changes the settings of a world opened to friends (L-500).
   Its guests are answered like the host (maintainer 2026-12-23).
 - Which containers follow: hoppers, furnaces, dispensers, entities.
-- Lamium Server's release package, its CI build and its place in the game
-  update playbook.
+- Lamium Server's release package. CI builds it and keeps the build of each
+  run; the release holds only the client yet.
