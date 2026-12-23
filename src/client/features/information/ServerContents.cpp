@@ -99,6 +99,18 @@ void frame() {
         common::HelloToServer{common::encode(common::Hello{})}.sendToServer();
     } catch (...) { traceLog(problems, 20, "Server contents: the hello could not be sent"); }
 }
+Support support(bool inWorld) {
+    if (!running) return Support::Outside;
+    try {
+        SupportFacts facts{inWorld, common::HelloToServer::canSendToServer()};
+        facts.sameVersion = common::ContainerRequestPacket::canSendToServer();
+        std::scoped_lock guard(lock);
+        facts.answered = server.has_value();
+        facts.gaveUp = hellos >= helloTries && Clock::now() - lastHello > std::chrono::seconds(2);
+        facts.offered = server && (server->features & common::containerContentsFeature);
+        return supportOf(facts);
+    } catch (...) { return Support::Outside; }
+}
 View look(common::BlockAt const& block) {
     View view;
     if (!running) return view;

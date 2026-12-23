@@ -16,6 +16,7 @@ struct FeatureInfo {
     std::string_view id, name, description, toggle;
     bool experimental = false;
     std::optional<input::Action> primary = std::nullopt;
+    bool serverSide = false; // Needs Lamium where the world runs; marked in every place (docs/SERVER.md)
 };
 // Two levels (L-340): the sidebar's categories, seeing first, then doing,
 // then General (L-83); inside each, groups headed in green in every view. A
@@ -122,7 +123,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"swiftPlacement", "feature.swiftPlacement", "help.swiftPlacement", "interaction.swiftPlacement", false, input::Action::SwiftPlacement},
     {"infoHud", "feature.infoHud", "help.infoHud", "information.hud", false, input::Action::InfoHud},
     {"targetInfo", "feature.targetInfo", "help.targetInfo", "information.target", false, input::Action::TargetInfo},
-    {"lookInside", "feature.lookInside", "help.lookInside", "", false, input::Action::LookInside},
+    {"lookInside", "feature.lookInside", "help.lookInside", "", false, input::Action::LookInside, true},
     {"playerList", "feature.playerList", "help.playerList", "", false, input::Action::PlayerList},
     {"durabilityHud", "feature.durabilityHud", "help.durabilityHud", "information.durabilityHud", false, input::Action::ToggleDurabilityHud},
     {"inventoryHud", "feature.inventoryHud", "help.inventoryHud", "information.inventoryHud", false, input::Action::ToggleInventoryHud},

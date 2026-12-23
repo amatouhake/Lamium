@@ -208,6 +208,7 @@ std::string pageText(Language const& language) {
                 std::string heading = text(page.tr(f.name));
                 anchors.add(heading);
                 if (f.experimental) heading += " *" + text(page.tr("experimental")) + "*";
+                if (f.serverSide) heading += " *" + text(page.tr("serverSide.badge")) + "*";
                 body += "\n#### " + heading + "\n\n";
                 std::string state;
                 if (auto option = settings::find(f.toggle)) state = onOff(std::get<bool>(option->read(value)), page);

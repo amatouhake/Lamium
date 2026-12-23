@@ -127,6 +127,7 @@ json row(ui::SettingsRow const& r, Settings const& value) {
         out = {{"kind", "feature"}, {"id", f.id}, {"name", each([&](auto tr) { return tr(f.name); })},
             {"help", each([&](auto tr) { return tr(f.description); })}};
         if (f.experimental) out["experimental"] = true;
+        if (f.serverSide) out["serverSide"] = true;
         if (r.children) out["children"] = r.children;
         if (auto option = settings::find(f.toggle)) out["control"] = {{"type", "switch"}, {"on", std::get<bool>(option->read(value))}};
         else if (isSessionFeature(f.id)) out["control"] = {{"type", "switch"}, {"on", false}};

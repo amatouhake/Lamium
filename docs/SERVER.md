@@ -36,6 +36,21 @@ whole plan, sharing what players hold included, is L-500 in the backlog.
 player and for a world this client hosts, and Lamium Server for dedicated
 servers, which adds only `src/server/app` (its entry and config file).
 
+## On the settings screen
+
+A feature that needs the server side is never hidden and never dimmed: its
+key and options can be set anywhere (maintainer 2026-12-23,
+[mockup](demos/server-side-rows.html)).
+
+- A grey "Server side" mark beside its name, in every place, so that it is no
+  surprise on a server without it (`FeatureInfo::serverSide`).
+- Where it does not work, " (unavailable)" after the name, as " (paused)" is,
+  and the reason first in the footer: no Lamium Server, switched off there,
+  or another version. Outside a world and while the server side is still
+  asked nothing is said (`ServerSupport.h`).
+- The toast of a feature with a switch carries the same word, as the paused
+  one does; no feature of this kind has a switch yet.
+
 ## Lamium Server
 
 For Bedrock Dedicated Server 1.26.60.6 with LeviLamina 26.60.7. It is a
@@ -64,8 +79,8 @@ every player with Lamium can see what is in a closed container within reach.
 
 The transport is LeviLamina's custom packets (`src/common/Packets.h`), each
 one bounded string whose bytes `src/common/Messages.h` defines. A changed
-message raises `PacketVersion`; a peer on another version then sees an
-unknown packet, never misread bytes.
+message raises the `PacketVersion` its question and answer share; a peer on
+another version then sees an unknown packet, never misread bytes.
 
 | Packet | To | Says |
 |---|---|---|
@@ -115,9 +130,6 @@ container.
 
 - When it reaches main.
 - Seen in game: a guest in a hosted world.
-- How the settings screen says that a feature needs the server side, and
-  that it does not work here ([mockup](demos/server-side-rows.html)). The row
-  always shows (maintainer 2026-12-23).
 - How a server's owner manages the features, and whether a world opened to
   friends answers them (proposed in L-500).
 - Which containers follow: hoppers, furnaces, dispensers, entities.

@@ -34,13 +34,18 @@ struct HelloToClient : MessagePacket<HelloToClient, ll::network::PacketSide::Cli
     static constexpr std::string_view CustomPacketId{"lamium:hello_to_client"};
     using MessagePacket::MessagePacket;
 };
+// The two container packets share a version: a client then sees at once that the
+// other end writes them differently, instead of asking and never being answered.
+// 2: each item says its slot; 3: a large chest's other half.
+inline constexpr uint containerVersion{3};
 struct ContainerRequestPacket : MessagePacket<ContainerRequestPacket, ll::network::PacketSide::Server> {
     static constexpr std::string_view CustomPacketId{"lamium:container_request"};
+    static constexpr uint PacketVersion{containerVersion};
     using MessagePacket::MessagePacket;
 };
 struct ContainerReplyPacket : MessagePacket<ContainerReplyPacket, ll::network::PacketSide::Client> {
     static constexpr std::string_view CustomPacketId{"lamium:container_reply"};
-    static constexpr uint PacketVersion{3}; // 2: each item says its slot; 3: a large chest's other half
+    static constexpr uint PacketVersion{containerVersion};
     using MessagePacket::MessagePacket;
 };
 }

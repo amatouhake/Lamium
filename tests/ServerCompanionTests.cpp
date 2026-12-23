@@ -2,6 +2,7 @@
 #include "features/information/ChestGap.h"
 #include "features/information/ContainerWindow.h"
 #include "features/information/ContentsQuery.h"
+#include "features/information/ServerSupport.h"
 #include "server/Options.h"
 #include "server/RequestLimits.h"
 #include <cmath>
@@ -156,6 +157,19 @@ void serverCompanionTests() {
               "one chest has no gap");
         check(through(.5, 64.4, -2.5, 0, 0, 1, 20, [](schematic::Point const& p) { return p.x == 0 && p.y == 64 && (p.z == 0 || p.z == 1); }).has_value(),
               "chests one behind the other along the ray count too");
+    }
+    {
+        using information::Support;
+        using information::supportOf;
+        auto const says = [](Support support) { return !information::unusableReason(support).empty(); };
+        check(supportOf({}) == Support::Outside && !says(Support::Outside), "outside a world nothing is said to be missing");
+        check(supportOf({true, true}) == Support::Asking && !says(Support::Asking), "nor while the server side is asked");
+        check(supportOf({true}) == Support::NoServer && supportOf({true, true, false, true}) == Support::NoServer
+                  && says(Support::NoServer), "a server without it, or one that never answers");
+        check(supportOf({true, true, true, false, false, true}) == Support::Off && says(Support::Off), "one that switched it off");
+        check(supportOf({true, true, true, false, true, false}) == Support::OtherVersion && says(Support::OtherVersion),
+              "one that writes the messages differently");
+        check(supportOf({true, true, true, true, true, true}) == Support::Works && !says(Support::Works), "and one that answers");
     }
     {
         namespace window = information::containerWindow;
