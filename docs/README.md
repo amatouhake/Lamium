@@ -32,7 +32,7 @@ how it got there is in git.
 | Area | Document |
 |---|---|
 | HUD elements, layout editor, target card, debug view | [HUD.md](HUD.md) |
-| Lamium's optional server side (prototype) | [SERVER.md](SERVER.md) |
+| Lamium's optional server side | [SERVER.md](SERVER.md) |
 | Native HUD chat placement | [CHAT-POSITION.md](CHAT-POSITION.md) |
 | Parent switches, command rows and keys | [SETTINGS-KEYMAP.md](SETTINGS-KEYMAP.md) |
 | Freelook and FreeCamera | [CAMERA.md](CAMERA.md) |

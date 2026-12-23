@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The server side's settings in a hosted world (2026-12-23)
+
+L-500, build `073a9c08` of the branch `server-companion-prototype` (DLL
+SHA-256 `cd5766322535a93f46bef0a4705550900237ddeece3b69e12fec829cf8f615fe`) on
+1.26.60.05 Dev. The maintainer, all three items of the checklist:
+- Seen in an own world without cheats: `/lamium` lists the settings; `off`
+  stops the contents and says "(unavailable)" on the settings screen,
+  `operators` brings them back for the host.
+- Seen: `off` stays through leaving and entering that world, while another
+  world shows the contents (the log agrees).
+- Seen: with `/lamium containers reach 64` a container far away is read.
+- Lamium Server of the same code answered the console as before on a copy of
+  the local BDS 1.26.60.6 (the agent).
+- Not tried: a guest in that world.
+
 ## Lamium Server's settings changed while a player is there (2026-12-23)
 
 L-500 and L-501, build `c11f0907` of the branch `server-companion-prototype`

@@ -140,7 +140,7 @@ while you look across open ground.
 
 ### Look into containers
 
-Needs Lamium's server side, a prototype so far: [SERVER.md](SERVER.md)
+Needs Lamium's server side where the world runs: [SERVER.md](SERVER.md)
 "Container contents".
 
 ### Player list

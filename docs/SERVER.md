@@ -1,15 +1,13 @@
-# Lamium's server side (prototype)
+# Lamium's server side
 
 An optional part of Lamium that runs where the world is simulated and tells
-the client what it cannot know by itself. **Status: on the branch
-`server-companion-prototype`, in every build made there (no build option,
-maintainer 2026-12-23); seen working in single player and on a local
-dedicated server (2026-12-23), not on main yet and in no release.**
-The prototype is finished (maintainer, 2026-12-23): seeing a container's
-contents looks well worth a server side; its real form is built here (L-501),
-and what is under Open is decided with the adoption. What was checked: [VALIDATION.md](VALIDATION.md).
-The first audience is a small server of friends (maintainer, 2026-12-23); the
-whole plan, sharing what players hold included, is L-500 in the backlog.
+the client what it cannot know by itself. Every build of Lamium holds it (no
+build option, maintainer 2026-12-23), for single player and hosted worlds;
+Lamium Server brings it to dedicated servers. **Status: seen working in single
+player and on a local dedicated server (2026-12-23), in no release yet.** What
+was checked: [VALIDATION.md](VALIDATION.md). The first audience is a small
+server of friends (maintainer, 2026-12-23); the whole plan, sharing what
+players hold included, is L-500 in the backlog.
 
 ## Contract
 
@@ -148,7 +146,6 @@ container.
 
 ## Open
 
-- When it reaches main.
 - Seen in game: a guest in a hosted world.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - Lamium Server's release package. CI builds it and keeps the build of each
