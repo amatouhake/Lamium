@@ -15,7 +15,8 @@ option("target_type")
     set_values("server")
 option_end()
 
-add_requires("levilamina 26.60.7", {configs = {target_type = "server"}})
+includes("../packages/levilamina-server-sdk.lua")
+add_requires("levilamina-server-sdk 26.60.7", {configs = {shared = true}})
 add_requires("levibuildscript")
 
 if not has_config("vs_runtime") then
@@ -34,7 +35,7 @@ target("LamiumServer")
     add_cxflags("/EHa", "/utf-8", "/W4")
     add_cxflags("/EHs", "-Wno-microsoft-cast", "-Wno-invalid-offsetof", "-Wno-pragma-system-header-outside-header",
         {tools = {"clang_cl"}})
-    add_packages("levilamina")
+    add_packages("levilamina-server-sdk")
     set_kind("shared")
     set_symbols("debug")
     add_includedirs("../src")

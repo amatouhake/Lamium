@@ -88,11 +88,7 @@
             },
             version = "0.6.2"
         },
-        ["levilamina 26.60.7#eab2af28"] = {
-            repo = {
-                commit = "0a80a1c7d628d993c4dbae85a94a6c1957265ab2",
-                url = "https://github.com/LiteLDev/xmake-repo.git"
-            },
+        ["levilamina-server-sdk 26.60.7#16fb575b"] = {
             version = "26.60.7"
         },
         ["magic_enum v0.9.7#f56260b5"] = {

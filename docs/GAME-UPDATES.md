@@ -164,8 +164,9 @@ the package/SDK loader-policy alignment in CI.
    `add_requires` version in `xmake.lua`, `lip.toml`'s LeviLamina range
    and the game versions in README.md ("Supported: Minecraft Bedrock" with
    the full build number, install steps, Target); refresh
-   `xmake-requires.lock`. Lamium Server moves with it: the `levilamina`
-   version in `server/xmake.lua`, its lock, and the versions in SERVER.md.
+   `xmake-requires.lock`. Lamium Server moves with it:
+   `packages/levilamina-server-sdk.lua`, `server/xmake.lua`, its lock, and
+   the versions in SERVER.md.
 2. **Build.** `xmake f ... -y`, `xmake build Lamium`, `LamiumTests`,
    `LamiumNativeTests`. Fix compile errors: they are the removed or retyped
    functions and members. Run `scripts/Check-GameInventory.ps1` and
