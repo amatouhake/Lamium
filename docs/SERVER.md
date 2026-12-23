@@ -131,7 +131,9 @@ container.
   to the container is not shown.
 - A container whose loot is not made yet, and one out of reach, say so in one
   line in place of the slots.
-- An item the client does not know has a frame in place of its picture.
+- An item the client does not know has a frame in place of its picture. An
+  item told apart by its data alone has its plain picture (an ominous banner
+  the white one): the reply carries no item data.
 - Where the server has no Lamium Server, a press on a container shows a
   notice, once a press.
 - The client asks when the aimed block changes and again each second; an
@@ -151,6 +153,7 @@ container.
 ## Open
 
 - Seen in game: a guest in a hosted world.
+- Whether the reply also carries the data that tells such items apart.
 - Which containers follow: hoppers, furnaces, dispensers, entities.
 - Lamium Server's release package. CI builds it and keeps the build of each
   run; the release holds only the client yet.

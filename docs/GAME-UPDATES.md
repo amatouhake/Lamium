@@ -726,6 +726,8 @@ and changes nothing. It says who asked by
 `ServerNetworkHandler::_getServerPlayer`; uses LeviLamina's custom packets,
 its command registrar and config files. A hosted world's settings are in the
 folder `LevelStorage::getFullPath` names.
+The client's `ContainerLook.cpp` reads its own chest's `mLargeChestPaired` and
+`mLargeChestPairedPosition`, to tell a large chest from a container behind it.
 Meaning: barrels and shulker boxes are `ChestBlockActor`s; one half of a
 large chest answers for both; a loot table that is not empty means loot not
 made yet. After an update, on a local world and on a dedicated server: look

@@ -45,6 +45,9 @@ void serverCompanionTests() {
             misplaced.items[1].slot = static_cast<std::uint8_t>(second);
             check(!common::decodeContainerReply(common::encode(misplaced)), "a slot outside, twice or out of order is refused");
         }
+        auto carrying = reply;
+        carrying.items[0].name = "minecraft:banner{Type:1}";
+        check(!common::decodeContainerReply(common::encode(carrying)), "a name that carries item data is refused");
         common::ContainerReply full{1, common::ContainerStatus::Contents, common::maxSlots, {}};
         for (std::size_t i = 0; i < common::maxSlots; ++i)
             full.items.push_back({static_cast<std::uint8_t>(i), std::string(400, 'a'), 0, 1, std::string(127, 'b') + "\xE8\x96\xAC"});

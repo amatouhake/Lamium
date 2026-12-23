@@ -141,6 +141,8 @@ inline std::optional<ContainerReply> decodeContainerReply(std::string_view bytes
         item.aux = in.number<std::int16_t>();
         item.count = in.number<std::uint8_t>();
         item.customName = in.text(maxCustomName);
+        // An identifier alone: the client's item keys may carry item data after it, which the game would parse.
+        if (item.name.find('{') != std::string::npos) return std::nullopt;
         // In slot order, so no slot is named twice and none lies outside the container.
         if (item.slot >= reply.slots || (!reply.items.empty() && item.slot <= reply.items.back().slot)) return std::nullopt;
         reply.items.push_back(std::move(item));

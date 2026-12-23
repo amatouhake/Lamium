@@ -16,6 +16,7 @@
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BlockType.h"
 #include "mc/world/level/block/actor/BlockActorType.h"
+#include "mc/world/level/block/actor/ChestBlockActor.h"
 #include <atomic>
 #include <cmath>
 #include <map>
@@ -34,6 +35,15 @@ struct Aimed {
     std::string name;
     std::optional<common::BlockAt> between; // Aimed at the space between the block and this one
 };
+// As the client's own chest knows it, before any answer says so.
+bool pairedHere(BlockSource const& source, common::BlockAt const& block, common::BlockAt const& other) {
+    auto const* actor = source.getBlockEntity(BlockPos{block.x, block.y, block.z});
+    if (!actor || actor->mType != BlockActorType::Chest) return false;
+    auto const& chest = static_cast<ChestBlockActor const&>(*actor);
+    if (!chest.mLargeChestPaired) return false;
+    BlockPos const pair = chest.mLargeChestPairedPosition;
+    return pair.x == other.x && pair.y == other.y && pair.z == other.z;
+}
 std::optional<Aimed> aimedContainer(IClientInstance& client, std::optional<ViewRay> const& ray) {
     auto* player = client.getLocalPlayer();
     if (!player || !ray) return std::nullopt;
@@ -58,7 +68,7 @@ std::optional<Aimed> aimedContainer(IClientInstance& client, std::optional<ViewR
     common::BlockAt const block{dimension, gap->cell.x, gap->cell.y, gap->cell.z};
     auto const other = common::halfAt(block, gap->half);
     // Two chests that only stand side by side do not hide a container behind them.
-    if (hit && !serverContents::oneChest(block, other)) return hit;
+    if (hit && !serverContents::oneChest(block, other) && !pairedHere(source, block, other)) return hit;
     return Aimed{block, source.getBlock(BlockPos{block.x, block.y, block.z}).buildDescriptionName(), other};
 }
 std::string largeChestName(std::string single) {
