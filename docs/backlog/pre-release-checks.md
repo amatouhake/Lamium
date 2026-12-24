@@ -14,6 +14,10 @@ Not decided yet (BACKLOG "Current execution order" 9).
 - The release notes say that a hosted world lets guests with Lamium see into
   its containers, and how to stop it (`/lamium containers see off`); that a
   dedicated server needs Lamium Server, and where to get it.
+- The first release with a `.mcmod`: the draft carries three assets, and the
+  file imports into an instance without Lamium and loads (LeviLauncher 1.1.0,
+  the current 1.2.0 beta if convenient). Try it in an instance whose data may
+  be lost ([DISTRIBUTION.md](../DISTRIBUTION.md#distribution-channels)).
 
 Only what the release needs and can be brought about locally is checked in
 game before a release (maintainer 2026-11-27); servers, Realms, a second

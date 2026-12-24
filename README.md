@@ -67,6 +67,15 @@ update LeviLamina past 26.60.7 because an installed mod requires
 `LeviLamina#client`, uninstall that mod (your Lamium settings stay in
 `mods/Lamium/config/`), update LeviLamina, then install it again.
 
+**Importing a file in LeviLauncher (first install only).** Releases after
+0.12.0 also carry `Lamium-<version>-client-windows-x64.mcmod`, the ZIP's files
+in the format LeviLauncher's Mods page imports. It is for an instance without
+Lamium, with LeviLamina Client installed as below; LeviLauncher offers no
+updates for a mod added this way. Do not import it over an installed Lamium:
+"Overwrite" in LeviLauncher 1.1.0 replaces the whole `mods/Lamium/` folder, so
+your settings, server waypoints and maps, and schematics are lost. To update,
+extract the ZIP over the folder as below.
+
 **Manual ZIP (fallback).**
 
 1. Install LeviLamina Client 26.60.4 or later for Minecraft 1.26.60.05.
@@ -80,8 +89,8 @@ update LeviLamina past 26.60.7 because an installed mod requires
    crash address.
 4. Start Minecraft, enter a world and press `L` to open Lamium Settings.
 
-Do not mix the two: a manual copy into a LeviLauncher-managed Lamium folder
-leaves LIP's file records out of date.
+Do not mix these with an install from LeviMC Mods: a manual copy into that
+Lamium folder leaves LIP's file records out of date.
 
 **Moving from an older game version.** Each LeviLauncher instance keeps its own
 Lamium data, and a new instance starts with default settings. To keep them, copy
