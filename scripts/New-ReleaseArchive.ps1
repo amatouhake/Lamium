@@ -52,8 +52,11 @@ if ($problems) {
 }
 
 $assetName = "Lamium-$version-client-windows-x64.zip"
-# The symbols are a separate release asset (L-135): LIP and LeviLauncher
-# install the ZIP only, and the PDB stays available for crash addresses.
+# The same files for LeviLauncher's mod import, which lists .mcmod files
+# first. lip.toml keeps pointing at the ZIP.
+$modName = "Lamium-$version-client-windows-x64.mcmod"
+# The symbols are a separate release asset (L-135): installs go without
+# them, and the PDB stays available for crash addresses.
 $symbolsName = "Lamium-$version-client-windows-x64.pdb.zip"
 # lip.toml (format 4) has the default variant and a "client" copy of it, so
 # installs made as Lamium#client keep updating; both must stay identical.
@@ -87,28 +90,63 @@ if (-not $shapeMatches) {
 
 # Built by hand before, archives stored '\' separators; the ZIP format requires '/'.
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
-$archivePath = Join-Path (Resolve-Path -LiteralPath $OutputDirectory).Path $assetName
-if (Test-Path -LiteralPath $archivePath) { Remove-Item -LiteralPath $archivePath }
-$stream = [IO.File]::Open($archivePath, [IO.FileMode]::CreateNew)
-try {
-    $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
+$output = (Resolve-Path -LiteralPath $OutputDirectory).Path
+$archivePath = Join-Path $output $assetName
+$modPath = Join-Path $output $modName
+# Packs the package's files under $prefix.
+function New-PackageArchive([string]$path, [string]$prefix) {
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+    $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew)
     try {
-        foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse | Sort-Object FullName) {
-            if ($file.Extension -ieq '.pdb') { continue }
-            $relative = [IO.Path]::GetRelativePath($package, $file.FullName).Replace('\', '/')
-            $entry = $archive.CreateEntry("Lamium/$relative", [IO.Compression.CompressionLevel]::Optimal)
-            $entryStream = $entry.Open()
-            try {
-                $source = [IO.File]::OpenRead($file.FullName)
-                try { $source.CopyTo($entryStream) } finally { $source.Dispose() }
-            } finally { $entryStream.Dispose() }
+        $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse | Sort-Object FullName) {
+                if ($file.Extension -ieq '.pdb') { continue }
+                $relative = [IO.Path]::GetRelativePath($package, $file.FullName).Replace('\', '/')
+                $entry = $archive.CreateEntry("$prefix$relative", [IO.Compression.CompressionLevel]::Optimal)
+                $entryStream = $entry.Open()
+                try {
+                    $source = [IO.File]::OpenRead($file.FullName)
+                    try { $source.CopyTo($entryStream) } finally { $source.Dispose() }
+                } finally { $entryStream.Dispose() }
+            }
+        } finally { $archive.Dispose() }
+    } finally { $stream.Dispose() }
+}
+New-PackageArchive $archivePath 'Lamium/'
+# A mod's .mcmod has its manifest.json at the root (lip-package(7), "Local paths").
+New-PackageArchive $modPath ''
+
+# Checks an archive's entries; returns "name size CRC" without the prefix.
+function Get-CheckedEntries([string]$path, [string]$prefix) {
+    $asset = Split-Path $path -Leaf
+    $read = [IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $files = @{}
+        foreach ($entry in $read.Entries) {
+            $name = $entry.FullName
+            if ($name.Contains('\')) { throw "$asset entry uses '\': $name" }
+            if (-not $name.StartsWith($prefix)) { throw "$asset entry outside ${prefix}: $name" }
+            $files[$name.Substring($prefix.Length)] = "$($entry.Length) $($entry.Crc32)"
         }
-    } finally { $archive.Dispose() }
-} finally { $stream.Dispose() }
+    } finally { $read.Dispose() }
+    foreach ($name in $files.Keys) {
+        if ($name -match '^(config|logs)/') { throw "Runtime state must not be archived in ${asset}: $name" }
+        if ($name -match '\.pdb$') { throw "Symbols ship as their own asset, not in ${asset}: $name" }
+        # Would make LeviLauncher read the archive as a LIP package, not a mod.
+        if ($name -in 'lip.toml', 'tooth.json') { throw "$asset must not hold a package file: $name" }
+    }
+    foreach ($required in @('Lamium.dll', 'manifest.json', 'COPYING', 'COPYING.LESSER')) {
+        if (-not $files.ContainsKey($required)) { throw "$asset is missing $prefix$required" }
+    }
+    $files.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" } | Sort-Object
+}
+$entries = @(Get-CheckedEntries $archivePath 'Lamium/')
+$modEntries = @(Get-CheckedEntries $modPath '')
+if (($entries -join "`n") -cne ($modEntries -join "`n")) { throw "$modName must hold the same files as $assetName." }
 
 $read = [IO.Compression.ZipFile]::OpenRead($archivePath)
 try {
-    $names = @($read.Entries | ForEach-Object FullName)
     # The DLL as shipped, to check the symbols against.
     $dllStream = $read.GetEntry('Lamium/Lamium.dll').Open()
     try {
@@ -117,22 +155,13 @@ try {
         $shippedDll = $buffer.ToArray()
     } finally { $dllStream.Dispose() }
 } finally { $read.Dispose() }
-foreach ($name in $names) {
-    if ($name.Contains('\')) { throw "Archive entry uses '\': $name" }
-    if (-not $name.StartsWith('Lamium/')) { throw "Archive entry outside Lamium/: $name" }
-    if ($name -match '^Lamium/(config|logs)/') { throw "Runtime state must not be archived: $name" }
-    if ($name -match '\.pdb$') { throw "Symbols ship as their own asset, not in the archive: $name" }
-}
-foreach ($required in @('Lamium/Lamium.dll', 'Lamium/manifest.json', 'Lamium/COPYING', 'Lamium/COPYING.LESSER')) {
-    if ($names -notcontains $required) { throw "Archive is missing $required" }
-}
-Write-Output "Release archive $assetName verified ($($names.Count) entries, version $version)."
+Write-Output "Release archives $assetName and $modName verified ($($entries.Count) entries each, version $version)."
 
 $pdb = Join-Path $package 'Lamium.pdb'
 if (-not (Test-Path -LiteralPath $pdb)) { throw 'Lamium.pdb is missing from the package; it is released beside the archive.' }
 Assert-PdbMatchesDll $shippedDll $pdb "Release symbols $symbolsName"
 # Compressed: the PDB is about ten times the size of its ZIP.
-$symbolsPath = Join-Path (Split-Path $archivePath -Parent) $symbolsName
+$symbolsPath = Join-Path $output $symbolsName
 if (Test-Path -LiteralPath $symbolsPath) { Remove-Item -LiteralPath $symbolsPath }
 $stream = [IO.File]::Open($symbolsPath, [IO.FileMode]::CreateNew)
 try {

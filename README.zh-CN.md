@@ -42,6 +42,8 @@
 
 **无法更新 LeviLamina 时**：如果已安装的某个模组要求 `LeviLamina#client`，导致 LeviLauncher 无法把 LeviLamina 更新到 26.60.7 之后，请先卸载该模组（Lamium 的设置保留在 `mods/Lamium/config/`），更新 LeviLamina 后再重新安装。
 
+**在 LeviLauncher 中导入文件（仅限首次安装）**：0.12.0 之后的发布还附带 `Lamium-<version>-client-windows-x64.mcmod`，内容与 ZIP 相同，是 LeviLauncher 模组页面可导入的格式。请用于已按下述步骤装好 LeviLamina Client、且尚未安装 Lamium 的实例。以这种方式添加的模组不会从 LeviLauncher 获得更新。请不要在已有 Lamium 时导入：LeviLauncher 1.1.0 的“覆盖”会替换整个 `mods/Lamium/` 文件夹，设置、服务器的路径点和地图以及蓝图都会丢失。更新时，请按下述方法将 ZIP 解压覆盖到该文件夹。
+
 **手动安装 ZIP（备用）**：
 
 1. 为 Minecraft 1.26.60.05 安装 LeviLamina Client 26.60.4 或更高。
@@ -49,7 +51,7 @@
 3. 解压，使 `Lamium.dll` 和 `manifest.json` 位于 `<instance>/mods/Lamium/`。覆盖旧版本解压会保留 `config/`，请不要先删除该文件夹。自 0.2.0 起 ZIP 中不含 `Lamium.pdb`；符号文件是单独的 `Lamium-<version>-client-windows-x64.pdb.zip`，只在分析崩溃地址时需要。
 4. 启动 Minecraft，进入世界，按 `L` 打开 Lamium 设置。
 
-请不要混用两种方式：手动复制到由 LeviLauncher 管理的 Lamium 文件夹，会让 LIP 的文件记录过时。
+请不要将其他方式与 LeviMC Mods 的安装混用：手动复制到从 LeviMC Mods 安装的 Lamium 文件夹，会让 LIP 的文件记录过时。
 
 **从旧游戏版本迁移**：每个 LeviLauncher 实例的 Lamium 数据是分开的，新实例从默认设置开始。如需保留，请在游戏关闭时从旧实例复制 `mods/Lamium/config/`（设置、服务器的路径点和地图）和 `mods/Lamium/schematics/`。
 

@@ -103,7 +103,8 @@ published for whoever wants it. There is no "first release" gate.
 - The version is set in `xmake.lua` and `lip.toml`. The asset is
   `Lamium-<version>-client-windows-x64.zip`, built by
   `scripts/New-ReleaseArchive.ps1` (never by hand); the folder inside stays
-  `Lamium/`, and release notes name the asset the same way. The mod index
+  `Lamium/`, and release notes name the asset the same way. The script also
+  writes the same files as `.mcmod` for LeviLauncher's import. The mod index
   (levimc.org/mods) reads `lip.toml` at each `v*` tag, so LeviLauncher picks
   up a release without a registration step. Package rules and the release
   checklist: [DISTRIBUTION.md](DISTRIBUTION.md).

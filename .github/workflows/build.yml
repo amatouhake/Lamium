@@ -250,9 +250,10 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(assets/*.zip)
-          [ "${#files[@]}" -eq 2 ] || { echo "Expected 2 release assets, found ${#files[@]}"; exit 1; }
-          sums=$(cd assets && sha256sum *.zip)
+          # The ZIP, the same files as .mcmod and the symbols ZIP.
+          files=(assets/*.zip assets/*.mcmod)
+          [ "${#files[@]}" -eq 3 ] || { echo "Expected 3 release assets, found ${#files[@]}"; exit 1; }
+          sums=$(cd assets && sha256sum *.zip *.mcmod)
           if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
             if [ "$draft" != true ]; then
               echo "Release $TAG is already published; its assets are not replaced."

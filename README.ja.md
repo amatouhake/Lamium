@@ -41,6 +41,8 @@
 
 **LeviLamina を更新できないとき**: 入っている mod が `LeviLamina#client` を要求していて、LeviLauncher が LeviLamina を 26.60.7 より先に更新しない場合は、その mod を一度削除し（Lamium の設定は `mods/Lamium/config/` に残ります）、LeviLamina を更新してから入れ直します。
 
+**ファイルを LeviLauncher でインポートする（初めて入れるときだけ）**: 0.12.0 より後のリリースには `Lamium-<version>-client-windows-x64.mcmod` も付きます。中身は ZIP と同じで、LeviLauncher の Mod 画面からインポートできる形式です。下の手順と同じ LeviLamina Client が入っていて、Lamium がまだないインスタンスで使います。この方法で入れると、LeviLauncher から更新は届きません。すでに Lamium があるところにはインポートしないでください。LeviLauncher 1.1.0 の「上書き」は `mods/Lamium/` フォルダを丸ごと置き換えるので、設定、サーバーのウェイポイントと地図、設計図が消えます。更新するときは、下のように ZIP をフォルダの上に展開します。
+
 **ZIP から手で入れる（代わりの方法）**:
 
 1. Minecraft 1.26.60.05 用の LeviLamina Client 26.60.4 以降を入れます。
@@ -48,7 +50,7 @@
 3. `Lamium.dll` と `manifest.json` が `<instance>/mods/Lamium/` に入るように展開します。古いものの上に展開すれば `config/` は残るので、先にフォルダを消さないでください。0.2.0 から ZIP に `Lamium.pdb` は入っていません。シンボルは別のファイル（`Lamium-<version>-client-windows-x64.pdb.zip`）で、クラッシュの場所を読むときだけ使います。
 4. Minecraft を起動してワールドに入り、`L` で Lamium の設定画面を開きます。
 
-二つの方法を混ぜないでください。LeviLauncher で入れた Lamium のフォルダに手でコピーすると、LIP のファイル記録が古いままになります。
+LeviMC Mods から入れたものと、ほかの方法を混ぜないでください。LeviMC Mods から入れた Lamium のフォルダに手でコピーすると、LIP のファイル記録が古いままになります。
 
 **古いゲームバージョンから移るとき**: LeviLauncher のインスタンスごとに Lamium のデータは別で、新しいインスタンスは既定の設定から始まります。引き継ぐには、ゲームを閉じた状態で古いインスタンスの `mods/Lamium/config/`（設定、サーバーのウェイポイントと地図）と `mods/Lamium/schematics/` をコピーします。
 

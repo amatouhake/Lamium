@@ -56,8 +56,30 @@ Recommended order (L-65, 2026-09-28):
 2. **LIP CLI** — not a client path: lip 0.40 refuses a workspace whose state
    records the client side (seen 2026-11-30); it manages servers only.
 3. **GitHub Releases ZIP** — manual install and recovery fallback.
+4. **GitHub Releases `.mcmod`** — the same files for LeviLauncher's mod
+   import, for an instance without Lamium only (below).
 
 These channels must publish the same Lamium build for a given version.
+
+What importing the `.mcmod` does (LeviLauncher source read 2026-12-24, not
+tried in the launcher):
+
+- 1.1.0's import button lists `*.mcmod` first and a ZIP only under "All
+  files"; the 1.2.0 betas list both. A `.mcmod` is a ZIP with the mod's
+  `manifest.json` at its root (lip-package(7), "Local paths"). A `lip.toml`
+  there would make it a LIP package, which failed in LeviLauncher before
+  1.2.0-beta.7, so it holds none.
+- 1.1.0 unpacks it into `mods/Lamium/` without a LIP record, so it gets no
+  updates. When the folder exists it asks, and "Overwrite" replaces the whole
+  folder: `config/`, `logs/` and `schematics/` are deleted. The ZIP imported
+  there does the same. The READMEs therefore offer the import for a first
+  install only.
+- 1.2.0-beta.7 records it as `levimc.internal/mcmod/Lamium`, apart from
+  `github.com/amatouhake/Lamium`: no updates from LeviMC Mods, and either one
+  is refused while the other owns the files. It also takes over a
+  `mods/Lamium/` no package owns (a hand-made copy, or 1.1.0's import) with
+  every file then in it, `config/` included, so a later import or uninstall
+  deletes those files.
 
 ## Package ownership
 
@@ -122,6 +144,7 @@ A release is valid only when these agree:
 - `lip.toml` version
 - Git tag `v<version>`
 - release asset `Lamium-<version>-client-windows-x64.zip`
+- import asset `Lamium-<version>-client-windows-x64.mcmod`
 - symbols asset `Lamium-<version>-client-windows-x64.pdb.zip`
 - the version shown by the built mod
 
@@ -132,6 +155,9 @@ crash addresses, so LIP, LeviLauncher and a manual install get the DLL alone,
 and `Lamium.pdb` is released beside it, compressed, in the symbols asset. To
 read a crash address, unzip it next to the DLL of the same version.
 
+The `.mcmod` (after 0.12.0) holds the same files without the top-level
+`Lamium/` directory. `lip.toml` keeps pointing at the ZIP.
+
 `lip.toml` declares Lamium as a Windows x64, client-only package and pins
 the supported LeviLamina Client range. Compatibility changes must update the
 manifest and user-facing support text together.
@@ -140,7 +166,8 @@ manifest and user-facing support text together.
 tag push), checks the `lip.toml` variants (the default and its identical
 `client` copy), asset URL and placement, and builds the
 release asset into `bin/release/` with `/` entry separators, the top-level
-`Lamium/` directory, no runtime state and no PDB. It then checks that the
+`Lamium/` directory, no runtime state and no PDB. It builds the `.mcmod` the
+same way and checks that both hold the same files. It then checks that the
 package's `Lamium.pdb` belongs to the DLL inside the archive (the same debug
 GUID and age, `scripts/PdbIdentity.ps1`) and writes the symbols asset beside
 it. CI runs it on every push, so drift fails before or at the tag.
@@ -196,10 +223,10 @@ Release assets are built by CI from the tag, not on a local machine:
 2. Tag that commit `v<version>` and push the tag.
 3. The tag's `Build and test` run builds, tests and checks the package, runs
    `New-ReleaseArchive.ps1`, and its `draft-release` job creates a draft
-   release "Lamium <version>" with the ZIP and the symbols ZIP attached. The
-   draft body starts with the one-line description and the notices; a hidden
-   comment gives the commit, the run and both assets' SHA-256, and the run
-   summary the SHA-256.
+   release "Lamium <version>" with the ZIP, the `.mcmod` and the symbols ZIP
+   attached. The draft body starts with the one-line description and the
+   notices; a hidden comment gives the commit, the run and the three assets'
+   SHA-256, and the run summary the SHA-256.
 4. Write the release notes under the notice and publish the draft. Re-running
    the job replaces the assets of a draft but refuses a published release.
 
@@ -214,9 +241,9 @@ Before publishing a managed release:
 
 - build and tests pass;
 - `scripts/Check-Package.ps1` passes;
-- `scripts/New-ReleaseArchive.ps1` passes, and the ZIP and the symbols ZIP
-  it writes to `bin/release/` are the two assets attached to the GitHub
-  release; from 0.4.0 the tag's CI run attaches them (Release flow above).
+- `scripts/New-ReleaseArchive.ps1` passes, and the ZIP, the `.mcmod` and the
+  symbols ZIP it writes to `bin/release/` are the three assets attached to the
+  GitHub release; from 0.4.0 the tag's CI run attaches them (Release flow above).
   Do not zip by hand: hand-made Windows archives, 0.1.1-0.1.3, stored `\`
   separators;
 - the pushed tag is `v<version>`, and its CI run passes;
