@@ -5,6 +5,7 @@
 #include "features/schematic/GhostPick.h"
 #include "features/schematic/PlacementAssistTrace.h"
 #include "features/inventory/BringToHand.h"
+#include "features/interaction/SneakInput.h"
 #include "features/interaction/SneakPlacement.h"
 #include "features/interaction/SwiftPlacement.h"
 #include "features/interaction/SwiftPlacementHooks.h"
@@ -339,11 +340,14 @@ public:
     AsClicked(AsClicked const&) = delete;
     AsClicked& operator=(AsClicked const&) = delete;
 };
-// The local player's sneak flag set for one call and Sneak placement
-// bypassed, both put back after, whatever happens in between.
+// The local player sneaks for one call, by the actor flag and the move input
+// (the client's own use follows the latter: without it a repeater clicked to
+// place against was used here, L-503), and Sneak placement is bypassed; all
+// put back after, whatever happens in between.
 class AsSneaking {
     ActorDataFlagComponent* flags = nullptr;
     bool was = false;
+    interaction::SneakInput const input{true, true};
     static constexpr size_t bit = static_cast<size_t>(ActorFlags::Sneaking);
 
 public:
@@ -472,8 +476,11 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     if (ghosts::describe(want, plan.item).perBlock == 0) return plan;
     // The player's own body in the cell: the game would not place there.
     plan.verdict = Plan::InTheWay;
-    if (auto const& body = player.getAABB(); body.min.x < plan.cell.x + 1 && body.max.x > plan.cell.x && body.min.y < plan.cell.y + 1
-        && body.max.y > plan.cell.y && body.min.z < plan.cell.z + 1 && body.max.z > plan.cell.z)
+    // One without collision (redstone dust, a torch) goes where one stands.
+    AABB const shape = want.getBlockType().getCollisionShape(want, region, plan.cell, {});
+    if (auto const& body = player.getAABB();
+        collides({shape.min.x, shape.min.y, shape.min.z}, {shape.max.x, shape.max.y, shape.max.z})
+        && reachesInto({body.min.x, body.min.y, body.min.z}, {body.max.x, body.max.y, body.max.z}, {plan.cell.x, plan.cell.y, plan.cell.z}))
         return plan;
     // Asked of the ghost's own item before the hand changes: nothing
     // switches where nothing places. An item that is no block (a door, a

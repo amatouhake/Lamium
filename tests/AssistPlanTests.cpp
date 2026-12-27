@@ -42,6 +42,11 @@ void assistPlanTests() {
     check(clickInReach({0.5, 1.62, 0.5}, {0, -1, 4}, {0.5f, 1.0f, 0.5f}, 5.7)
               && !clickInReach({0.5, 1.62, 0.5}, {0, -1, 6}, {0.5f, 1.0f, 0.5f}, 5.7),
           "L-265: a click point within the game's reach is kept, one past it left out");
+    check(!collides({0, 0, 0}, {0, 0, 0}) && !collides({3, 64, 3}, {4, 64, 4}) && collides({3, 64, 3}, {4, 64.125f, 4}),
+          "L-503: a block without a volume to bump into is never in the player's way, a thin one can be");
+    check(reachesInto({0.2f, 64, 0.2f}, {0.8f, 65.8f, 0.8f}, {0, 65, 0}) && !reachesInto({0.2f, 64, 0.2f}, {0.8f, 65.8f, 0.8f}, {0, 63, 0})
+              && !reachesInto({0.4f, 64, 0.2f}, {1.0f, 65.8f, 0.8f}, {1, 64, 0}),
+          "L-503: a body reaches into the cells it stands in, not those it only touches");
 
     States stair{{"weirdo_direction", "2"}, {"upside_down_bit", "0"}, {"minecraft:corner", "none"}};
     States ghostStair{{"weirdo_direction", "2"}, {"upside_down_bit", "0"}, {"minecraft:corner", "outer_left"}};

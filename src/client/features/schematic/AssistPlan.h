@@ -95,6 +95,18 @@ inline bool clickInReach(std::array<double, 3> eye, std::array<int, 3> neighbor,
     return sum <= reach * reach;
 }
 
+// Whether a block's collision box has any volume: the game places one without
+// (redstone dust, a torch) where the player stands.
+inline bool collides(std::array<float, 3> low, std::array<float, 3> high) {
+    return high[0] > low[0] && high[1] > low[1] && high[2] > low[2];
+}
+// Whether a body's box reaches into a cell; touching its side is outside.
+inline bool reachesInto(std::array<float, 3> low, std::array<float, 3> high, std::array<int, 3> cell) {
+    for (int i = 0; i < 3; ++i)
+        if (low[i] >= static_cast<float>(cell[i] + 1) || high[i] <= static_cast<float>(cell[i])) return false;
+    return true;
+}
+
 using States = std::map<std::string, std::string>;
 // On/off forms of one block (the check's Lit name rules) count as the same
 // block: power or use changes one into the other, never a replace.

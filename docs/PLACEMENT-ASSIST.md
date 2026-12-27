@@ -41,7 +41,8 @@ Decided by the maintainer on 2026-11-28.
 - **Target.** The ghost under the crosshair, the first on the ray (its
   drawn box), never one behind it (maintainer 2026-11-28, after the second
   run; built with the pre-press outline): one that cannot be placed, or
-  that the player's body overlaps, is outlined red and refused. The ghost
+  that the player's body overlaps (a block without collision, such as
+  redstone dust, goes there as in vanilla, L-503), is outlined red and refused. The ghost
   the eye is in is skipped: it is not drawn (maintainer 2026-11-28). The placement is sent as a click on a real neighbor's face
   at a click position, chosen so that the placed block matches the ghost.
   A neighbor that opens or toggles when used (a chest, a door, a lever) is
@@ -108,7 +109,9 @@ Decided by the maintainer on 2026-11-28.
   the cell is never used, so a door or repeater is not switched by
   accident; one short of items (a candle, one slab) takes more on a later
   press. A press places what is carried and says "Not enough" for the
-  rest. A use is not planned while sneaking (it would place instead).
+  rest. A use is not planned while sneaking (it would place instead), so
+  a ghost that needs one is refused then; whether it should be is open
+  ([L-503](backlog/L-503.md)).
   Every step passes Sneak placement untouched (`sneakPlacement::bypass`):
   it held uses and a candle added onto a candle (2026-11-30 runs).
 - **Feedback.** When the assist places nothing, a short Lamium toast says
@@ -167,7 +170,9 @@ Decided by the maintainer on 2026-11-28.
   when it does not count as placed.
 - Hooks run at the highest priority, so the assist decides before
   CameraInteraction, EdgeGuard and Sneak placement; its own `buildBlock`
-  call passes through them (`placing`). They act on the client thread
+  call passes through them (`placing`). A placement sent sneaking runs the
+  client's own call sneaking too (`AsSneaking`: the actor flag and, through
+  `interaction/SneakInput.h`, the move input, which that call follows). They act on the client thread
   only: in a local world the integrated server calls the same game mode
   and packet functions on its thread, which pass straight to the game (as
   Edge guard, L-406). The aim shown each auth input remembers a ghost no
