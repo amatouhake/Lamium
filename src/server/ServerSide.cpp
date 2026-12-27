@@ -2,6 +2,7 @@
 #include "common/Packets.h"
 #include "server/ContainerReader.h"
 #include "server/RequestLimits.h"
+#include "server/TickTrace.h"
 #include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -83,8 +84,13 @@ void start() {
     if (running) return;
     active = closed();
     running = true;
+    tickTrace::start();
 }
-void stop() { running = false; forget = true; }
+void stop() {
+    running = false;
+    forget = true;
+    tickTrace::stop();
+}
 void newWorld() {
     active = closed();
     rate.clear();

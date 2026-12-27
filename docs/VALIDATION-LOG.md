@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Tick times on the dedicated server (2026-12-28)
+
+L-505, Lamium Server built with `--tick_trace=y` on `8d774146` plus the trace
+(DLL SHA-256
+`bf2dd2ed35c0b42ee09a95a0074df35451a57258f3335d68597f47059af9f921`), local
+dedicated server 1.26.60.6 with LeviLamina 26.60.7, nobody joined, 106 s, read
+from its log:
+- The game's level tick time against ours around `Level::$tick`: 0.3 ms both
+  when idle; 31.4 and 31.5 ms with ticks held up by 31.2; 93.3 and 93.5 ms with
+  93.1. Maximums agree as well.
+- Tick events, `Level::tick` calls and the game's tick number agree in every
+  window. TPS 19.96 to 20.17 idle and at 31 ms, 10.7 at 93 ms, 20 again after.
+- Not seen: a joined player, load of the game's own, single player.
+
 ## Redstone torch ghosts whole (2026-12-28)
 
 L-504, build `844386a1` of main (DLL SHA-256

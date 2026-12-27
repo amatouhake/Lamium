@@ -1076,3 +1076,9 @@ chunks).
 Hooks: `SettingsSceneRender`, `SettingsWorldBackground`, `SettingsSceneExit`, `SettingsSceneEntrance`, `SettingsSearchText`
 Meaning: the common dialog screen owns focus and the cursor while Lamium
 draws over it, and text arrives through `handleTextChar`.
+
+### `src/server/TickTrace.cpp`
+Hooks: `TickTraceLevelTick`
+Trace (`tick_trace`, L-505), both DLLs: times `Level::$tick` and reads
+`ServerInstance::mServerPerformanceData`. Holds up ticks on purpose from 30 to
+70 s after a world is entered.
