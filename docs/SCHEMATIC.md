@@ -85,7 +85,7 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   through its outline's box, each side at least 1/4 (`aimBox`); marks beside it keep their faces;
   liquids stay whole. The ghost the eye is in is neither drawn nor aimed at
   (2026-11-28). Below 100% opacity faces blend (L-186): inner faces culled near the camera too. So do 100% faces whenever the blended pass runs (L-492: the alpha-tested opaque pass vanishes under some shader packs, Arke among them); only without that pass does 100% keep the alpha-tested path. Blended ghosts
-  cull back faces and write depth, as vanilla glass; entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity; the three percent sliders step 5% (2026-11-30).
+  cull back faces and write depth, as vanilla glass, so a face the game makes front and back (rails, cross plants) keeps both (L-504); entity ghosts draw before them, skinless ones' faces in their sorted mesh. Defaults (maintainer 2026-11-30, in game): 70% tint, 1/64 outlines, 80% size, 80% opacity; the three percent sliders step 5% (2026-11-30).
 - Where neighbors' bars meet, the strongest result's copy covers both
   sections: wrong block > unknown block > wrong state > ghost/missing.
 - Shapes come from the file: neighbor-dependent blocks are tessellated against
@@ -103,11 +103,11 @@ in progressively ([DESIGN.md](DESIGN.md#engineering)).
   `actorDrawsOverMesh`) get the actor too. Ghost actors are not animated.
 - A block with neither mesh nor actor still gets the outline of its cell, so no block is invisible.
 - Liquids: water and lava are drawn only where missing, as textured, sloped,
-  flowing shells, blended, with no outline; faces toward the same liquid or an
-  opaque block are left out. Second-layer (waterlogged) water is drawn only
-  under a ghost; a shell around a placed block looked like real water
-  (maintainer 2026-10-09). A covered side of a waterlogged block hides its
-  water. Real liquids beside a ghost do not bend its shell.
+  flowing shells, blended, with no outline. A face toward the same liquid or an opaque
+  block is left out, and one in the plane of a neighbor ghost's face, which open
+  water's lower top and a shrunk ghost are not (`liquids::shellFace`, L-504).
+  Waterlogged water is drawn only under a ghost (around a placed block it looked real),
+  not on sides that ghost covers. Real liquids beside a ghost do not bend its shell.
 - Render layers: each ghost is drawn once per render layer it uses; blended
   ghosts, liquid shells and mistake marks go into one camera-sorted mesh drawn
   after the world's translucent blocks, so real water, honey and glass stay

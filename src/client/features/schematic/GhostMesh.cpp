@@ -331,9 +331,11 @@ void cullAgainstGhosts(Tessellator& batch, size_t from, BlockSource& region, ses
 // two-sided ghost material, and the two fight in one plane (flicker).
 // Cross plants' back copies sit 0.0002 from the front (L-268, seen in the
 // quad trace), so corners within 0.001 match; real parts of one block lie
-// at least 1/16 apart.
+// at least 1/16 apart. `culled`: the blended mesh's material draws each quad
+// from its front only, so a front and back pair never fights and both stay
+// (L-504: a rail kept only its underside and showed from no side but there).
 constexpr float sameQuadEpsilon = 1e-3f;
-void dropDuplicateQuads(Tessellator& batch, size_t from) {
+void dropDuplicateQuads(Tessellator& batch, size_t from, bool culled) {
     auto& positions = batch.mMeshData->mPositions.get();
     auto quadAt = [&](size_t q) {
         std::array<faces::Vertex, 4> quad;
@@ -344,7 +346,7 @@ void dropDuplicateQuads(Tessellator& batch, size_t from) {
         if (positions[q] == positions[q + 1] && positions[q] == positions[q + 2]) continue;
         auto quad = quadAt(q);
         for (size_t p = from; p < q; p += 4)
-            if (faces::sameQuad(quad, quadAt(p), sameQuadEpsilon)) {
+            if (auto const other = quadAt(p); faces::sameQuad(quad, other, sameQuadEpsilon) && !(culled && faces::oppositeWinding(quad, other))) {
                 for (size_t k = 1; k < 4; ++k) positions[q + k] = positions[q];
                 break;
             }
@@ -708,8 +710,8 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                     }
                     meshed = meshed || positions.size() > before;
                 });
-                dropDuplicateQuads(batch, batchFrom);
-                dropDuplicateQuads(see, seeFrom);
+                dropDuplicateQuads(batch, batchFrom, false);
+                dropDuplicateQuads(see, seeFrom, blendedCulls());
                 if (translucent) faded.push_back({seeFrom, see.mMeshData->mPositions->size()});
                 // A piston's mesh is its base; the head and arm are its block
                 // actor's to draw (L-178), with the file's progress and state.
@@ -800,6 +802,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     for (auto const& [at, liquid] : liquids) {
         int kind = liquidKind(*liquid);
         drawing = at;
+        airCell = &region.getBlock(BlockPos{at.x, at.y, at.z}); // shrunk opaque ghosts hide no side of it
         auto around = [&](int dx, int dy, int dz) { return liquidAt(region, shown, blocks, {at.x + dx, at.y + dy, at.z + dz}); };
         // In a waterlogged cell the ghost hides its water where it covers a
         // side (a stair's back): drawn there, the water showed through the
@@ -809,6 +812,8 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
             auto index = structure.blocks[static_cast<size_t>(structure.cell(local->x, local->y, local->z))];
             if (index != voidCell && static_cast<size_t>(index) < blocks.coverMasks.size()) covered = blocks.coverMasks[static_cast<size_t>(index)];
         }
+        float lowest = 1;
+        for (int c = 0; c < 4; ++c) lowest = std::min(lowest, liquids::corner(kind, around, c & 1, c >> 1));
         liquidShell(own, see, BlockPos{at.x, at.y, at.z}, *liquid, [&](int side) {
             // Never against an opaque block, ghost or real: near the camera
             // the tessellator keeps such faces (see ghostNeighbor), and the
@@ -817,9 +822,10 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
             Point n{at.x + d[0], at.y + d[1], at.z + d[2]};
             // Nor where a neighbor ghost has a face in the same plane
             // (farmland, a slab's side): the two fought there.
-            return !(covered >> side & 1) && around(d[0], d[1], d[2]).kind != kind && !ghostOpaqueAt(region, shown, blocks, n)
-                && !(ghostSidesAt(region, shown, blocks, n) >> (side ^ 1) & 1)
-                && !region.getBlock(BlockPos{n.x, n.y, n.z}).getBlockType().mIsOpaqueFullBlock;
+            return liquids::shellFace(around(d[0], d[1], d[2]).kind == kind, covered >> side & 1,
+                                      region.getBlock(BlockPos{n.x, n.y, n.z}).getBlockType().mIsOpaqueFullBlock,
+                                      ghostOpaqueAt(region, shown, blocks, n), ghostSidesAt(region, shown, blocks, n) >> (side ^ 1) & 1,
+                                      shrink < 1.f, side == 3 && lowest < 1.f);
         }, [&](int cx, int cz) { return liquids::corner(kind, around, cx, cz); }, liquids::flow(kind, around));
     }
     if (!marks.empty()) {

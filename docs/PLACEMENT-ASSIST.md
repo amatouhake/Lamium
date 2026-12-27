@@ -58,7 +58,13 @@ Decided by the maintainer on 2026-11-28.
   that gives the ghost's state, with the move input turned with it so the
   movement stays the same; the next one carries the real look again.
   Where no neighbor, click and look give the ghost's state, nothing is
-  placed.
+  placed. What counts (maintainer 2026-12-28, L-503): a state that differs
+  refuses the ghost only when the block would have to be broken and placed
+  again to get it (a hopper's facing, a slab's half, a log's axis). What the
+  neighbors, a use, redstone, contents, growth or one more placement bring
+  right never does: dust's and rails' shape, connections, a vine's other
+  faces. The order a rail is laid in can matter; that is the player's.
+  A state not known to be of that kind counts as the placement's.
 - **Held block.** When the hand does not hold the ghost's block and the
   ghost can be placed (checked first, so the hand never switches where
   nothing places), it is brought into the hand with the ghost pick's step (hotbar slot, else
@@ -245,5 +251,5 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
   2026-11-30).
 - States no placement makes (a stair's corner shape, fence connections,
   `minecraft:connection_*` since 2026-11-28, redstone dust's `redstone_*`
-  sides since L-503) follow the neighbors as in
+  sides and `rail_direction` since L-503) follow the neighbors as in
   vanilla.

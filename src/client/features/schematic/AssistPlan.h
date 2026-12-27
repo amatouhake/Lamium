@@ -118,11 +118,15 @@ inline bool sameBlockKind(std::string_view actualName, std::string_view ghostNam
 inline bool needsInvert(std::string_view actualName, std::string_view ghostName) {
     return actualName == "minecraft:daylight_detector" && ghostName == "minecraft:daylight_detector_inverted";
 }
-// States a placement does not decide: the neighbors set them (a stair's
-// corner, a wall's connections), later use and redstone do (open, powered,
-// signal, crafting), or contents, growth and the world change them without
-// breaking the block. A ghost differing only in these still counts as
-// placed; the Check judges them as usual.
+// The rule (maintainer 2026-12-28, L-503): a state that differs keeps a ghost
+// from being placed only when the block would have to be broken and placed
+// again to get it. These states come right, or can be made right, without
+// that: the neighbors set them (a stair's corner, a wall's connections, a
+// rail's curve), later use and redstone do (open, powered, signal,
+// crafting), or contents, growth and the world. A ghost differing only in
+// these still counts as placed; the Check judges them as usual. Checked
+// against VanillaStates.h (SDK 26.60.4); a state not listed counts as the
+// placement's, so an unknown one is never placed wrong.
 inline bool derivedState(std::string_view name) {
     // The check's signal and growth states: power and time, never placement.
     if (rules::ignoredState(name, rules::Signal | rules::Growth)) return true;
@@ -136,15 +140,19 @@ inline bool derivedState(std::string_view name) {
         "minecraft:connection_west",
         // Redstone dust turns to its neighbors (none, side, up; L-503).
         "redstone_east", "redstone_north", "redstone_south", "redstone_west",
+        // Rails turn, curve and climb to the rails beside them; shelves join.
+        "rail_direction", "powered_shelf_type",
         // Mechanism, power and world state the placement does not set.
         "crafting", "lit", "active", "bloom", "can_summon", "creaking_heart_state", "natural", "ominous",
         "trial_spawner_state", "vault_state", "conditional_bit", "stability", "stability_check", "update_bit",
         "persistent_bit", "covered_bit", "drag_down", "explode_bit", "infiniburn_bit",
         // Contents, fill, charge, moisture, fire and wear changed later.
-        "fill_level", "cauldron_liquid", "composter_fill_level", "bookshelf_occupied_slots",
+        "fill_level", "cauldron_liquid", "composter_fill_level", "bookshelf_occupied_slots", "books_stored",
         "brewing_stand_slot_a_bit", "brewing_stand_slot_b_bit", "brewing_stand_slot_c_bit", "honey_level",
         "respawn_anchor_charge", "end_portal_eye_bit", "extinguished", "bite_counter", "moisturized_amount",
         "brushed_progress", "rehydration_level", "cracked_state", "item_frame_map_bit", "item_frame_photo_bit",
+        // Set in the block's own screen, by what lies around it, or without a meaning.
+        "structure_block_type", "potent_sulfur_state", "deprecated",
         // Plants and dripstone the neighbors or the world shape.
         "dripstone_thickness", "big_dripleaf_head", "big_dripleaf_tilt", "tip",
         "pale_moss_carpet_side_east", "pale_moss_carpet_side_north", "pale_moss_carpet_side_south",
@@ -162,6 +170,17 @@ inline std::string singleSlabOf(std::string_view name) {
 inline bool ignoredState(std::string_view ghostName, std::string_view state) {
     return derivedState(state) || (doubleSlab(ghostName) && state == "minecraft:vertical_half");
 }
+// Vines and lichens hold one bit per face and take more faces one placement
+// at a time: some of the ghost's faces are a start, never a wrong block.
+inline bool sameOrPart(std::string_view state, std::string_view value, std::string_view ghost) {
+    if (value == ghost) return true;
+    if (state != "vine_direction_bits" && state != "multi_face_direction_bits") return false;
+    unsigned has = 0, wants = 0;
+    if (std::from_chars(value.data(), value.data() + value.size(), has).ec != std::errc{}
+        || std::from_chars(ghost.data(), ghost.data() + ghost.size(), wants).ec != std::errc{})
+        return false;
+    return has != 0 && (has & ~wants) == 0;
+}
 // Whether `predicted` (what the placement would make) counts as the ghost's
 // block: the same block, and every state the placement decides equal.
 inline bool placesAs(std::string_view predictedName, States const& predicted, std::string_view ghostName, States const& ghost) {
@@ -169,7 +188,7 @@ inline bool placesAs(std::string_view predictedName, States const& predicted, st
     for (auto const& [name, value] : ghost) {
         if (ignoredState(ghostName, name)) continue;
         auto found = predicted.find(name);
-        if (found == predicted.end() || found->second != value) return false;
+        if (found == predicted.end() || !sameOrPart(name, found->second, value)) return false;
     }
     for (auto const& [name, value] : predicted)
         if (!ignoredState(ghostName, name) && !ghost.contains(name)) return false;
@@ -223,7 +242,7 @@ inline bool placesFirst(std::string_view predictedName, States const& predicted,
     for (auto const& [name, value] : ghost) {
         if (ignoredState(ghostName, name) || usedLater(ghostName, name) || (wanted && name == wanted->state)) continue;
         auto found = predicted.find(name);
-        if (found == predicted.end() || found->second != value) return false;
+        if (found == predicted.end() || !sameOrPart(name, found->second, value)) return false;
     }
     for (auto const& [name, value] : predicted)
         if (!ignoredState(ghostName, name) && !usedLater(ghostName, name) && !ghost.contains(name)) return false;

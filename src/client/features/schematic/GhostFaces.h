@@ -242,6 +242,19 @@ std::vector<std::uint32_t> farToNear(std::span<P const> positions, P const& eye)
     for (auto const& f : far) order.push_back(f.second);
     return order;
 }
+// Whether two quads are wound against each other: the front and the back of
+// one face. A material that culls back faces needs both (L-504).
+inline bool oppositeWinding(std::span<Vertex const> a, std::span<Vertex const> b) {
+    auto normal = [](std::span<Vertex const> q) {
+        // By the diagonals, which no repeated corner makes empty.
+        float const ux = q[2].x - q[0].x, uy = q[2].y - q[0].y, uz = q[2].z - q[0].z;
+        float const vx = q[3].x - q[1].x, vy = q[3].y - q[1].y, vz = q[3].z - q[1].z;
+        return Vertex{uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx};
+    };
+    if (a.size() != 4 || b.size() != 4) return false;
+    Vertex const n = normal(a), m = normal(b);
+    return n.x * m.x + n.y * m.y + n.z * m.z < 0;
+}
 inline bool coveredBy(float area) { return area >= 1.f - 1e-3f; }
 // Whether two quads have the same corners, in any order or winding: the
 // same face emitted twice (front and back), which a material drawing both

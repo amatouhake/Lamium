@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist: dust of any shape, the sneak key in flight (2026-12-28)
+
+L-503, build `53dceb3c` of main (DLL SHA-256
+`0af5f19386e12c5f6f1b9315212d7cf98bac446f3a2e9c1a5f9b3f69fd4bbb27`), no
+options, 1.26.60.05 Dev, the maintainer, all three items of the checklist:
+- Seen: dust whose shape differs from the ghost's is placed.
+- Seen: with Sneak placement off, flying in creative, sneak and jump held
+  together give a white outline against a repeater; the block is placed and
+  the repeater's delay stays. Sneak alone, descending, does the same.
+- Found: an activator rail is refused by its direction (log:
+  "rail_direction 0 not 1", "0 not 2").
+- Found: an activator rail's ghost shows only while at the player's feet.
+- Found: a water ghost under a see-through block has no top until that block
+  is placed, then is drawn shaped by it.
+- A server was not seen.
+
 ## Placement assist: repeaters, dust underfoot, finishing while sneaking (2026-12-28)
 
 L-503, build `c10f76c3` of main (DLL SHA-256

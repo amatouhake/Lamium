@@ -1008,6 +1008,8 @@ void ghostFaces() {
           "quads on one side add up to the part of it they cover");
     using lamium::schematic::faces::sameQuad;
     std::array<Vertex, 4> westBack{{{5, 2, 4}, {5, 3, 4}, {5, 3, 3}, {5, 2, 3}}};
+    check(lamium::schematic::faces::oppositeWinding(west, westBack) && !lamium::schematic::faces::oppositeWinding(west, west),
+          "L-504: a face's front and back are told apart by their winding");
     check(sameQuad(west, westBack) && sameQuad(west, west) && !sameQuad(west, slab) && !sameQuad(west, top),
           "a face emitted again with the other winding is the same quad; other faces are not");
     using lamium::schematic::faces::dropFace;
@@ -1447,6 +1449,11 @@ void otherHalves() {
 }
 void liquidCorners() {
     using liquids::Cell;
+    check(liquids::shellFace(false, false, false, false, true, false, true) && !liquids::shellFace(false, false, false, false, true, false, false),
+          "L-504: water under a glass ghost keeps its lower top, a face in the glass's plane goes");
+    check(liquids::shellFace(false, false, false, true, true, true, false) && !liquids::shellFace(false, false, false, true, true, false, true)
+              && !liquids::shellFace(true, false, false, false, false, true, true) && !liquids::shellFace(false, false, true, false, false, true, true),
+          "L-504: a shrunk ghost hides no water face, the same liquid and a real opaque block do");
     auto near = [](float a, float b) { return std::abs(a - b) < 1e-4f; };
     check(near(liquids::surface(0), 8.f / 9) && near(liquids::surface(7), 1.f / 9) && near(liquids::surface(8), 8.f / 9),
           "a liquid's surface: source 8/9, depth 7 one ninth, falling like a source");

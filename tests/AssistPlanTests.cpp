@@ -91,6 +91,18 @@ void assistPlanTests() {
               && !usesAfter("minecraft:redstone_wire", loneDust, "minecraft:redstone_wire", climbingDust)
               && placesAs("minecraft:redstone_wire", loneDust, "minecraft:redstone_wire", {{"redstone_signal", "0"}}),
           "L-503: redstone dust is placed whatever its shape and signal: its neighbors set them");
+    check(placesAs("minecraft:activator_rail", {{"rail_direction", "0"}, {"rail_data_bit", "0"}}, "minecraft:activator_rail",
+                   {{"rail_direction", "2"}, {"rail_data_bit", "1"}}),
+          "L-503: a rail is placed whatever its direction: the rails beside it turn it");
+    check(!placesAs("minecraft:hopper", {{"facing_direction", "5"}, {"toggle_bit", "0"}}, "minecraft:hopper",
+                    {{"facing_direction", "3"}, {"toggle_bit", "1"}}),
+          "L-503: a hopper facing elsewhere would have to be placed again");
+    check(!placesAs("other:block", {{"other:kind", "a"}}, "other:block", {{"other:kind", "b"}}),
+          "L-503: a state nobody knows counts as the placement's");
+    check(placesAs("minecraft:vine", {{"vine_direction_bits", "2"}}, "minecraft:vine", {{"vine_direction_bits", "3"}})
+              && !placesAs("minecraft:vine", {{"vine_direction_bits", "4"}}, "minecraft:vine", {{"vine_direction_bits", "3"}})
+              && !placesAs("minecraft:vine", {{"vine_direction_bits", "0"}}, "minecraft:vine", {{"vine_direction_bits", "3"}}),
+          "L-503: a vine on one of the ghost's faces is a start, one on another face is not");
     States repeater{{"direction", "2"}, {"repeater_delay", "0"}, {"output_lit_bit", "false"}};
     States slowRepeater{{"direction", "2"}, {"repeater_delay", "3"}, {"output_lit_bit", "false"}};
     check(placesFirst("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater),
@@ -240,9 +252,9 @@ void assistPlanTests() {
     check(placesAs("minecraft:golden_rail", rail, "minecraft:golden_rail", poweredRail)
               && placesFirst("minecraft:golden_rail", rail, "minecraft:golden_rail", poweredRail),
         "L-496: an unpowered rail counts as the powered ghost");
-    check(!placesAs("minecraft:golden_rail", {{"rail_direction", "1"}, {"rail_data_bit", "0"}}, "minecraft:golden_rail",
+    check(placesAs("minecraft:golden_rail", {{"rail_direction", "1"}, {"rail_data_bit", "0"}}, "minecraft:golden_rail",
                     poweredRail),
-        "L-496: the rail's direction still decides");
+        "L-503: a powered rail is placed whatever its direction too");
 
     check(placesAs("minecraft:cauldron", {{"cauldron_liquid", "water"}, {"fill_level", "0"}}, "minecraft:cauldron",
                    {{"cauldron_liquid", "lava"}, {"fill_level", "6"}})

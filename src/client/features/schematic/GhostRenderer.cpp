@@ -951,10 +951,12 @@ void drawPlacements(BaseActorRenderContext& context, IClientInstance& client, Lo
 std::uint64_t ghostFrame = 0, blendedFrame = 0, entityFrame = 0;
 // The game's block blend material, the moving block renderer's. Without it
 // a beacon beam's, which draws both sides and writes no depth.
+bool culls = true; // until the material is named: the block blend's
 mce::MaterialPtr blendedMaterial(MovingBlockActorRenderer& moving) {
     mce::MaterialPtr material = moving.mBlockMaterials[static_cast<int>(BlockRenderLayer::RenderlayerBlend)].get();
     static bool named = false;
     bool const block = material.mRenderMaterialInfoPtr != nullptr;
+    culls = block;
     if (!block) {
         material = mce::MaterialPtr(mce::RenderMaterialGroup::switchable(), HashedString{"beacon_beam_transparent"});
         if (!material.mRenderMaterialInfoPtr)
@@ -1459,6 +1461,7 @@ LL_TYPE_INSTANCE_HOOK(GhostPass, ll::memory::HookPriority::Normal, LevelRenderer
 }
 
 bool blendedPassRuns() { return entitiesWithBlended(); }
+bool blendedCulls() { return culls; }
 std::optional<Mismatch> mismatchAt(BlockSource& region, Point world) { return checkedCell(region, world, resolved); }
 std::optional<GhostAt> ghostAlong(BlockSource& region, int dimension, double x, double y, double z, double dx, double dy,
                                   double dz, double reach, bool throughBlocks, std::function<bool(GhostAt const&)> const& accept) {

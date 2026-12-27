@@ -38,6 +38,16 @@ float corner(int kind, At&& at, int cx, int cz) {
         }
     return weight > 0 ? sum / weight : surface(0);
 }
+// Whether a shell's face is drawn, by what its neighbor on that side is.
+// `ghostFace`: a ghost there has a face in the side's plane, or is opaque and
+// full. The two fought there, so the shell's goes; not for a shrunk ghost,
+// which leaves the plane, nor for a top standing below it (`lowTop`), unless
+// an opaque ghost hides that (L-504: water under glass had no top).
+inline bool shellFace(bool sameLiquid, bool covered, bool realOpaque, bool ghostOpaque, bool ghostFace, bool shrunk, bool lowTop) {
+    if (sameLiquid || covered || realOpaque) return false;
+    if (shrunk) return true;
+    return !ghostOpaque && (!ghostFace || lowTop);
+}
 // Which way the liquid in the cell at (0, 0, 0) moves (x, z), from its four
 // neighbors: toward the same liquid standing lower, or toward an open cell
 // with the same liquid below it. A sloped edge alone is not flow: a pool's

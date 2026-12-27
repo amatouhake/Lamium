@@ -128,6 +128,9 @@ void reorderQuads(Tessellator& batch, std::vector<std::uint32_t> const& order);
 // Whether the blended ghost pass is attached and allowed this game version:
 // without it nothing in the blended meshes is drawn.
 bool blendedPassRuns();
+// Whether the blended mesh's material culls back faces: the game's block
+// blend does, the beacon beam's used without it does not.
+bool blendedCulls();
 void start();
 void stop();
 // Native language/subpack updates can replace retained resource data.
