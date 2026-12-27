@@ -2,6 +2,8 @@
 
 Finished, closed and parked Bugs items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-504](backlog/done/L-504.md) Schematic ghosts: faces missing from rails, water under glass and torches
+- [L-503](backlog/done/L-503.md) Placement assist: repeaters used by a sneaking placement, dust refused underfoot, ghosts refused while sneaking
 - [L-496](backlog/done/L-496.md) Placement assist refuses some redstone parts depending on their power
 - [L-497](backlog/done/L-497.md) Schematic ghost of a lava cauldron looks like water
 - [L-492](backlog/done/L-492.md) Schematic ghosts vanish at 100% opacity with the Arke shader pack

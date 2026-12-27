@@ -201,8 +201,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Bugs
 
-- [L-503](backlog/L-503.md) Placement assist: repeaters used by a sneaking placement, dust refused underfoot, ghosts refused while sneaking (Bug): Seen in game (2026-12-28), rails too; a server and vines not checked
-- [L-504](backlog/L-504.md) Schematic ghosts: faces missing from rails, water under glass and torches (Bug): Rails and water seen in game (2026-12-28); torches built, not seen
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
 

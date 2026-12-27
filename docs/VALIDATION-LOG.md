@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Redstone torch ghosts whole (2026-12-28)
+
+L-504, build `844386a1` of main (DLL SHA-256
+`b54ce2f53fde90aa4ff65a4210cc8de6cbaddee54c78ecd4f2c98e935671f2bb`), no
+options, 1.26.60.05 Dev, the maintainer, both items of the checklist:
+- Seen: lit and unlit redstone torch ghosts keep their corner and top from
+  above and from around.
+- Seen: plant and rail ghosts look as before, with no gaps, flicker or thin
+  lines.
+
 ## Rails placed and shown, water under a glass ghost (2026-12-28)
 
 L-503 and L-504, build `2d5f60fd` of main (DLL SHA-256
