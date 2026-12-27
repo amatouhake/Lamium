@@ -201,7 +201,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Bugs
 
-- [L-503](backlog/L-503.md) Placement assist: repeaters used by a sneaking placement, dust refused underfoot, ghosts refused while sneaking (Bug): Built, not seen in game
+- [L-503](backlog/L-503.md) Placement assist: repeaters used by a sneaking placement, dust refused underfoot, ghosts refused while sneaking (Bug): First fixes seen in game (2026-12-28); dust's shape and the sneak key in flight built, not seen
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
 

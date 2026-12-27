@@ -12,6 +12,25 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Placement assist: repeaters, dust underfoot, finishing while sneaking (2026-12-28)
+
+L-503, build `c10f76c3` of main (DLL SHA-256
+`b7682feb973ce92b947a0cb3f6c033324359e0587ff9df30152bf4aea8325c45`), no
+options, 1.26.60.05 Dev, the maintainer, all four items of the checklist:
+- Seen: with Sneak placement on, a ghost beside or above a repeater with
+  nothing under it is placed and the repeater's delay stays.
+- Seen: a redstone dust ghost is placed in the cell the player stands in.
+- Seen: with the sneak key held, walking too, a repeater ghost with a delay
+  is placed and finished; the sneak goes on, no pull-back.
+- Seen: with the assist off and Sneak placement on, doors and repeaters stay
+  as they are when a block is placed against them.
+- Found: dust is refused where its shape would differ from the ghost's (log:
+  "redstone_east side not up", "redstone_north side not none").
+- Found: with Sneak placement off, in creative, sneak and jump held together
+  let vanilla place against a repeater, but the assist shows red (log: the
+  repeater left out of the neighbors to click).
+- A server was not seen.
+
 ## A server side setting asked for without a value (2026-12-24)
 
 L-500 and L-501, build `f9f7dcb4` of main (DLL SHA-256

@@ -134,6 +134,8 @@ inline bool derivedState(std::string_view name) {
         // A fence's connections follow its neighbors (2026-11-28 run).
         "minecraft:connection_east", "minecraft:connection_north", "minecraft:connection_south",
         "minecraft:connection_west",
+        // Redstone dust turns to its neighbors (none, side, up; L-503).
+        "redstone_east", "redstone_north", "redstone_south", "redstone_west",
         // Mechanism, power and world state the placement does not set.
         "crafting", "lit", "active", "bloom", "can_summon", "creaking_heart_state", "natural", "ominous",
         "trial_spawner_state", "vault_state", "conditional_bit", "stability", "stability_check", "update_bit",

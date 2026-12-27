@@ -431,8 +431,10 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
     auto& region = player.getDimensionBlockSource();
     // A neighbor that opens or toggles when used is clicked only while
     // sneaking, or with Sneak placement on, sent sneaking for that placement.
-    bool const sneaking = player.isSneaking();
-    bool const sneakPlace = !sneaking && interaction::sneakPlacement::sneakForUse(false).value_or(false);
+    // Held in flight, the key counts too, but Sneak placement still sends it.
+    bool const flagged = player.isSneaking();
+    bool const sneaking = flagged || interaction::sneakHeld();
+    bool const sneakPlace = !flagged && interaction::sneakPlacement::sneakForUse(false).value_or(false);
     auto clickableAround = [&](BlockPos const& cell) {
         std::array<bool, 6> out{};
         for (unsigned char dir = 0; dir < 6; ++dir) {
@@ -696,6 +698,8 @@ void placeNow() {
             pending.reset();
             return;
         }
+        if (!at.sneak && !player->isSneaking() && interaction::sneakHeld())
+            log(std::format("placing at {},{},{} with the sneak key held, the player's flag off", at.cell.x, at.cell.y, at.cell.z));
         bool built = false;
         placing = true;
         try {
@@ -842,7 +846,7 @@ void finishStep() {
         }
         // A sneaking use would place on the block instead: the server first
         // gets one auth input that says standing (maintainer 2026-12-28).
-        bool const standing = next.kind == FinishStep::Use && player->isSneaking();
+        bool const standing = next.kind == FinishStep::Use && (player->isSneaking() || interaction::sneakHeld());
         if (standing && !f.stood) {
             f.stand = true;
             --f.steps;
@@ -940,9 +944,10 @@ void sneakIn(PlayerAuthInputPacket& auth) {
 }
 // The auth input says the player stands, ending the sneak if the last did not.
 void standIn(PlayerAuthInputPacket& auth) {
-    if (!hasFlag(auth, AuthInput::Sneaking)) return;
+    bool const sneaking = hasFlag(auth, AuthInput::Sneaking);
+    setFlag(auth, AuthInput::SneakDown, false); // held in flight without Sneaking
+    if (!sneaking) return;
     setFlag(auth, AuthInput::Sneaking, false);
-    setFlag(auth, AuthInput::SneakDown, false);
     setFlag(auth, AuthInput::StartSneaking, false);
     if (!standSent) setFlag(auth, AuthInput::StopSneaking, true);
     standSent = true;

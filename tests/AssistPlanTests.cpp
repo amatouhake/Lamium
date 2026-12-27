@@ -84,6 +84,13 @@ void assistPlanTests() {
     check(near(view[0], -1) && near(view[1], 0) && near(view[2], 0), "L-265: yaw 90 looks toward -x");
     check(near(viewOf(90, 0)[1], -1), "L-265: pitch 90 looks straight down");
     // L-437: finishing the state in the placing press.
+    States loneDust{{"redstone_signal", "0"}, {"redstone_east", "side"}, {"redstone_north", "none"}, {"redstone_south", "none"}, {"redstone_west", "side"}};
+    States climbingDust{{"redstone_signal", "15"}, {"redstone_east", "up"}, {"redstone_north", "side"}, {"redstone_south", "side"}, {"redstone_west", "none"}};
+    check(placesAs("minecraft:redstone_wire", loneDust, "minecraft:redstone_wire", climbingDust)
+              && placesFirst("minecraft:redstone_wire", loneDust, "minecraft:redstone_wire", climbingDust)
+              && !usesAfter("minecraft:redstone_wire", loneDust, "minecraft:redstone_wire", climbingDust)
+              && placesAs("minecraft:redstone_wire", loneDust, "minecraft:redstone_wire", {{"redstone_signal", "0"}}),
+          "L-503: redstone dust is placed whatever its shape and signal: its neighbors set them");
     States repeater{{"direction", "2"}, {"repeater_delay", "0"}, {"output_lit_bit", "false"}};
     States slowRepeater{{"direction", "2"}, {"repeater_delay", "3"}, {"output_lit_bit", "false"}};
     check(placesFirst("minecraft:unpowered_repeater", repeater, "minecraft:unpowered_repeater", slowRepeater),

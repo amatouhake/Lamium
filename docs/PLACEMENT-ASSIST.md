@@ -48,7 +48,8 @@ Decided by the maintainer on 2026-11-28.
   the eye is in is skipped: it is not drawn (maintainer 2026-11-28). The placement is sent as a click on a real neighbor's face
   at a click position, chosen so that the placed block matches the ghost.
   A neighbor that opens or toggles when used (a chest, a door, a lever) is
-  clicked only while the player sneaks.
+  clicked only while the player sneaks; the sneak key held in flight counts,
+  where the game's own sneak flag stays off (L-503).
   A ghost cell holding a real block that cannot be built over is left
   alone; one that can (grass, flowers, snow layer) is placed over, as
   vanilla does.
@@ -243,5 +244,6 @@ From the five L-265 traces of 2026-11-28 (VALIDATION-LOG), local world,
   the state matches); elsewhere it is red and refused (L-438; a door seen,
   2026-11-30).
 - States no placement makes (a stair's corner shape, fence connections,
-  `minecraft:connection_*` since 2026-11-28) follow the neighbors as in
+  `minecraft:connection_*` since 2026-11-28, redstone dust's `redstone_*`
+  sides since L-503) follow the neighbors as in
   vanilla.
