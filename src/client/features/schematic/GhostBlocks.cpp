@@ -369,6 +369,42 @@ void reorderQuads(Tessellator& batch, std::vector<std::uint32_t> const& order) {
     permute(*data.mMERS);
     permute(*data.mGeoType);
 }
+void cutQuads(Tessellator& batch, std::vector<faces::Piece> const& pieces) {
+    auto& data = static_cast<mce::MeshData&>(batch.mMeshData);
+    size_t const vertices = data.mPositions->size();
+    auto remake = [&](auto& stream, auto const& mix) {
+        if (stream.size() != vertices) return;
+        auto const copy = stream;
+        stream.clear();
+        stream.reserve(pieces.size() * 4);
+        for (auto const& piece : pieces)
+            for (auto const& shares : piece.corners) stream.push_back(mix(&copy[piece.quad * 4], shares));
+    };
+    auto blend = [](auto const* from, std::array<float, 4> const& shares) {
+        return from[0] * shares[0] + from[1] * shares[1] + from[2] * shares[2] + from[3] * shares[3];
+    };
+    auto channels = [](unsigned const* from, std::array<float, 4> const& shares) {
+        unsigned out = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            float sum = 0;
+            for (size_t c = 0; c < 4; ++c) sum += static_cast<float>(from[c] >> shift & 255) * shares[c];
+            out |= static_cast<unsigned>(std::lround(std::clamp(sum, 0.f, 255.f))) << shift;
+        }
+        return out;
+    };
+    // The rest are the same at a quad's four corners.
+    auto first = [](auto const* from, std::array<float, 4> const&) { return from[0]; };
+    remake(*data.mNormals, blend);
+    remake(*data.mTangents, blend);
+    remake(*data.mColors, channels);
+    remake(*data.mBoneId0s, first);
+    for (int i = 0; i < 3; ++i) remake(*data.mTextureUVs[i], blend);
+    remake(*data.mPBRTextureIndices, first);
+    remake(*data.mMERS, first);
+    remake(*data.mGeoType, first);
+    remake(*data.mPositions, blend);
+    static_cast<unsigned&>(batch.mCount) = static_cast<unsigned>(data.mPositions->size());
+}
 namespace {
 // A block's quads, tessellated once above the build limit, where nothing
 // culls them.

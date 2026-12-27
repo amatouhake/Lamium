@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Rails placed and shown, water under a glass ghost (2026-12-28)
+
+L-503 and L-504, build `2d5f60fd` of main (DLL SHA-256
+`b2c213254ac34fc38f529c72f88388809cbc63c147215dfa9febaa7d8328512b`), no
+options, 1.26.60.05 Dev, the maintainer, all three items of the checklist:
+- Seen: activator rail ghosts show from above away from the feet; cross
+  plants show from every side without flicker.
+- Seen: activator rails are placed whatever their direction; a hopper facing
+  elsewhere is still refused.
+- Seen: water under a glass ghost has its top, the same before and after the
+  glass is placed.
+- Found, with a screenshot: a redstone torch's ghost is see-through along its
+  corner.
+- Vines and a server were not seen.
+
 ## Placement assist: dust of any shape, the sneak key in flight (2026-12-28)
 
 L-503, build `53dceb3c` of main (DLL SHA-256

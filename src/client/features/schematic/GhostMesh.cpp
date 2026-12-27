@@ -570,6 +570,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
     bool const translucent = look.ghostOpacity < 100 || (fullOpacityBlended && blendedPassRuns());
     Block const* airCell = nullptr;
     std::vector<std::pair<size_t, size_t>> faded; // see-mesh vertex ranges made see-through
+    std::vector<std::pair<size_t, size_t>> cutouts; // and those of blocks with empty texels
     // L-252: without marks a mistake is drawn like a correct cell (nothing).
     bool const showMarks = Runtime::instance().snapshot()->schematic.mistakeMarks;
     unsigned const relax = checkRules(); // L-262
@@ -676,7 +677,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                 drawing = {x, y, z};
                 drawn = paletteIndex;
                 glm::vec3 shapeLow{1e9f}, shapeHigh{-1e9f};
-                bool meshed = false;
+                bool meshed = false, cutout = false;
                 size_t batchFrom = batch.mMeshData->mPositions->size(), seeFrom = see.mMeshData->mPositions->size();
                 // Each render layer the block draws in, into the mesh of its kind.
                 // A potted plant comes from the file, as the pot draws it (L-302).
@@ -687,6 +688,10 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                                           entity != structure.blockEntities.end() ? &entity->second : nullptr);
                 eachLayer(*expected, region, pos, [&](std::optional<BlockRenderLayer> layer) {
                     Tessellator& target = translucent || (layer && blended(*layer)) ? see : batch;
+                    // Solid blocks of the opaque layer have no empty texels; glass is as before.
+                    cutout = cutout
+                        || (layer && !blended(*layer)
+                            && (*layer != BlockRenderLayer::RenderlayerOpaque || !expected->getMaterial().mSolid));
                     size_t before = target.mMeshData->mPositions->size();
                     tessellateLayer(own, target, *expected, pos, layer);
                     if (shrink < 1.f) {
@@ -712,6 +717,7 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
                 });
                 dropDuplicateQuads(batch, batchFrom, false);
                 dropDuplicateQuads(see, seeFrom, blendedCulls());
+                if (translucent && cutout) cutouts.push_back({seeFrom, see.mMeshData->mPositions->size()});
                 if (translucent) faded.push_back({seeFrom, see.mMeshData->mPositions->size()});
                 // A piston's mesh is its base; the head and arm are its block
                 // actor's to draw (L-178), with the file's progress and state.
@@ -932,6 +938,19 @@ void buildSection(ScreenContext& screen, BlockSource& region, SchematicRegion& v
         // Blended quads far to near from where the camera was at the build;
         // sections themselves are ordered when drawn.
         auto const& positions = see.mMeshData->mPositions.get();
+        std::vector<faces::Piece> pieces;
+        auto whole = [&](size_t to) { // the quads up to vertex `to`, not in a cutout
+            for (size_t q = pieces.empty() ? 0 : pieces.back().quad + 1; q < to / 4; ++q) pieces.push_back(faces::wholeQuad(static_cast<std::uint32_t>(q)));
+        };
+        for (auto [from, to] : cutouts) {
+            whole(from);
+            for (auto piece : faces::splitCrossing(std::span<glm::vec3 const>(positions).subspan(from, to - from))) {
+                piece.quad += static_cast<std::uint32_t>(from / 4);
+                pieces.push_back(piece);
+            }
+        }
+        whole(positions.size());
+        if (pieces.size() * 4 > positions.size()) cutQuads(see, pieces);
         glm::vec3 eye{static_cast<float>(camera.eye.x), static_cast<float>(camera.eye.y), static_cast<float>(camera.eye.z)};
         auto const order = faces::farToNear(std::span<glm::vec3 const>(positions), eye);
         reorderQuads(see, order);

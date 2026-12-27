@@ -5,6 +5,7 @@
 // moving-block renderer's materials, lit as if fully bright. The public face
 // of the ghost files (L-136): GhostRenderer.cpp runs the pass, GhostBlocks,
 // GhostActors, GhostMesh, GhostVerify, AreaSave and GhostMarks hold the parts.
+#include "features/schematic/GhostFaces.h"
 #include "features/schematic/SaveArea.h"
 #include "features/schematic/PlacementStore.h"
 #include "features/schematic/Verification.h"
@@ -125,6 +126,8 @@ bool liquidShell(BlockTessellator& tessellator, Tessellator& batch, BlockPos con
 // Puts a quad-list batch's quads in `order` (indices of the current quads),
 // moving every vertex stream with its positions.
 void reorderQuads(Tessellator& batch, std::vector<std::uint32_t> const& order);
+// Replaces the batch's quads by `pieces` of them, in every vertex stream.
+void cutQuads(Tessellator& batch, std::vector<faces::Piece> const& pieces);
 // Whether the blended ghost pass is attached and allowed this game version:
 // without it nothing in the blended meshes is drawn.
 bool blendedPassRuns();

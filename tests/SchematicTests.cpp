@@ -1052,6 +1052,49 @@ void ghostFaces() {
                                   {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}}};  // as near as the first
     auto order = farToNear(std::span<Vertex const>(three), Vertex{.5f, .5f, -1});
     check(order == std::vector<std::uint32_t>{1, 0, 2}, "blended quads are drawn far to near, equally far ones in their order");
+    using lamium::schematic::faces::splitCrossing;
+    // A torch, in texels / 16: the south and east sides reach a texel past
+    // their shared corner and above the top.
+    auto t = [](float x, float y, float z) { return Vertex{x / 16 + 5000, y / 16, z / 16}; };
+    std::array<Vertex, 12> torch{{t(6, 0, 9), t(10, 0, 9), t(10, 11, 9), t(6, 11, 9),    // south
+                                  t(9, 0, 10), t(9, 0, 6), t(9, 11, 6), t(9, 11, 10),    // east
+                                  t(7, 10, 9), t(9, 10, 9), t(9, 10, 7), t(7, 10, 7)}}; // top
+    auto const cut = splitCrossing(std::span<Vertex const>(torch));
+    std::array<int, 3> parts{};
+    std::array<float, 3> area{};
+    std::vector<Vertex> made;
+    for (auto const& piece : cut) {
+        ++parts[piece.quad];
+        for (auto const& shares : piece.corners) {
+            Vertex p{};
+            for (size_t c = 0; c < 4; ++c) {
+                auto const& from = torch[piece.quad * 4 + c];
+                p = {p.x + (from.x - 5000) * shares[c] * 16, p.y + from.y * shares[c] * 16, p.z + from.z * shares[c] * 16};
+            }
+            made.push_back(p);
+        }
+        auto const *q = &made[made.size() - 4];
+        auto length = [](Vertex a, Vertex b) { return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z); };
+        area[piece.quad] += length(q[0], q[1]) * length(q[0], q[3]);
+    }
+    check(parts[0] >= 4 && parts[1] >= 4 && parts[2] == 1, "L-504: a torch's sides are cut at each other and at its top, the top is whole");
+    check(std::abs(area[0] - 44) < .1f && std::abs(area[1] - 44) < .1f && std::abs(area[2] - 4) < .1f, "the pieces cover the quads they are cut from");
+    // From the south-east above: what shows of each side and the top comes
+    // after nothing that is empty and in front of it.
+    auto const drawn = farToNear(std::span<Vertex const>(made), Vertex{40, 40, 45});
+    size_t lastShown = 0, firstEmpty = drawn.size();
+    for (size_t i = 0; i < drawn.size(); ++i) {
+        auto const *q = &made[drawn[i] * 4];
+        Vertex const c{(q[0].x + q[2].x) / 2, (q[0].y + q[2].y) / 2, (q[0].z + q[2].z) / 2};
+        bool const front = cut[drawn[i]].quad == 0 ? c.x > 9 : cut[drawn[i]].quad == 1 && c.z > 9;
+        if (front && c.y < 10) firstEmpty = std::min(firstEmpty, i);
+        if (!front && c.y < 10) lastShown = i;
+    }
+    check(lastShown < firstEmpty, "L-504: a torch's empty edges are drawn after the sides behind them");
+    std::array<Vertex, 8> step{{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {1, 0, 0}, {1, 0, 1}, {1, 1, 1}, {1, 1, 0}}};
+    check(splitCrossing(std::span<Vertex const>(step)).size() == 2, "quads that only share an edge stay whole");
+    std::array<Vertex, 8> plant{{{0, 0, 0}, {1, 0, 1}, {1, 1, 1}, {0, 1, 0}, {1, 0, 0}, {0, 0, 1}, {0, 1, 1}, {1, 1, 0}}};
+    check(splitCrossing(std::span<Vertex const>(plant)).size() == 4, "a cross plant's planes are halved where they cross");
 }
 
 void menuRules() {

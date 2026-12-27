@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -241,6 +242,109 @@ std::vector<std::uint32_t> farToNear(std::span<P const> positions, P const& eye)
     order.reserve(far.size());
     for (auto const& f : far) order.push_back(f.second);
     return order;
+}
+// A part of quad `quad`: each corner as shares of the quad's four corners,
+// for every vertex stream.
+struct Piece {
+    std::uint32_t quad;
+    std::array<std::array<float, 4>, 4> corners;
+};
+inline constexpr Piece wholeQuad(std::uint32_t quad) { return {quad, {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}}}; }
+// One block's quads cut where another of them meets them, so that far to
+// near is a right order. The blended material writes depth for empty texels
+// too: a torch's sides reach a texel past each other and above its top, and
+// whichever was drawn first hid a strip of the others (L-504). A cut across
+// a corner (a triangle) is left out, and so are blocks of many quads.
+template <class P>
+std::vector<Piece> splitCrossing(std::span<P const> positions) {
+    constexpr float near = .004f; // blocks: world positions far out are this coarse
+    constexpr size_t mostQuads = 64;
+    size_t const quads = positions.size() / 4;
+    std::vector<Piece> done;
+    if (quads > mostQuads) {
+        for (std::uint32_t q = 0; q < quads; ++q) done.push_back(wholeQuad(q));
+        return done;
+    }
+    auto less = [](Vertex a, Vertex b) { return Vertex{a.x - b.x, a.y - b.y, a.z - b.z}; };
+    auto dot = [](Vertex a, Vertex b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+    // From the first corner: small numbers keep their precision.
+    Vertex const base = quads ? Vertex{positions[0].x, positions[0].y, positions[0].z} : Vertex{};
+    auto corner = [&](size_t q, size_t k) { auto const& p = positions[q * 4 + k]; return less({p.x, p.y, p.z}, base); };
+    struct Plane { Vertex normal, at, u, v; bool flat; };
+    std::vector<Plane> planes;
+    for (size_t q = 0; q < quads; ++q) {
+        Vertex const at = corner(q, 0), u = less(corner(q, 1), at), v = less(corner(q, 3), at);
+        Vertex n{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
+        float const length = std::sqrt(dot(n, n));
+        bool const flat = length > 1e-6f;
+        if (flat) n = {n.x / length, n.y / length, n.z / length};
+        planes.push_back({n, at, u, v, flat});
+    }
+    for (std::uint32_t q = 0; q < quads; ++q) {
+        std::vector<Piece> pieces{wholeQuad(q)};
+        for (size_t other = 0; planes[q].flat && other < quads; ++other) {
+            auto const& plane = planes[other];
+            if (other == q || !plane.flat || std::abs(dot(plane.normal, planes[q].normal)) > .999f) continue;
+            // Where the other's plane cuts a piece: across the edges b-c and
+            // a-d, two corners on each side and neighbors of each other.
+            struct Cut { size_t a, b, c, d; float bc, ad; Vertex from, to; };
+            auto cutOf = [&](Piece const& piece) -> std::optional<Cut> {
+                std::array<Vertex, 4> at{};
+                std::array<float, 4> side{};
+                for (size_t k = 0; k < 4; ++k) {
+                    for (size_t c = 0; c < 4; ++c) {
+                        Vertex const p = corner(q, c);
+                        float const share = piece.corners[k][c];
+                        at[k] = {at[k].x + p.x * share, at[k].y + p.y * share, at[k].z + p.z * share};
+                    }
+                    side[k] = dot(less(at[k], plane.at), plane.normal);
+                }
+                for (size_t a = 0; a < 4; ++a) {
+                    size_t const b = (a + 1) & 3, c = (a + 2) & 3, d = (a + 3) & 3;
+                    if (side[a] <= near || side[b] <= near || side[c] >= -near || side[d] >= -near) continue;
+                    float const bc = side[b] / (side[b] - side[c]), ad = side[a] / (side[a] - side[d]);
+                    auto between = [&](Vertex p, Vertex r, float t) {
+                        return less({p.x + (r.x - p.x) * t, p.y + (r.y - p.y) * t, p.z + (r.z - p.z) * t}, plane.at);
+                    };
+                    return Cut{a, b, c, d, bc, ad, between(at[a], at[d], ad), between(at[b], at[c], bc)};
+                }
+                return std::nullopt;
+            };
+            // Only where the other quad itself reaches this one; then right
+            // through, as its hidden strip can lie behind any of the pieces.
+            auto const met = cutOf(wholeQuad(q));
+            if (!met) continue;
+            float low = 0, high = 1;
+            for (Vertex const& edge : {plane.u, plane.v}) {
+                float const size = std::sqrt(dot(edge, edge));
+                float const start = dot(met->from, edge) / size, step = dot(met->to, edge) / size - start;
+                if (std::abs(step) < 1e-6f) {
+                    if (start < -near || start > size + near) high = -1;
+                    continue;
+                }
+                float const enter = (-near - start) / step, leave = (size + near - start) / step;
+                low = std::max(low, std::min(enter, leave));
+                high = std::min(high, std::max(enter, leave));
+            }
+            Vertex const along = less(met->to, met->from);
+            if ((high - low) * std::sqrt(dot(along, along)) <= 3 * near) continue;
+            for (size_t i = 0, count = pieces.size(); i < count; ++i) {
+                Piece const piece = pieces[i];
+                auto const cut = cutOf(piece);
+                if (!cut) continue;
+                Piece one = piece, two = piece;
+                for (size_t s = 0; s < 4; ++s) {
+                    auto const& from = piece.corners;
+                    one.corners[cut->c][s] = two.corners[cut->b][s] = from[cut->b][s] + (from[cut->c][s] - from[cut->b][s]) * cut->bc;
+                    one.corners[cut->d][s] = two.corners[cut->a][s] = from[cut->a][s] + (from[cut->d][s] - from[cut->a][s]) * cut->ad;
+                }
+                pieces[i] = one;
+                pieces.push_back(two);
+            }
+        }
+        done.insert(done.end(), pieces.begin(), pieces.end());
+    }
+    return done;
 }
 // Whether two quads are wound against each other: the front and the back of
 // one face. A material that culls back faces needs both (L-504).
