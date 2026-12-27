@@ -43,11 +43,11 @@ Left from 0.9.0 (published 2026-11-27) and 0.8.0 (2026-11-23): the same.
 What follows lists cases not seen in earlier work; it does not hold a
 release. Look at an entry when its feature misbehaves or is changed.
 
+### Since 0.12.0
+
 - Placement assist ([L-503](done/L-503.md)): vines and lichens started with
   some of the ghost's faces; on a server, finishing a repeater's delay while
   sneaking and walking (pull-backs).
-### Since 0.12.0
-
 - Look into containers (L-501; an own world and a local dedicated server seen
   in Japanese 2026-12-23, `073a9c08`), not seen: a guest in a hosted world, two
   players at once, the window's line for loot not made yet, a large chest
