@@ -16,12 +16,14 @@ the schematic HUD shows "Placement assist on" while it is on.
 Decided by the maintainer on 2026-11-28.
 
 - **Packets.** A placement carries only what the player could send by hand,
-  with three exceptions decided for this mode: the look sent for that one
+  with four exceptions decided for this mode: the look sent for that one
   placement (where a state follows the player's facing), a click on a
   real neighbor's face the crosshair is not on, and, with Sneak placement
   on, the sneak state for a placement against a neighbor that opens when
   used (maintainer 2026-11-30; StartSneaking, then StopSneaking on the next
-  auth input). Any other change needs its own decision.
+  auth input), and, while the player sneaks, one auth input that says
+  standing before each use that finishes a state (maintainer 2026-12-28;
+  the sneak starts again on the next). Any other change needs its own decision.
 - **When it acts.** With the mode on, a use press whose view ray meets a
   ghost first (the ghost pick's ray, L-263: any shown placement's ghost)
   is the assist's; a real block in front of the ghost wins and stays vanilla.
@@ -109,9 +111,9 @@ Decided by the maintainer on 2026-11-28.
   the cell is never used, so a door or repeater is not switched by
   accident; one short of items (a candle, one slab) takes more on a later
   press. A press places what is carried and says "Not enough" for the
-  rest. A use is not planned while sneaking (it would place instead), so
-  a ghost that needs one is refused then; whether it should be is open
-  ([L-503](backlog/L-503.md)).
+  rest. A use while the player sneaks would place instead, so it is sent
+  standing (`Finishing::stand`, L-503): one auth input without the sneak,
+  the use, then the sneak again, for each use.
   Every step passes Sneak placement untouched (`sneakPlacement::bypass`):
   it held uses and a candle added onto a candle (2026-11-30 runs).
 - **Feedback.** When the assist places nothing, a short Lamium toast says
@@ -171,7 +173,7 @@ Decided by the maintainer on 2026-11-28.
 - Hooks run at the highest priority, so the assist decides before
   CameraInteraction, EdgeGuard and Sneak placement; its own `buildBlock`
   call passes through them (`placing`). A placement sent sneaking runs the
-  client's own call sneaking too (`AsSneaking`: the actor flag and, through
+  client's own call sneaking too (`AsSneak`: the actor flag and, through
   `interaction/SneakInput.h`, the move input, which that call follows). They act on the client thread
   only: in a local world the integrated server calls the same game mode
   and packet functions on its thread, which pass straight to the game (as

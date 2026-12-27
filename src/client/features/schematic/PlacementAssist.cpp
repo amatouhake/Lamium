@@ -95,6 +95,9 @@ std::optional<Pending> pending;
 // An auth input went out sneaking for a placement: the next one without it
 // says the sneak ended, as a released key would.
 bool sneakSent = false;
+// An auth input went out standing for a use while the player sneaks: the
+// next ordinary one says the sneak began again.
+bool standSent = false;
 // L-437: after the placement, the same press uses the block or places more
 // into its cell until it is the ghost's. Each step waits until the block is
 // seen to change; a block already there is never adjusted.
@@ -107,6 +110,9 @@ struct Finishing {
     short matchAux = 0;
     int waitAuths = 2, steps = 0, patience = 0, brings = 0;
     bool awaiting = false;
+    // A use while the player sneaks (L-503): the next auth input says standing,
+    // the use follows it, and the sneak goes on in the one after.
+    bool stand = false, stood = false;
     bool addsOnly = false; // a block already there: more items, never a use
     std::string before; // the block as it was when the last step went out
 };
@@ -340,31 +346,31 @@ public:
     AsClicked(AsClicked const&) = delete;
     AsClicked& operator=(AsClicked const&) = delete;
 };
-// The local player sneaks for one call, by the actor flag and the move input
+// The local player sneaks (or stands) for one call, by the actor flag and the move input
 // (the client's own use follows the latter: without it a repeater clicked to
 // place against was used here, L-503), and Sneak placement is bypassed; all
 // put back after, whatever happens in between.
-class AsSneaking {
+class AsSneak {
     ActorDataFlagComponent* flags = nullptr;
     bool was = false;
-    interaction::SneakInput const input{true, true};
+    interaction::SneakInput const input;
     static constexpr size_t bit = static_cast<size_t>(ActorFlags::Sneaking);
 
 public:
-    explicit AsSneaking(Player& player) {
+    AsSneak(Player& player, bool sneak) : input(true, sneak) {
         interaction::sneakPlacement::bypass(true);
         if (auto found = player.getEntityContext().tryGetComponent<ActorDataFlagComponent>()) {
             flags = &*found;
             was = flags->mValue.test(bit);
-            flags->mValue.set(bit, true);
+            flags->mValue.set(bit, sneak);
         }
     }
-    ~AsSneaking() {
+    ~AsSneak() {
         if (flags) flags->mValue.set(bit, was);
         interaction::sneakPlacement::bypass(false);
     }
-    AsSneaking(AsSneaking const&) = delete;
-    AsSneaking& operator=(AsSneaking const&) = delete;
+    AsSneak(AsSneak const&) = delete;
+    AsSneak& operator=(AsSneak const&) = delete;
 };
 
 void toast(char const* key, std::string const& block) {
@@ -524,12 +530,7 @@ Plan planFor(LocalPlayer& player, HitResult const& hit, bool explain) {
                 if (explain && plan.difference.empty()) plan.difference = predictedName + " may not stand here";
                 continue;
             }
-            // Using the block while sneaking would place on it instead.
             bool const uses = usesAfter(predictedName, predictedStates, plan.wantName, plan.wantStates);
-            if (uses && sneaking) {
-                if (explain && plan.difference.empty()) plan.difference = "a use after placing, while sneaking";
-                continue;
-            }
             plan.chosen = c;
             plan.sneak = sneakPlace && region.getBlock(neighbor).getBlockType().isInteractiveBlock();
             plan.finish = uses || moreItems(predictedName, predictedStates, plan.wantName, plan.wantStates) > 0;
@@ -700,7 +701,7 @@ void placeNow() {
         try {
             // Sent sneaking: the client's own use runs sneaking too, so the
             // neighbor is not opened here, and Sneak placement leaves it alone.
-            std::optional<AsSneaking> const sneaking = at.sneak ? std::optional<AsSneaking>(std::in_place, *player) : std::nullopt;
+            std::optional<AsSneak> const sneaking = at.sneak ? std::optional<AsSneak>(std::in_place, *player, true) : std::nullopt;
             AsLook const look(*player, at.look);
             AsClicked const clicked(*player, *mode, at);
             built = mode->buildBlock(at.from, at.face, HandSlot::Mainhand, false);
@@ -839,7 +840,15 @@ void finishStep() {
             --f.steps;
             return;
         }
-        if (next.kind == FinishStep::Use && player->isSneaking()) return stuck("sneaking");
+        // A sneaking use would place on the block instead: the server first
+        // gets one auth input that says standing (maintainer 2026-12-28).
+        bool const standing = next.kind == FinishStep::Use && player->isSneaking();
+        if (standing && !f.stood) {
+            f.stand = true;
+            --f.steps;
+            return;
+        }
+        f.stand = f.stood = false;
         // A use clicks the face toward the eye; one more goes on the face the
         // plan names, at the cell's middle height.
         unsigned char face = next.face;
@@ -863,6 +872,7 @@ void finishStep() {
         // and held a candle added onto a candle, which it counts as opening.
         interaction::sneakPlacement::bypass(true);
         try {
+            std::optional<AsSneak> const stand = standing ? std::optional<AsSneak>(std::in_place, *player, false) : std::nullopt;
             AsClicked const clicked(*player, *mode, click);
             mode->buildBlock(f.cell, face, HandSlot::Mainhand, false);
         } catch (...) {}
@@ -928,6 +938,15 @@ void sneakIn(PlayerAuthInputPacket& auth) {
     if (!sneakSent) setFlag(auth, AuthInput::StartSneaking, true);
     sneakSent = true;
 }
+// The auth input says the player stands, ending the sneak if the last did not.
+void standIn(PlayerAuthInputPacket& auth) {
+    if (!hasFlag(auth, AuthInput::Sneaking)) return;
+    setFlag(auth, AuthInput::Sneaking, false);
+    setFlag(auth, AuthInput::SneakDown, false);
+    setFlag(auth, AuthInput::StartSneaking, false);
+    if (!standSent) setFlag(auth, AuthInput::StopSneaking, true);
+    standSent = true;
+}
 #ifdef LAMIUM_ASSIST_TIMING
 // Each auth input: a sent placement whose block now stands is logged with
 // its times; one not seen in 40 auth inputs is logged as such.
@@ -991,7 +1010,7 @@ void readBack() {
 }
 LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, LoopbackPacketSender,
     &LoopbackPacketSender::$send, void, Packet& packet) {
-    bool queue = false;
+    bool queue = false, useNext = false;
     try {
         auto client = ll::service::getClientInstance();
         if (client && onClientThread() && packet.mSenderSubId == client->getClientSubId()) {
@@ -1020,6 +1039,10 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                 ll::thread::ClientThreadExecutor::getDefault().execute([] { updateAim(); });
                 if (finishing && !pending) {
                     if (finishing->waitAuths > 0) --finishing->waitAuths;
+                    else if (finishing->stand) {
+                        standIn(static_cast<PlayerAuthInputPacket&>(packet));
+                        useNext = finishing->stood = true;
+                    }
                     else ll::thread::ClientThreadExecutor::getDefault().execute([] { finishStep(); });
                 }
                 ++authsSinceTry;
@@ -1046,6 +1069,10 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
                 if (sneakSent && !(pending && pending->sneak && pending->authsFaked > 0) && !hasFlag(auth, AuthInput::Sneaking)) {
                     setFlag(auth, AuthInput::StopSneaking, true);
                     sneakSent = false;
+                }
+                if (standSent && !useNext) {
+                    if (hasFlag(auth, AuthInput::Sneaking)) setFlag(auth, AuthInput::StartSneaking, true);
+                    standSent = false;
                 }
                 lastSentLook = realLook;
             } else if (packet.getId() == MinecraftPacketIds::InventoryTransaction && pending && placing) {
@@ -1081,6 +1108,7 @@ LL_TYPE_INSTANCE_HOOK(PlacementAssistSend, ll::memory::HookPriority::Normal, Loo
     } catch (...) {}
     origin(packet);
     if (queue) ll::thread::ClientThreadExecutor::getDefault().execute([] { placeNow(); });
+    if (useNext) ll::thread::ClientThreadExecutor::getDefault().execute([] { finishStep(); });
 }
 #define BUILD_HOOKS(Mode) \
 LL_TYPE_INSTANCE_HOOK(PlacementAssist##Mode##Build, ll::memory::HookPriority::Highest, Mode, \
@@ -1162,6 +1190,7 @@ void reset() {
     refused.reset();
     noWayMemo.reset();
     lastSentLook.reset();
+    standSent = false;
     sneakSent = false; // no StopSneaking goes out in a later world for a sneak sent in this one
     placing = false;
 }
