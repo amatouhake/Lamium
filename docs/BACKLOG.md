@@ -207,7 +207,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Feature work and research
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
-- [L-507](backlog/L-507.md) Share shapes through the server side (Design): Form agreed (2026-12-29); the Shapes screen's mockup waits for the maintainer's answers
+- [L-507](backlog/L-507.md) Share shapes through the server side (Design): Decided with mockups (2026-12-29); not built
 - [L-506](backlog/L-506.md) Share schematic placements through the server side (Design): Form agreed (2026-12-29); built after L-507
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves

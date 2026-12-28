@@ -18,19 +18,15 @@
   <div>
     <h1>形状の共有</h1>
     <p class="lk-lede">「形状」の画面に、ウェイポイントと同じ見出し・光る印・「共有する」を足した案です。行、見出し、スイッチ、ボタンは実際に押せます。一覧と右の欄はホイールで送れます。</p>
-    <p class="lk-meta">L-507 · 2026-12-29 提案</p>
+    <p class="lk-meta">L-507 · 2026-12-29 決定</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
-  <div class="lk-box"><b>確認したいこと</b>
+  <div class="lk-box"><b>決定事項</b>
     <ol>
-      <li><b>共有の形状のボタン</b>: 推奨は「自分用にコピー」と「削除」の 2 つで、「複製」は自分の形状だけに出す形です。コピーがそのまま自分用の複製になります。もう一方は、共有の形状にも「複製」（共有がもう 1 つ増える）を出す形で、ボタンが 2 段になります。</li>
-      <li><b>狭い画面</b>: 自分の形状では「複製」「共有する」「削除」が並びます。入らないときは「削除」を短くして 1 段に収める形でよいか。</li>
-      <li><b>「プレイヤーに追従」</b>: 共有の形状ではスイッチを薄くして押せなくする形でよいか。追従中の自分の形状は「共有する」が薄くなり、理由が下に出ます。</li>
-    </ol>
-  </div>
-  <div class="lk-box"><b>決まっていること</b>
-    <ol>
+      <li><b>ボタン</b>: 自分の形状は「共有する」「複製」「削除」、共有の形状は「自分用にコピー」「削除」です。「共有する」と「自分用にコピー」は、ほかの画面と同じ左下に置きます。</li>
+      <li><b>狭い画面</b>: 入らないときは「削除」を短くして 1 段に収めます。</li>
+      <li><b>「プレイヤーに追従」</b>: 共有の形状ではスイッチが薄く、押せません。追従中の自分の形状は「共有する」が薄くなり、理由が下に出ます。</li>
       <li>見出しは「共有」「自分」「最近削除したもの」。片側をまとめて隠すスイッチ、30 日の「元に戻す」、削除の確認もウェイポイントと同じです。</li>
       <li>共有されるのは名前、種類、大きさ、場所、描き方、色です。「表示する」は一人ひとり別です。</li>
       <li>位置の固定はありません。画面を開かずに形状を動かす操作がないためです。</li>
@@ -53,7 +49,7 @@ const items = () => [
   shape(['Mob range', 'モブの範囲', '生物范围', '生物範圍'], 2, 3, 0.5, 64, 0.5, { radius: 12, follow: true }),
 ];
 const removed = () => [shape(['Old fence', '古い柵', '旧栅栏', '舊柵欄'], 3, 1, 44.5, 64, -20.5, { radius: 9, height: 2, shared: true, gone: 'Sam', days: 3 })];
-const state = { server: true, wide: true, buttons: 'one' };
+const state = { server: true, wide: true };
 let sides, s, next;
 const side = () => ({ list: items(), removed: removed(), selected: null, field: 0, rows: 0, armed: false, on: { shared: true, mine: true }, open: { shared: true, mine: true, deleted: false } });
 function reset() {
@@ -97,8 +93,7 @@ function buttons(m, room) {
     return { text: s.armed ? (W(long) + 4 <= w ? long : Lamium.t('confirm.short')) : Lamium.t('shape.delete'), w, right: true, kind: s.armed ? 'armed' : 'danger', press: act(() => remove(m)) };
   };
   if (!next) return { rows: [[twice, gone(96)]] };
-  if (state.buttons === 'two') return { rows: [[m.shared ? copy : share], [twice, gone(96)]] };
-  return { rows: [m.shared ? [copy, gone(96)] : [twice, share, gone(Math.min(96, room - twice.w - share.w - 8))]] };
+  return { rows: [m.shared ? [copy, gone(96)] : [share, twice, gone(Math.min(96, room - twice.w - share.w - 8))]] };
 }
 const fold = (key, heading, list, more = {}) => ({ heading, count: list.length, open: s.open[key], items: list, press: act(() => { s.open[key] = !s.open[key]; }), ...more });
 const switched = (key) => ({ on: s.on[key], toggle: act(() => { s.on[key] = !s.on[key]; }) });
@@ -126,7 +121,6 @@ function controls() {
     if (m) { if (v === 'gone') { s.open.deleted = true; select(m); } else reveal(m); }
     draw();
   });
-  Lamium.page.choice(c, '共有の形状のボタン', [['one', '1 段、複製は自分だけ'], ['two', '2 段、共有にも複製']], state.buttons, (v) => { state.buttons = v; draw(); });
   Lamium.page.choice(c, '画面の広さ', [[true, '広い'], [false, '狭い（GUI を大きくしたとき）']], state.wide, (v) => { state.wide = v; s.field = 0; draw(); });
   Lamium.page.choice(c, 'サーバーに Lamium Server が', [[true, 'ある'], [false, 'ない']], state.server, (v) => { state.server = v; reset(); draw(); });
   Lamium.page.languages(c, () => { controls(); draw(); });
@@ -137,7 +131,7 @@ function draw() {
     { kind: 'today', title: '今の形状の画面', ...size, draw: (stage) => { use('now'); paint(stage); } },
     { kind: 'proposal', title: '共有を足した画面', ...size, draw: (stage) => { use('next'); paint(stage); },
       note: !state.server ? 'Lamium Server がなければ今と同じ一覧で、「共有する」は薄くなり、理由が下に出ます。'
-        : state.buttons === 'one' ? '自分の形状は「複製」「共有する」「削除」、共有の形状は「自分用にコピー」「削除」です。' : 'ボタンが 2 段になり、右の欄で見える行が 1 つ減ります。' },
+        : '自分の形状は「共有する」「複製」「削除」、共有の形状は「自分用にコピー」「削除」です。' },
   ]);
 }
 reset();
