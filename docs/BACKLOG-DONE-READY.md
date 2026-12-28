@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-502](backlog/done/L-502.md) Share waypoints through the server side
 - [L-501](backlog/done/L-501.md) Look into a container while a key is held
 - [L-15](backlog/done/L-15.md) Breaking and placement restrictions
 - [L-494](backlog/done/L-494.md) Show a shulker box's only item in the corner of its slot

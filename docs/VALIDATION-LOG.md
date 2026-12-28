@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shared waypoints reworked, in single player (2026-12-29)
+
+L-502, build `84f5a3c0` of main (DLL SHA-256
+`1602d0f04820359fd9f2307257c7882e40faf7916f4e56a1ebc111723ba51b22`), no
+options, 1.26.60.05 Dev, the maintainer, all four items of the checklist, no remarks:
+- Seen: the shared mark fading outwards from its black edge in the Waypoints
+  screen, on both maps and in the world, along the cross for a death's.
+- Seen: white headings that stand with nothing under them, also on the world map.
+- Seen: a shared temporary one reached: the toast, its "Show" off, faint in the
+  list, shown again when switched on.
+- Seen: "Delete for good" for the host; dim with the reason after
+  `/lamium waypoints forget off`, then set back to `operators`.
+- Not seen: a temporary one going after its day, a dedicated server, a second player.
+
 ## Shared waypoints in single player (2026-12-29)
 
 L-502, build `61189653` of main (DLL SHA-256
