@@ -25,10 +25,12 @@ std::vector<AreaMark> placementMarks(int dimension) {
     if (!runtime.enabled() || !runtime.snapshot()->schematic.enabled) return marks;
     auto shown = schematic::session::snapshot();
     for (size_t i = 0; i < shown.placements.size(); ++i) {
-        auto const& [saved, structure] = shown.placements[i];
-        if (!structure || saved.dimension != dimension) continue;
-        marks.push_back({placementKey(saved.id), schematic::footprint(structure->size, saved.placement), saved.name, placementColor,
-                         saved.visible, static_cast<int>(i) == shown.selected});
+        auto const& one = shown.placements[i];
+        auto const& saved = one.placement;
+        auto const size = schematic::knownSize(saved, one.structure.get());
+        if (!size || saved.dimension != dimension) continue;
+        marks.push_back({placementKey(saved.id), schematic::footprint(*size, saved.placement), saved.name, placementColor,
+                         one.switchedOn, static_cast<int>(i) == shown.selected, false, one.sideShown, saved.shared ? saved.shared->by : std::string{}});
     }
     return marks;
 }

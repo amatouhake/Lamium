@@ -48,7 +48,7 @@ struct Options {
     int version = 2;
     ContainerOptions containers;
     PerformanceOptions performance;
-    SharedOptions waypoints, shapes;
+    SharedOptions waypoints, shapes, schematics;
     double requestsPerSecond = 5; // Per player
     bool operator==(Options const&) const = default;
 };
@@ -68,7 +68,7 @@ inline Options normalized(Options options) {
 inline Options closed() {
     Options options;
     options.containers.see = options.performance.see = Access::off;
-    options.waypoints = options.shapes = {Access::off, Access::off, Access::off};
+    options.waypoints = options.shapes = options.schematics = {Access::off, Access::off, Access::off};
     return options;
 }
 inline bool sees(SharedOptions const& kind, bool isOperator) { return allows(kind.see, isOperator); }
@@ -86,7 +86,8 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
     return offer(options.containers.see, common::containerContentsFeature)
         | offer(options.performance.see, common::serverPerformanceFeature)
         | offerShared(options.waypoints, common::sharedWaypointsFeature, common::changeWaypointsFeature, common::forgetWaypointsFeature)
-        | offerShared(options.shapes, common::sharedShapesFeature, common::changeShapesFeature, common::forgetShapesFeature);
+        | offerShared(options.shapes, common::sharedShapesFeature, common::changeShapesFeature, common::forgetShapesFeature)
+        | offerShared(options.schematics, common::sharedSchematicsFeature, common::changeSchematicsFeature, common::forgetSchematicsFeature);
 }
 // A setting with its value and what it may be, as the command shows it.
 inline std::string seeLine(Options const& options) {
@@ -111,6 +112,9 @@ inline constexpr auto sharedSettings = std::to_array<SharedSetting>({
     {"shapes", "see", &Options::shapes, &SharedOptions::see},
     {"shapes", "change", &Options::shapes, &SharedOptions::change},
     {"shapes", "forget", &Options::shapes, &SharedOptions::forget},
+    {"schematics", "see", &Options::schematics, &SharedOptions::see},
+    {"schematics", "change", &Options::schematics, &SharedOptions::change},
+    {"schematics", "forget", &Options::schematics, &SharedOptions::forget},
 });
 inline std::string sharedLine(SharedSetting const& setting, Options const& options) {
     return std::format("{} {}: {} (off, operators, everyone)", setting.kind, setting.right, accessName(options.*setting.options.*setting.access));

@@ -50,5 +50,5 @@ opacity src/client/features/recipes/ItemList.cpp 2
 opacity src/client/features/recipes/PlanViewDraw.cpp 8
 opacity src/client/features/recipes/SlotHighlight.cpp 1
 packed src/client/features/schematic/GhostMarks.cpp 1
-primary src/client/features/schematic/SchematicsView.cpp 3
+primary src/client/features/schematic/SchematicsView.cpp 4
 opacity src/client/features/schematic/SchematicsView.cpp 22

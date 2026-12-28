@@ -85,6 +85,7 @@ features/schematic features/interaction
 features/schematic features/inventory
 features/schematic features/map
 features/schematic features/recipes
+features/schematic features/sharing
 features/schematic input
 features/schematic overlay
 features/schematic settings

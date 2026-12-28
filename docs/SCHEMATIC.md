@@ -271,7 +271,7 @@ Under `src/client/features/schematic/` unless stated.
 - Files: `Nbt.*`, `Structure.*` (`parseStructure`, `writeStructure`,
   `writtenFormatVersion`, `otherHalf`), `StructureInflate.*`;
   `SchematicSession.*` (files, placements, load cache, size limits);
-  `PlacementStore.*` (`schematics.json`).
+  `PlacementStore.*` (`schematics.json`); shared: [SHARED-SCHEMATICS.md](SHARED-SCHEMATICS.md).
 - Pure rules: `Placement.h` (`toWorldYaw`, `toWorldFace`, layers), `Verify.h`
   (`withLiquid`, `stateDifferences`), `CheckRules.h`, `CheckIgnores.h`, `BlockEntityCheck.h`,
   `Verification.h` (`maxMismatches`), `GhostFaces.h`, `LiquidShape.h`,

@@ -11,8 +11,7 @@
 // off returns nothing, so its marks, and any selection or menu on them, go
 // with it. Storage stays with each feature.
 namespace lamium::map {
-// Shared through the server side; placements are not yet (L-506).
-inline bool isShared(MarkKey key) { return key.layer != MarkLayer::Placement && common::isSharedId(key.id); }
+inline bool isShared(MarkKey key) { return common::isSharedId(key.id); } // Kept on the server for everyone
 // A footprint mark: a schematic placement or a shape seen from above.
 struct AreaMark {
     MarkKey key;

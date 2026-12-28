@@ -77,7 +77,9 @@
 #include "mc/world/phys/HitResult.h"
 #include <array>
 #include <mutex>
+#include <numeric>
 #include <set>
+#include <span>
 #include <tuple>
 #include <stdexcept>
 #include <vector>
@@ -143,6 +145,9 @@ enum class SchematicPick { None, Placement, File };
 using SchematicTab = Tab;
 SchematicTab schematicTab = SchematicTab::Placements;
 SchematicPick schematicPick = SchematicPick::None;
+// The picked placement by id: others change the list while the screen is open (L-506).
+std::uint64_t placementPicked = 0;
+std::optional<std::uint64_t> placementDeletedPicked; // A deleted one, shown in place of the details; nothing is picked then
 PreviewTurn& previewTurn() { return schematicTab == SchematicTab::Verify ? checkTurn : filesTurn; }
 // The Check tab's preview draws the checked placement as placed (L-114): its structure turned and mirrored like
 // the world's ghosts, made again only when the file, the turn or the mirror changes. Unturned, the file's own.
@@ -173,6 +178,17 @@ float shownYaw(PreviewTurn const& t) {
 }
 int schematicIndex = -1; // into the placements or the files
 schematic::PlacementSet schematicSet;
+// The Placed tab's lines with the two sides' headings and what was deleted lately; the folds are kept while the game runs.
+schematic::session::Sides placementSides;
+std::vector<sharing::SidedLine> placementLines;
+std::vector<schematic::session::DeletedPlacement> placementsDeleted;
+std::array<bool, 3> placementFolds{false, false, true};
+bool& foldOf(sharing::Side side) { return placementFolds[static_cast<size_t>(side)]; }
+schematic::session::DeletedPlacement const* deletedPlacement() {
+    if (schematicTab != SchematicTab::Placements) return nullptr;
+    for (auto const& d : placementsDeleted) if (placementDeletedPicked == d.id) return &d;
+    return nullptr;
+}
 std::vector<schematic::session::FileEntry> schematicFiles;
 std::vector<schematic_files::Row> schematicFileRows; // the Files list: folder headings and files
 // What is remembered per loaded structure. A reloaded file's structure may
@@ -269,11 +285,24 @@ void changeSchematic(std::function<void(schematic::SavedPlacement&)> const& appl
 // ---- Schematics view (L-93) ----
 // Four tabs share the list-and-detail layout: placements, files, the
 // verification of the selected placement, and its materials.
-enum class SchematicField { X, Y, Z, Rotation, Mirror, MoveHere, Visible, LayerAxis, LayerMode, Layer, Keep, MatchLayer, Extras, Entities };
-constexpr auto schematicFields = std::to_array<SchematicField>({SchematicField::X, SchematicField::Y, SchematicField::Z,
+enum class SchematicField { Lock, X, Y, Z, Rotation, Mirror, MoveHere, Visible, LayerAxis, LayerMode, Layer, Keep, MatchLayer, Extras, Entities };
+constexpr auto schematicFields = std::to_array<SchematicField>({SchematicField::Lock, SchematicField::X, SchematicField::Y, SchematicField::Z,
     SchematicField::Rotation, SchematicField::Mirror, SchematicField::MoveHere, SchematicField::Visible, SchematicField::LayerAxis,
     SchematicField::LayerMode, SchematicField::Layer, SchematicField::Keep, SchematicField::MatchLayer, SchematicField::Extras,
     SchematicField::Entities});
+schematic::SavedPlacement const* selectedPlacement();
+// "Lock position" is there for a shared one alone.
+std::span<SchematicField const> placementFields() {
+    auto const* p = selectedPlacement();
+    return std::span(schematicFields).subspan(p && schematic::isShared(*p) ? 0 : 1);
+}
+std::optional<SchematicField> fieldAt(int index) {
+    auto const fields = placementFields();
+    return index < 0 || index >= static_cast<int>(fields.size()) ? std::nullopt : std::optional(fields[static_cast<size_t>(index)]);
+}
+bool editsLayer() { return fieldAt(editingSchematicField) == SchematicField::Layer; }
+constexpr bool movesIt(SchematicField field) { return field >= SchematicField::X && field <= SchematicField::MoveHere; }
+int& axisOf(schematic::Point& at, SchematicField field) { return field == SchematicField::X ? at.x : field == SchematicField::Y ? at.y : at.z; }
 // The Check list's filter: kept while the game runs, not saved (L-183).
 schematic::CheckFilter checkFilter = schematic::CheckFilter::All;
 int verifySelected = -1; // the one selected Check row, -1 with none or several
@@ -381,8 +410,37 @@ void selectCheckRow(int row) {
     else checkRows.clear();
     followCheckRows();
 }
-void refreshSchematics(bool files) {
+void pickSchematic(SchematicPick pick, int index);
+// Lists the placements again and finds the picked one, which others may have moved or deleted.
+void refreshPlacements() {
     schematicSet = schematic::session::current();
+    placementSides = schematic::session::sides();
+    placementsDeleted = schematic::session::recentlyDeleted();
+    if (placementDeletedPicked && std::ranges::none_of(placementsDeleted, [](auto const& d) { return d.id == *placementDeletedPicked; })) {
+        placementDeletedPicked.reset();
+        schematicDeleteArmed = false;
+    }
+    std::vector<size_t> order(schematicSet.placements.size());
+    std::iota(order.begin(), order.end(), size_t{0});
+    placementLines = sharing::sidedLines(placementSides.split, order, [](size_t i) { return schematic::isShared(schematicSet.placements[i]); },
+                                         placementsDeleted.size(), placementFolds);
+    if (schematicPick != SchematicPick::Placement) return;
+    int index = indexOfId(schematicSet.placements, placementPicked);
+    // One that moved to the server is followed there.
+    if (index < 0)
+        if (auto const moved = schematic::session::movedTo(placementPicked)) index = indexOfId(schematicSet.placements, *moved);
+    if (index >= 0 && schematicSet.placements[static_cast<size_t>(index)].id == placementPicked) { schematicIndex = index; return; }
+    placementRows.clear();
+    if (index >= 0) foldOf(sharing::Side::Shared) = false;
+    pickSchematic(index >= 0 ? SchematicPick::Placement : SchematicPick::None, index);
+}
+void refreshSchematics(bool files) {
+    refreshPlacements();
+    if (auto const copied = schematic::session::takeCopied())
+        if (int const index = indexOfId(schematicSet.placements, *copied); index >= 0 && schematicTab == SchematicTab::Placements) {
+            foldOf(sharing::Side::Mine) = false;
+            pickSchematic(SchematicPick::Placement, index);
+        }
     // Files copied in while the Files tab is open show up without a reload.
     auto now = std::chrono::steady_clock::now();
     if (schematicTab == SchematicTab::Files && now - schematicFilesScanned > std::chrono::seconds(2)) files = true;
@@ -512,7 +570,7 @@ void stepIgnorePick(int step) {
 }
 int schematicRowCount() {
     switch (schematicTab) {
-    case SchematicTab::Placements: return static_cast<int>(schematicSet.placements.size());
+    case SchematicTab::Placements: return static_cast<int>(placementLines.size());
     case SchematicTab::Files: return static_cast<int>(schematicFileRows.size());
     case SchematicTab::Verify: return static_cast<int>(ignoreView ? ignoreList.size() : verifyRows.size());
     default: return static_cast<int>(materialListRows.size());
@@ -531,6 +589,9 @@ void pickSchematic(SchematicPick pick, int index) {
     screen::finishEditing();
     schematicPick = pick;
     schematicIndex = index;
+    placementDeletedPicked.reset();
+    placementPicked = pick == SchematicPick::Placement && index >= 0 && index < static_cast<int>(schematicSet.placements.size())
+        ? schematicSet.placements[static_cast<size_t>(index)].id : 0;
     // Picking a placement (a plain click, Page Up/Down, a new one) returns to that one row.
     if (pick == SchematicPick::Placement && index >= 0 && index < static_cast<int>(schematicSet.placements.size()))
         placementRows.only(schematicSet.placements[static_cast<size_t>(index)].id);
@@ -543,6 +604,40 @@ void pickSchematic(SchematicPick pick, int index) {
         if (schematic::session::change([&](schematic::PlacementSet& set) { set.selected = index; return true; }))
             schematic::actions::placementSelected();
     refreshSchematics(false);
+}
+// ---- The Placed tab's lines (docs/SHARED-SCHEMATICS.md) ----
+sharing::SidedLine const* lineAt(int row) {
+    return row < 0 || row >= static_cast<int>(placementLines.size()) ? nullptr : &placementLines[static_cast<size_t>(row)];
+}
+int placementAtLine(int row) {
+    auto const* line = lineAt(row);
+    return line && line->kind == sharing::SidedLine::Kind::Thing ? static_cast<int>(line->index) : -1;
+}
+void selectLine(int row) {
+    auto const* line = lineAt(row);
+    if (line && line->kind == sharing::SidedLine::Kind::Deleted) {
+        auto const id = placementsDeleted[line->index].id;
+        placementRows.clear();
+        pickSchematic(SchematicPick::None, -1);
+        placementDeletedPicked = id;
+        return;
+    }
+    int const index = placementAtLine(row);
+    pickSchematic(index >= 0 ? SchematicPick::Placement : SchematicPick::None, index);
+}
+int selectedLine() {
+    for (int i = 0; i < static_cast<int>(placementLines.size()); ++i) {
+        auto const& line = placementLines[static_cast<size_t>(i)];
+        if (line.kind == sharing::SidedLine::Kind::Deleted ? placementDeletedPicked == placementsDeleted[line.index].id
+                                                           : schematicPick == SchematicPick::Placement && placementAtLine(i) == schematicIndex) return i;
+    }
+    return -1;
+}
+// The next line in a direction that is not a heading, or -1.
+int lineBeside(int row, int step) {
+    do row += step;
+    while (lineAt(row) && lineAt(row)->kind == sharing::SidedLine::Kind::Heading);
+    return lineAt(row) ? row : -1;
 }
 void selectSchematicTab(SchematicTab tab) {
     screen::finishEditing();
@@ -560,6 +655,8 @@ void selectSchematicTab(SchematicTab tab) {
     if (tab == SchematicTab::Placements) {
         schematicPick = schematicSet.selected >= 0 ? SchematicPick::Placement : SchematicPick::None;
         schematicIndex = schematicSet.selected;
+        placementDeletedPicked.reset();
+        placementPicked = schematicIndex >= 0 ? schematicSet.placements[static_cast<size_t>(schematicIndex)].id : 0;
     } else if (tab == SchematicTab::Files) {
         schematicPick = SchematicPick::None;
         schematicIndex = -1;
@@ -567,8 +664,9 @@ void selectSchematicTab(SchematicTab tab) {
     }
 }
 void changeSchematic(std::function<void(schematic::SavedPlacement&)> const& apply) {
-    int index = schematicPick == SchematicPick::Placement ? schematicIndex : -1;
+    auto const id = schematicPick == SchematicPick::Placement ? placementPicked : 0;
     if (!schematic::session::change([&](schematic::PlacementSet& set) {
+            int const index = indexOfId(set.placements, id);
             if (index < 0 || index >= static_cast<int>(set.placements.size())) return false;
             apply(set.placements[static_cast<size_t>(index)]);
             return true;
@@ -611,24 +709,66 @@ void placeSelectedFile() {
     schematic::actions::placementSelected();
     refreshSchematics(false);
     selectSchematicTab(SchematicTab::Placements);
-    pickSchematic(SchematicPick::Placement, static_cast<int>(schematicSet.placements.size()) - 1);
+    foldOf(sharing::Side::Mine) = false;
+    refreshPlacements();
+    pickSchematic(SchematicPick::Placement, schematicSet.selected);
 }
 void deleteSelectedPlacement() {
-    int index = schematicIndex;
-    if (!schematic::session::change([&](schematic::PlacementSet& set) { return schematic::removePlacementAt(set, index); })) {
+    int const row = std::max(0, selectedLine());
+    auto const id = placementPicked;
+    placementRows.clear();
+    pickSchematic(SchematicPick::None, -1);
+    if (!schematic::session::change([&](schematic::PlacementSet& set) { return schematic::removePlacementAt(set, indexOfId(set.placements, id)); })) {
         screen::setMessage(translated("schematic.saveError"));
         return;
     }
     screen::clearMessage();
     refreshSchematics(false);
-    int left = static_cast<int>(schematicSet.placements.size());
-    if (left) pickSchematic(SchematicPick::Placement, std::min(index, left - 1));
-    else pickSchematic(SchematicPick::None, -1);
+    // The row that took its place, or the one before it.
+    int const next = lineBeside(row - 1, 1);
+    selectLine(next >= 0 && placementAtLine(next) >= 0 ? next : lineBeside(row, -1));
 }
+// Why one's own placement cannot be shared, empty when it can.
+std::string shareRefusal(schematic::SavedPlacement const& p) {
+    if (schematic::isShared(p)) return {};
+    auto const reason = schematic::session::cannotShare();
+    return reason.empty() ? std::string{} : translated(reason);
+}
+bool canShareOrCopy(schematic::SavedPlacement const& p) {
+    return schematic::isShared(p) ? schematic::session::loaded(p.file) != nullptr
+                                  : schematic::session::canShare() && !schematic::session::sharing(p.id);
+}
+// The bottom left action: moves one's own to the server, or copies a shared one.
+void shareOrCopy() {
+    auto const* p = selectedPlacement();
+    if (!p || !canShareOrCopy(*p)) return;
+    if (schematic::isShared(*p)) schematic::session::copyToMine(p->id);
+    else schematic::session::share(p->id);
+}
+// What a deleted one offers: 0 puts it back, 1 deletes it for good.
+void deletedAction(int index) {
+    if (!deletedPlacement()) return;
+    auto const id = *placementDeletedPicked;
+    if (index == 0) {
+        if (!schematic::session::canShare()) return;
+        schematic::session::restore(id);
+        schematic::session::sharedFrame(); // Shown as put back already, or it could not be picked
+        foldOf(sharing::Side::Shared) = false;
+        refreshSchematics(false);
+        if (int const at = indexOfId(schematicSet.placements, id); at >= 0) pickSchematic(SchematicPick::Placement, at);
+        return;
+    }
+    if (index != 1 || !schematic::session::canDeleteForGood()) return;
+    if (!schematicDeleteArmed) { schematicDeleteArmed = true; return; }
+    schematic::session::deleteForGood(id);
+    pickSchematic(SchematicPick::None, -1);
+}
+// As listed: the shared ones first.
 std::vector<std::uint64_t> placementOrder() {
     std::vector<std::uint64_t> order;
     order.reserve(schematicSet.placements.size());
-    for (auto const& p : schematicSet.placements) order.push_back(p.id);
+    for (bool const shared : {true, false})
+        for (auto const& p : schematicSet.placements) if (schematic::isShared(p) == shared) order.push_back(p.id);
     return order;
 }
 // The picked placement follows a row left alone, so keys, the HUD and the
@@ -649,8 +789,13 @@ void followPlacementRows() {
 }
 // Ctrl + click toggles a row, Shift + click takes a range.
 void pickPlacements(int row) {
-    if (row < 0 || row >= static_cast<int>(schematicSet.placements.size())) return;
-    placementRows.click(schematicSet.placements[static_cast<size_t>(row)].id, screen::heldCtrl(), screen::heldShift(), placementOrder());
+    int const index = placementAtLine(row);
+    if (index < 0) return;
+    std::vector<std::uint64_t> drawn; // A range takes no row under a folded heading.
+    for (int i = 0; i < static_cast<int>(placementLines.size()); ++i)
+        if (int const at = placementAtLine(i); at >= 0) drawn.push_back(schematicSet.placements[static_cast<size_t>(at)].id);
+    placementDeletedPicked.reset();
+    placementRows.click(schematicSet.placements[static_cast<size_t>(index)].id, screen::heldCtrl(), screen::heldShift(), drawn);
     followPlacementRows();
 }
 void bulkPlacements(BulkAction action) {
@@ -689,7 +834,7 @@ void showSelectedMismatch() {
 }
 int schematicFieldCount() {
     switch (schematicTab) {
-    case SchematicTab::Placements: return selectedPlacement() ? static_cast<int>(schematicFields.size()) : 0;
+    case SchematicTab::Placements: return selectedPlacement() ? static_cast<int>(placementFields().size()) : 0;
     case SchematicTab::Materials: return 3;
     default: return 0;
     }
@@ -709,18 +854,28 @@ void activateSchematicField(int index, int part) {
         return;
     }
     auto const* p = selectedPlacement();
-    if (!p || index < 0 || index >= static_cast<int>(schematicFields.size())) return;
+    auto const at = fieldAt(index);
+    if (!p || !at) return;
     schematicFieldSelected = index;
     if (part == 2) return;
     int direction = part == -1 ? -1 : 1;
-    auto field = schematicFields[static_cast<size_t>(index)];
+    auto const field = *at;
     if (field != SchematicField::MoveHere) schematicMoveArmed = false;
+    if (movesIt(field) && schematic::session::locked(*p)) {
+        if (schematic::isShared(*p)) screen::setInfo(translated("schematic.lockedHint"));
+        return;
+    }
     switch (field) {
+    case SchematicField::Lock:
+        schematic::session::setLocked(p->id, !schematic::session::locked(*p));
+        screen::clearMessage();
+        return;
     case SchematicField::X: case SchematicField::Y: case SchematicField::Z: {
-        int value = index == 0 ? p->placement.origin.x : index == 1 ? p->placement.origin.y : p->placement.origin.z;
+        auto origin = p->placement.origin;
+        int const value = axisOf(origin, field);
         if (part == 0) { editingSchematicField = index; screen::number().beginPrecise(value); screen::clearMessage(); return; }
         changeSchematic([&](schematic::SavedPlacement& t) {
-            (index == 0 ? t.placement.origin.x : index == 1 ? t.placement.origin.y : t.placement.origin.z) += direction * (screen::heldShift() ? 10 : 1);
+            axisOf(t.placement.origin, field) += direction * (screen::heldShift() ? 10 : 1);
         });
         return;
     }
@@ -908,8 +1063,7 @@ void bulkCheck(int at) {
 void handleSchematicClick(float x, float y, bool right) {
     screen::finishEditing();
     auto hit = schematicsDisplayed.hit(x, y);
-    bool moveField = hit.zone == ShapeZone::Field && hit.index >= 0 && hit.index < static_cast<int>(schematicFields.size())
-        && schematicFields[static_cast<size_t>(hit.index)] == SchematicField::MoveHere;
+    bool moveField = hit.zone == ShapeZone::Field && fieldAt(hit.index) == SchematicField::MoveHere;
     if (!right && !(moveField && hit.part != 2)) schematicMoveArmed = false;
     // A right click steps a stepper down and presses nothing else (L-346).
     if (right) {
@@ -980,19 +1134,38 @@ void handleSchematicClick(float x, float y, bool right) {
         int row = hit.index;
         auto const& l = schematicsDisplayed;
         switch (schematicTab) {
-        case SchematicTab::Placements:
-            if (listColumns(l.listLeft, l.contentWidth(), progressColumn, switchWidth).onShown(x)) {
+        case SchematicTab::Placements: {
+            auto const* line = lineAt(row);
+            if (!line) return;
+            bool const onShown = listColumns(l.listLeft, l.contentWidth(), progressColumn, switchWidth).onShown(x);
+            if (line->kind == sharing::SidedLine::Kind::Heading) {
+                auto const side = line->side;
+                if (side != sharing::Side::Deleted && onShown)
+                    screen::toggleOption(side == sharing::Side::Shared ? "schematic.shared" : "schematic.mine");
+                else foldOf(side) ^= true;
+                refreshSchematics(false);
+                return;
+            }
+            if (line->kind == sharing::SidedLine::Kind::Deleted) {
+                if (placementDeletedPicked != placementsDeleted[line->index].id) selectLine(row);
+                return;
+            }
+            int const index = static_cast<int>(line->index);
+            if (onShown) {
+                auto const id = schematicSet.placements[line->index].id;
                 schematic::session::change([&](schematic::PlacementSet& set) {
-                    if (row < 0 || row >= static_cast<int>(set.placements.size())) return false;
-                    set.placements[static_cast<size_t>(row)].visible = !set.placements[static_cast<size_t>(row)].visible;
+                    int const at = indexOfId(set.placements, id);
+                    if (at < 0) return false;
+                    set.placements[static_cast<size_t>(at)].visible ^= true;
                     return true;
                 });
                 refreshSchematics(false);
                 return;
             }
             if (screen::heldCtrl() || screen::heldShift()) { pickPlacements(row); return; }
-            if (placementRows.several() || schematicPick != SchematicPick::Placement || row != schematicIndex) pickSchematic(SchematicPick::Placement, row);
+            if (placementRows.several() || schematicPick != SchematicPick::Placement || index != schematicIndex) pickSchematic(SchematicPick::Placement, index);
             return;
+        }
         case SchematicTab::Files: {
             if (row < 0 || row >= static_cast<int>(schematicFileRows.size())) return;
             int file = schematicFileRows[static_cast<size_t>(row)].file;
@@ -1037,7 +1210,10 @@ void handleSchematicClick(float x, float y, bool right) {
         }
         // The Check pane's buttons are its own controls (pressIgnoreControl).
         if (schematicTab == SchematicTab::Verify) return;
-        if (schematicTab != SchematicTab::Placements || hit.index != 1 || !selectedPlacement()) return;
+        if (schematicTab != SchematicTab::Placements) return;
+        if (deletedPlacement()) { deletedAction(hit.index); return; }
+        if (hit.index == 0) { shareOrCopy(); return; }
+        if (hit.index != 1 || !selectedPlacement()) return;
         if (!schematicDeleteArmed) { schematicDeleteArmed = true; return; }
         deleteSelectedPlacement();
         return;
@@ -1064,7 +1240,11 @@ void handleSchematicKey(int key) {
         }
     if (schematicTab == SchematicTab::Placements)
         switch (selectionKey(key, screen::heldCtrl(), placementRows.several())) {
-        case SelectionKey::SelectAll: placementRows.selectAll(placementOrder()); followPlacementRows(); return;
+        case SelectionKey::SelectAll:
+            placementDeletedPicked.reset();
+            placementRows.selectAll(placementOrder());
+            followPlacementRows();
+            return;
         case SelectionKey::Clear: placementRows.clear(); followPlacementRows(); return;
         case SelectionKey::None: break;
         }
@@ -1091,9 +1271,13 @@ void handleSchematicKey(int key) {
             if (int file = schematic_files::stepFile(schematicFileRows, current, step); file >= 0) pickSchematic(SchematicPick::File, file);
             break;
         }
+        if (schematicTab == SchematicTab::Placements) {
+            int const at = selectedLine(), row = lineBeside(at, at < 0 ? 1 : step);
+            if (row >= 0) selectLine(row);
+            break;
+        }
         int row = std::clamp(current + step, 0, count - 1);
         if (schematicTab == SchematicTab::Verify) selectCheckRow(row);
-        else if (schematicTab == SchematicTab::Placements) pickSchematic(SchematicPick::Placement, row);
         break;
     }
     case ViewKey::NextNav: screen::nextNav(screen::heldShift()); break;
@@ -1110,10 +1294,18 @@ std::string schematicDescription() {
     switch (schematicTab) {
     case SchematicTab::Placements:
         if (placementRows.several()) return translated("list.selectedCount", placementRows.keys.size());
+        if (auto const* gone = deletedPlacement()) {
+            auto const reason = schematic::session::cannotDeleteForGood();
+            return reason.empty() ? gone->placement.name + ": " + daysLeftText(gone->daysAgo)
+                                  : translated("waypoint.deleteForGood") + ": " + translated(reason);
+        }
         if (auto const* p = selectedPlacement()) {
-            if (editingSchematicField >= 0) return translated("integerRange", editingSchematicField == 9 ? 1 : -30'000'000,
-                editingSchematicField == 9 ? 4096 : 30'000'000);
+            if (editingSchematicField >= 0) return translated("integerRange", editsLayer() ? 1 : -30'000'000, editsLayer() ? 4096 : 30'000'000);
+            if (auto const sent = schematic::session::sending(p->id)) return p->name + ": " + translated("schematic.sending", *sent);
+            if (auto const refusal = shareRefusal(*p); !refusal.empty()) return translated("waypoint.share") + ": " + refusal;
             if (p->dimension != screen::playerDimension()) return p->name + ": " + translated("schematic.elsewhere");
+            if (schematic::isShared(*p))
+                return p->name + ": " + translated(schematic::session::locked(*p) ? "schematic.lockedHint" : "schematic.sharedHint");
             return translated("schematic.placedHint", p->name);
         }
         return translated(schematicSet.placements.empty() ? "schematic.noPlacements" : "schematic.selectHint");
@@ -1213,10 +1405,15 @@ Rgb placementRgb() {
 // lists it, or the origin while the file is not read yet.
 std::pair<int, int> placementCenter(schematic::SavedPlacement const& p) {
     auto const& origin = p.placement.origin;
-    auto structure = schematic::session::loaded(p.file);
-    if (!structure) return {origin.x, origin.z};
-    auto area = schematic::footprint(structure->size, p.placement);
+    auto const size = schematic::knownSize(p, schematic::session::loaded(p.file).get());
+    if (!size) return {origin.x, origin.z};
+    auto area = schematic::footprint(*size, p.placement);
     return {static_cast<int>(std::floor((area.x0 + area.x1) / 2.0)), static_cast<int>(std::floor((area.z0 + area.z1) / 2.0))};
+}
+// Why there is no structure to work with: a shared one's file is still on its way, or a file cannot be read.
+std::string missingText(std::string const& file, std::string const& problem) {
+    if (auto const percent = schematic::session::receiving(file)) return translated("schematic.receiving", *percent);
+    return translated("schematic.notLoaded", problem);
 }
 // One draw of the Schematics view's body (L-399): what its parts share this
 // frame. Built by drawSchematicsBody, read and added to by the parts.
@@ -1334,7 +1531,7 @@ void drawSchematicRows(Body& b) {
         if (schematicTab == SchematicTab::Placements) empty = translated("schematic.noPlacements");
         else if (schematicTab == SchematicTab::Files) empty = translated("schematic.empty");
         else if (!checked) empty = translated("schematic.noSelection");
-        else if (unloadable) empty = translated("schematic.notLoaded", loadProblem);
+        else if (unloadable) empty = missingText(checked->file, loadProblem);
         else if (checkOff) empty = translated("schematic.offCheck");
         else if (counting) empty = translated("schematic.counting");
         else empty = translated(schematicTab == SchematicTab::Verify ? "schematic.noMistakes" : "schematic.noMaterials");
@@ -1397,10 +1594,24 @@ void drawSchematicRows(Body& b) {
     };
     for (int i = l.listFirst; i < l.listFirst + l.listVisible && i < l.listCount; ++i) {
         float y = l.listRowY(i);
+        auto const* line = schematicTab == SchematicTab::Placements ? lineAt(i) : nullptr;
+        if (line && line->kind == sharing::SidedLine::Kind::Heading) {
+            std::optional<bool> on;
+            if (line->side != sharing::Side::Deleted) on = line->side == sharing::Side::Shared ? placementSides.sharedShown : placementSides.mineShown;
+            drawSideHeading(context,l,placed,y,line->side,line->count,foldOf(line->side),on,over(ShapeZone::ListRow,i));
+            continue;
+        }
         if (i % 2) fill(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,palette::white,.025f);
+        if (line && line->kind == sharing::SidedLine::Kind::Deleted) {
+            auto const& gone = placementsDeleted[line->index];
+            rowBackground(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,placementDeletedPicked == gone.id,over(ShapeZone::ListRow,i));
+            drawFootprintGlyph(context,placed.markX+1+sideIndent,y+ShapesLayout::rowHeight/2,placementRgb(),.4f,true);
+            drawDeletedRow(context,placed,y,gone.placement.name,gone.by,gone.daysAgo);
+            continue;
+        }
         bool chosen = schematicTab == SchematicTab::Verify ? (ignoreView ? ignorePick && ignorePick->names(ignoreList[static_cast<size_t>(i)])
                                                                          : checkRows.contains(checkKeyOf(i)))
-            : schematicTab == SchematicTab::Placements ? placementRows.contains(schematicSet.placements[static_cast<size_t>(i)].id)
+            : schematicTab == SchematicTab::Placements ? placementRows.contains(schematicSet.placements[line->index].id)
             : schematicTab == SchematicTab::Files ? schematicPick == SchematicPick::File
                 && schematicFileRows[static_cast<size_t>(i)].file == schematicIndex : false;
         bool heading = (schematicTab == SchematicTab::Files && schematicFileRows[static_cast<size_t>(i)].file < 0)
@@ -1412,20 +1623,24 @@ void drawSchematicRows(Body& b) {
         if (!heading) rowBackground(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,chosen,over(ShapeZone::ListRow,i));
         switch (schematicTab) {
         case SchematicTab::Placements: {
-            auto const& p = schematicSet.placements[static_cast<size_t>(i)];
-            bool here = p.dimension == screen::playerDimension();
+            auto const& p = schematicSet.placements[line->index];
+            bool const here = p.dimension == screen::playerDimension(), sideShown = placementSides.shown(p);
+            float const indent = placementSides.split ? sideIndent : 0.f;
             // The selected placement: the accent bar, like the sidebar's current entry.
-            if (i == schematicSet.selected) fill(context,l.listLeft+1,y,2,ShapesLayout::rowHeight,palette::accent);
-            drawFootprintGlyph(context,placed.markX+1,y+ShapesLayout::rowHeight/2,placementRgb(),p.visible && here ? 1.f : .4f);
+            if (static_cast<int>(line->index) == schematicSet.selected) fill(context,l.listLeft+1,y,2,ShapesLayout::rowHeight,palette::accent);
+            drawFootprintGlyph(context,placed.markX+1+indent,y+ShapesLayout::rowHeight/2,placementRgb(),p.visible && here && sideShown ? 1.f : .4f,
+                schematic::isShared(p));
             float nameEnd = placed.nameX + placed.nameWidth;
-            float nameX = placed.nameX;
+            float nameX = placed.nameX + indent;
             bool unreadable = !schematic::session::loadError(p.file).empty();
             if (unreadable) {
                 float markW = textWidth(context,"! ");
                 label(context,nameX,y+3,markW,"!",palette::warning);
                 nameX += markW;
             }
-            label(context,nameX,y+3,nameEnd-nameX,p.name,unreadable ? palette::warning : here ? palette::text : palette::faint);
+            label(context,nameX,y+3,nameEnd-nameX,p.name,unreadable ? palette::warning : here && sideShown ? palette::text : palette::faint);
+            auto const coming = placed.hasOwn() ? schematic::session::receiving(p.file) : std::nullopt;
+            auto barTrack = [&] { fill(context,placed.ownX,y+11,placed.ownWidth,1,palette::white,.12f); };
             if (placed.hasDistance()) {
                 auto center = placementCenter(p);
                 label(context,placed.distanceX,y+3,placed.distanceWidth,listDistanceText(center.first, center.second, p.dimension),palette::dim,Align::Right);
@@ -1434,9 +1649,13 @@ void drawSchematicRows(Body& b) {
                 float fraction = static_cast<float>(tally->correct) / static_cast<float>(tally->total());
                 label(context,placed.ownX,y+1,placed.ownWidth,std::format("{}%", static_cast<int>(fraction * 100)),
                     here ? palette::text : palette::faint,Align::Right);
-                fill(context,placed.ownX,y+11,placed.ownWidth,1,palette::white,.12f);
+                barTrack();
                 fill(context,placed.ownX,y+11,placed.ownWidth*fraction,1,palette::accent,here ? 1.f : .5f);
-            } else if (placed.hasOwn()) label(context,placed.ownX,y+3,placed.ownWidth,"-",palette::faint,Align::Right);
+            } else if (placed.hasOwn()) label(context,placed.ownX,y+(coming ? 1.f : 3.f),placed.ownWidth,"-",palette::faint,Align::Right);
+            if (coming) {
+                barTrack();
+                fill(context,placed.ownX,y+11,placed.ownWidth*static_cast<float>(*coming)/100,1,palette::warning);
+            }
             toggleSwitch(context,placed.shownX,y+(ShapesLayout::rowHeight-switchHeight)/2,p.visible);
             break;
         }
@@ -1545,18 +1764,25 @@ void drawSchematicRows(Body& b) {
     if (l.docked) fill(context,l.left,l.detailTop-1,l.width,1,palette::white,.14f);
     else fill(context,l.detailLeft-1,l.toolbarTop,1,l.footerTop-l.toolbarTop,palette::white,.14f);
 }
-// A file's facts in the detail pane: size, blocks, entities and its path.
-void drawFileFacts(Body const& b, std::string const& relative, float y) {
+// A file's facts in the detail pane: size, blocks, entities and its path. Of a shared one, what is known before it is here.
+void drawFileFacts(Body const& b, std::string const& relative, float y, schematic::SharedInfo const* shared = nullptr) {
     auto& context = b.context;
     float const dx = b.dx, dw = b.dw;
     std::string problem;
     auto structure = schematic::session::structure(relative, &problem);
+    std::string const path = shared ? shared->fileName + ".mcstructure" : relative;
+    if (!structure && shared) {
+        label(context,dx,y,dw,translated("schematic.size", shared->size.x, shared->size.y, shared->size.z),palette::dim);
+        paragraph(context,dx,y+11,dw,missingText(relative, problem),2,problem.empty() ? palette::dim : palette::warning);
+        label(context,dx,y+33,dw,path,palette::faint);
+        return;
+    }
     if (!structure) { paragraph(context,dx,y,dw,translated("schematic.notLoaded", problem),3,palette::warning); return; }
     std::uint64_t blocks = blockCount(structure);
     label(context,dx,y,dw,translated("schematic.size", structure->size.x, structure->size.y, structure->size.z),palette::dim);
     label(context,dx,y+11,dw,translated("schematic.blocks", blocks),palette::dim);
     label(context,dx,y+22,dw,translated("schematic.entities", structure->entities.size()),palette::dim);
-    label(context,dx,y+33,dw,relative,palette::faint);
+    label(context,dx,y+33,dw,path,palette::faint);
 }
 // Lines in the detail pane that scroll under the wheel when they do not fit
 // (the Check pane's item lines, a file's materials); `of` names what they
@@ -1615,7 +1841,6 @@ void drawPlacementDetail(Body& b) {
     auto const pointer = b.pointer;
     auto over = [&](ShapeZone zone, int index = -1) { return b.over(zone, index); };
     float const dx = b.dx, dw = b.dw;
-    auto info = [&](std::string const& relative, float y) { drawFileFacts(b, relative, y); };
     if (!l.selecting.empty()) {
         auto const pane = l.selectionPane(static_cast<int>(placementRows.keys.size()));
         std::vector<SelectedName> names;
@@ -1634,31 +1859,57 @@ void drawPlacementDetail(Body& b) {
         }
         drawSelectionPane(context,pane,placementRows.keys.size(),names,[&](size_t i, float gx, float gy) {
             auto const& m = *marks[i];
-            drawFootprintGlyph(context,gx-3,gy,placementRgb(),m.visible && m.dimension == screen::playerDimension() ? 1.f : .4f);
+            drawFootprintGlyph(context,gx-3,gy,placementRgb(),
+                m.visible && m.dimension == screen::playerDimension() && placementSides.shown(m) ? 1.f : .4f, schematic::isShared(m));
         },l.selecting,placementBulk,pointer.x,pointer.y,shown,progressColumn);
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
+    } else if (auto const* gone = deletedPlacement()) {
+        auto const& info = *gone->placement.shared;
+        label(context,dx,l.nameY+1+boxTextInset(),dw,gone->placement.name);
+        label(context,dx,l.previewY,dw,translated("schematic.size", info.size.x, info.size.y, info.size.z),palette::dim);
+        label(context,dx,l.previewY+11,dw,info.fileName + ".mcstructure",palette::faint);
+        label(context,dx,l.previewY+22,dw,translated("schematic.withDetail", translated("waypoint.deletedBy", gone->by), daysAgoText(gone->daysAgo)),palette::faint);
+        bool const may = schematic::session::canShare(), forGood = schematic::session::canDeleteForGood();
+        fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,opacity::rule);
+        drawButton(context,l.actionX(0),l.actionsY+2,l.firstActionWidth,12,translated("waypoint.restore"),may && over(ShapeZone::Action,0),ButtonKind::Primary,may);
+        if (!forGood) drawButton(context,l.deleteX(),l.actionsY+2,l.deleteW,12,translated("waypoint.deleteForGood"),false,ButtonKind::Plain,false);
+        else drawDangerButton(context,l.deleteX(),l.actionsY+2,l.deleteW,12,
+            armedLabel(context,translated("waypoint.deleteForGood"),translated("waypoint.confirmForGood"),schematicDeleteArmed,l.deleteW),
+            over(ShapeZone::Action,1),schematicDeleteArmed);
     } else if (auto const* p = selectedPlacement()) {
+        bool const shared = schematic::isShared(*p), locked = schematic::session::locked(*p);
         label(context,dx,l.nameY+1+boxTextInset(),dw,p->name);
-        info(p->file, l.previewY);
-        if (auto tally = schematic::ghosts::progress(*p); tally && tally->total())
-            label(context,dx,l.previewY+44,dw,translated("schematic.progress",
+        drawFileFacts(b, p->file, l.previewY, shared ? &*p->shared : nullptr);
+        float noteY = l.previewY + 44;
+        if (auto tally = schematic::ghosts::progress(*p); tally && tally->total()) {
+            label(context,dx,noteY,dw,translated("schematic.progress",
                 static_cast<int>(100.0 * static_cast<double>(tally->correct) / static_cast<double>(tally->total()))),palette::dim);
-        for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < static_cast<int>(schematicFields.size()); ++i) {
+            noteY += 11;
+        }
+        if (shared) label(context,dx,noteY,dw,translated("waypoint.changedBy", p->shared->by),palette::faint);
+        auto const fields = placementFields();
+        for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < static_cast<int>(fields.size()); ++i) {
             float y = l.fieldY(i);
-            auto field = schematicFields[static_cast<size_t>(i)];
-            rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,schematicFieldSelected == i,over(ShapeZone::Field,i));
-            static constexpr std::array<std::string_view, 14> labels{"X", "Y", "Z", "schematic.rotation", "schematic.mirror",
+            auto const field = fields[static_cast<size_t>(i)];
+            bool const held = locked && movesIt(field);
+            rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,schematicFieldSelected == i,!held && over(ShapeZone::Field,i));
+            static constexpr std::array<std::string_view, 15> labels{"schematic.lockPosition", "X", "Y", "Z", "schematic.rotation", "schematic.mirror",
                 "schematic.moveHere", "schematic.shown", "schematic.layerAxis", "schematic.layerMode", "schematic.layer",
                 "schematic.keep", "schematic.matchLayer", "schematic.extras", "schematic.showEntities"};
-            std::string text = i < 3 ? std::string(labels[static_cast<size_t>(i)]) : translated(labels[static_cast<size_t>(i)]);
-            bool const isSwitch = field == SchematicField::Visible || field == SchematicField::Entities;
-            label(context,dx,y+3,l.fieldLabelWidth(isSwitch, switchWidth),text,palette::dim);
+            auto const key = labels[static_cast<size_t>(field)];
+            std::string text = key.size() == 1 ? std::string(key) : translated(key);
+            bool const isSwitch = field == SchematicField::Lock || field == SchematicField::Visible || field == SchematicField::Entities;
+            label(context,dx,y+3,l.fieldLabelWidth(isSwitch, switchWidth),text,held ? palette::faint : palette::dim);
             switch (field) {
-            case SchematicField::Visible: case SchematicField::Entities:
+            case SchematicField::Lock: case SchematicField::Visible: case SchematicField::Entities:
                 toggleSwitch(context,l.switchX(switchWidth),y+(ShapesLayout::rowHeight-switchHeight)/2,
-                    field == SchematicField::Visible ? p->visible : p->entities);
+                    field == SchematicField::Lock ? locked : field == SchematicField::Visible ? p->visible : p->entities);
                 break;
             case SchematicField::MoveHere:
+                if (held) {
+                    drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,translated("schematic.moveHere"),false,ButtonKind::Plain,false);
+                    break;
+                }
                 drawButton(context,l.stepperX(),y+1,l.stepperWidth(),ShapesLayout::rowHeight-2,
                     armedLabel(context,translated("schematic.moveHere"),translated("confirm.moveToFeet"),schematicMoveArmed,l.stepperWidth()),
                     over(ShapeZone::Field,i));
@@ -1668,6 +1919,10 @@ void drawPlacementDetail(Body& b) {
                     translated("schematic.matchLayerButton"), over(ShapeZone::Field,i));
                 break;
             default: {
+                if (held) { // Its value alone: nothing to press
+                    label(context,l.stepperX(),y+3,l.stepperWidth(),fieldValue(*p, field),palette::faint,Align::Center);
+                    break;
+                }
                 bool numeric = field == SchematicField::X || field == SchematicField::Y || field == SchematicField::Z
                     || field == SchematicField::Layer;
                 drawShapeStepper(context,l,y,numeric,fieldValue(*p, field),editingSchematicField == i ? &screen::number() : nullptr,pointer.x,pointer.y);
@@ -1676,8 +1931,12 @@ void drawPlacementDetail(Body& b) {
             }
         }
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
+        bool const enabled = canShareOrCopy(*p);
+        drawButton(context,l.actionX(0),l.actionsY+2,l.firstActionWidth,12,translated(shared ? "waypoint.copyToMine" : "waypoint.share"),
+            enabled && over(ShapeZone::Action,0),ButtonKind::Plain,enabled);
         drawDangerButton(context,l.deleteX(),l.actionsY+2,ShapesLayout::deleteWidth,12,
-            armedLabel(context,translated("shape.delete"),confirmDelete(),schematicDeleteArmed,ShapesLayout::deleteWidth),over(ShapeZone::Action,1), schematicDeleteArmed);
+            armedLabel(context,translated("shape.delete"),shared ? translated("waypoint.confirmForAll") : confirmDelete(),schematicDeleteArmed,ShapesLayout::deleteWidth),
+            over(ShapeZone::Action,1), schematicDeleteArmed);
     } else paragraph(context,dx,l.detailTop+6,dw,translated(schematicSet.placements.empty() ? "schematic.noPlacements"
         : "schematic.selectHint"),4,palette::faint);
 }
@@ -1868,7 +2127,7 @@ CheckPane checkPaneTop(Body& b) {
     } else if (selected && !selected->entity) focus.push_back(selected->position);
     CheckPane p{b, several, picked, fileStructure, std::move(title), titleEnd, editable, selected, chosenRows,
                 pvTop, pvHeight, textTop, textEnd};
-    if (unloadable) paragraph(context,dx,l.previewY,dw,translated("schematic.notLoaded", loadProblem),3,palette::warning);
+    if (unloadable) paragraph(context,dx,l.previewY,dw,missingText(checked->file, loadProblem),3,loadProblem.empty() ? palette::dim : palette::warning);
     else if (checkOff) paragraph(context,dx,l.previewY,dw,translated("schematic.offCheck"),3,palette::faint);
     else p.drawPreview(focus, focusBlock, !ignoreView);
     return p;
@@ -2305,7 +2564,7 @@ void drawMaterialsDetail(Body& b) {
     };
     if (!checked) { paragraph(context,dx,l.detailTop+6,dw,translated("schematic.noSelection"),4,palette::faint); return; }
     label(context,dx,l.nameY+1+boxTextInset(),dw,checked->name);
-    if (unloadable) paragraph(context,dx,l.previewY,dw,translated("schematic.notLoaded", loadProblem),3,palette::warning);
+    if (unloadable) paragraph(context,dx,l.previewY,dw,missingText(checked->file, loadProblem),3,loadProblem.empty() ? palette::dim : palette::warning);
     else if (checkOff) paragraph(context,dx,l.previewY,dw,translated("schematic.offCheck"),3,palette::faint);
     else if (counting) label(context,dx,l.previewY,dw,translated("schematic.counting"),palette::dim);
     else {
@@ -2469,7 +2728,8 @@ void refresh(bool files) { refreshSchematics(files); }
 void show(Tab tab) { selectSchematicTab(tab); }
 void showPlacement(std::uint64_t id) {
     for (size_t i = 0; i < schematicSet.placements.size(); ++i)
-        if (schematicSet.placements[i].id == id) { pickSchematic(SchematicPick::Placement, static_cast<int>(i)); return; }
+        if (schematicSet.placements[i].id == id) {
+            foldOf(schematic::isShared(schematicSet.placements[i]) ? sharing::Side::Shared : sharing::Side::Mine) = false; pickSchematic(SchematicPick::Placement, static_cast<int>(i)); return; }
 }
 void click(float x, float y, bool right) { handleSchematicClick(x, y, right); }
 void key(int key) { handleSchematicKey(key); }
@@ -2524,8 +2784,11 @@ void drag(glm::vec2 pointer) {
 bool editingNumber() { return editingSchematicField >= 0; }
 void applyNumber() {
     if (editingSchematicField < 0) return;
-    int field = editingSchematicField;
-    int limit = field == 9 ? 4096 : 30'000'000, low = field == 9 ? 1 : -limit;
+    auto const at = fieldAt(editingSchematicField);
+    if (!at) return;
+    auto const field = *at;
+    bool const layer = field == SchematicField::Layer;
+    int limit = layer ? 4096 : 30'000'000, low = layer ? 1 : -limit;
     auto parsed = screen::number().parsedPrecise(low, limit, true);
     if (!parsed) { screen::warnRange(translated("integerRange", low, limit)); return; }
     int value = static_cast<int>(*parsed);
@@ -2534,29 +2797,29 @@ void applyNumber() {
     auto const* selected = selectedPlacement();
     if (!selected) return;
     std::shared_ptr<schematic::Structure const> structure;
-    if (field == 9) structure = schematic::session::structure(selected->file);
-    if (field == 9 && !structure) { screen::setMessage(translated("schematic.layerNeedsStructure")); return; }
+    if (layer) structure = schematic::session::structure(selected->file);
+    if (layer && !structure) { screen::setMessage(translated("schematic.layerNeedsStructure")); return; }
     // Leaving the field applies it once more as it stands: a number that is
     // already the value changes nothing, so an untouched Layer stays in All.
     bool backToAll = false;
-    if (field == 9) {
+    if (layer) {
         auto view = schematic::resolvedLayers(selected->layers, structure->size, selected->placement);
         backToAll = layerEditAllCut && value - 1 == *layerEditAllCut && view.mode != schematic::LayerMode::All;
         bool same = value - 1 == view.cut || (!selected->layers.legacy && value - 1 == selected->layers.cut);
         if (same && !backToAll) { screen::clearMessage(); return; }
-    } else if (auto const& o = selected->placement.origin; (field == 0 ? o.x : field == 1 ? o.y : o.z) == value) {
+    } else if (auto o = selected->placement.origin; axisOf(o, field) == value) {
         screen::clearMessage();
         return;
     }
     changeSchematic([&](schematic::SavedPlacement& p) {
-        if (field == 9) {
+        if (layer) {
             schematic::editLayers(p.layers, structure->size, p.placement, [&](schematic::Layers& layers) {
                 layers.cut = value - 1;
                 if (backToAll) layers.mode = schematic::LayerMode::All;
                 else schematic::leaveAll(layers);
             });
         }
-        else (field == 0 ? p.placement.origin.x : field == 1 ? p.placement.origin.y : p.placement.origin.z) = value;
+        else axisOf(p.placement.origin, field) = value;
     });
 }
 void endEditing() { editingSchematicField = -1; layerEditAllCut.reset(); }

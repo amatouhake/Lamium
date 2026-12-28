@@ -135,7 +135,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, 
   X/Y/Z (typed or stepped), Move to feet (two presses), Teleport when /tp is
   allowed within the player's dimension, Show, Color; delete takes two presses.
   Opened from the map it shows "< Map"; that and Esc return with the view kept.
-  Several rows (L-190): show, hide, delete. Shared ones: [waypoints](SHARED-WAYPOINTS.md), [shapes](SHARED-SHAPES.md).
+  Several rows (L-190): show, hide, delete. Shared ones: [waypoints](SHARED-WAYPOINTS.md), [shapes](SHARED-SHAPES.md), [schematics](SHARED-SCHEMATICS.md).
 
 ### Waypoints and death records
 

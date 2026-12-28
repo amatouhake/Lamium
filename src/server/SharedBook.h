@@ -1,4 +1,5 @@
 #pragma once
+#include "common/SharedSchematics.h"
 #include "common/SharedShapes.h"
 #include "common/SharedWaypoints.h"
 #include <cstdint>
@@ -8,7 +9,7 @@
 #include <vector>
 
 namespace lamium::server {
-// The waypoints, or the shapes, everyone on the server shares, with those deleted lately.
+// The waypoints, shapes or schematic placements everyone on the server shares, with those deleted lately.
 // Pure; SharedKeeper.cpp keeps it with the world. Times are Unix seconds.
 template <class Thing>
 class SharedBook {
@@ -44,6 +45,8 @@ private:
 };
 using WaypointBook = SharedBook<common::SharedWaypoint>;
 using ShapeBook = SharedBook<common::SharedShape>;
+using SchematicBook = SharedBook<common::SharedSchematic>;
 extern template class SharedBook<common::SharedWaypoint>;
 extern template class SharedBook<common::SharedShape>;
+extern template class SharedBook<common::SharedSchematic>;
 }

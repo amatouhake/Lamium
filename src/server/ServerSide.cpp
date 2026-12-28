@@ -19,9 +19,9 @@ std::atomic<bool> running{false};
 Options active; // Written by start() before `running`, then only on the server thread.
 // What each client was last told it may use, by the player's id.
 std::unordered_map<std::int64_t, std::uint32_t> told;
-// Asked for by stop(), done on the server thread, which owns `rate` and `told`.
+// Asked for by stop(), done on the server thread, which owns the rates and `told`.
 std::atomic<bool> forget{false};
-RequestRate rate;
+RequestRate rate, fileRate{filePartBurst};
 std::atomic<int> problemsLogged{0};
 void logProblem(char const* what) noexcept {
     if (problemsLogged.fetch_add(1) >= 20) return;
@@ -34,16 +34,19 @@ ServerPlayer* sender(NetworkIdentifier const& source, SubClientId subId) {
 }
 // Every request passes here: running, a known player, within its rate.
 template <class Answer>
-void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer) noexcept {
+void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer, bool filePart = false) noexcept {
     if (!running) return;
     try {
         if (forget.exchange(false)) {
             rate.clear();
+            fileRate.clear();
             told.clear();
         }
         auto* player = sender(source, subId);
         if (!player) return logProblem("a request came from no known player");
-        if (!rate.allow(player->getOrCreateUniqueID().rawID, std::chrono::steady_clock::now(), active.requestsPerSecond)) return;
+        auto const id = player->getOrCreateUniqueID().rawID;
+        auto const now = std::chrono::steady_clock::now();
+        if (!(filePart ? fileRate.allow(id, now, filePartsPerSecond) : rate.allow(id, now, active.requestsPerSecond))) return;
         answer(*player);
     } catch (std::exception const& error) { logProblem(error.what()); }
     catch (...) { logProblem("a request failed"); }
@@ -53,6 +56,8 @@ std::uint32_t offeredTo(Player& player) {
     std::uint32_t missing = 0; // Kinds whose file could not be read
     if (!shared::ready<common::SharedWaypoint>()) missing |= common::sharedWaypointsFeature | common::changeWaypointsFeature | common::forgetWaypointsFeature;
     if (!shared::ready<common::SharedShape>()) missing |= common::sharedShapesFeature | common::changeShapesFeature | common::forgetShapesFeature;
+    if (!shared::ready<common::SharedSchematic>())
+        missing |= common::sharedSchematicsFeature | common::changeSchematicsFeature | common::forgetSchematicsFeature;
     return all & ~(missing | common::operatorsOnly(missing));
 }
 void sayHello(Player& player, std::uint32_t offered) {
@@ -127,6 +132,29 @@ public:
         serveShared<common::SharedShape>(source, packet.mSenderSubId, packet.bytes, &Options::shapes);
     }
 };
+class SchematicHandler : public ll::network::PacketHandlerBase<SchematicHandler, common::SchematicRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::SchematicRequestPacket const& packet) const {
+        serveShared<common::SharedSchematic>(source, packet.mSenderSubId, packet.bytes, &Options::schematics);
+    }
+};
+class SchematicFileHandler : public ll::network::PacketHandlerBase<SchematicFileHandler, common::SchematicFileRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::SchematicFileRequestPacket const& packet) const {
+        serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
+            bool const isOperator = player.isOperator();
+            if (!sees(active.schematics, isOperator)) return;
+            auto const request = common::decodeFileRequest(packet.bytes);
+            if (!request) return logProblem("a malformed part of a file was dropped");
+            bool const may = request->ask == common::FileAsk::Get || changes(active.schematics, isOperator);
+            common::SchematicFileReplyPacket answer{common::encode(may ? shared::file(player, *request)
+                : common::FileReply{request->ask, common::FileStatus::Refused, request->name, 0, 0, {}})};
+            if (answer.canSendTo(player)) answer.sendTo(player);
+        }, true);
+    }
+};
 }
 void start(bool pausable) {
     if (running) return;
@@ -146,6 +174,7 @@ void newWorld() {
     performance::newWorld();
     shared::newWorld();
     rate.clear();
+    fileRate.clear();
     told.clear();
 }
 Options const& options() { return active; }

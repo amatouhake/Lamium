@@ -476,7 +476,7 @@ void sharedFrame() {
         switch (end) {
         case End::Done: break;
         case End::NotAllowed: sharedProblem = "waypoint.shareNotAllowed"; break;
-        case End::Gone: sharedProblem = "waypoint.shareGone"; break;
+        case End::Gone: case End::NoFile: sharedProblem = "waypoint.shareGone"; break;
         case End::Full: sharedProblem = "waypoint.shareFull"; break;
         case End::NoAnswer: sharedProblem = "waypoint.shareNoAnswer"; break;
         }

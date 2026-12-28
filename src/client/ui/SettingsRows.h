@@ -24,6 +24,7 @@ struct FeatureInfo {
 inline constexpr std::uint32_t optionServerSide(std::string_view option) {
     if (option == "map.waypointsShared" || option == "map.waypointsMine") return common::sharedWaypointsFeature;
     if (option == "overlays.shapesShared" || option == "overlays.shapesMine") return common::sharedShapesFeature;
+    if (option == "schematic.shared" || option == "schematic.mine") return common::sharedSchematicsFeature;
     return option == "information.tps" || option == "information.mspt" ? common::serverPerformanceFeature : 0;
 }
 // Two levels (L-340): the sidebar's categories, seeing first, then doing,

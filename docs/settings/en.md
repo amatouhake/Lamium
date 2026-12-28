@@ -541,6 +541,8 @@ Place .mcstructure files from mods/Lamium/schematics in the world as ghost block
 
 | Setting | Default | Description |
 |---|---|---|
+| Shared ones *Server side* | On | Where schematics are shared: shows the shared placements on the maps and in the world. The same switch is in the heading "Shared" of the lists. It changes only your own screen. |
+| My own *Server side* | On | Where schematics are shared: shows your own placements on the maps and in the world. Where nothing is shared, your own always show. |
 | Open the Schematics screen | — | Opens the Schematics screen on the tab used last. Runs once per press. |
 
 #### Schematic menu

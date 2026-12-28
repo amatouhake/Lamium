@@ -279,6 +279,7 @@ struct Settings {
     } map;
     struct Schematic {
         bool enabled = false; // Ghosts and outlines of the placements (L-93, experimental).
+        bool shared = true, mine = true; // The two sides of the list where placements are shared (L-506).
         bool hud = false; // The Schematic HUD element; only the player turns it on.
         bool planMaterials = false; // What is still to place stands among the plan's wanted items (L-359)
         bool hudVerify = true, hudMaterials = true; // Its two sections.

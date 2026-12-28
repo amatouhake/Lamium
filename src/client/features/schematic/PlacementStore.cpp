@@ -1,5 +1,6 @@
 #include "features/schematic/PlacementStore.h"
 #include "common/AtomicFile.h"
+#include "common/Shared.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <format>
@@ -68,21 +69,75 @@ bool safeSchematicPath(std::string_view relative) {
     return true;
 }
 
+void normalize(SavedPlacement& p) {
+    p.name = fittedPlacementName(std::move(p.name));
+    p.placement.rotation = quarterTurns(p.placement.rotation);
+    auto& o = p.placement.origin;
+    o.x = std::clamp(o.x, -coordinateLimit, coordinateLimit);
+    o.y = std::clamp(o.y, -4096, 4096);
+    o.z = std::clamp(o.z, -coordinateLimit, coordinateLimit);
+    p.layers.cut = std::max(0, p.layers.cut);
+    p.layers.legacyIndex = std::max(0, p.layers.legacyIndex);
+}
 void normalize(PlacementSet& set) {
     if (set.placements.size() > maxPlacements) set.placements.resize(maxPlacements);
-    for (auto& p : set.placements) {
-        p.name = fittedPlacementName(std::move(p.name));
-        p.placement.rotation = quarterTurns(p.placement.rotation);
-        auto& o = p.placement.origin;
-        o.x = std::clamp(o.x, -coordinateLimit, coordinateLimit);
-        o.y = std::clamp(o.y, -4096, 4096);
-        o.z = std::clamp(o.z, -coordinateLimit, coordinateLimit);
-        p.layers.cut = std::max(0, p.layers.cut);
-        p.layers.legacyIndex = std::max(0, p.layers.legacyIndex);
-    }
+    for (auto& p : set.placements) normalize(p);
     if (set.selected < -1 || set.selected >= static_cast<int>(set.placements.size())) set.selected = -1;
 }
 
+namespace {
+// What is each player's own, of a placement or of a SharedView.
+template <class View>
+void writeView(Json& entry, View const& p) {
+    entry["layerAxis"] = static_cast<int>(p.layers.legacyAxis);
+    entry["layerMode"] = static_cast<int>(p.layers.legacyMode);
+    entry["layer"] = p.layers.legacyIndex;
+    entry["visible"] = p.visible;
+    entry["countExtras"] = p.countExtras;
+    entry["entities"] = p.entities;
+    // A placement still on the old form keeps only the old fields until its
+    // size is known; a converted view carries both for rollback.
+    if (!p.layers.legacy)
+        entry["layerView"] = {{"space", "structure"}, {"axis", axisName(p.layers.axis)}, {"cut", p.layers.cut},
+            {"keep", keepName(p.layers.keep)}, {"mode", modeName(p.layers.mode)}};
+    // Optional (L-183): left out when empty, so older documents read and
+    // write back unchanged.
+    if (p.ignored.empty()) return;
+    Json ignored = Json::array();
+    for (auto const& e : p.ignored.entries()) ignored.push_back(encodeIgnored(e));
+    entry["ignored"] = std::move(ignored);
+}
+template <class View>
+void readView(Json const& entry, View& p) {
+    p.layers.legacyAxis = static_cast<LegacyLayerAxis>(std::clamp(integer(entry.value("layerAxis", Json()), 0), 0, 5));
+    p.layers.legacyMode = static_cast<LayerMode>(std::clamp(integer(entry.value("layerMode", Json()), 0), 0, 2));
+    p.layers.legacyIndex = integer(entry.value("layer", Json()), 0);
+    auto view = entry.find("layerView");
+    if (view != entry.end() && view->is_object() && textOf(view->value("space", Json())) == "structure") {
+        p.layers.legacy = false;
+        p.layers.axis = axisFromName(textOf(view->value("axis", Json())));
+        p.layers.cut = integer(view->value("cut", Json()), 0);
+        p.layers.keep = keepFromName(textOf(view->value("keep", Json())));
+        p.layers.mode = modeFromName(textOf(view->value("mode", Json())));
+    } else {
+        // No space marker: an old placed-box layerView from the first
+        // cut-plane build. Its old fields carry the same view.
+        p.layers.legacy = true;
+    }
+    p.visible = flag(entry.value("visible", Json()), true);
+    p.countExtras = flag(entry.value("countExtras", Json()), true);
+    p.entities = flag(entry.value("entities", Json()), true);
+    // The per-state build wrote only "x,y,z block state", which reads
+    // as one state of a cell.
+    if (auto ignored = entry.find("ignored"); ignored != entry.end() && ignored->is_array()) {
+        std::vector<IgnoreEntry> entries;
+        for (auto const& item : *ignored)
+            if (item.is_string() && entries.size() < maxIgnored)
+                if (auto e = decodeIgnored(item.get<std::string>())) entries.push_back(std::move(*e));
+        p.ignored = IgnoreList(std::move(entries));
+    }
+}
+}
 std::string encodePlacements(PlacementSet const& set) {
     Json list = Json::array();
     for (auto const& p : set.placements) {
@@ -90,24 +145,22 @@ std::string encodePlacements(PlacementSet const& set) {
             {"name", p.name}, {"file", p.file}, {"dimension", p.dimension},
             {"x", p.placement.origin.x}, {"y", p.placement.origin.y}, {"z", p.placement.origin.z},
             {"rotation", p.placement.rotation}, {"mirror", static_cast<int>(p.placement.mirror)},
-            {"layerAxis", static_cast<int>(p.layers.legacyAxis)}, {"layerMode", static_cast<int>(p.layers.legacyMode)},
-            {"layer", p.layers.legacyIndex}, {"visible", p.visible}, {"countExtras", p.countExtras}, {"entities", p.entities},
         };
-        // A placement still on the old form keeps only the old fields until its
-        // size is known; a converted view carries both for rollback.
-        if (!p.layers.legacy)
-            entry["layerView"] = {{"space", "structure"}, {"axis", axisName(p.layers.axis)}, {"cut", p.layers.cut},
-                {"keep", keepName(p.layers.keep)}, {"mode", modeName(p.layers.mode)}};
-        // Optional (L-183): left out when empty, so older documents read and
-        // write back unchanged.
-        if (!p.ignored.empty()) {
-            Json ignored = Json::array();
-            for (auto const& e : p.ignored.entries()) ignored.push_back(encodeIgnored(e));
-            entry["ignored"] = std::move(ignored);
-        }
+        writeView(entry, p);
         list.push_back(std::move(entry));
     }
-    return Json{{"version", 1}, {"placements", std::move(list)}, {"selected", set.selected}}.dump(2);
+    Json root{{"version", 1}, {"placements", std::move(list)}, {"selected", set.selected}};
+    // Optional (L-506), as "ignored" is.
+    Json views = Json::array();
+    for (auto const& view : set.sharedViews) {
+        if (view.usual() || views.size() >= maxSharedViews) continue;
+        Json entry{{"id", view.id}};
+        writeView(entry, view);
+        views.push_back(std::move(entry));
+    }
+    if (!views.empty()) root["sharedViews"] = std::move(views);
+    if (set.selectedShared) root["selectedShared"] = set.selectedShared;
+    return root.dump(2);
 }
 
 PlacementSet decodePlacements(std::string_view text) {
@@ -130,35 +183,21 @@ PlacementSet decodePlacements(std::string_view text) {
                                   integer(entry.value("z", Json()), 0)};
             p.placement.rotation = integer(entry.value("rotation", Json()), 0);
             p.placement.mirror = static_cast<Mirror>(std::clamp(integer(entry.value("mirror", Json()), 0), 0, 2));
-            p.layers.legacyAxis = static_cast<LegacyLayerAxis>(std::clamp(integer(entry.value("layerAxis", Json()), 0), 0, 5));
-            p.layers.legacyMode = static_cast<LayerMode>(std::clamp(integer(entry.value("layerMode", Json()), 0), 0, 2));
-            p.layers.legacyIndex = integer(entry.value("layer", Json()), 0);
-            auto view = entry.find("layerView");
-            if (view != entry.end() && view->is_object() && textOf(view->value("space", Json())) == "structure") {
-                p.layers.legacy = false;
-                p.layers.axis = axisFromName(textOf(view->value("axis", Json())));
-                p.layers.cut = integer(view->value("cut", Json()), 0);
-                p.layers.keep = keepFromName(textOf(view->value("keep", Json())));
-                p.layers.mode = modeFromName(textOf(view->value("mode", Json())));
-            } else {
-                // No space marker: an old placed-box layerView from the first
-                // cut-plane build. Its old fields carry the same view.
-                p.layers.legacy = true;
-            }
-            p.visible = flag(entry.value("visible", Json()), true);
-            p.countExtras = flag(entry.value("countExtras", Json()), true);
-            p.entities = flag(entry.value("entities", Json()), true);
-            // The per-state build wrote only "x,y,z block state", which reads
-            // as one state of a cell.
-            if (auto ignored = entry.find("ignored"); ignored != entry.end() && ignored->is_array()) {
-                std::vector<IgnoreEntry> entries;
-                for (auto const& item : *ignored)
-                    if (item.is_string() && entries.size() < maxIgnored)
-                        if (auto e = decodeIgnored(item.get<std::string>())) entries.push_back(std::move(*e));
-                p.ignored = IgnoreList(std::move(entries));
-            }
+            readView(entry, p);
             set.placements.push_back(std::move(p));
         }
+    if (auto found = root.find("sharedViews"); found != root.end() && found->is_array())
+        for (auto const& entry : *found) {
+            if (!entry.is_object() || set.sharedViews.size() >= maxSharedViews) continue;
+            auto const id = entry.value("id", Json());
+            if (!id.is_number_unsigned() || !common::isSharedId(id.get<std::uint64_t>())) continue;
+            SharedView view;
+            view.id = id.get<std::uint64_t>();
+            readView(entry, view);
+            set.sharedViews.push_back(std::move(view));
+        }
+    if (auto const id = root.value("selectedShared", Json()); id.is_number_unsigned() && common::isSharedId(id.get<std::uint64_t>()))
+        set.selectedShared = id.get<std::uint64_t>();
     set.selected = integer(root.value("selected", Json()), -1);
     normalize(set);
     return set;
@@ -175,6 +214,8 @@ PlacementSet readPlacements(std::filesystem::path const& path) {
 }
 
 void writePlacements(std::filesystem::path const& path, PlacementSet const& set) {
-    writeFileReplacing(path, encodePlacements(set), "schematic placements");
+    auto const text = encodePlacements(set);
+    if (text.size() > maxDocument) throw std::length_error("Placement document exceeds size limit"); // It could not be read again.
+    writeFileReplacing(path, text, "schematic placements");
 }
 }

@@ -108,15 +108,29 @@ Point stepFor(IClientInstance& client, Action action) {
 template <class Apply, class Message>
 void changeSelected(Apply&& apply, Message&& message) {
     std::string text;
-    bool found = false;
+    bool found = false, held = false;
+    // Asked before session::change, as selectedStructure() below.
+    auto const now = session::current();
+    auto const* chosen = now.selected >= 0 && now.selected < static_cast<int>(now.placements.size())
+        ? &now.placements[static_cast<size_t>(now.selected)] : nullptr;
+    bool const locked = chosen && session::locked(*chosen);
     bool saved = session::change([&](PlacementSet& set) {
         if (set.selected < 0 || set.selected >= static_cast<int>(set.placements.size())) return false;
         found = true;
         auto& p = set.placements[static_cast<size_t>(set.selected)];
+        auto const placed = p.placement;
+        auto const dimension = p.dimension;
         apply(p);
+        held = locked && (p.dimension != dimension || p.placement != placed);
+        if (held) return false;
         text = message(p);
         return true;
     });
+    if (held) {
+        auto const sent = session::sending(chosen->id);
+        ui::showMessageToast(sent ? ui::translated("schematic.sending", *sent) : ui::translated("schematic.lockedHint"));
+        return;
+    }
     if (!found) { ui::showMessageToast(ui::translated("schematic.toast.noPlacement")); return; }
     ui::showMessageToast(saved ? text : ui::translated("schematic.saveError"));
 }
@@ -290,11 +304,12 @@ void selectLooked(IClientInstance& client, LocalPlayer& player) {
         ui::showMessageToast(ui::translated("schematic.menu.moveTarget") + ": " + targetName(cornerTarget));
         return;
     }
+    auto const sides = session::sides();
     int best = -1;
     double bestDistance = std::numeric_limits<double>::max();
     for (int i = 0; i < static_cast<int>(set.placements.size()); ++i) {
         auto const& p = set.placements[static_cast<size_t>(i)];
-        auto structure = p.dimension == dimension && p.visible ? session::structure(p.file) : nullptr;
+        auto structure = p.dimension == dimension && p.visible && sides.shown(p) ? session::structure(p.file) : nullptr;
         if (!structure) continue;
         auto size = placedSize(structure->size, p.placement.rotation);
         auto distance = enter(v.eye, v.dir, p.placement.origin, size, 256);

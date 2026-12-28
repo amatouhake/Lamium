@@ -796,6 +796,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::map, &Settings::Map::seedLink>("map.seedLink", "worldMap", "mapSeedLink"),
     choice<&Settings::map, &Settings::Map::seedSite, seedSiteLabels>("map.seedSite", "worldMap", "mapSeedSite"),
     toggle<&Settings::schematic, &Settings::Schematic::enabled>("schematic.enabled", "schematic", "schematicShown"),
+    toggle<&Settings::schematic, &Settings::Schematic::shared>("schematic.shared", "schematic", "schematicShared"),
+    toggle<&Settings::schematic, &Settings::Schematic::mine>("schematic.mine", "schematic", "schematicMine"),
     {"schematic.ghostTint", "schematicLook", "schematicGhostTint",
         [](Settings const& s) -> OptionValue { return static_cast<float>(s.schematic.ghostTint); },
         [](Settings& s, int direction) { s.schematic.ghostTint += direction * 5; s.normalize(); },

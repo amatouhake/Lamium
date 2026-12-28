@@ -90,8 +90,9 @@ void drawDeletedRow(MinecraftUIRenderContext& context, ListColumns const& c, flo
 std::string daysAgoText(int days);
 std::string daysLeftText(int daysAgo);
 // A footprint's small mark (a placement in the lists and the map, L-296):
-// a faint fill and a frame with corner dots, 7 wide from `x`, centered on `cy`.
-void drawFootprintGlyph(MinecraftUIRenderContext& context, float x, float cy, Rgb color, float alpha = 1);
+// a faint fill and a frame with corner dots, 7 wide from `x`, centered on `cy`;
+// a shared one with the black edge and the lists' short glow (L-506).
+void drawFootprintGlyph(MinecraftUIRenderContext& context, float x, float cy, Rgb color, float alpha = 1, bool shared = false);
 // A kind's small square (the Schematics Check rows and filters, L-183):
 // filled, or only its edge while the row is ignored; `size` wide from `x`,
 // centered on `cy`.

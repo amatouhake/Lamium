@@ -70,7 +70,7 @@ server that everyone there sees and may change.
 
 ## Code
 
-Every shared kind ([shapes](SHARED-SHAPES.md) too) uses the same parts:
+Every shared kind ([shapes](SHARED-SHAPES.md) and [schematics](SHARED-SCHEMATICS.md) too) uses the same parts:
 
 - Both ends: `src/common/Shared.h` (messages, plain names); `SharedWaypoints.h` says
   what a waypoint holds and its limits.

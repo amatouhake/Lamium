@@ -16,12 +16,6 @@ option("target_type")
     set_values("server")
 option_end()
 
-option("file_transfer_trial")
-    set_default(false)
-    set_showmenu(true)
-    set_description("L-506: the server's end of the trial of ../xmake.lua's option of the same name")
-option_end()
-
 includes("../packages/levilamina-server-sdk.lua")
 add_requires("levilamina-server-sdk 26.60.7", {configs = {shared = true}})
 add_requires("levibuildscript")
@@ -37,7 +31,6 @@ target("LamiumServer")
     set_languages("c++20")
     add_rules("@levibuildscript/linkrule")
     add_rules("@levibuildscript/modpacker", {modVersion = lamiumVersion})
-    if has_config("file_transfer_trial") then add_defines("LAMIUM_FILE_TRANSFER_TRIAL") end
     add_syslinks("bcrypt")
     add_defines("NOMINMAX", "UNICODE", "_HAS_CXX23=1")
     set_exceptions("none") -- To avoid conflicts with /EHa.

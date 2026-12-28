@@ -190,7 +190,7 @@ Feature const features[] = {
     {"Server contents", started<information::serverContents::start>,
         [] { information::containerLook::setHeld(false); information::serverContents::stop(); }},
     {"Minimap", started<map::start>, map::stop},
-    {"Shared waypoints and shapes", started<sharing::start>, sharing::stop},
+    {"Shared waypoints, shapes and schematics", started<sharing::start>, sharing::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},
     {"World map store", started<map::store::start>, map::store::stop},
     {"Waypoint markers", started<map::markers::start>, map::markers::stop},

@@ -1243,8 +1243,10 @@ void render(ll::event::UIRenderEvent& event) {
     seen = true;
     map::waypoints::sharedFrame(); // Like the merge below: no play frame runs under a screen.
     overlay::shapes::sharedFrame();
+    schematic::session::sharedFrame();
     auto problem = map::waypoints::takeSharedProblem();
     if (!problem) problem = overlay::shapes::takeSharedProblem();
+    if (!problem) problem = schematic::session::takeSharedProblem();
     if (problem) {
         if (worldMapOpen) map::world::notice(translated(*problem));
         else screen::setMessage(translated(*problem));

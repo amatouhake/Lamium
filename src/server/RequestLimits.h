@@ -15,13 +15,16 @@ inline bool withinReach(double x, double feetY, double z, common::BlockAt const&
     double const dx = gap(x, x, block.x), dy = gap(feetY, feetY + 2, block.y), dz = gap(z, z, block.z);
     return dx * dx + dy * dy + dz * dz <= reach * reach;
 }
+// The parts of a file have a budget of their own, about 2 MB a second at most.
+inline constexpr double filePartBurst = 24, filePartsPerSecond = 80;
 // Each player may ask `burst` times at once and then so many a second.
 class RequestRate {
     using Clock = std::chrono::steady_clock;
     struct Budget { double left; Clock::time_point at; };
     std::unordered_map<std::int64_t, Budget> players;
+    double burst;
 public:
-    static constexpr double burst = 8;
+    explicit RequestRate(double burst = 8) : burst(burst) {}
     static constexpr std::size_t mostPlayers = 512;
     bool allow(std::int64_t player, Clock::time_point now, double perSecond) {
         // Entries of players long gone hold nothing worth keeping.

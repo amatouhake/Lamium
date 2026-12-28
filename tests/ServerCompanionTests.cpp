@@ -80,12 +80,14 @@ void serverCompanionTests() {
         server::Options options;
         check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature
                       | common::sharedWaypointsFeature | common::changeWaypointsFeature | common::operatorsOnly(common::forgetWaypointsFeature)
-                      | common::sharedShapesFeature | common::changeShapesFeature | common::operatorsOnly(common::forgetShapesFeature))
+                      | common::sharedShapesFeature | common::changeShapesFeature | common::operatorsOnly(common::forgetShapesFeature)
+                      | common::sharedSchematicsFeature | common::changeSchematicsFeature | common::operatorsOnly(common::forgetSchematicsFeature))
                   && (server::features(options, true) & common::forgetWaypointsFeature),
               "the defaults serve everything to everyone, deleting for good only to operators");
         options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
-        options.containers.see = options.performance.see = options.waypoints.see = options.shapes.see = server::Access::off;
+        options.containers.see = options.performance.see = options.waypoints.see = options.shapes.see
+            = options.schematics.see = server::Access::off;
         auto fixed = server::normalized(options);
         check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
         check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,

@@ -5,6 +5,7 @@
 #include "ui/ItemAmount.h"
 #include "ui/Localization.h"
 #include "ui/ScreenParts.h"
+#include "ui/ShapeEditor.h"
 #include "ui/TextFit.h"
 #include <vector>
 #include <format>
@@ -215,7 +216,14 @@ std::string daysAgoText(int days) {
     return days <= 0 ? translated("waypoint.today") : days == 1 ? translated("waypoint.yesterday") : translated("waypoint.daysAgo", days);
 }
 std::string daysLeftText(int daysAgo) { return translated("waypoint.daysLeft", static_cast<int>(common::daysDeletedKept) - daysAgo); }
-void drawFootprintGlyph(MinecraftUIRenderContext& context, float x, float cy, Rgb color, float alpha) {
+void drawFootprintGlyph(MinecraftUIRenderContext& context, float x, float cy, Rgb color, float alpha, bool shared) {
+    if (shared) {
+        for (size_t i = 0; i < shape::glyphFade.size(); ++i) {
+            float const out = static_cast<float>(i) + 2;
+            frame(context, x - out, cy - 3 - out, 7 + 2 * out, 6 + 2 * out, color, shape::glyphFade[i] * alpha);
+        }
+        frame(context, x - 1, cy - 4, 9, 8, palette::shade, opacity::edge * alpha);
+    }
     fill(context, x, cy - 3, 7, 6, color, .16f * alpha);
     frame(context, x, cy - 3, 7, 6, color, alpha);
     for (float dx : {-1.f, 6.f})

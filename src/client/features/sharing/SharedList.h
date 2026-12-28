@@ -8,9 +8,9 @@
 #include <vector>
 
 namespace lamium::sharing {
-enum class SharedEnd { Done, NotAllowed, Gone, Full, NoAnswer };
-// The client's copy of what the server keeps of one kind for everyone, waypoints
-// or shapes (docs/SHARED-WAYPOINTS.md), and the changes on their way there. Pure;
+enum class SharedEnd { Done, NotAllowed, Gone, Full, NoFile, NoAnswer };
+// The client's copy of what the server keeps of one kind for everyone, waypoints,
+// shapes or schematic placements (docs/SHARED-WAYPOINTS.md), and the changes on their way there. Pure;
 // SharedLink.cpp sends and receives.
 // The player's own change shows at once, over what the server said, and goes
 // again when the server refuses it: a name typed or a stepper held would
@@ -36,6 +36,9 @@ public:
     };
     struct Ended { Op op; SharedEnd end = SharedEnd::Done; };
 
+    // `rest`: an edit goes once it has not changed for so long. A placement is
+    // moved a block at a time, and every step would move it on every screen.
+    explicit SharedList(Clock::duration rest = {}) : rest(rest) {}
     void reset() {
         entries.clear();
         waiting.clear();
@@ -50,17 +53,18 @@ public:
     // The whole list has arrived.
     bool complete() const { return listed; }
 
-    void queue(Op op) {
+    void queue(Op op, Clock::time_point now = Clock::now()) {
         ++changes;
         // Typing a name: only the latest text needs to go.
         if (op.act == common::SharedAct::Edit)
             for (auto it = waiting.rbegin(); it != waiting.rend(); ++it) {
-                if (it->id != op.id) continue;
-                if (it->act != common::SharedAct::Edit) break;
-                it->thing = std::move(op.thing);
+                if (it->op.id != op.id) continue;
+                if (it->op.act != common::SharedAct::Edit) break;
+                it->op.thing = std::move(op.thing);
+                it->at = now;
                 return;
             }
-        waiting.push_back(std::move(op));
+        waiting.push_back({std::move(op), now});
     }
     // What to send now, if anything. The same request goes again until it is answered.
     std::optional<Request> next(Clock::time_point now) {
@@ -78,7 +82,7 @@ public:
                 quietUntil = now + listAgain;
                 return std::nullopt;
             }
-            lost.insert(lost.end(), waiting.begin(), waiting.end());
+            for (auto& one : waiting) lost.push_back(std::move(one.op));
             waiting.clear();
             for (auto& op : lost) ended.push_back({std::move(op), SharedEnd::NoAnswer});
             ++changes;
@@ -90,10 +94,15 @@ public:
             if (cursor == 0) { entries.clear(); ++changes; }
             request.after = cursor;
         } else {
-            if (waiting.empty()) return std::nullopt;
-            auto const count = static_cast<std::ptrdiff_t>(std::min(waiting.size(), common::maxSharedOps));
-            request.ops.assign(waiting.begin(), waiting.begin() + count);
-            waiting.erase(waiting.begin(), waiting.begin() + count);
+            std::vector<Waiting> later;
+            for (auto& one : waiting) {
+                bool const behind = std::ranges::any_of(later, [&](Waiting const& before) { return before.op.id == one.op.id; });
+                bool const moving = rest > rest.zero() && one.op.act == common::SharedAct::Edit && now - one.at < rest;
+                if (behind || moving || request.ops.size() >= common::maxSharedOps) later.push_back(std::move(one));
+                else request.ops.push_back(std::move(one.op));
+            }
+            waiting = std::move(later);
+            if (request.ops.empty()) return std::nullopt;
         }
         if (++lastId == 0) ++lastId; // 0 marks what the server says unasked.
         request.id = lastId;
@@ -121,13 +130,13 @@ public:
     std::vector<Ended> takeEnded() { return std::exchange(ended, {}); }
     bool busyWith(std::uint64_t id) const {
         auto const names = [&](Op const& op) { return op.id == id; };
-        return std::ranges::any_of(waiting, names) || (asked && std::ranges::any_of(asked->ops, names));
+        return std::ranges::any_of(waiting, names, &Waiting::op) || (asked && std::ranges::any_of(asked->ops, names));
     }
     // Those here and those deleted lately, with the player's own changes in them.
     std::vector<Item> items(Clock::time_point now) const {
         auto shown = entries;
         if (asked) for (auto const& op : asked->ops) foresee(shown, op, now);
-        for (auto const& op : waiting) foresee(shown, op, now);
+        for (auto const& one : waiting) foresee(shown, one.op, now);
         std::vector<Item> out;
         out.reserve(shown.size());
         for (auto& [id, item] : shown) out.push_back(std::move(item));
@@ -135,7 +144,9 @@ public:
     }
 private:
     std::map<std::uint64_t, Item> entries;
-    std::vector<Op> waiting;
+    struct Waiting { Op op; Clock::time_point at; }; // At: when it last changed
+    std::vector<Waiting> waiting;
+    Clock::duration rest;
     std::optional<Request> asked;
     std::vector<Ended> ended;
     Clock::time_point sentAt{}, quietUntil{};
@@ -149,6 +160,7 @@ private:
         case common::SharedOutcome::Done: return SharedEnd::Done;
         case common::SharedOutcome::NotAllowed: return SharedEnd::NotAllowed;
         case common::SharedOutcome::Full: return SharedEnd::Full;
+        case common::SharedOutcome::NoFile: return SharedEnd::NoFile;
         default: return SharedEnd::Gone;
         }
     }
@@ -192,6 +204,12 @@ public:
         if (done) moved[own] = shared;
         return own;
     }
+    // The id one on its way will have there.
+    std::optional<std::uint64_t> sharedId(std::uint64_t own) const {
+        auto const at = moving.find(own);
+        return at == moving.end() ? std::nullopt : std::optional(at->second);
+    }
+    void drop(std::uint64_t own) { moving.erase(own); }
     std::optional<std::uint64_t> to(std::uint64_t own) const {
         auto const at = moved.find(own);
         return at == moved.end() ? std::nullopt : std::optional(at->second);

@@ -1,4 +1,5 @@
 #pragma once
+#include "common/SharedSchematics.h"
 #include "common/SharedShapes.h"
 #include "common/SharedWaypoints.h"
 #include "features/information/ServerSupport.h"
@@ -7,13 +8,14 @@
 #include <mutex>
 #include <string_view>
 namespace lamium::sharing {
-// Keeps a SharedList in step with Lamium's server side. WaypointSession.h and
-// ShapeSession.h put it together with the player's own; the rest of the client asks there.
+// Keeps a SharedList in step with Lamium's server side. WaypointSession.h,
+// ShapeSession.h and SchematicSession.h put it together with the player's own; the rest of the client asks there.
 template <class Thing>
 class SharedLink {
 public:
     using List = SharedList<Thing>;
-    SharedLink(std::uint32_t see, std::uint32_t change, std::uint32_t forget) : see(see), change(change), forgetForGood(forget) {}
+    SharedLink(std::uint32_t see, std::uint32_t change, std::uint32_t forget, std::chrono::milliseconds rest = {})
+        : see(see), change(change), forgetForGood(forget), list(rest) {}
     void start() { running = true; }
     void stop() {
         running = false;
@@ -41,6 +43,7 @@ private:
 };
 extern SharedLink<common::SharedWaypoint> waypoints;
 extern SharedLink<common::SharedShape> shapes;
+extern SharedLink<common::SharedSchematic> schematics;
 void start();
 void stop();
 // An id for a new one, larger than those made before.

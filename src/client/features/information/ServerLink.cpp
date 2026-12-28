@@ -32,6 +32,8 @@ bool sameVersion(std::uint32_t feature) {
         return common::WaypointRequestPacket::canSendToServer();
     if (feature & (common::sharedShapesFeature | common::changeShapesFeature | common::forgetShapesFeature))
         return common::ShapeRequestPacket::canSendToServer();
+    if (feature & (common::sharedSchematicsFeature | common::changeSchematicsFeature | common::forgetSchematicsFeature))
+        return common::SchematicRequestPacket::canSendToServer() && common::SchematicFileRequestPacket::canSendToServer();
     return feature == common::serverPerformanceFeature ? common::PerformanceRequestPacket::canSendToServer()
                                                        : common::ContainerRequestPacket::canSendToServer();
 }

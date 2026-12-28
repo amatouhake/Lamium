@@ -2,6 +2,7 @@
 #include "app/TraceLog.h"
 #include "common/Packets.h"
 #include "features/information/ServerLink.h"
+#include "features/sharing/FileLink.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
 #include <random>
@@ -9,11 +10,13 @@
 namespace lamium::sharing {
 SharedLink<common::SharedWaypoint> waypoints{common::sharedWaypointsFeature, common::changeWaypointsFeature, common::forgetWaypointsFeature};
 SharedLink<common::SharedShape> shapes{common::sharedShapesFeature, common::changeShapesFeature, common::forgetShapesFeature};
+SharedLink<common::SharedSchematic> schematics{common::sharedSchematicsFeature, common::changeSchematicsFeature, common::forgetSchematicsFeature,
+                                               std::chrono::milliseconds(500)};
 namespace {
 using Clock = std::chrono::steady_clock;
 ll::event::ListenerPtr exitListener;
 TraceBudget problems;
-// When either kind sent last: the server counts the requests of both together. Client thread.
+// When any kind sent last: the server counts the requests of all together. Client thread.
 Clock::time_point lastSent{};
 
 class WaypointHandler : public ll::network::PacketHandlerBase<WaypointHandler, common::WaypointReplyPacket> {
@@ -25,6 +28,11 @@ class ShapeHandler : public ll::network::PacketHandlerBase<ShapeHandler, common:
 public:
     void handlePacket(NetworkIdentifier const&, NetEventCallback&, ll::network::PacketSide,
                       common::ShapeReplyPacket const& packet) const { shapes.receive(packet.bytes); }
+};
+class SchematicHandler : public ll::network::PacketHandlerBase<SchematicHandler, common::SchematicReplyPacket> {
+public:
+    void handlePacket(NetworkIdentifier const&, NetEventCallback&, ll::network::PacketSide,
+                      common::SchematicReplyPacket const& packet) const { schematics.receive(packet.bytes); }
 };
 }
 template <class Thing>
@@ -103,21 +111,28 @@ std::vector<typename SharedList<Thing>::Ended> SharedLink<Thing>::takeEnded() {
 }
 template class SharedLink<common::SharedWaypoint>;
 template class SharedLink<common::SharedShape>;
+template class SharedLink<common::SharedSchematic>;
 
 void start() {
     if (!exitListener)
         exitListener = ll::event::EventBus::getInstance().emplaceListener<ll::event::ClientExitLevelEvent>([](auto&) {
             waypoints.leave();
             shapes.leave();
+            schematics.leave();
+            files::leave();
         });
     waypoints.start();
     shapes.start();
+    schematics.start();
+    files::start();
 }
 void stop() {
     if (exitListener) ll::event::EventBus::getInstance().removeListener(exitListener);
     exitListener.reset();
     waypoints.stop();
     shapes.stop();
+    schematics.stop();
+    files::stop();
 }
 std::uint64_t newId() {
     static std::mt19937_64 random{(std::uint64_t{std::random_device{}()} << 32) ^ std::random_device{}()};

@@ -19,6 +19,7 @@ struct Placement {
     Point origin;      // lower north-west corner of the placed (turned) box
     int rotation = 0;  // clockwise quarter turns seen from above, 0-3
     Mirror mirror = Mirror::None;
+    bool operator==(Placement const&) const = default;
 };
 
 inline int quarterTurns(int rotation) { return ((rotation % 4) + 4) % 4; }

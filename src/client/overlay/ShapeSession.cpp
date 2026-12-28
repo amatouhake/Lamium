@@ -258,7 +258,7 @@ void sharedFrame() {
         switch (end) {
         case End::Done: break;
         case End::NotAllowed: sharedProblem = "shape.shareNotAllowed"; break;
-        case End::Gone: sharedProblem = "shape.shareGone"; break;
+        case End::Gone: case End::NoFile: sharedProblem = "shape.shareGone"; break;
         case End::Full: sharedProblem = "shape.shareFull"; break;
         case End::NoAnswer: sharedProblem = "shape.shareNoAnswer"; break;
         }

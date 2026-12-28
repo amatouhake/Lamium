@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,6 +22,14 @@ inline std::string fittedPlacementName(std::string name) {
     return name;
 }
 
+// Of a placement kept on the server for everyone (SharedPlacements.h).
+struct SharedInfo {
+    std::string by;       // Who changed it last
+    std::string file;     // The packed file's content name
+    std::string fileName; // What the one who shared it called the file
+    std::uint32_t bytes = 0; // Packed
+    Size size{1, 1, 1};
+};
 struct SavedPlacement {
     std::string name;
     // Relative to the schematics folder, with forward slashes.
@@ -32,11 +41,24 @@ struct SavedPlacement {
     bool countExtras = true; // Extra blocks show red (decided default); off ignores them.
     bool entities = true;
     IgnoreList ignored; // check differences disregarded here (L-183); optional key "ignored"
-    std::uint64_t id = 0; // session id (app/SessionIds.h, L-139); not saved
+    std::uint64_t id = 0; // session id (app/SessionIds.h, L-139), or the server's; not saved
+    std::optional<SharedInfo> shared{}; // Never among those saved here
 };
+// How this player sees a shared placement (docs/SHARED-SCHEMATICS.md).
+struct SharedView {
+    std::uint64_t id = 0;
+    bool visible = true, countExtras = true, entities = true;
+    Layers layers;
+    IgnoreList ignored;
+    bool usual() const { return visible && countExtras && entities && layers == Layers{} && ignored.empty(); }
+};
+inline constexpr size_t maxSharedViews = 256;
 struct PlacementSet {
     std::vector<SavedPlacement> placements;
     int selected = -1; // Index into placements, or -1.
+    // Optional keys "sharedViews" and "selectedShared"; empty in a set with the shared ones in it.
+    std::vector<SharedView> sharedViews{};
+    std::uint64_t selectedShared = 0;
 };
 inline int steppedPlacement(int selected, int count, int amount) {
     if (count <= 0) return -1;
@@ -71,6 +93,7 @@ inline void removePlacements(PlacementSet& set, std::vector<std::uint64_t> const
         for (size_t i = 0; i < set.placements.size(); ++i)
             if (set.placements[i].id == selected) set.selected = static_cast<int>(i);
 }
+void normalize(SavedPlacement&);
 // Keeps the selection valid; clamps rotations, layers and names.
 void normalize(PlacementSet&);
 std::string encodePlacements(PlacementSet const&);

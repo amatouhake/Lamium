@@ -1,4 +1,5 @@
 #pragma once
+#include "common/SharedSchematics.h"
 #include "common/SharedShapes.h"
 #include "common/SharedWaypoints.h"
 #include "ll/api/network/packet/Packet.h"
@@ -73,6 +74,23 @@ struct ShapeReplyPacket : MessagePacket<ShapeReplyPacket, ll::network::PacketSid
     static constexpr std::string_view CustomPacketId{"lamium:shape_reply"};
     using MessagePacket::MessagePacket;
 };
+struct SchematicRequestPacket : MessagePacket<SchematicRequestPacket, ll::network::PacketSide::Server> {
+    static constexpr std::string_view CustomPacketId{"lamium:schematic_request"};
+    using MessagePacket::MessagePacket;
+};
+struct SchematicReplyPacket : MessagePacket<SchematicReplyPacket, ll::network::PacketSide::Client> {
+    static constexpr std::string_view CustomPacketId{"lamium:schematic_reply"};
+    using MessagePacket::MessagePacket;
+};
+// A schematic's file, in parts (Transfer.h).
+struct SchematicFileRequestPacket : MessagePacket<SchematicFileRequestPacket, ll::network::PacketSide::Server> {
+    static constexpr std::string_view CustomPacketId{"lamium:schematic_file_request"};
+    using MessagePacket::MessagePacket;
+};
+struct SchematicFileReplyPacket : MessagePacket<SchematicFileReplyPacket, ll::network::PacketSide::Client> {
+    static constexpr std::string_view CustomPacketId{"lamium:schematic_file_reply"};
+    using MessagePacket::MessagePacket;
+};
 // The packets a kind of shared thing travels in.
 template <class Thing>
 struct SharedPackets;
@@ -85,5 +103,10 @@ template <>
 struct SharedPackets<SharedShape> {
     using Request = ShapeRequestPacket;
     using Reply = ShapeReplyPacket;
+};
+template <>
+struct SharedPackets<SharedSchematic> {
+    using Request = SchematicRequestPacket;
+    using Reply = SchematicReplyPacket;
 };
 }

@@ -53,7 +53,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Server performance | own | n/a: one server for all | n/a: asks and shows only |
 | Server contents | own | polled (the asked block names its dimension) | CustomInput (held key) |
 | Minimap | own | n/a: per frame | CustomInput (held keys) |
-| Shared waypoints and shapes | own: the lists and changes on their way are dropped | n/a: one list for every dimension | n/a: holds no input |
+| Shared waypoints, shapes and schematics | own: the lists, changes and files on their way are dropped | n/a: one list for every dimension | n/a: holds no input |
 | Waypoints | own | n/a: arrival per frame | n/a: holds no input |
 | World map store | own | polled: an area image being saved is dropped (L-462); regions are per dimension | n/a: holds no input |
 | Waypoint markers | n/a: draw-only | n/a: per frame | CustomInput (held key) |

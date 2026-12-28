@@ -98,6 +98,37 @@ void read(Json const& entry, common::SharedShape& s) {
     s.heightRadius = entry.at("heightRadius").get<double>();
     s.upperHalf = entry.value("upperHalf", false);
 }
+constexpr std::array<std::string_view, 3> mirrors{"none", "x", "z"};
+constexpr char const* listName(common::Kind<common::SharedSchematic>) { return "schematics"; }
+void write(Json& entry, common::SharedSchematic const& s) {
+    entry["name"] = s.name;
+    entry["file"] = common::hexName(s.file);
+    entry["fileName"] = s.fileName;
+    entry["bytes"] = s.bytes;
+    entry["dimension"] = s.dimension;
+    entry["x"] = s.x;
+    entry["y"] = s.y;
+    entry["z"] = s.z;
+    entry["rotation"] = s.rotation;
+    entry["mirror"] = mirrors.at(s.mirror);
+    entry["size"] = {s.sizeX, s.sizeY, s.sizeZ};
+}
+void read(Json const& entry, common::SharedSchematic& s) {
+    s.name = entry.at("name").get<std::string>();
+    s.file = common::nameFromHex(entry.at("file").get<std::string>()).value_or(std::string{});
+    s.fileName = entry.at("fileName").get<std::string>();
+    s.bytes = static_cast<std::uint32_t>(std::max(whole(entry, "bytes"), 0));
+    s.dimension = whole(entry, "dimension");
+    s.x = whole(entry, "x");
+    s.y = whole(entry, "y");
+    s.z = whole(entry, "z");
+    s.rotation = static_cast<std::uint8_t>(whole(entry, "rotation") & 3);
+    s.mirror = named(entry, "mirror", mirrors);
+    auto const size = entry.at("size").get<std::array<int, 3>>();
+    s.sizeX = size[0];
+    s.sizeY = size[1];
+    s.sizeZ = size[2];
+}
 }
 template <class Thing>
 std::size_t SharedBook<Thing>::here() const {
@@ -231,4 +262,5 @@ SharedBook<Thing> SharedBook<Thing>::decode(std::string_view text) {
 }
 template class SharedBook<common::SharedWaypoint>;
 template class SharedBook<common::SharedShape>;
+template class SharedBook<common::SharedSchematic>;
 }

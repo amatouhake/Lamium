@@ -1,4 +1,5 @@
 #pragma once
+#include "common/SharedSchematics.h"
 #include "common/SharedShapes.h"
 #include "common/SharedWaypoints.h"
 #include <functional>
@@ -24,4 +25,7 @@ struct Rights { bool change = false, forget = false; }; // forget: delete for go
 // Answers one request of a player who may see the kind.
 template <class Thing>
 void answer(Player& player, common::SharedRequest<Thing> const& request, Rights rights, Sees const& maySee);
+// The files the schematics stand for, in `lamium/shared/schematics`: a part put or asked for.
+common::FileReply file(Player& player, common::FileRequest const& request);
+void sweepFiles(); // Deletes those no placement stands for any more, deleted ones included.
 }

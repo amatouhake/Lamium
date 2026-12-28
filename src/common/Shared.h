@@ -116,7 +116,7 @@ std::optional<SharedRequest<Thing>> decodeSharedRequest(std::string_view bytes) 
     return request;
 }
 
-enum class SharedOutcome : std::uint8_t { Done, NotAllowed, Gone, Full, Count };
+enum class SharedOutcome : std::uint8_t { Done, NotAllowed, Gone, Full, NoFile, Count }; // NoFile: what it stands for is not there
 enum class SharedState : std::uint8_t { Here, Deleted, Gone, Count };
 template <class Thing>
 struct SharedEntry {

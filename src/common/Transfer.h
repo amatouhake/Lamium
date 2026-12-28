@@ -19,7 +19,7 @@ struct FileRequest {
     bool operator==(FileRequest const&) const = default;
 };
 // Put: `offset` is how much has arrived. Get: `bytes` stand at `offset`.
-enum class FileStatus : std::uint8_t { More, Whole, Part, Refused };
+enum class FileStatus : std::uint8_t { More, Whole, Part, Refused, Full }; // Full: no room for another file
 struct FileReply {
     FileAsk ask = FileAsk::Get;
     FileStatus status = FileStatus::Refused;
@@ -73,7 +73,7 @@ inline std::optional<FileReply> decodeFileReply(std::string_view bytes) {
     reply.total = in.number<std::uint32_t>();
     reply.offset = in.number<std::uint32_t>();
     reply.bytes = in.text(filePart);
-    if (!in.finished() || ask > static_cast<std::uint8_t>(FileAsk::Get) || status > static_cast<std::uint8_t>(FileStatus::Refused)
+    if (!in.finished() || ask > static_cast<std::uint8_t>(FileAsk::Get) || status > static_cast<std::uint8_t>(FileStatus::Full)
         || reply.name.size() != maxFileName) return {};
     bool const part = reply.status == FileStatus::Part;
     if (part ? reply.ask != FileAsk::Get || !validPart(reply.total, reply.offset, reply.bytes.size()) : !reply.bytes.empty()) return {};

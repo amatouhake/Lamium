@@ -194,6 +194,8 @@ void start(std::filesystem::path own) {
         tellChanges(event.level());
         shared::tick<common::SharedWaypoint>(event.level(), [](Player& other) { return sees(options().waypoints, other.isOperator()); });
         shared::tick<common::SharedShape>(event.level(), [](Player& other) { return sees(options().shapes, other.isOperator()); });
+        shared::tick<common::SharedSchematic>(event.level(), [](Player& other) { return sees(options().schematics, other.isOperator()); });
+        if (tick % 600 == 0) shared::sweepFiles();
     });
 }
 void stop() {
