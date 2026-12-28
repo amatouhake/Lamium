@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Editor rows and the map panel's buttons (2026-12-29)
+
+Build `349ac137` of main (DLL SHA-256
+`d320500bd1cfd0d8112c714021043bd2ce45b9ee77ecde645dc99d7422ee67e8`), 1.26.60.05 Dev, the
+maintainer, single player, Japanese. All OK: the line above the rows that scroll, clear of
+"Last changed by"; their scroll bar, dragged, in Schematics, Waypoints and Shapes; the
+world map's side panel buttons from edge to edge. Remarked: "Open in" and Delete share a
+row for some kinds of mark and take one each for others.
+
 ## Shared schematics seen in single player (2026-12-29)
 
 L-506, build `9e3bd3bf` of main (DLL SHA-256
