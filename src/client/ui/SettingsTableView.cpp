@@ -6,7 +6,7 @@
 #include "mc/client/input/Keymapping.h"
 #include "mc/client/options/IOptionRegistry.h"
 #include "features/recipes/ItemList.h"
-#include "features/information/ServerContents.h"
+#include "features/information/ServerLink.h"
 #include "ui/CapabilityStatus.h"
 #include "ui/HighlightView.h"
 #include "ui/EnchantView.h"
@@ -574,15 +574,15 @@ std::string pausedSuffix(std::string_view feature) {
     if (level == paused::Level::No) return {};
     return " (" + translated(level == paused::Level::Fully ? "paused.full" : "paused.partly") + ")";
 }
-// Why a feature that needs the server side does not work where the player is, as a string's key.
-std::string_view unusableHere(FeatureInfo const& feature) {
-    if (!feature.serverSide) return {};
+// Why a feature or row that needs the server side does not work where the player is, as a string's key.
+std::string_view unusableHere(std::uint32_t serverSide) {
+    if (!serverSide) return {};
     auto* client = screen::client();
-    return information::unusableReason(information::serverContents::support(client && client->getLocalPlayer()));
+    return information::unusableReason(information::serverLink::support(serverSide, client && client->getLocalPlayer()));
 }
 // " (unavailable)" after it, as " (paused)".
-std::string unusableSuffix(FeatureInfo const& feature) {
-    return unusableHere(feature).empty() ? std::string{} : " (" + translated("serverSide.unavailable") + ")";
+std::string unusableSuffix(std::uint32_t serverSide) {
+    return unusableHere(serverSide).empty() ? std::string{} : " (" + translated("serverSide.unavailable") + ")";
 }
 std::string actionLabel(input::Action action, bool child = false) {
     return actionName(translated(actionTranslationKey(action, child)));
@@ -983,7 +983,8 @@ std::string description() {
         auto detail = capabilityDetails(rows[selected].feature->id);
         if (!detail.empty()) text += (text.empty() ? "" : "\n") + detail;
         // First, as the footer shows two lines before it is scrolled.
-        if (auto reason = unusableHere(*rows[selected].feature); !reason.empty()) text = translated(reason) + "\n" + text;
+        auto const& row = rows[selected];
+        if (auto reason = unusableHere(row.option ? optionServerSide(row.option->id) : row.feature->serverSide); !reason.empty()) text = translated(reason) + "\n" + text;
     }
     return text;
 }
@@ -1359,7 +1360,7 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             }
             bool open = primary && opensTool(*primary) && !editingRow;
             if (entry.children) chevron(context,t.nameX,y+5,entry.expanded);
-            drawName(context,t.nameX+9,y,open ? nameRight - 14 : nameRight,featureName(*entry.feature)+pausedSuffix(entry.feature->id)+unusableSuffix(*entry.feature),palette::text,
+            drawName(context,t.nameX+9,y,open ? nameRight - 14 : nameRight,featureName(*entry.feature)+pausedSuffix(entry.feature->id)+unusableSuffix(entry.feature->serverSide),palette::text,
                 entry.children,entry.feature->experimental,entry.feature->serverSide);
             if (editingRow) {}
             else if (auto option = settings::find(entry.feature->toggle))
@@ -1385,8 +1386,8 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             if (hotkeysView()) {
                 float const place = placeX(t);
                 auto const target = rowTarget(entry);
-                label(context,childX,y+3,(editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap)-childX,
-                    std::move(name),palette::dim);
+                drawName(context,childX,y,editingRow ? std::min(nameRight, place - SettingsTable::gap) : place - SettingsTable::gap,
+                    std::move(name),palette::dim,0,false,optionServerSide(entry.option->id));
                 if (target) {
                     if (!editingRow || buttonsX > place + placeWidth)
                         label(context,place,y+3,placeWidth,placeNames(input::whereActs(*target).layers, true),palette::dim);
@@ -1398,7 +1399,8 @@ void drawTableRows(MinecraftUIRenderContext& context, IClientInstance& current, 
             if (editingRow) {
                 label(context,childX,y+3,nameRight-childX,std::move(name),palette::dim);
             } else if (auto flag = std::get_if<bool>(&value)) {
-                label(context,childX,y+3,nameRight-childX,std::move(name),palette::dim);
+                auto const side = optionServerSide(entry.option->id);
+                drawName(context,childX,y,nameRight,name+unusableSuffix(side),palette::dim,0,false,side);
                 toggleSwitch(context,t.stateX+(SettingsTable::stateWidth-switchWidth)/2,y+(SettingsTable::rowHeight-switchHeight)/2,*flag);
             } else {
                 bool asSlider = entry.option->numeric && editingNumber_ != entry.option;

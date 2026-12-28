@@ -1,6 +1,5 @@
 #pragma once
 #include "common/Messages.h"
-#include "features/information/ServerSupport.h"
 #include <string>
 #include <vector>
 namespace lamium::information::serverContents {
@@ -18,10 +17,6 @@ struct View {
 };
 void start();
 void stop();
-// Once a frame of play: introduces the client to the server side.
-void frame();
-// Whether the world the player is in answers for containers.
-Support support(bool inWorld);
 // What this container holds; asks when needed. Call each frame it is looked into.
 View look(common::BlockAt const& block);
 // Whether the last answer says these two are the halves of one large chest.

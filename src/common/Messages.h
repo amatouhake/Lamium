@@ -12,6 +12,7 @@ namespace lamium::common {
 // side only reads the world; nothing here asks it to change anything.
 inline constexpr std::uint16_t protocolNumber = 1;
 inline constexpr std::uint32_t containerContentsFeature = 1u << 0;
+inline constexpr std::uint32_t serverPerformanceFeature = 1u << 1;
 // The upper half of a hello's features: served here, but only to operators, and this player is none.
 constexpr std::uint32_t operatorsOnly(std::uint32_t feature) { return feature << 16; }
 // How far from the player's body a container may be read, in blocks, unless
@@ -147,6 +148,44 @@ inline std::optional<ContainerReply> decodeContainerReply(std::string_view bytes
         if (item.slot >= reply.slots || (!reply.items.empty() && item.slot <= reply.items.back().slot)) return std::nullopt;
         reply.items.push_back(std::move(item));
     }
+    if (!in.finished()) return std::nullopt;
+    return reply;
+}
+
+struct PerformanceRequest {
+    std::uint32_t id = 0;
+    bool operator==(PerformanceRequest const&) const = default;
+};
+inline std::string encode(PerformanceRequest const& request) {
+    WireWriter out;
+    out.number(request.id);
+    return out.take();
+}
+inline std::optional<PerformanceRequest> decodePerformanceRequest(std::string_view bytes) {
+    WireReader in(bytes);
+    PerformanceRequest const request{in.number<std::uint32_t>()};
+    if (!in.finished()) return std::nullopt;
+    return request;
+}
+// In hundredths, so no float crosses the wire: 1998 is 19.98.
+struct PerformanceReply {
+    std::uint32_t id = 0;
+    std::uint32_t ticksPerSecond = 0;
+    std::uint32_t average = 0, longest = 0; // One tick, in milliseconds
+    bool operator==(PerformanceReply const&) const = default;
+};
+inline std::uint32_t hundredths(double value) {
+    return value > 0 ? static_cast<std::uint32_t>(std::min(value * 100 + .5, 4e9)) : 0; // Not a number: 0
+}
+inline std::string encode(PerformanceReply const& reply) {
+    WireWriter out;
+    for (auto value : {reply.id, reply.ticksPerSecond, reply.average, reply.longest}) out.number(value);
+    return out.take();
+}
+inline std::optional<PerformanceReply> decodePerformanceReply(std::string_view bytes) {
+    WireReader in(bytes);
+    PerformanceReply reply;
+    for (auto* value : {&reply.id, &reply.ticksPerSecond, &reply.average, &reply.longest}) *value = in.number<std::uint32_t>();
     if (!in.finished()) return std::nullopt;
     return reply;
 }

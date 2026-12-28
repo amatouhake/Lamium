@@ -162,7 +162,11 @@ entity counts by kind and the most common entity types. The game's own
 position line and paper doll are hidden while it is open, and where the Info
 HUD covers them. Info HUD and Target keep their own settings; entity, chunk
 and particle counts are what the client sees. It says whether you stand in a slime chunk. What the client
-cannot know (server TPS, mob caps, local difficulty) is not shown.
+cannot know (mob caps, local difficulty) is not shown.
+
+The server's TPS and MSPT, here and as two Info HUD lines, tell a lagging
+server from a lagging PC. They work in your own worlds and where the server or
+host has Lamium; `/lamium performance see` decides who may see them.
 
 ### Durability HUD
 

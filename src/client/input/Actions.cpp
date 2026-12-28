@@ -11,6 +11,7 @@
 #include "app/Runtime.h"
 #include "ll/api/service/TargetedBedrock.h"
 #include "features/camera/CameraSessions.h"
+#include "features/information/ServerLink.h"
 #include "features/information/InfoHud.h"
 #include "features/information/TargetCard.h"
 #include "features/information/AimedHighlight.h"
@@ -434,6 +435,10 @@ void pressRowKey(IClientInstance& client, std::string_view id) {
     auto const pause = ui::rowPause(option->feature, option->id, value);
     if (pause == ui::RowPause::MainSwitch) name += " (" + ui::translated("effectsPaused") + ")";
     if (pause == ui::RowPause::NeededRow) name += " (" + ui::rowNeedNote(*ui::rowNeed(option->id), false, translate) + ")";
+    // Switched on where Lamium's server side does not serve it (docs/SERVER.md).
+    if (auto const side = ui::optionServerSide(option->id); side && state && *state
+        && !information::unusableReason(information::serverLink::support(side, true)).empty())
+        name += " (" + ui::translated("serverSide.unavailable") + ")";
     if (state) ui::showToggleToast(name, *state);
     else ui::showMessageToast(name);
 }

@@ -68,6 +68,8 @@
 #include "features/information/FrameTiming.h"
 #include "features/information/ContainerLook.h"
 #include "features/information/ServerContents.h"
+#include "features/information/ServerLink.h"
+#include "features/information/ServerPerformance.h"
 #include "features/information/TargetInfo.h"
 #include "features/map/Minimap.h"
 #include "features/map/WaypointSession.h"
@@ -181,7 +183,9 @@ Feature const features[] = {
     {"Frame timing", started<information::startFrameTiming>, information::stopFrameTiming},
     {"Frame profile diagnostics", started<stages::start>, stages::stop},
     {"Target icons", started<information::startTargetIcons>, information::stopTargetIcons},
-    {"Server side", [] { server::start(); server::management::start(); return true; }, [] { server::management::stop(); server::stop(); }},
+    {"Server side", [] { server::start(true); server::management::start(); return true; }, [] { server::management::stop(); server::stop(); }},
+    {"Server link", started<information::serverLink::start>, information::serverLink::stop},
+    {"Server performance", started<information::serverPerformance::start>, information::serverPerformance::stop},
     {"Server contents", started<information::serverContents::start>,
         [] { information::containerLook::setHeld(false); information::serverContents::stop(); }},
     {"Minimap", started<map::start>, map::stop},

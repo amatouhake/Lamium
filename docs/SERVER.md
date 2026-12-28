@@ -49,8 +49,10 @@ key and options can be set anywhere (maintainer 2026-12-23,
   and the reason first in the footer: no Lamium Server, switched off there,
   for operators only, or another version. Outside a world and while the server side is still
   asked nothing is said (`ServerSupport.h`).
-- The toast of a feature with a switch carries the same word, as the paused
-  one does; no feature of this kind has a switch yet.
+- One row of a feature that works without it is marked the same way: the Info
+  HUD's TPS and MSPT (`optionServerSide`).
+- The toast of such a switch, turned on by its key where it does not work,
+  carries the same word, as the paused one does.
 
 ## Lamium Server
 
@@ -78,6 +80,7 @@ the world starts (`src/server/Management.cpp`).
 |---|---|---|---|
 | `containers.see` | `/lamium containers see <who>` | everyone | off, operators, everyone |
 | `containers.reach` | `/lamium containers reach <blocks>` | 8 | 1 to 64 blocks from the player's body |
+| `performance.see` | `/lamium performance see <who>` | everyone | off, operators, everyone |
 | `requestsPerSecond` | `/lamium requests <number>` | 5 | 4 to 20 for each player |
 
 - A setting that says who may do something names one action, and its value
@@ -98,7 +101,7 @@ the world starts (`src/server/Management.cpp`).
   owner may have meant to keep something back.
 
 With the defaults, every player with Lamium can see what is in a closed
-container within reach.
+container within reach, and the server's TPS and MSPT.
 
 ## Messages
 
@@ -113,6 +116,8 @@ another version then sees an unknown packet, never misread bytes.
 | `lamium:hello_to_client` | client | Protocol number, features this player may use, and which only operators may; again when that changes |
 | `lamium:container_request` | server | Request id, dimension, position |
 | `lamium:container_reply` | client | Request id, status, slots, the filled slots' numbers and items, a large chest's other half |
+| `lamium:performance_request` | server | Request id |
+| `lamium:performance_reply` | client | Request id, TPS, the average and the longest tick in milliseconds, all in hundredths |
 
 ## Container contents
 
@@ -152,6 +157,26 @@ container.
 - Loot that is not made yet is not read: that would have to decide it, which
   is a change to the world.
 - An ender chest is left out: its items belong to a player.
+
+## TPS and MSPT
+
+How fast the world really ticks (L-505), which tells a lagging server from a
+lagging PC: two Info HUD lines, off at first, and one line in Debug view, "Server:
+20.0 TPS, 12.3 MSPT (max 31.0)". No color, no key, no element of its own.
+
+- **MSPT** is the game's own time of a tick, averaged over the last 20; "max"
+  is the longest of them. Network handling is not in it.
+- **TPS** covers the last five seconds (`TickMeter.h`): over 20 ticks it would
+  flicker by about 0.3. It is not capped, so a server catching up shows more
+  than 20.
+- A paused world does not tick, and its server cannot tell that from a stall. In
+  a client's own world a gap of half a second or more is therefore left out
+  of TPS, a real stall as well; on a dedicated server every gap counts.
+- The client asks once a second, only while a line that shows it is on the
+  screen. After three seconds without an answer the lines say "No answer",
+  since a frozen 20.0 would mislead (`PerformanceQuery.h`).
+- Where the server side does not tell them, the Info HUD lines say
+  "Unavailable" and Debug view leaves its line out.
 
 ## Open
 

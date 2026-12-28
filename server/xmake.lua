@@ -16,12 +16,6 @@ option("target_type")
     set_values("server")
 option_end()
 
-option("tick_trace")
-    set_default(false)
-    set_showmenu(true)
-    set_description("L-505: log the server side's tick times every 5 s; slows the world on purpose from 30 to 70 s after entering it")
-option_end()
-
 includes("../packages/levilamina-server-sdk.lua")
 add_requires("levilamina-server-sdk 26.60.7", {configs = {shared = true}})
 add_requires("levibuildscript")
@@ -42,7 +36,6 @@ target("LamiumServer")
     add_cxflags("/EHa", "/utf-8", "/W4")
     add_cxflags("/EHs", "-Wno-microsoft-cast", "-Wno-invalid-offsetof", "-Wno-pragma-system-header-outside-header",
         {tools = {"clang_cl"}})
-    if has_config("tick_trace") then add_defines("LAMIUM_TICK_TRACE") end
     add_packages("levilamina-server-sdk")
     set_kind("shared")
     set_symbols("debug")

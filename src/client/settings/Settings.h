@@ -447,6 +447,7 @@ struct Settings {
         bool sprinting = false;
         bool fps = true;
         bool frameTime = false;
+        bool tps = false, mspt = false; // From Lamium's server side (L-505)
         bool light = false;
         bool ping = false;
         bool rotation = false;

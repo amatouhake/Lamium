@@ -2,7 +2,7 @@
 #include <string_view>
 namespace lamium::information {
 // Whether a feature that needs Lamium's server side works where the player is,
-// for the settings screen (docs/SERVER.md). Pure; ServerContents.cpp has the facts.
+// for the settings screen (docs/SERVER.md). Pure; ServerLink.cpp has the facts.
 enum class Support { Outside, Asking, Works, NoServer, Off, OperatorsOnly, OtherVersion };
 struct SupportFacts {
     bool inWorld = false;
@@ -16,8 +16,10 @@ constexpr Support supportOf(SupportFacts const& facts) {
     if (!facts.inWorld) return Support::Outside;
     if (!facts.reachable) return Support::NoServer;
     if (!facts.answered) return facts.gaveUp ? Support::NoServer : Support::Asking;
-    if (!facts.offered) return facts.operatorsOnly ? Support::OperatorsOnly : Support::Off;
-    return facts.sameVersion ? Support::Works : Support::OtherVersion;
+    // First: one that does not know the feature yet does not offer it either.
+    if (!facts.sameVersion) return Support::OtherVersion;
+    if (facts.offered) return Support::Works;
+    return facts.operatorsOnly ? Support::OperatorsOnly : Support::Off;
 }
 // Why it does not work here; empty where it does or where nothing is known yet.
 constexpr std::string_view unusableReason(Support support) {

@@ -15,7 +15,7 @@ namespace lamium::information {
 inline constexpr auto infoLineIds = std::to_array<std::string_view>(
     {"coordinates", "block", "targetBlock", "scaledCoordinates", "chunk", "slimeChunk", "dimension", "biome", "facing",
      "rotation", "yaw", "pitch", "speed", "horizontalSpeed", "verticalSpeed", "sprinting", "light",
-     "weather", "time", "moon", "difficulty", "fps", "frameTime", "ping", "realTime"});
+     "weather", "time", "moon", "difficulty", "fps", "frameTime", "tps", "mspt", "ping", "realTime"});
 struct ChunkPosition { int chunkX, chunkZ, inX, inZ; };
 inline ChunkPosition chunkPosition(double x, double z) {
     int chunkX = static_cast<int>(std::floor(x / 16));

@@ -11,6 +11,7 @@
 #include "features/information/FrameTiming.h"
 #include "features/information/NetworkInfo.h"
 #include "features/information/NoteSounds.h"
+#include "features/information/ServerPerformance.h"
 #include "features/information/TargetInfo.h"
 #include "features/information/TargetCard.h"
 #include "features/information/DebugLines.h"
@@ -987,6 +988,9 @@ std::optional<DebugValues> collectDebugValues(IClientInstance& client, std::opti
     value.header = debugHeader();
     value.timing = frameStatistics();
     value.ping = connectionPing(client);
+    if (auto const server = serverPerformance::read(); server.state == serverPerformance::State::Values)
+        value.server = {true, server.values.ticksPerSecond / 100., server.values.average / 100., server.values.longest / 100.};
+    else if (server.state == serverPerformance::State::NoAnswer) value.server = {false};
     auto counts = clientCounters(client);
     value.entities = counts.entities;
     value.chunks = counts.chunks;
@@ -1047,6 +1051,9 @@ GameText debugGameText(DebugValues const& value) {
         appendPart(perf, ui::translated("debugRenderDistance", distance), " | ");
     }
     text.perf = std::move(perf);
+    if (auto const& s = value.server)
+        text.server = ui::translated("debugServer", s->answers
+            ? ui::translated("debugServerValues", s->ticksPerSecond, s->average, s->longest) : ui::translated("noAnswer"));
     if (value.entities) appendPart(text.counts, ui::translated("debugEntities", *value.entities), " | ");
     if (value.chunks) appendPart(text.counts, ui::translated("debugChunks", *value.chunks), " | ");
     if (value.particles) appendPart(text.counts, ui::translated("debugParticles", *value.particles), " | ");
@@ -1173,6 +1180,8 @@ bool infoLineEnabled(Settings::Information const& settings, std::string_view id)
     if (id == "sprinting") return settings.sprinting;
     if (id == "fps") return settings.fps;
     if (id == "frameTime") return settings.frameTime;
+    if (id == "tps") return settings.tps;
+    if (id == "mspt") return settings.mspt;
     if (id == "light") return settings.light;
     if (id == "ping") return settings.ping;
     if (id == "rotation") return settings.rotation;
@@ -1198,6 +1207,7 @@ bool followsCamera(std::string_view id) {
 }
 std::optional<std::string> infoLineText(std::string_view id, PlayerInfo const& info,
                                         std::optional<FrameStatistics> timing, std::optional<std::int64_t> ping,
+                                        serverPerformance::View const& server,
                                         std::optional<SpeedValues> speed, std::optional<std::string> const& realTime,
                                         BiomeDisplay biomeStyle, std::optional<TargetInfo::BlockPosition> targetBlock) {
     if (id == "coordinates") {
@@ -1241,6 +1251,13 @@ std::optional<std::string> infoLineText(std::string_view id, PlayerInfo const& i
     if (id == "frameTime")
         return ui::translated("hudFrameTime",
             timing ? std::format("{:.1f} ms", timing->milliseconds) : ui::translated("unavailable"));
+    if (id == "tps" || id == "mspt") {
+        bool const rate = id == "tps";
+        auto const value = rate ? server.values.ticksPerSecond : server.values.average;
+        return ui::translated(rate ? "hudTps" : "hudMspt",
+            server.state == serverPerformance::State::Values ? std::format("{:.1f}", value / 100.)
+                : ui::translated(server.state == serverPerformance::State::NoAnswer ? "noAnswer" : "unavailable"));
+    }
     if (id == "light")
         return ui::translated("hudLight", info.light ? ui::translated("hudLightValues", info.light->sky, info.light->block)
                                                      : ui::translated("unavailable"));
@@ -1927,6 +1944,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
     if (!info.present) { drawHeld(); return boxes; }
     auto timing = (settings.fps || settings.frameTime) ? frameStatistics() : std::optional<FrameStatistics>{};
     auto ping = settings.ping ? connectionPing(context.mClient) : std::optional<std::int64_t>{};
+    auto server = settings.tps || settings.mspt ? serverPerformance::read() : serverPerformance::View{};
     bool anySpeed = settings.speed || settings.horizontalSpeed || settings.verticalSpeed;
     // Speed stays the body's; during FreeCamera position is the camera's.
     if (anySpeed && info.bodyPosition)
@@ -1949,7 +1967,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
     for (auto const& id : settings.lineOrder) {
         if (static_cast<int>(lines.size()) >= capacity) break;
         if (!infoLineEnabled(settings, id)) continue;
-        if (auto text = infoLineText(id, info, timing, ping, speed, realTime, biomeDisplay(settings), targetBlock)) {
+        if (auto text = infoLineText(id, info, timing, ping, server, speed, realTime, biomeDisplay(settings), targetBlock)) {
             if (info.camera && followsCamera(id)) *text = ui::translated("hudCameraTag") + " " + *text;
             lines.push_back({std::move(*text), {}});
         }

@@ -496,6 +496,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::information, &Settings::Information::difficulty>("information.difficulty", "infoHud", "debugDifficulty"),
     toggle<&Settings::information, &Settings::Information::fps>("information.fps", "infoHud", "hudFps"),
     toggle<&Settings::information, &Settings::Information::frameTime>("information.frameTime", "infoHud", "hudFrameTime"),
+    toggle<&Settings::information, &Settings::Information::tps>("information.tps", "infoHud", "hudTps"),
+    toggle<&Settings::information, &Settings::Information::mspt>("information.mspt", "infoHud", "hudMspt"),
     toggle<&Settings::information, &Settings::Information::ping>("information.ping", "infoHud", "hudPing"),
     toggle<&Settings::information, &Settings::Information::realTime>("information.realTime", "infoHud", "hudRealTime"),
     toggle<&Settings::information, &Settings::Information::realTimeDate>("information.realTimeDisplay", "infoHud", "hudRealTimeDisplay"),

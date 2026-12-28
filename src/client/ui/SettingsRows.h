@@ -1,4 +1,5 @@
 #pragma once
+#include "common/Messages.h"
 #include "input/FixedPresses.h"
 #include "settings/Options.h"
 #include "ui/SearchQuery.h"
@@ -16,8 +17,13 @@ struct FeatureInfo {
     std::string_view id, name, description, toggle;
     bool experimental = false;
     std::optional<input::Action> primary = std::nullopt;
-    bool serverSide = false; // Needs Lamium where the world runs; marked in every place (docs/SERVER.md)
+    // What it needs of Lamium where the world runs (common::...Feature), or 0; marked in every place (docs/SERVER.md)
+    std::uint32_t serverSide = 0;
 };
+// The same for one row of a feature that works without it.
+inline constexpr std::uint32_t optionServerSide(std::string_view option) {
+    return option == "information.tps" || option == "information.mspt" ? common::serverPerformanceFeature : 0;
+}
 // Two levels (L-340): the sidebar's categories, seeing first, then doing,
 // then General (L-83); inside each, groups headed in green in every view. A
 // category of one group names that group with its own key.
@@ -123,7 +129,7 @@ inline constexpr auto features = std::to_array<FeatureInfo>({
     {"swiftPlacement", "feature.swiftPlacement", "help.swiftPlacement", "interaction.swiftPlacement", false, input::Action::SwiftPlacement},
     {"infoHud", "feature.infoHud", "help.infoHud", "information.hud", false, input::Action::InfoHud},
     {"targetInfo", "feature.targetInfo", "help.targetInfo", "information.target", false, input::Action::TargetInfo},
-    {"lookInside", "feature.lookInside", "help.lookInside", "", false, input::Action::LookInside, true},
+    {"lookInside", "feature.lookInside", "help.lookInside", "", false, input::Action::LookInside, common::containerContentsFeature},
     {"playerList", "feature.playerList", "help.playerList", "", false, input::Action::PlayerList},
     {"durabilityHud", "feature.durabilityHud", "help.durabilityHud", "information.durabilityHud", false, input::Action::ToggleDurabilityHud},
     {"inventoryHud", "feature.inventoryHud", "help.inventoryHud", "information.inventoryHud", false, input::Action::ToggleInventoryHud},

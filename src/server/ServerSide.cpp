@@ -1,8 +1,8 @@
 #include "server/ServerSide.h"
 #include "common/Packets.h"
 #include "server/ContainerReader.h"
+#include "server/Performance.h"
 #include "server/RequestLimits.h"
-#include "server/TickTrace.h"
 #include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -79,20 +79,36 @@ public:
         });
     }
 };
+class PerformanceHandler : public ll::network::PacketHandlerBase<PerformanceHandler, common::PerformanceRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::PerformanceRequestPacket const& packet) const {
+        serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
+            if (!allows(active.performance.see, player.isOperator())) return;
+            auto request = common::decodePerformanceRequest(packet.bytes);
+            if (!request) return logProblem("a malformed performance request was dropped");
+            auto reply = performance::read(*request);
+            if (!reply) return;
+            common::PerformanceReplyPacket answer{common::encode(*reply)};
+            if (answer.canSendTo(player)) answer.sendTo(player);
+        });
+    }
+};
 }
-void start() {
+void start(bool pausable) {
     if (running) return;
     active = closed();
     running = true;
-    tickTrace::start();
+    performance::start(pausable);
 }
 void stop() {
     running = false;
     forget = true;
-    tickTrace::stop();
+    performance::stop();
 }
 void newWorld() {
     active = closed();
+    performance::newWorld();
     rate.clear();
     told.clear();
 }

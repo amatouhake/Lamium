@@ -225,6 +225,7 @@ Json encode(Settings const& settings) {
                          {"yaw", settings.information.yaw}, {"pitch", settings.information.pitch},
                          {"sprinting", settings.information.sprinting},
                          {"fps", settings.information.fps}, {"frameTime", settings.information.frameTime},
+                         {"tps", settings.information.tps}, {"mspt", settings.information.mspt},
                          {"light", settings.information.light},
                          {"ping", settings.information.ping},
                          {"rotation", settings.information.rotation}, {"block", settings.information.block},
@@ -588,6 +589,8 @@ Settings decodeSettings(std::string_view text) {
         value.information.sprinting = settingsValue(info, "sprinting", value.information.sprinting);
         value.information.fps = settingsValue(info, "fps", value.information.fps);
         value.information.frameTime = settingsValue(info, "frameTime", value.information.frameTime);
+        value.information.tps = settingsValue(info, "tps", value.information.tps);
+        value.information.mspt = settingsValue(info, "mspt", value.information.mspt);
         value.information.light = settingsValue(info, "light", value.information.light);
         value.information.ping = settingsValue(info, "ping", value.information.ping);
         value.information.rotation = settingsValue(info, "rotation", value.information.rotation);

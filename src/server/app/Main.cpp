@@ -14,7 +14,7 @@ public:
     ll::mod::NativeMod& self() const { return mod; }
     bool load() { return true; }
     bool enable() {
-        start();
+        start(false);
         management::start(mod.getConfigDir() / "config.json");
         return true;
     }

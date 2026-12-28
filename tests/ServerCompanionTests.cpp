@@ -2,9 +2,11 @@
 #include "features/information/ChestGap.h"
 #include "features/information/ContainerWindow.h"
 #include "features/information/ContentsQuery.h"
+#include "features/information/PerformanceQuery.h"
 #include "features/information/ServerSupport.h"
 #include "server/Options.h"
 #include "server/RequestLimits.h"
+#include "server/TickMeter.h"
 #include <cmath>
 #include <limits>
 void check(bool, char const*);
@@ -76,11 +78,11 @@ void serverCompanionTests() {
     }
     {
         server::Options options;
-        check(server::normalized(options) == options && server::features(options, false) == common::containerContentsFeature,
-              "the defaults stand and serve containers to everyone");
+        check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature),
+              "the defaults stand and serve everything to everyone");
         options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
-        options.containers.see = server::Access::off;
+        options.containers.see = options.performance.see = server::Access::off;
         auto fixed = server::normalized(options);
         check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
         check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,
@@ -91,6 +93,11 @@ void serverCompanionTests() {
               "one for operators is offered to them, and the others are told why not");
         options.containers.reach = std::numeric_limits<double>::quiet_NaN();
         check(server::normalized(options).containers.reach == common::containerReach, "no number is the default");
+        fixed.performance.see = server::Access::operators;
+        fixed.containers.see = server::Access::everyone;
+        check(server::features(fixed, false) == (common::containerContentsFeature | common::operatorsOnly(common::serverPerformanceFeature)),
+              "each feature has its own answer");
+        check(server::features(server::closed(), true) == 0, "nothing is offered while the config cannot be read");
         check(!server::allows(server::closed().containers.see, true), "a config that cannot be read answers nobody");
         check(server::reachRange.holds(64) && !server::reachRange.holds(64.5) && !server::reachRange.holds(options.containers.reach),
               "a range refuses what is outside it and what is no number");
@@ -98,7 +105,7 @@ void serverCompanionTests() {
         check(list.starts_with("containers see: off ") && list.find("containers reach: 8 blocks") != std::string::npos,
               "the command lists each setting with its value");
         check(list == server::seeLine(server::closed()) + "\n" + server::reachLine(server::closed()) + "\n"
-                          + server::requestsLine(server::closed())
+                          + server::performanceLine(server::closed()) + "\n" + server::requestsLine(server::closed())
                   && server::requestsLine(options).starts_with("requests: "),
               "a setting asked for alone reads as in the list");
     }
@@ -189,7 +196,71 @@ void serverCompanionTests() {
               "one that keeps it for operators");
         check(supportOf({true, true, true, false, true, false, false}) == Support::OtherVersion && says(Support::OtherVersion),
               "one that writes the messages differently");
+        check(supportOf({true, true, true, false, false, false, false}) == Support::OtherVersion,
+              "an older one that does not know the feature is another version, not one that switched it off");
         check(supportOf({true, true, true, true, true, false, true}) == Support::Works && !says(Support::Works), "and one that answers");
+    }
+    {
+        common::PerformanceRequest const request{0xFFFFFFFFu};
+        common::PerformanceReply const reply{7, common::hundredths(19.98), common::hundredths(12.345), common::hundredths(31)};
+        check(reply.ticksPerSecond == 1998 && reply.average == 1235 && reply.longest == 3100, "times cross in hundredths");
+        check(common::hundredths(-1) == 0 && common::hundredths(std::numeric_limits<double>::quiet_NaN()) == 0
+                  && common::hundredths(1e30) == 4000000000u, "a value that cannot be is bounded");
+        check(common::decodePerformanceRequest(common::encode(request)) == request
+                  && common::decodePerformanceReply(common::encode(reply)) == reply, "both survive the wire");
+        auto const bytes = common::encode(reply);
+        for (std::size_t n = 0; n < bytes.size(); ++n)
+            check(!common::decodePerformanceReply(std::string_view(bytes).substr(0, n)), "a cut one is refused");
+        check(!common::decodePerformanceReply(bytes + "x") && !common::decodePerformanceRequest(""), "and one of another length");
+    }
+    {
+        auto const near = [](std::optional<double> value, double expected) { return value && std::abs(*value - expected) < .05; };
+        std::chrono::steady_clock::time_point now{1h};
+        server::TickMeter meter;
+        auto const run = [&](int ticks, std::chrono::milliseconds each, bool pausable) {
+            for (int i = 0; i < ticks; ++i) meter.tick(now += each, pausable);
+        };
+        run(20, 50ms, true);
+        check(!meter.perSecond(), "less than a second of ticks says nothing");
+        run(100, 50ms, true);
+        check(near(meter.perSecond(), 20), "full speed is 20");
+        now += 24s;
+        run(1, 50ms, true);
+        check(near(meter.perSecond(), 20), "a pause is no lag");
+        run(60, 93ms, true);
+        check(near(meter.perSecond(), 1000. / 93), "a slow world is");
+        run(150, 40ms, true);
+        check(near(meter.perSecond(), 25), "catching up is not capped");
+        meter.clear();
+        check(!meter.perSecond(), "a new world starts anew");
+        run(120, 50ms, false);
+        now += 5s;
+        run(1, 50ms, false);
+        check(meter.perSecond() && *meter.perSecond() < 1, "a server that cannot be paused was stuck");
+        run(100, 50ms, false);
+        check(near(meter.perSecond(), 20), "and that passes out of the window");
+    }
+    {
+        using Query = information::PerformanceQuery;
+        using State = Query::State;
+        std::chrono::steady_clock::time_point const now{1h};
+        Query query;
+        auto first = query.ask(now);
+        check(first && !query.ask(now + 100ms) && query.state(now + 100ms) == State::Waiting, "one question, and nothing to show yet");
+        check(!query.accept({first->id + 1}, now + 110ms) && query.accept({first->id, 2000}, now + 120ms)
+                  && query.state(now + 120ms) == State::Values && query.values()->ticksPerSecond == 2000, "its answer shows");
+        check(!query.ask(now + 900ms), "asked once a second");
+        auto second = query.ask(now + 1000ms);
+        check(second && !query.ask(now + 2400ms) && query.ask(now + 2500ms), "a lost answer is asked for again");
+        check(query.state(now + 3000ms) == State::Values && query.state(now + 3120ms) == State::NoAnswer,
+              "the last value does not stay after three seconds");
+        auto later = query.ask(now + 3200ms);
+        check(!later && query.state(now + 3200ms) == State::NoAnswer, "still no answer while it is asked");
+        later = query.ask(now + 4000ms);
+        check(later && query.accept({later->id, 1000}, now + 4050ms) && query.state(now + 4050ms) == State::Values, "until one comes");
+        check(query.ask(now + 60s) && query.state(now + 60s) == State::Waiting, "back on the screen, no old value and no complaint");
+        query.reset();
+        check(!query.accept({later->id + 1}, now + 60s), "an answer from the world left is dropped");
     }
     {
         namespace window = information::containerWindow;

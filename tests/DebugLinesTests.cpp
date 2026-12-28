@@ -64,6 +64,18 @@ void debugLinesTests() {
         check(java.left[1].text == "120 fps (8.3 ms) | Ping 24 ms | Render distance 16",
               "java style joins fps, ping and render distance");
         check(java.left[2].text == "XYZ: 101.3 / 64.0 / -31.7", "java style formats the position");
+        {
+            auto served = value;
+            served.server = {true, 19.98, 12.34, 31};
+            check(buildDebugColumns(served, DebugLabel::JavaF3, {}).left[2].text == "Server: 20.0 TPS, 12.3 MSPT (max 31.0)",
+                  "the server's line stands under the fps line");
+            served.server = {false};
+            check(buildDebugColumns(served, DebugLabel::JavaF3, {}).left[2].text == "Server: no answer", "or says that it is silent");
+            GameText game;
+            game.perf = "Ping";
+            game.server = "Server";
+            check(buildDebugColumns(served, DebugLabel::GameStandard, game).left[2].text == "Server", "in the game's language too");
+        }
         check(java.left[3].text == "Block: 101 64 -32 | Chunk: 6, -2", "java style formats block and chunk");
         {
             auto slime = value;

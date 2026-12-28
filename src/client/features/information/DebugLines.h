@@ -67,6 +67,9 @@ struct DebugValues {
     std::string header; // "Minecraft 1.26.51 · LeviLamina 26.51.5 · Lamium 0.1.6"
     std::optional<FrameStatistics> timing;
     std::optional<std::int64_t> ping;
+    // From Lamium's server side (L-505); the line is left out where it says nothing.
+    struct Server { bool answers = true; double ticksPerSecond = 0, average = 0, longest = 0; };
+    std::optional<Server> server;
     std::optional<int> renderDistance, maxRenderDistance;
     std::optional<int> entities, chunks, particles; // Client counts (L-57)
     std::optional<EntityKinds> entityKinds;          // The entity total by kind (L-120)
@@ -93,7 +96,7 @@ struct DebugColumns { std::vector<DebugLine> left, right; };
 // Game-standard lines: the caller formats with ui::translated and passes only
 // the lines it can build; an empty string omits that line.
 struct GameText {
-    std::string perf, counts, coordinates, bodyCoordinates, blockChunk, facing, bodyFacing, light, biome, time, lookAt, dimension,
+    std::string perf, server, counts, coordinates, bodyCoordinates, blockChunk, facing, bodyFacing, light, biome, time, lookAt, dimension,
         renderDistance, visuals, screen, client, system, memory, cpu, gpu, display, os;
     std::string entityKinds;              // "内訳: プレイヤー 2 | ..." (L-120)
     std::vector<std::string> entityTypes; // Heading, "ゾンビ 11" lines and the rest (L-120)
@@ -168,6 +171,12 @@ inline DebugColumns buildDebugColumns(DebugValues const& value, DebugLabel style
         joinPart(perf, game.perf);
     }
     if (!perf.empty()) left.push_back({std::move(perf)});
+    if (style != DebugLabel::JavaF3) {
+        if (!game.server.empty()) left.push_back({game.server});
+    } else if (auto const& s = value.server) {
+        left.push_back({s->answers ? std::format("Server: {:.1f} TPS, {:.1f} MSPT (max {:.1f})", s->ticksPerSecond, s->average, s->longest)
+                                   : std::string("Server: no answer")});
+    }
     if (style == DebugLabel::JavaF3) {
         std::string counts;
         if (value.entities) joinPart(counts, std::format("E: {}", *value.entities));

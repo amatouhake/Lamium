@@ -726,6 +726,9 @@ and changes nothing. It says who asked by
 `ServerNetworkHandler::_getServerPlayer`; uses LeviLamina's custom packets,
 its command registrar and config files. A hosted world's settings are in the
 folder `LevelStorage::getFullPath` names.
+TPS counts LeviLamina's `ServerLevelTickEvent`; MSPT reads the last 20 samples of
+`ServerPerformanceData::mServerLevelTickTime` (nanoseconds) from
+`ServerInstance::mServerPerformanceData` (`Performance.cpp`).
 The client's `ContainerLook.cpp` reads its own chest's `mLargeChestPaired` and
 `mLargeChestPairedPosition`, to tell a large chest from a container behind it.
 Meaning: barrels and shulker boxes are `ChestBlockActor`s; one half of a
@@ -734,6 +737,7 @@ made yet. After an update, on a local world and on a dedicated server: look
 into a chest, a large chest from both halves, a barrel, a shulker box and an
 unopened structure chest (it must stay unmade), then `/lamium containers see
 off` and back.
+TPS reads 20 in a quiet world, and MSPT rises with load.
 
 ### Saved data per world (`WaypointSession.cpp`, no hooks)
 L-343. At a join, reads `Social::GameConnectionInfo` (`mUnresolvedUrl`, `mHostIpAddress`, `mPort`), `Level::getLevelId`,
@@ -1076,9 +1080,3 @@ chunks).
 Hooks: `SettingsSceneRender`, `SettingsWorldBackground`, `SettingsSceneExit`, `SettingsSceneEntrance`, `SettingsSearchText`
 Meaning: the common dialog screen owns focus and the cursor while Lamium
 draws over it, and text arrives through `handleTextChar`.
-
-### `src/server/TickTrace.cpp`
-Hooks: `TickTraceLevelTick`
-Trace (`tick_trace`, L-505), both DLLs: times `Level::$tick` and reads
-`ServerInstance::mServerPerformanceData`. Holds up ticks on purpose from 30 to
-70 s after a world is entered.

@@ -195,6 +195,8 @@ Choose information lines. Order and position: HUD layout.
 | Difficulty | Off | The world's difficulty. |
 | Client FPS | On | How many frames per second the game draws. |
 | Frame interval | Off | The time between frames in milliseconds. A steady value means smooth play; jumps show stutter. |
+| TPS *Server side* | Off | How many ticks the server really runs in a second, over the last 5 seconds. 20 is full speed; less means the server lags, not your PC. |
+| MSPT *Server side* | Off | How long the server takes for one tick in milliseconds, over the last 20 ticks. Above 50 it cannot keep 20 ticks a second. |
 | Ping | Off | The round-trip time to the server in milliseconds, as the connection reports it. |
 | Real time | Off | Your computer's clock. "Also show the date" adds the date. |
 | Also show the date | Off | Adds the date before the time (YYYY-MM-DD HH:MM). |
@@ -242,17 +244,17 @@ While the key is held, list the server's players with platform, dimension and di
 
 Key: `F3` · State: Off
 
-A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. Each press turns it on or off.
+A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; mob caps are unknown, and TPS needs Lamium on the server. Each press turns it on or off.
 
 | Setting | Default | Description |
 |---|---|---|
 | Entity breakdown | On | Adds a line that splits the entity count into players, items, hostile, passive and other. |
 | Entities by type | Top 5 | Lists the entity types with the most entities, the top 5 or 10; the rest is summed in one line. |
 | Row name style | Game standard | Game standard names each row in the game's language. Java F3 style uses the short names of Java Edition's F3 screen. FPS and Ping read the same in both. |
-| Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Background per line | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Hide Info HUD while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
-| Hide Target info while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; server TPS and mob caps are unknown. |
+| Text shadow | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; mob caps are unknown, and TPS needs Lamium on the server. |
+| Background per line | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; mob caps are unknown, and TPS needs Lamium on the server. |
+| Hide Info HUD while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; mob caps are unknown, and TPS needs Lamium on the server. |
+| Hide Target info while open | On | A Java-F3-like panel: player and world on the left, client settings and PC on the right. Counts are what the client sees; mob caps are unknown, and TPS needs Lamium on the server. |
 | Hide the minimap while open | On | While Lamium's Debug view is open, the minimap is not drawn. Off: the minimap stays on screen with it. |
 
 ### Hand and status

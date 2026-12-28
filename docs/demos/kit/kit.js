@@ -980,6 +980,7 @@
       if (r.kind === 'option' && c && !hotkeys) {
         if (c.type === 'switch') {
           L.label(row, childX, y + 3, stateX - T.gap - childX, name, { color: nameColor });
+          if (r.serverSide) L.badge(row, childX + L.textWidth(name) + 5, y, L.t('serverSide.badge'), 'dim');
           L.switch(row, stateX + (T.stateWidth - W.switchWidth) / 2, y + (T.rowHeight - W.switchHeight) / 2, c.on);
         } else if (c.type === 'slider') {
           // The value takes what the row's widest text needs, out of the track (SettingsTable::sliderValueFor).

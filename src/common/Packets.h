@@ -48,4 +48,12 @@ struct ContainerReplyPacket : MessagePacket<ContainerReplyPacket, ll::network::P
     static constexpr uint PacketVersion{containerVersion};
     using MessagePacket::MessagePacket;
 };
+struct PerformanceRequestPacket : MessagePacket<PerformanceRequestPacket, ll::network::PacketSide::Server> {
+    static constexpr std::string_view CustomPacketId{"lamium:performance_request"};
+    using MessagePacket::MessagePacket;
+};
+struct PerformanceReplyPacket : MessagePacket<PerformanceReplyPacket, ll::network::PacketSide::Client> {
+    static constexpr std::string_view CustomPacketId{"lamium:performance_reply"};
+    using MessagePacket::MessagePacket;
+};
 }

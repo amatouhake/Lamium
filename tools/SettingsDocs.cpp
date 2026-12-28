@@ -231,6 +231,7 @@ std::string pageText(Language const& language) {
                 auto v = o.read(value);
                 Child c;
                 c.name = text(ui::splitLabel(page.tr(o.label)).name);
+                if (ui::optionServerSide(o.id)) c.name += " *" + text(page.tr("serverSide.badge")) + "*";
                 if (auto flag = std::get_if<bool>(&v)) c.value = onOff(*flag, page);
                 else c.value = ui::optionValueText(o, v, [&](std::string_view k) { return page.tr(k); });
                 c.value = text(c.value);

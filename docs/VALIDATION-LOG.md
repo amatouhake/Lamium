@@ -12,6 +12,22 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Tick times in single player, paused too (2026-12-28)
+
+L-505, build `c1963031` of main (DLL SHA-256
+`9053903040c7f09d725f46f95933ba2149dee2abbb02451e5504ad8c68d43f39`),
+`tick_trace` on, 1.26.60.05 Dev, a local world for 199 s, the maintainer; read
+from its log:
+- The game's level tick time agrees with ours around `Level::$tick`: about 4 ms
+  after entering, 13 ms three minutes later, 35 ms with ticks held up by 31 and
+  93 ms with 89. TPS 19.94 to 20.10, 10.7 at 93 ms, 20 again after.
+- Tick events, `Level::tick` calls and the game's tick number agree in every
+  window, the paused one too.
+- Paused: no tick for 24.2 s, while the server's loop ran on; TPS counted
+  across it would have read 2.9. A stall of 1.05 s outside the ticks, in network
+  handling, came 5 to 10 s after entering.
+- Not seen: a joined player, a server under load of the game's own.
+
 ## Tick times on the dedicated server (2026-12-28)
 
 L-505, Lamium Server built with `--tick_trace=y` on `8d774146` plus the trace

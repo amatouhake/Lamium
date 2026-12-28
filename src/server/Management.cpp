@@ -112,6 +112,9 @@ void registerCommand() {
     command.overload().text("containers").text("reach").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", reachLine(options()));
     });
+    command.overload().text("performance").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", performanceLine(options()));
+    });
     command.overload().text("requests").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", requestsLine(options()));
     });
@@ -121,6 +124,13 @@ void registerCommand() {
             auto changed = options();
             changed.containers.see = params.who;
             apply(changed, output, std::format("containers see: {}", accessName(params.who)));
+        });
+    command.overload<SeeParams>().text("performance").text("see").required("who").execute(
+        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
+            if (stopped(output)) return;
+            auto changed = options();
+            changed.performance.see = params.who;
+            apply(changed, output, std::format("performance see: {}", accessName(params.who)));
         });
     command.overload<NumberParams>().text("containers").text("reach").required("number").execute(
         [](CommandOrigin const&, CommandOutput& output, NumberParams const& params) {

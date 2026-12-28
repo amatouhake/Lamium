@@ -160,8 +160,8 @@ fixed to the screen edges and is not an element.
   position (exact position, position, target block, scaled coordinates,
   chunk, dimension, biome), view (facing, rotation, yaw, pitch), movement
   (speed, horizontal, vertical, sprinting), surroundings (light, weather,
-  time, moon, difficulty), then FPS, frame interval, ping and real time. A
-  saved order is kept; a line added later goes after its default neighbor.
+  time, moon, difficulty), FPS, frame interval, TPS and MSPT
+  ([SERVER.md](SERVER.md)), ping, real time. A saved order is kept; a line added later goes after its default neighbor.
   The HUD order changes only in the editor's Contents list.
 - **Target** (look-at card): icon, name, identifier line, then rows chosen
   by independent settings rows. Settings order (L-396): first what the card
@@ -240,7 +240,7 @@ fixed to the screen edges and is not an element.
   top-left inset and the right column from the top-right (moved down only as
   far as a long left line beside it needs), both plain with shadow; the
   editor neither shows nor edits it. Left: versions (Minecraft, LeviLamina,
-  Lamium), fps/frame/ping, position, block and chunk, facing with yaw/pitch,
+  Lamium), fps/frame/ping, the server's TPS and MSPT, position, block and chunk, facing with yaw/pitch,
   light, biome with difficulty, day/clock/weather/moon, then the look-at
   target. Right: client settings (dimension, render distance, ray tracing
   and Vibrant Visuals, clouds and skies, fullscreen, max frame rate) and

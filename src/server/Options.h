@@ -32,9 +32,14 @@ struct ContainerOptions {
     double reach = common::containerReach; // Blocks from the player's body
     bool operator==(ContainerOptions const&) const = default;
 };
+struct PerformanceOptions {
+    Access see = Access::everyone;
+    bool operator==(PerformanceOptions const&) const = default;
+};
 struct Options {
     int version = 2;
     ContainerOptions containers;
+    PerformanceOptions performance;
     double requestsPerSecond = 5; // Per player
     bool operator==(Options const&) const = default;
 };
@@ -53,7 +58,7 @@ inline Options normalized(Options options) {
 // something from the players, so nobody is answered until it is mended.
 inline Options closed() {
     Options options;
-    options.containers.see = Access::off;
+    options.containers.see = options.performance.see = Access::off;
     return options;
 }
 // What the hello tells this player: what they may use, and what only operators may.
@@ -62,7 +67,8 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
         if (allows(access, isOperator)) return feature;
         return access == Access::operators ? common::operatorsOnly(feature) : 0u;
     };
-    return offer(options.containers.see, common::containerContentsFeature);
+    return offer(options.containers.see, common::containerContentsFeature)
+        | offer(options.performance.see, common::serverPerformanceFeature);
 }
 // A setting with its value and what it may be, as the command shows it.
 inline std::string seeLine(Options const& options) {
@@ -71,10 +77,13 @@ inline std::string seeLine(Options const& options) {
 inline std::string reachLine(Options const& options) {
     return std::format("containers reach: {:g} blocks ({:g} to {:g})", options.containers.reach, reachRange.low, reachRange.high);
 }
+inline std::string performanceLine(Options const& options) {
+    return std::format("performance see: {} (off, operators, everyone)", accessName(options.performance.see));
+}
 inline std::string requestsLine(Options const& options) {
     return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);
 }
 inline std::string listed(Options const& options) {
-    return seeLine(options) + "\n" + reachLine(options) + "\n" + requestsLine(options);
+    return seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n" + requestsLine(options);
 }
 }

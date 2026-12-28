@@ -141,6 +141,7 @@ json row(ui::SettingsRow const& r, Settings const& value) {
         auto const& o = *r.option;
         auto v = o.read(value);
         out = {{"kind", "option"}, {"id", o.id}, {"name", each([&](auto tr) { return ui::splitLabel(tr(o.label)).name; })}};
+        if (ui::optionServerSide(o.id)) out["serverSide"] = true;
         auto help = "help." + std::string(o.id);
         out["help"] = each([&](auto tr) { auto h = tr(help); return h.empty() ? tr(r.feature->description) : h; });
         if (auto flag = std::get_if<bool>(&v)) out["control"] = {{"type", "switch"}, {"on", *flag}};

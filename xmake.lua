@@ -57,12 +57,6 @@ option("spawn_area_trace")
     set_description("Issue #32: log the hardcoded spawn areas the client holds for the chunks around the player")
 option_end()
 
-option("tick_trace")
-    set_default(false)
-    set_showmenu(true)
-    set_description("L-505: log the server side's tick times every 5 s; slows the world on purpose from 30 to 70 s after entering it")
-option_end()
-
 option("icon_trace")
     set_default(false)
     set_showmenu(true)
@@ -282,7 +276,6 @@ target("Lamium")
     if has_config("item_screen_probe") then add_defines("LAMIUM_ITEM_SCREEN_PROBE") end
     if has_config("recipe_trace") then add_defines("LAMIUM_RECIPE_TRACE") end
     if has_config("spawn_area_trace") then add_defines("LAMIUM_SPAWN_AREA_TRACE") end
-    if has_config("tick_trace") then add_defines("LAMIUM_TICK_TRACE") end
     if has_config("icon_trace") then add_defines("LAMIUM_ICON_TRACE") end
     if has_config("repeat_trade_trace") then add_defines("LAMIUM_REPEAT_TRADE_TRACE") end
     if has_config("craft_trace") then add_defines("LAMIUM_CRAFT_TRACE") end

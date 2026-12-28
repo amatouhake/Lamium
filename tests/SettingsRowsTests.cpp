@@ -91,6 +91,9 @@ void settingsRowsTests() {
               && at("information.biomeDisplay") == at("information.biome") + 1
               && at("information.facing") > at("information.biome") && at("information.realTime") > at("information.ping"),
               "Info HUD rows keep the grouped catalog order, whatever the HUD's line order");
+        check(at("information.tps") == at("information.frameTime") + 1 && at("information.mspt") == at("information.tps") + 1
+              && ui::optionServerSide("information.tps") && ui::optionServerSide("information.mspt") && !ui::optionServerSide("information.ping"),
+              "TPS and MSPT follow Frame interval and need the server side");
     }
     check(translate(ui::actionTranslationKey(input::Action::FreeCameraSpeedUp,true)) == "Increase speed"
           && translate(ui::actionTranslationKey(input::Action::FreeCameraSpeedDown,true)) == "Decrease speed"

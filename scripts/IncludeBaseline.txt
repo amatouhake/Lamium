@@ -120,6 +120,7 @@ settings input
 settings overlay
 settings ui
 ui app
+ui common
 ui features/camera
 ui features/information
 ui features/inspection
