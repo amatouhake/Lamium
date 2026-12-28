@@ -753,7 +753,8 @@ void drawShapesBody(MinecraftUIRenderContext& context, ShapesLayout const& l, gl
             auto const& d = marks[i]->definition;
             drawListIcon(context,gx-4,gy-5,d,overlay::isShared(marks[i]->id),
                 d.visible && d.dimension == screen::playerDimension() && shapeSides.shown(marks[i]->id));
-        },l.selecting,shapeBulk,pointer.x,pointer.y,shown);
+        },l.selecting,shapeBulk,pointer.x,pointer.y,shown,0,{},
+            shapeRows.any([](overlay::ShapeId id) { return overlay::isShared(id); }));
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
     } else if (!definition) {
         paragraph(context,dx,l.detailTop+6,dw,translated(shapeList.empty() ? "shape.empty" : "shape.selectHint"),3,palette::faint);

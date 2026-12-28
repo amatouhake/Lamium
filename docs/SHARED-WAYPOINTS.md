@@ -11,7 +11,8 @@ server that everyone there sees and may change.
 - "Share" on one's own moves it there with one press, so a place never has two
   marks; the add prompt has it as a switch under "Temporary", off every time.
   There is no "stop sharing": a shared one offers "Copy to mine" and "Delete"
-  (second press "Confirm for all"). Share is a button, not a switch beside
+  (second press "Confirm for all", also for several rows with a shared one
+  among them, of any kind). Share is a button, not a switch beside
   "Show" (maintainer 2026-12-29): it moves the waypoint for everyone, where
   Show changes one's own screen. Both sit left of Delete in the Waypoints
   screen and under "Move to feet" on the world map. No notice of what others share.

@@ -247,10 +247,15 @@ float drawTag(MinecraftUIRenderContext& context, float x, float y, std::string t
 void drawSelectionPane(MinecraftUIRenderContext& context, SelectionPaneLayout const& pane, size_t count,
                        std::vector<SelectedName> const& names, std::function<void(size_t, float, float)> const& drawMark,
                        std::vector<BulkAction> const& actions, BulkArm const& arm, float pointerX, float pointerY,
-                       size_t shown, float ownWidth, std::vector<bool> const& enabled) {
+                       size_t shown, float ownWidth, std::vector<bool> const& enabled, bool shared) {
     label(context,pane.x,pane.y+3,pane.countW > 0 ? pane.countW : pane.w,translated("list.selectedCount", count));
     shown = std::min(shown, count);
-    if (pane.summary) label(context,pane.x,pane.summaryY+2,pane.w,translated("list.shownHidden", shown, count - shown),palette::dim);
+    auto const confirm = bulkDeleteLabel(count, true, shared);
+    bool cut = false; // Delete is armed and its button holds only "Confirm".
+    for (size_t i = 0; i < actions.size() && i < pane.buttonW.size(); ++i)
+        if (irreversible(actions[i]) && arm.armed == actions[i]) cut = textWidth(context, confirm) > pane.buttonW[i] - 2;
+    if (pane.summary) label(context,pane.x,pane.summaryY+2,pane.w,
+        shared && cut ? confirm : translated("list.shownHidden", shown, count - shown),shared && cut ? palette::warning : palette::dim);
     auto const c = listColumns(pane.x - ListColumns::pad, pane.w + 2 * ListColumns::pad, ownWidth, 0);
     float y = pane.linesTop;
     for (size_t i = 0; i < names.size() && i < static_cast<size_t>(pane.fit.names); ++i, y += pane.lineHeight) {
@@ -282,12 +287,13 @@ void drawSelectionPane(MinecraftUIRenderContext& context, SelectionPaneLayout co
         bool armed = arm.armed == actions[i];
         if (irreversible(actions[i]))
             drawDangerButton(context,pane.buttonX[i],pane.buttonsY,pane.buttonW[i],pane.buttonH,
-                armedLabel(context,bulkDeleteLabel(count,false),bulkDeleteLabel(count,true),armed,pane.buttonW[i]),over,armed);
+                armedLabel(context,bulkDeleteLabel(count,false,shared),confirm,armed,pane.buttonW[i]),over,armed);
         else drawButton(context,pane.buttonX[i],pane.buttonsY,pane.buttonW[i],pane.buttonH,text(actions[i]),over);
     }
 }
-std::string bulkDeleteLabel(size_t count, bool armed) {
-    return armed ? confirmDelete(static_cast<int>(count)) : translated("list.deleteSelected");
+std::string bulkDeleteLabel(size_t count, bool armed, bool shared) {
+    if (!armed) return translated("list.deleteSelected");
+    return shared ? translated("waypoint.confirmForAll") : confirmDelete(static_cast<int>(count));
 }
 std::string armedLabel(MinecraftUIRenderContext& context, std::string label, std::string confirm, bool armed, float width) {
     if (!armed) return label;
