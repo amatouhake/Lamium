@@ -93,8 +93,9 @@ constexpr std::uint32_t packed(Rgb color, float alpha = 1) {
 // panels) or another Lamium panel (tips, menus, the world map's side panels).
 namespace opacity {
 // DESIGN "Colors": panel over the world, over another Lamium panel (the world map's bars too);
-// the map names' shade plate; a field's shade back; a mark's shade edge; a row or link's white hover wash.
-inline constexpr float screen = .8f, floating = .97f, plate = .5f, field = .45f, edge = .85f, hover = .06f;
+// the map names' shade plate; a field's shade back; a mark's shade edge; a row or link's white hover wash;
+// the white line between parts of a panel; the accent line under a group heading.
+inline constexpr float screen = .8f, floating = .97f, plate = .5f, field = .45f, edge = .85f, hover = .06f, rule = .14f, heading = .3f;
 }
 enum class Align { Left, Right, Center };
 
@@ -257,7 +258,7 @@ void slotCount(MinecraftUIRenderContext&, float x, float y, std::string text);
 void anyMark(MinecraftUIRenderContext&, float x, float y, float scale = 1);
 // Bedrock-style switch: the knob position carries the state as well as color.
 // `scale` sizes it with a HUD element (the toggle toast); the edge stays one unit.
-void toggleSwitch(MinecraftUIRenderContext&, float x, float y, bool on, float scale = 1);
+void toggleSwitch(MinecraftUIRenderContext&, float x, float y, bool on, float scale = 1, bool enabled = true); // Not enabled: faint
 // Draws a vanilla UI texture (e.g. "textures/ui/heart") into each rectangle,
 // batched into one flush. Rectangles are x, y, width, height.
 struct ImageRect { float x, y, w, h; };

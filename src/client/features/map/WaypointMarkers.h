@@ -18,6 +18,7 @@ struct WorldMark {
     std::string name;
     int color;
     bool temporary, cross; // cross: a death point, drawn as a cross
+    bool shared = false;
 };
 // The waypoints the diamonds show: none while the world display is off or
 // flipped off by the held key, the HUD is hidden (F1, FreeCamera's hide) or

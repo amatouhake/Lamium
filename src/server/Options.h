@@ -9,7 +9,7 @@
 // Who may do the one thing a setting names. The same three everywhere, so a
 // value never means something else for another feature (L-500). In the config
 // file and in the command by these names; the type's name is the command's.
-enum class LamiumAccess { off, operators, everyone };
+enum class LamiumAccess { off, operators, everyone }; // From the fewest to the most
 
 namespace lamium::server {
 using Access = LamiumAccess;
@@ -36,10 +36,17 @@ struct PerformanceOptions {
     Access see = Access::everyone;
     bool operator==(PerformanceOptions const&) const = default;
 };
+// Who may not see them may not change them either.
+struct WaypointOptions {
+    Access see = Access::everyone;
+    Access change = Access::everyone; // Add, change and delete, also another player's
+    bool operator==(WaypointOptions const&) const = default;
+};
 struct Options {
     int version = 2;
     ContainerOptions containers;
     PerformanceOptions performance;
+    WaypointOptions waypoints;
     double requestsPerSecond = 5; // Per player
     bool operator==(Options const&) const = default;
 };
@@ -58,8 +65,12 @@ inline Options normalized(Options options) {
 // something from the players, so nobody is answered until it is mended.
 inline Options closed() {
     Options options;
-    options.containers.see = options.performance.see = Access::off;
+    options.containers.see = options.performance.see = options.waypoints.see = options.waypoints.change = Access::off;
     return options;
+}
+inline bool seesWaypoints(Options const& options, bool isOperator) { return allows(options.waypoints.see, isOperator); }
+inline bool changesWaypoints(Options const& options, bool isOperator) {
+    return seesWaypoints(options, isOperator) && allows(options.waypoints.change, isOperator);
 }
 // What the hello tells this player: what they may use, and what only operators may.
 inline std::uint32_t features(Options const& options, bool isOperator) {
@@ -68,7 +79,9 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
         return access == Access::operators ? common::operatorsOnly(feature) : 0u;
     };
     return offer(options.containers.see, common::containerContentsFeature)
-        | offer(options.performance.see, common::serverPerformanceFeature);
+        | offer(options.performance.see, common::serverPerformanceFeature)
+        | offer(options.waypoints.see, common::sharedWaypointsFeature)
+        | offer(std::min(options.waypoints.see, options.waypoints.change), common::changeWaypointsFeature);
 }
 // A setting with its value and what it may be, as the command shows it.
 inline std::string seeLine(Options const& options) {
@@ -80,10 +93,17 @@ inline std::string reachLine(Options const& options) {
 inline std::string performanceLine(Options const& options) {
     return std::format("performance see: {} (off, operators, everyone)", accessName(options.performance.see));
 }
+inline std::string waypointsSeeLine(Options const& options) {
+    return std::format("waypoints see: {} (off, operators, everyone)", accessName(options.waypoints.see));
+}
+inline std::string waypointsChangeLine(Options const& options) {
+    return std::format("waypoints change: {} (off, operators, everyone)", accessName(options.waypoints.change));
+}
 inline std::string requestsLine(Options const& options) {
     return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);
 }
 inline std::string listed(Options const& options) {
-    return seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n" + requestsLine(options);
+    return seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n"
+        + waypointsSeeLine(options) + "\n" + waypointsChangeLine(options) + "\n" + requestsLine(options);
 }
 }

@@ -1,5 +1,6 @@
 #include "features/map/WaypointSession.h"
 #include <algorithm>
+#include "features/map/SharedWaypoints.h"
 #include "features/map/WaypointStore.h"
 #include "features/map/MapStore.h"
 #include "features/map/DataMerge.h"
@@ -37,6 +38,8 @@
 #include <cmath>
 #include <ctime>
 #include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace lamium::map::waypoints {
 namespace {
@@ -54,6 +57,13 @@ ArrivalWatch arrivalWatch;
 std::atomic<bool> joiningLocal{false};
 std::uint64_t nextId = 1; // never reset: ids are not reused within the session
 ll::event::ListenerPtr startJoinListener, joinListener, exitListener;
+// The shared ones as `current` hands them out, made again when they change.
+std::vector<Waypoint> sharedOnes;
+bool anyShared = false; // Also one deleted lately
+std::uint64_t sharedRevision = 0;
+bool sharedStale = true;
+std::unordered_map<std::uint64_t, std::uint64_t> moving, moved; // Own id -> shared id
+std::optional<std::string_view> sharedProblem;
 
 void log(std::string const& text) {
     try { Runtime::instance().self().getLogger().info("Waypoints: {}", text); } catch (...) {}
@@ -251,6 +261,7 @@ void attach() {
     mapMerge.reset(); // What was merged is saved; merging again finishes it.
     mergeFinished.reset();
     set = {};
+    sharedStale = true; // Which shared ones are hidden is kept with the data.
     destination.reset();
     loadFailed = false;
     legacyDeathKept.reset();
@@ -359,6 +370,12 @@ void leave() {
     identity = {};
     fullerFound = {};
     set = {};
+    sharedOnes.clear();
+    anyShared = false;
+    sharedStale = true;
+    moving.clear();
+    moved.clear();
+    sharedProblem.reset();
     destination.reset();
     loadFailed = false;
     legacyDeathKept.reset();
@@ -375,7 +392,31 @@ bool commit(WaypointSet candidate) {
     }
     assignSessionIds(candidate.waypoints, nextId);
     set = std::move(candidate);
+    sharedStale = true;
     return true;
+}
+// The caller holds the lock.
+WaypointSet whole() {
+    if (auto const revision = shared::revision(); sharedStale || revision != sharedRevision) {
+        sharedStale = false;
+        sharedRevision = revision;
+        sharedOnes.clear();
+        std::unordered_set<std::uint64_t> const hidden(set.hiddenShared.begin(), set.hiddenShared.end());
+        auto const items = shared::items();
+        anyShared = !items.empty();
+        for (auto const& item : items) {
+            if (item.deleted) continue;
+            sharedOnes.push_back(waypointFrom(item.waypoint, item.id, item.by));
+            sharedOnes.back().visible = !hidden.contains(item.id);
+        }
+    }
+    auto all = set;
+    all.waypoints.insert(all.waypoints.end(), sharedOnes.begin(), sharedOnes.end());
+    all.split = anyShared;
+    auto const settings = Runtime::instance().snapshot();
+    all.sharedShown = settings->map.waypointsShared;
+    all.mineShown = settings->map.waypointsMine;
+    return all;
 }
 }
 Place place() {
@@ -384,7 +425,7 @@ Place place() {
 }
 WaypointSet current() {
     std::lock_guard lock(mutex);
-    return set;
+    return whole();
 }
 std::uint64_t add(Waypoint waypoint, bool rememberKind) {
     std::lock_guard lock(mutex);
@@ -401,13 +442,101 @@ std::uint64_t add(Waypoint waypoint, bool rememberKind) {
 }
 bool change(std::function<bool(WaypointSet&)> const& mutation) {
     std::lock_guard lock(mutex);
-    auto candidate = set;
+    auto const before = whole();
+    auto candidate = before;
     if (!mutation(candidate)) return false;
     for (auto& w : candidate.waypoints) {
         w.color = clampColor(w.color);
         if (w.name.size() > maxNameBytes) w.name.resize(maxNameBytes);
     }
-    return commit(std::move(candidate));
+    auto split = splitChange(before, std::move(candidate));
+    bool const onlyShared = !split.ops.empty() && split.own == set;
+    if (!onlyShared && !commit(std::move(split.own))) return false;
+    for (auto& op : split.ops) shared::queue(std::move(op));
+    return true;
+}
+void sharedFrame() {
+    shared::frame();
+    auto const ended = shared::takeEnded();
+    std::lock_guard lock(mutex);
+    for (auto const& [op, end] : ended) {
+        if (op.act == common::WaypointAct::Add) {
+            auto const from = std::ranges::find_if(moving, [&](auto const& m) { return m.second == op.id; });
+            if (from != moving.end()) {
+                auto const own = from->first;
+                moving.erase(from);
+                if (end == SharedList::End::Done) {
+                    auto candidate = set;
+                    if (int const at = indexOfId(candidate.waypoints, own); at >= 0) {
+                        auto const& w = candidate.waypoints[static_cast<size_t>(at)];
+                        // Changed while it was on its way.
+                        if (auto form = sharedForm(w); form != op.waypoint) shared::queue({common::WaypointAct::Edit, op.id, std::move(form)});
+                        if (!w.visible) candidate.hiddenShared.push_back(op.id);
+                        candidate.waypoints.erase(candidate.waypoints.begin() + at);
+                        if (!commit(std::move(candidate))) sharedProblem = "waypoint.saveError";
+                    }
+                    moved[own] = op.id;
+                }
+            }
+        }
+        switch (end) {
+        case SharedList::End::Done: break;
+        case SharedList::End::NotAllowed: sharedProblem = "waypoint.shareNotAllowed"; break;
+        case SharedList::End::Gone: sharedProblem = "waypoint.shareGone"; break;
+        case SharedList::End::Full: sharedProblem = "waypoint.shareFull"; break;
+        case SharedList::End::NoAnswer: sharedProblem = "waypoint.shareNoAnswer"; break;
+        }
+    }
+    // Ids of what is gone for good need no remembering.
+    if (set.hiddenShared.empty() || ended.empty() || !shared::complete()) return;
+    auto candidate = set;
+    std::unordered_set<std::uint64_t> known;
+    for (auto const& item : shared::items()) known.insert(item.id);
+    if (std::erase_if(candidate.hiddenShared, [&](std::uint64_t id) { return !known.contains(id); })) commit(std::move(candidate));
+}
+std::string_view cannotShare() { return information::unusableReason(shared::changing()); }
+bool canShare() { return shared::changing() == information::Support::Works; }
+bool share(std::uint64_t id) {
+    std::lock_guard lock(mutex);
+    int const at = indexOfId(set.waypoints, id);
+    if (at < 0 || !canShare()) return false;
+    auto const& w = set.waypoints[static_cast<size_t>(at)];
+    if (w.temporary) return false;
+    if (moving.contains(id)) return true;
+    auto const as = shared::newId();
+    moving[id] = as;
+    shared::queue({common::WaypointAct::Add, as, sharedForm(w)});
+    return true;
+}
+std::optional<std::uint64_t> movedTo(std::uint64_t id) {
+    std::lock_guard lock(mutex);
+    auto const found = moved.find(id);
+    return found == moved.end() ? std::nullopt : std::optional(found->second);
+}
+std::uint64_t copyToMine(std::uint64_t sharedId) {
+    auto const all = current();
+    int const at = indexOfId(all.waypoints, sharedId);
+    if (at < 0) return 0;
+    auto copy = all.waypoints[static_cast<size_t>(at)];
+    copy.by.clear();
+    return add(std::move(copy));
+}
+std::vector<DeletedWaypoint> recentlyDeleted() {
+    auto items = shared::items();
+    std::erase_if(items, [](auto const& item) { return !item.deleted; });
+    std::ranges::stable_sort(items, [](auto const& a, auto const& b) { return a.deletedAt > b.deletedAt; });
+    std::vector<DeletedWaypoint> out;
+    auto const now = SharedList::Clock::now();
+    for (auto const& item : items)
+        if (int const days = daysSince(item.deletedAt, now); days < static_cast<int>(common::daysDeletedKept))
+            out.push_back({waypointFrom(item.waypoint, item.id, item.by), days});
+    return out;
+}
+void restore(std::uint64_t id) { shared::queue({common::WaypointAct::Restore, id, {}}); }
+void deleteForGood(std::uint64_t id) { shared::queue({common::WaypointAct::Forget, id, {}}); }
+std::optional<std::string_view> takeSharedProblem() {
+    std::lock_guard lock(mutex);
+    return std::exchange(sharedProblem, std::nullopt);
 }
 void watchDeath(IClientInstance& client) {
     auto* player = client.getLocalPlayer();

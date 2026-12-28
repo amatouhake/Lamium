@@ -17,6 +17,11 @@ inline void fillDiamondRows(MinecraftUIRenderContext& context, float cx, float c
         ui::fill(context, cx - half, top + i, 2 * half, 1, color, opacity);
     }
 }
+// Behind a shared waypoint's mark, a death's cross too: a larger faint diamond
+// in its own color (L-502). `size` is the mark's.
+inline void drawSharedHalo(MinecraftUIRenderContext& context, float cx, float cy, int size, ui::Rgb color, float opacity = 1) {
+    fillDiamondRows(context, cx, cy, sharedHaloSize(size), color, sharedHaloOpacity * opacity);
+}
 // A waypoint diamond as rows of rectangles. `edged` is the world marker's black edge;
 // a flat glyph uses the color over the whole size (the waypoints screen's rows).
 inline void drawWaypointDiamond(MinecraftUIRenderContext& context, float cx, float cy, int size, ui::Rgb color,

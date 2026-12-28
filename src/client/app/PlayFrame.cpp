@@ -24,6 +24,8 @@ void playFrame(IClientInstance& client) {
     auto const& runtime = *snapshot;
     map::dimensions::frame(client);
     information::serverLink::frame();
+    map::waypoints::sharedFrame();
+    if (auto problem = map::waypoints::takeSharedProblem()) ui::showMessageToast(ui::translated(*problem));
     map::record(client, runtime.map);
     map::world::toastImageResult();
     // Waypoints off is all of it off: no death point, nothing reached (L-319).

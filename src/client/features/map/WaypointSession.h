@@ -12,6 +12,8 @@ namespace lamium::map::waypoints {
 // the session only. Reads return copies.
 void start();
 void stop();
+// The player's own and, where Lamium's server side offers them, the server's
+// shared ones (isShared), the player's own changes to those in them already.
 WaypointSet current();
 // Persists first and publishes only on success; the new waypoint's session
 // id, or 0 when saving failed. `rememberKind`: the add prompt keeps its
@@ -20,7 +22,30 @@ std::uint64_t add(Waypoint waypoint, bool rememberKind = false);
 // Applies a change to a copy, saves it and publishes it. False when the
 // change declined (returned false) or saving failed. Waypoints it adds get
 // session ids.
+// A shared one's change goes to the server and shows meanwhile; what the
+// server refuses comes back with takeSharedProblem().
 bool change(std::function<bool(WaypointSet&)> const& mutation);
+// ---- Shared waypoints (docs/SERVER.md) ----
+// Once a frame, also under a screen: applies what the server confirmed.
+void sharedFrame();
+// Why this player can share nothing here, as a translation key; empty when they can or nothing is known yet.
+std::string_view cannotShare();
+bool canShare();
+// Moves one of the player's own to the server. It leaves their own once the
+// server has it; movedTo() then names it. False for a temporary one.
+bool share(std::uint64_t id);
+std::optional<std::uint64_t> movedTo(std::uint64_t id);
+// The new own waypoint's id, 0 when saving failed.
+std::uint64_t copyToMine(std::uint64_t sharedId);
+struct DeletedWaypoint {
+    Waypoint waypoint; // `by`: who deleted it
+    int daysAgo = 0;
+};
+std::vector<DeletedWaypoint> recentlyDeleted(); // The latest first
+void restore(std::uint64_t id);
+void deleteForGood(std::uint64_t id);
+// Why the last change was refused, as a translation key, once.
+std::optional<std::string_view> takeSharedProblem();
 // Called every frame from the world render: notices the local player's
 // death and remembers where. Saved later from frame(), never here.
 void watchDeath(IClientInstance&);

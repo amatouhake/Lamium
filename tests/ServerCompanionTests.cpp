@@ -78,11 +78,12 @@ void serverCompanionTests() {
     }
     {
         server::Options options;
-        check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature),
+        check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature
+                      | common::sharedWaypointsFeature | common::changeWaypointsFeature),
               "the defaults stand and serve everything to everyone");
         options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
-        options.containers.see = options.performance.see = server::Access::off;
+        options.containers.see = options.performance.see = options.waypoints.see = server::Access::off;
         auto fixed = server::normalized(options);
         check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
         check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,
@@ -97,6 +98,11 @@ void serverCompanionTests() {
         fixed.containers.see = server::Access::everyone;
         check(server::features(fixed, false) == (common::containerContentsFeature | common::operatorsOnly(common::serverPerformanceFeature)),
               "each feature has its own answer");
+        fixed.containers.see = fixed.performance.see = server::Access::off;
+        fixed.waypoints.see = server::Access::everyone;
+        fixed.waypoints.change = server::Access::operators;
+        check(server::features(fixed, false) == (common::sharedWaypointsFeature | common::operatorsOnly(common::changeWaypointsFeature)),
+              "waypoints may be seen by everyone and changed by operators");
         check(server::features(server::closed(), true) == 0, "nothing is offered while the config cannot be read");
         check(!server::allows(server::closed().containers.see, true), "a config that cannot be read answers nobody");
         check(server::reachRange.holds(64) && !server::reachRange.holds(64.5) && !server::reachRange.holds(options.containers.reach),
@@ -105,7 +111,8 @@ void serverCompanionTests() {
         check(list.starts_with("containers see: off ") && list.find("containers reach: 8 blocks") != std::string::npos,
               "the command lists each setting with its value");
         check(list == server::seeLine(server::closed()) + "\n" + server::reachLine(server::closed()) + "\n"
-                          + server::performanceLine(server::closed()) + "\n" + server::requestsLine(server::closed())
+                          + server::performanceLine(server::closed()) + "\n" + server::waypointsSeeLine(server::closed()) + "\n"
+                          + server::waypointsChangeLine(server::closed()) + "\n" + server::requestsLine(server::closed())
                   && server::requestsLine(options).starts_with("requests: "),
               "a setting asked for alone reads as in the list");
     }

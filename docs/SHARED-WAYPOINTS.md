@@ -1,0 +1,65 @@
+# Shared waypoints
+
+Where Lamium's server side offers it ([SERVER.md](SERVER.md); maintainer 2026-12-28, L-502, [mockup](demos/waypoint-sharing.html)),
+a waypoint is kept in one of two places: "Mine", or "Shared", one copy on the
+server that everyone there sees and may change.
+
+**Status: built (2026-12-29), not seen in game yet** ([VALIDATION.md](VALIDATION.md)).
+
+## Product
+
+- "Share" on one's own moves it there with one press, so a place never has two
+  marks; the add prompt has it as a switch under "Temporary", off every time.
+  There is no "stop sharing": a shared one offers "Copy to mine" and "Delete"
+  (second press "Confirm for all"). Both sit left of Delete in the Waypoints
+  screen and under "Move to feet" on the world map. No notice of what others share.
+- A temporary one cannot be shared, and a shared one has no Temporary row. A
+  death's is shared only by hand and keeps its cross.
+- Shared: name, color, place. One's own: whether it shows. The details say who
+  changed it last.
+- Mark: today's over a larger faint one in its color, everywhere it is drawn
+  (`drawSharedHalo`); its labels start 2 units lower.
+- Lists: headings "Shared", "Mine" and in the Waypoints screen "Recently
+  deleted" (folded at first), nearest first under each; the screen draws them
+  as the settings table's group headings. In the map panel's All they are "Shared
+  waypoints" and "My waypoints". They are there once something is shared or
+  lately deleted; until then, and without the server side, the lists are as before.
+- The switch in a heading hides that side on the minimap, the world map and in
+  the world, each waypoint's own Show left alone. It is a setting
+  (`waypointsShared`, `waypointsMine`), so it is remembered and takes a key; it
+  counts only while the headings are there.
+- "Recently deleted" keeps one for 30 days: who deleted it and when, "Put back",
+  and "Delete for good" (two presses, "Confirm, no undo").
+- Where it cannot be shared "Share" is dim; the Waypoints screen's footer and
+  the prompt say why, the world map when it is pressed.
+
+## How it is kept and sent
+
+- Kept in the world's folder, `lamium/shared/waypoints.json`, on both kinds
+  of server, so it follows the world and its backups. Adding, deleting and
+  putting back is written at once, an edit within two seconds, everything as the
+  world closes. A file that cannot be read is left as it is, reported in
+  the log, and nothing is shared until it is mended.
+- An entry holds the name, color, place, dimension, whether it marks a death,
+  and the name of who changed it last; no account id. At most 1,000 are
+  there; a deleted one is kept 30 days (at most 1,000, the oldest go first).
+- The client names a new one with a random id, so a request sent again after a
+  lost answer changes nothing twice (`WaypointBook.h`). Of two changes at the
+  same time the later one holds.
+- The list is asked for once, in parts, when the server side has answered the
+  hello; from then on every change is told to every client that asked.
+- The client sends one request at a time and repeats it, since the request
+  limit drops silently (`SharedList.h`). The player's own change shows at once
+  and goes back, with the reason, when it is refused or never answered. One
+  being shared stays among the player's own until the server has it.
+
+## Code
+
+- Both ends: `src/common/SharedWaypoints.h` (messages, limits, plain names).
+- Server side: `WaypointBook.h` (the list, pure), `Waypoints.cpp` (file,
+  answers, telling the others).
+- Client: `SharedList.h` (its copy and the changes on their way, pure),
+  `SharedWaypoints.cpp` (sends and receives), `WaypointSession.cpp` (`current`
+  gives one's own and the shared ones together, `change` splits what was
+  changed), `Waypoints.h` (`splitChange`, `sideShown`, `waypointLines`).
+- Tests: `tests/SharedWaypointTests.cpp`.

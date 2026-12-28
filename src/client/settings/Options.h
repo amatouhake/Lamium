@@ -775,6 +775,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::map, &Settings::Map::waypoints>("map.waypoints", "waypoints", "mapWaypoints"),
     toggle<&Settings::map, &Settings::Map::waypointsWorld>("map.waypointsWorld", "waypoints", "mapWaypointsWorld"),
     toggle<&Settings::map, &Settings::Map::waypointBeam>("map.waypointBeam", "waypoints", "mapWaypointBeam"),
+    toggle<&Settings::map, &Settings::Map::waypointsShared>("map.waypointsShared", "waypoints", "mapWaypointsShared"),
+    toggle<&Settings::map, &Settings::Map::waypointsMine>("map.waypointsMine", "waypoints", "mapWaypointsMine"),
     choice<&Settings::map, &Settings::Map::waypointMeasure, waypointMeasureLabels>("map.waypointMeasure", "waypoints", "mapWaypointMeasure"),
     {"map.waypointDistance", "waypoints", "mapWaypointDistance",
         [](Settings const& s) -> OptionValue { return s.map.waypointDistance; },

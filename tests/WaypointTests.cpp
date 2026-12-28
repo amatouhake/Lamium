@@ -350,7 +350,7 @@ void storage() {
 void prompt() {
     using lamium::ui::WaypointPromptLayout;
     auto l = WaypointPromptLayout::at(400, 240);
-    check(l.left == 93 && l.top == 64.5f, "the prompt is centered");
+    check(l.left == 93 && l.top == 58.f, "the prompt is centered");
     check(l.hit(l.left + 20, l.fieldY() + 5).part == WaypointPromptLayout::Part::Field, "the name field");
     auto swatch = l.hit(l.swatchX(5) + 3, l.swatchY() + 3);
     check(swatch.part == WaypointPromptLayout::Part::Swatch && swatch.swatch == 5, "the sixth color");
@@ -358,7 +358,9 @@ void prompt() {
           && l.hit(l.cancelX() + 5, l.buttonY() + 5).part == WaypointPromptLayout::Part::Cancel, "the two buttons");
     check(l.hit(l.left + 20, l.temporaryY() + 5).part == WaypointPromptLayout::Part::Temporary
           && l.hit(l.switchX() + 5, l.temporaryY() + 5).part == WaypointPromptLayout::Part::Temporary, "the temporary switch row");
-    check(l.temporaryY() > l.swatchY() + WaypointPromptLayout::swatch && l.buttonY() >= l.temporaryY() + WaypointPromptLayout::rowHeight
+    check(l.hit(l.switchX() + 5, l.shareY() + 5).part == WaypointPromptLayout::Part::Share
+          && l.shareY() >= l.temporaryY() + WaypointPromptLayout::rowHeight, "the share switch row under it");
+    check(l.temporaryY() > l.swatchY() + WaypointPromptLayout::swatch && l.buttonY() >= l.shareY() + WaypointPromptLayout::rowHeight
           && l.hintY() + 10 <= l.top + WaypointPromptLayout::height, "rows do not overlap and the hint fits");
     check(l.hit(l.left - 5, l.top - 5).part == WaypointPromptLayout::Part::None, "outside hits nothing");
     check(l.swatchX(11) + WaypointPromptLayout::swatch <= l.left + WaypointPromptLayout::width - WaypointPromptLayout::pad

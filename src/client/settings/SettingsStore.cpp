@@ -388,7 +388,8 @@ Json encode(Settings const& settings) {
                  {"radarInvisible", settings.map.radarInvisible}, {"radarNames", settings.map.radarNames},
                  {"radarEdge", settings.map.radarEdge}, {"waypoints", settings.map.waypoints},
                  {"radarMarkSizePercent", settings.map.radarMarkSize}, {"radarKindOutline", settings.map.radarKindOutline},
-                 {"waypointsWorld", settings.map.waypointsWorld}, {"waypointBeam", settings.map.waypointBeam},
+                 {"waypointsWorld", settings.map.waypointsWorld}, {"waypointsShared", settings.map.waypointsShared},
+                 {"waypointsMine", settings.map.waypointsMine}, {"waypointBeam", settings.map.waypointBeam},
                  {"waypointMeasure", settings.map.waypointMeasure},
                  {"waypointDistance", settings.map.waypointDistance},
                  {"waypointsDeath", settings.map.waypointsDeath},
@@ -781,6 +782,8 @@ Settings decodeSettings(std::string_view text) {
             else if (int saved = settingsValue(map, "waypointsWorld", -1); saved >= 0)
                 value.map.waypointsWorld = map::worldMarkersOn(saved);
         }
+        value.map.waypointsShared = settingsValue(map, "waypointsShared", value.map.waypointsShared);
+        value.map.waypointsMine = settingsValue(map, "waypointsMine", value.map.waypointsMine);
         value.map.waypointBeam = settingsValue(map, "waypointBeam", value.map.waypointBeam);
         value.map.waypointMeasure = settingsValue(map, "waypointMeasure", value.map.waypointMeasure);
         value.map.waypointDistance = settingsValue(map, "waypointDistance", value.map.waypointDistance);

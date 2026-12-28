@@ -38,7 +38,7 @@ packed src/client/features/map/Minimap.cpp 1
 packed src/client/features/map/RadarFaces.cpp 1
 opacity src/client/features/map/WaypointMarkers.cpp 1
 packed src/client/features/map/Waypoints.h 12
-primary src/client/features/map/WaypointsView.cpp 1
+primary src/client/features/map/WaypointsView.cpp 2
 opacity src/client/features/map/WaypointsView.cpp 10
 primary src/client/features/map/WorldMap.cpp 7
 opacity src/client/features/map/WorldMap.cpp 19

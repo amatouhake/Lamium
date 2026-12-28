@@ -35,7 +35,8 @@ enum class Target {
     Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Teleport, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
     Bulk, // A button of the selection pane shown while several rows are selected (L-190).
-    Heading // A kind's heading in the "All" list, which folds it (L-489).
+    Heading, // A kind's heading in the "All" list, which folds it (L-489).
+    HeadingSwitch, Share // A side's switch in its heading, and Share or Copy to mine (L-502).
 };
 struct Hit {
     float x, y, w, h;
@@ -281,19 +282,26 @@ struct ListLine {
     int row = -1;
     friend bool operator==(ListLine const&, ListLine const&) = default;
 };
-// One kind's rows; or with `shown` "All", the kinds that have rows in order
+// The list's groups: the three kinds, and the shared waypoints apart from the
+// player's own (L-502), which kind 0 then holds alone.
+inline constexpr int sharedGroup = 3, listGroups = 4;
+inline constexpr std::array<int, listGroups> groupOrder{sharedGroup, 0, 1, 2};
+// One kind's rows; or with `shown` "All", the groups that have rows in order
 // (waypoints, schematics, shapes), each under its heading, a folded one with
-// its heading alone.
-inline std::vector<ListLine> listLines(std::array<int, 3> counts, int shown, std::array<bool, 3> folded) {
+// its heading alone. `split`: the waypoints' two groups keep their headings
+// also in the list of waypoints alone.
+inline std::vector<ListLine> listLines(std::array<int, listGroups> counts, int shown, std::array<bool, listGroups> folded,
+                                       bool split = false) {
     std::vector<ListLine> out;
     auto rows = [&](int kind) {
         for (int r = 0; r < counts[static_cast<size_t>(kind)]; ++r) out.push_back({false, kind, r});
     };
-    if (shown != allKinds) {
+    if (shown != allKinds && !(split && clampListKind(shown) == 0)) {
         rows(clampListKind(shown));
         return out;
     }
-    for (int kind = 0; kind < 3; ++kind) {
+    for (int kind : groupOrder) {
+        if (shown != allKinds && kind != 0 && kind != sharedGroup) continue;
         if (counts[static_cast<size_t>(kind)] <= 0) continue;
         out.push_back({true, kind, -1});
         if (!folded[static_cast<size_t>(kind)]) rows(kind);
@@ -360,10 +368,10 @@ inline int wheelStep(ListWindow const& window, int notch = 3) {
     return std::clamp(static_cast<int>(window.lines.size()), 1, notch);
 }
 // The tallest details, a waypoint's (L-489): its name field, its place, the
-// three axes, Move to feet, Teleport, Shown, Temporary, the colors, and Open
+// three axes, Move to feet, Share, Teleport, Shown, Temporary, the colors, and Open
 // with Delete (on two rows when the two labels do not fit side by side).
 inline constexpr float waypointDetailsHeight(bool openOnTwoRows) {
-    return 14 + 9 + 3 * 12 + 13 + 13 + 12 + 12 + 12 + (openOnTwoRows ? 26.f : 13.f);
+    return 14 + 9 + 3 * 12 + 13 + 13 + 13 + 12 + 12 + 12 + (openOnTwoRows ? 26.f : 13.f);
 }
 // The list's fixed height: from its top down to the rule over the details,
 // which leaves the tallest details room, so no row moves when the selection

@@ -159,7 +159,7 @@ bool numericEditing() {
     return table_view::editingNumber() || tool_views::editingNumber() || hud_editor::editingNumber();
 }
 // Waypoint add prompt (L-60 step 5): replaces the whole panel while open.
-struct WaypointPrompt { map::Waypoint draft; SearchQuery name; };
+struct WaypointPrompt { map::Waypoint draft; SearchQuery name; bool share = false; }; // Off every time (L-502)
 std::optional<WaypointPrompt> prompt;
 // Schematic save prompt (L-93): replaces the whole panel while open, like the
 // waypoint prompt. The steppers move the selected area's corners.
@@ -598,7 +598,13 @@ void commitPrompt() {
     auto waypoint = prompt->draft;
     auto const& typed = prompt->name.value();
     if (typed.find_first_not_of(' ') != std::string::npos) waypoint.name = typed;
-    bool saved = map::waypoints::add(waypoint, true);
+    // Added as one's own first, which it stays when the server does not take it.
+    // A shared one cannot be temporary; the kind chosen last is then left alone.
+    bool const share = prompt->share && map::waypoints::canShare();
+    if (share) waypoint.temporary = false;
+    auto const id = map::waypoints::add(waypoint, !share);
+    bool const saved = id != 0;
+    if (saved && share) map::waypoints::share(id);
     auto said = saved ? translated("waypoint.added", waypoint.name) : translated("waypoint.saveError");
     if (promptOnMap) map::world::notice(std::move(said));
     else showMessageToast(std::move(said));
@@ -617,12 +623,14 @@ void handlePromptKey(int key) {
     }
     }
 }
+bool promptShares() { return prompt && prompt->share && map::waypoints::canShare(); }
 void handlePromptClick(float x, float y, glm::vec2 size) {
     if (!prompt) return;
     auto hit = WaypointPromptLayout::at(size.x, size.y).hit(x, y);
     using Part = WaypointPromptLayout::Part;
     if (hit.part == Part::Swatch) prompt->draft.color = hit.swatch;
-    else if (hit.part == Part::Temporary) prompt->draft.temporary = !prompt->draft.temporary;
+    else if (hit.part == Part::Temporary) { if (!promptShares()) prompt->draft.temporary = !prompt->draft.temporary; }
+    else if (hit.part == Part::Share) prompt->share = !prompt->share && map::waypoints::canShare();
     else if (hit.part == Part::Add) commitPrompt();
     else if (hit.part == Part::Cancel) endPrompt();
 }
@@ -645,15 +653,20 @@ void renderPrompt(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 p
     }
     auto hover = l.hit(pointer.x, pointer.y).part;
     label(context, x, l.temporaryY() + boxTextInset(), l.inner() - L::switchWidth - 4, translated("waypoint.temporary"),
-        hover == L::Part::Temporary ? palette::text : palette::dim);
-    toggleSwitch(context, l.switchX(), l.temporaryY() + (L::rowHeight - switchHeight) / 2, d.temporary);
+        promptShares() ? palette::faint : hover == L::Part::Temporary ? palette::text : palette::dim);
+    toggleSwitch(context, l.switchX(), l.temporaryY() + (L::rowHeight - switchHeight) / 2, d.temporary && !promptShares(), 1, !promptShares());
+    bool const canShare = map::waypoints::canShare();
+    label(context, x, l.shareY() + boxTextInset(), l.inner() - L::switchWidth - 4, translated("waypoint.share"),
+        !canShare ? palette::faint : hover == L::Part::Share ? palette::text : palette::dim);
+    toggleSwitch(context, l.switchX(), l.shareY() + (L::rowHeight - switchHeight) / 2, promptShares(), 1, canShare);
     auto button = [&](float bx, std::string text, bool primary, bool over) {
         drawButton(context, bx, l.buttonY(), L::buttonWidth, L::buttonHeight, std::move(text), over,
             primary ? ButtonKind::Primary : ButtonKind::Plain);
     };
     button(l.addX(), translated("waypoint.addButton"), true, hover == WaypointPromptLayout::Part::Add);
     button(l.cancelX(), translated("waypoint.cancelButton"), false, hover == WaypointPromptLayout::Part::Cancel);
-    label(context, x, l.hintY(), l.inner(), translated("waypoint.hint"), palette::faint);
+    auto const refused = map::waypoints::cannotShare();
+    label(context, x, l.hintY(), l.inner(), translated(refused.empty() ? "waypoint.hint" : refused), palette::faint);
     context.flushText(0, std::nullopt);
 }
 // ---- Schematic menu ----
@@ -1230,6 +1243,11 @@ void render(ll::event::UIRenderEvent& event) {
     if (&current != client) return;
     if (!ownsTop()) { if (seen) clear(); return; }
     seen = true;
+    map::waypoints::sharedFrame(); // Like the merge below: no play frame runs under a screen.
+    if (auto problem = map::waypoints::takeSharedProblem()) {
+        if (worldMapOpen) map::world::notice(translated(*problem));
+        else screen::setMessage(translated(*problem));
+    }
     map::waypoints::stepMerge(); // A map merge (L-343) goes on under every view; the play frame that steps it does not run.
     screenScale = SettingsTable::scaleFor(size.x, size.y, navCount);
     lastPointer = glm::vec2(view.mPointerLocationPrevious) / layoutScale();

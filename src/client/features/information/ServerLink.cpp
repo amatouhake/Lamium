@@ -28,6 +28,7 @@ void forget() {
 }
 // Whether the other end takes the feature's messages as this client writes them.
 bool sameVersion(std::uint32_t feature) {
+    if (feature & (common::sharedWaypointsFeature | common::changeWaypointsFeature)) return common::WaypointRequestPacket::canSendToServer();
     return feature == common::serverPerformanceFeature ? common::PerformanceRequestPacket::canSendToServer()
                                                        : common::ContainerRequestPacket::canSendToServer();
 }

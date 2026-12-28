@@ -135,7 +135,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, 
   X/Y/Z (typed or stepped), Move to feet (two presses), Teleport when /tp is
   allowed within the player's dimension, Show, Color; delete takes two presses.
   Opened from the map it shows "< Map"; that and Esc return with the view kept.
-  Several rows (DESIGN "Several rows", L-190): show, hide, delete.
+  Several rows (L-190): show, hide, delete. Shared ones (L-502): [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md).
 
 ### Waypoints and death records
 
@@ -338,7 +338,7 @@ Under `src/client/features/map/` unless stated; pure parts tested in
   marks inside; L-462), `MapImageExport.cpp` (PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order),
   `MapLayers.cpp` (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.*`.
 - `WaypointStore.cpp`, `WaypointSession.cpp` (`resolve`), `ServerIdentity.h`,
-  `WaypointMarkers.cpp`, `Waypoints.h`, `src/client/features/map/WaypointsView.cpp`.
+  `WaypointMarkers.cpp`, `Waypoints.h`, `src/client/features/map/WaypointsView.cpp`; `SharedList.h`, `SharedWaypoints.cpp`.
 - zstd is an xmake package (THIRD_PARTY_NOTICES.md, PROVENANCE), linked into
   `LamiumTests`. `scripts/Lmr2Fixture.py` independently writes the golden
   file in `tests/fixtures/lmr2` and reads C++ output: after `xmake run

@@ -384,6 +384,8 @@ int main() try {
     }
     extern void serverCompanionTests();
     serverCompanionTests();
+    extern void sharedWaypointTests();
+    sharedWaypointTests();
     lamium::Settings settings;
     settings.camera.magnification = -9;
     settings.normalize();

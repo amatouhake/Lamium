@@ -3,6 +3,7 @@
 #include "server/ContainerReader.h"
 #include "server/Performance.h"
 #include "server/RequestLimits.h"
+#include "server/Waypoints.h"
 #include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -47,6 +48,11 @@ void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer) no
     } catch (std::exception const& error) { logProblem(error.what()); }
     catch (...) { logProblem("a request failed"); }
 }
+std::uint32_t offeredTo(Player& player) {
+    auto const all = features(active, player.isOperator());
+    constexpr auto shared = common::sharedWaypointsFeature | common::changeWaypointsFeature;
+    return waypoints::ready() ? all : all & ~(shared | common::operatorsOnly(shared));
+}
 void sayHello(Player& player, std::uint32_t offered) {
     common::HelloToClient answer{common::encode(common::Hello{common::protocolNumber, offered})};
     if (answer.canSendTo(player)) answer.sendTo(player);
@@ -62,7 +68,7 @@ public:
             // Once for each visit: a client may repeat it as fast as it may ask.
             if (!told.contains(player.getOrCreateUniqueID().rawID))
                 ll::mod::NativeMod::current()->getLogger().info("Server side: a client says hello, protocol {}", hello->protocol);
-            sayHello(player, features(active, player.isOperator()));
+            sayHello(player, offeredTo(player));
         });
     }
 };
@@ -94,21 +100,37 @@ public:
         });
     }
 };
+class WaypointHandler : public ll::network::PacketHandlerBase<WaypointHandler, common::WaypointRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::WaypointRequestPacket const& packet) const {
+        serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
+            if (!seesWaypoints(active, player.isOperator())) return;
+            auto request = common::decodeWaypointRequest(packet.bytes);
+            if (!request) return logProblem("a malformed waypoint request was dropped");
+            waypoints::answer(player, *request, changesWaypoints(active, player.isOperator()),
+                              [](Player& other) { return seesWaypoints(active, other.isOperator()); });
+        });
+    }
+};
 }
 void start(bool pausable) {
     if (running) return;
     active = closed();
     running = true;
     performance::start(pausable);
+    waypoints::start();
 }
 void stop() {
     running = false;
     forget = true;
     performance::stop();
+    waypoints::stop();
 }
 void newWorld() {
     active = closed();
     performance::newWorld();
+    waypoints::newWorld();
     rate.clear();
     told.clear();
 }
@@ -121,7 +143,7 @@ void tellChanges(Level& level) {
         level.forEachPlayer([&](Player& player) {
             auto const known = told.find(player.getOrCreateUniqueID().rawID);
             if (known == told.end()) return true;
-            auto const offered = features(active, player.isOperator());
+            auto const offered = offeredTo(player);
             if (offered != known->second) sayHello(player, offered);
             here.emplace(known->first, offered);
             return true;

@@ -225,6 +225,7 @@ struct State {
             int color;
             bool temporary = false;
             bool cross = false; // A death's waypoint (L-328).
+            bool shared = false;
             bool operator==(Mark const&) const = default;
         };
         std::vector<Mark> marks;
@@ -1040,11 +1041,11 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             auto set = waypoints::current();
             double margin = 6 * marker;
             for (auto const& w : set.waypoints) {
-                if (!w.visible) continue;
+                if (!w.visible || !sideShown(set, w)) continue;
                 auto at = shownPosition(w.x, w.y, w.z, w.dimension, view->dimension, settings.waypointsCrossScale);
                 if (!at) continue;
                 auto m = mapMarker(transform, centerX, centerZ, at->x, at->z, blocks, pixels, settings.round, margin);
-                overlay.marks.push_back({std::round(m.x), std::round(m.y), w.color, w.temporary, w.death});
+                overlay.marks.push_back({std::round(m.x), std::round(m.y), w.color, w.temporary, w.death, isShared(w)});
                 if (enlarged)
                     waypointLabels.push_back({std::round(m.x), std::round(m.y), w.name,
                                               static_cast<int>(std::lround(std::hypot(at->x - centerX, at->z - centerZ)))});
@@ -1097,6 +1098,8 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             }
             // Faces and dots are drawn over the map on screen pixels, below (L-458).
             for (auto const& mark : overlay.marks) {
+                if (mark.shared) drawSharedHalo(state.image, pixels, mark.x + .5, mark.y + .5, 12 * marker,
+                                                waypointColors[static_cast<size_t>(clampColor(mark.color))]);
                 if (mark.cross) drawCross(state.image, pixels, mark.x + .5, mark.y + .5, 11 * marker,
                                           waypointColors[static_cast<size_t>(clampColor(mark.color))]);
                 else drawDiamond(state.image, pixels, mark.x + .5, mark.y + .5, 12 * marker,

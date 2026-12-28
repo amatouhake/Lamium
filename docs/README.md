@@ -50,6 +50,7 @@ how it got there is in git.
 | Enchantment order planner and the panels beside the anvil (L-170) | [ENCHANT-ORDER.md](ENCHANT-ORDER.md) |
 | Item tooltip lines: work penalty, stew effect, property values, ID, tags and NBT | [ITEM-DETAILS.md](ITEM-DETAILS.md) |
 | Minimap, radar, waypoints and world map | [MAP.md](MAP.md) |
+| Waypoints shared through the server side | [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md) |
 | The map's region file format (LMR2) | [MAP-FORMAT.md](MAP-FORMAT.md) |
 | Schematics, checking, materials and area save | [SCHEMATIC.md](SCHEMATIC.md) |
 | Schematic controls: move target, repeat, cut-plane layers, menu and keys | [SCHEMATIC-CONTROLS.md](SCHEMATIC-CONTROLS.md) |

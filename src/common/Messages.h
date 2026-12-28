@@ -9,10 +9,12 @@
 
 namespace lamium::common {
 // What Lamium's client and its server side say to each other. The server
-// side only reads the world; nothing here asks it to change anything.
+// side only reads the world; what it is asked to keep is Lamium's own.
 inline constexpr std::uint16_t protocolNumber = 1;
 inline constexpr std::uint32_t containerContentsFeature = 1u << 0;
 inline constexpr std::uint32_t serverPerformanceFeature = 1u << 1;
+inline constexpr std::uint32_t sharedWaypointsFeature = 1u << 2;   // May see them
+inline constexpr std::uint32_t changeWaypointsFeature = 1u << 3;   // May add, change and delete them
 // The upper half of a hello's features: served here, but only to operators, and this player is none.
 constexpr std::uint32_t operatorsOnly(std::uint32_t feature) { return feature << 16; }
 // How far from the player's body a container may be read, in blocks, unless

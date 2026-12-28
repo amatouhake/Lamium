@@ -30,6 +30,7 @@ std::string encodeWaypoints(WaypointSet const& set) {
     }
     Json root{{"version", 1}, {"waypoints", std::move(list)}, {"lastColor", set.lastColor}};
     if (set.lastTemporary) root["lastTemporary"] = true;
+    if (!set.hiddenShared.empty()) root["hiddenShared"] = set.hiddenShared;
     if (set.death) root["death"] = point(set.death->x, set.death->y, set.death->z, set.death->dimension);
     return root.dump(2);
 }
@@ -62,6 +63,10 @@ WaypointSet decodeWaypoints(std::string_view text) {
             w.death = death.is_boolean() && death.get<bool>();
             set.waypoints.push_back(std::move(w));
         }
+    if (auto found = root.find("hiddenShared"); found != root.end() && found->is_array())
+        for (auto const& id : *found)
+            if (id.is_number_unsigned() && common::isSharedId(id.get<std::uint64_t>()) && set.hiddenShared.size() < common::maxSharedWaypoints)
+                set.hiddenShared.push_back(id.get<std::uint64_t>());
     if (auto found = root.find("death"); found != root.end() && found->is_object())
         set.death = DeathPoint{integer(found->value("x", Json()), 0), integer(found->value("y", Json()), 0),
                                integer(found->value("z", Json()), 0),

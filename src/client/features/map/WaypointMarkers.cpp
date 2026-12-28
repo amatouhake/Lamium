@@ -119,12 +119,12 @@ std::vector<WorldMark> shown(IClientInstance& client, Settings::Map const& setti
     int dimension = static_cast<int>(player->getDimensionId());
     auto set = waypoints::current();
     for (auto const& w : set.waypoints) {
-        if (!w.visible) continue;
+        if (!w.visible || !sideShown(set, w)) continue;
         auto at = shownPosition(w.x, w.y, w.z, w.dimension, dimension, settings.waypointsCrossScale);
         if (!at) continue;
         double distance = waypointDistance(at->x - distanceX, at->y - distanceY, at->z - distanceZ, horizontal);
         if (settings.waypointDistance > 0 && distance > settings.waypointDistance) continue;
-        marks.push_back({at->x, at->y, at->z, distance, w.name, w.color, w.temporary, w.death});
+        marks.push_back({at->x, at->y, at->z, distance, w.name, w.color, w.temporary, w.death, isShared(w)});
     }
     return marks;
 }
@@ -140,12 +140,12 @@ void draw(MinecraftUIRenderContext& context, float width, float height, Settings
     if (marks.empty()) return;
     auto view = lastCamera();
     if (!view) return;
-    struct Marker { double sx, sy, distance; std::string name; int color; bool temporary, cross; };
+    struct Marker { double sx, sy, distance; std::string name; int color; bool temporary, cross, shared; };
     std::vector<Marker> shownMarkers;
     for (auto& m : marks)
         // Aim at the middle of the block above the marked one, at eye level.
         if (auto p = project(*view, m.x, m.y + 1.5, m.z, width, height, 12))
-            shownMarkers.push_back({p->x, p->y, m.distance, std::move(m.name), m.color, m.temporary, m.cross});
+            shownMarkers.push_back({p->x, p->y, m.distance, std::move(m.name), m.color, m.temporary, m.cross, m.shared});
     // Far ones first, so nearer markers sit on top.
     std::sort(shownMarkers.begin(), shownMarkers.end(), [](Marker const& a, Marker const& b) { return a.distance > b.distance; });
     constexpr float textScale = .75f;
@@ -155,9 +155,10 @@ void draw(MinecraftUIRenderContext& context, float width, float height, Settings
         // rounding to it made markers jump while the player moved.
         float x = snap(static_cast<float>(m.sx)), y = snap(static_cast<float>(m.sy));
         auto const color = rgb(waypointColors[static_cast<size_t>(clampColor(m.color))]);
+        if (m.shared) drawSharedHalo(context, x, y, 7, color);
         if (m.cross) cross(context, x, y, color);
         else drawWaypointDiamond(context, x, y, 7, color, {1.f, m.temporary});
-        float below = y + 5;
+        float below = y + (m.shared ? 7 : 5);
         if (nearCrosshair(m.sx, m.sy, width, height)) {
             float w = ui::textWidthScaled(context, m.name, textScale);
             ui::labelScaled(context, x - w / 2, below, w + 2, m.name, textScale, ui::palette::text, ui::Align::Left, true);

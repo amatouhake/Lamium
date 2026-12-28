@@ -22,6 +22,7 @@ struct FeatureInfo {
 };
 // The same for one row of a feature that works without it.
 inline constexpr std::uint32_t optionServerSide(std::string_view option) {
+    if (option == "map.waypointsShared" || option == "map.waypointsMine") return common::sharedWaypointsFeature;
     return option == "information.tps" || option == "information.mspt" ? common::serverPerformanceFeature : 0;
 }
 // Two levels (L-340): the sidebar's categories, seeing first, then doing,

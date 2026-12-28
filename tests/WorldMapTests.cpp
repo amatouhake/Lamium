@@ -916,6 +916,11 @@ void sideList() {
     check((listLines({2, 3, 1}, 1, {true, true, true}) == std::vector<L>{{false, 1, 0}, {false, 1, 1}, {false, 1, 2}}),
           "one kind lists its rows without a heading, folded or not");
     check(listLines({0, 0, 0}, allKinds, {}).empty(), "All with nothing has no lines");
+    check((listLines({1, 1, 0, 1}, allKinds, {}, true)
+              == std::vector<L>{{true, sharedGroup, -1}, {false, sharedGroup, 0}, {true, 0, -1}, {false, 0, 0}, {true, 1, -1}, {false, 1, 0}}),
+          "shared waypoints stand first, under their own heading");
+    check((listLines({1, 1, 0, 1}, 0, {false, false, false, true}, true) == std::vector<L>{{true, sharedGroup, -1}, {true, 0, -1}, {false, 0, 0}}),
+          "the waypoints alone keep the two headings and their folds");
 
     // 11-unit lines and a 3-unit gap before every heading but the top one.
     auto top = listWindow(all, 0, 44, 11, 3);
@@ -946,9 +951,9 @@ void sideList() {
 
     // The list's height does not depend on what is selected.
     float const room = listRoom(30, 330, waypointDetailsHeight(false), 11);
-    check(room == 154 && std::fmod(room, 11.f) == 0 && 30 + room + 6 + waypointDetailsHeight(false) <= 330,
+    check(room == 143 && std::fmod(room, 11.f) == 0 && 30 + room + 6 + waypointDetailsHeight(false) <= 330,
           "the list leaves the tallest details their room below it, in whole rows");
-    check(listRoom(30, 330, waypointDetailsHeight(true), 11) == 143, "Open and Delete on two rows take one row from the list");
+    check(listRoom(30, 330, waypointDetailsHeight(true), 11) == 132, "Open and Delete on two rows take one row from the list");
     check(listRoom(30, 120, waypointDetailsHeight(false), 11) == 33, "a short panel keeps three rows");
 
     // The narrowest panel (124): a heading's count stays whole and inside.

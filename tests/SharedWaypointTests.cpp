@@ -1,0 +1,234 @@
+#include "common/SharedWaypoints.h"
+#include "features/map/SharedList.h"
+#include "features/map/Waypoints.h"
+#include "server/WaypointBook.h"
+#include <algorithm>
+#include <chrono>
+#include <string>
+void check(bool, char const*);
+namespace {
+using namespace lamium;
+using namespace std::chrono_literals;
+using Act = common::WaypointAct;
+using Outcome = common::WaypointOutcome;
+using State = common::WaypointState;
+constexpr std::uint64_t id(std::uint64_t n) { return common::sharedIdBit | n; }
+common::SharedWaypoint at(std::string name, int x = 0) { return {std::move(name), 3, x, 64, -7, 1, false}; }
+
+void wire() {
+    common::WaypointRequest const request{9, id(4), {{Act::Add, id(1), at("\xE6\x8B\xA0\xE7\x82\xB9", -30000000)}, {Act::Delete, id(2), {}}, {Act::Forget, id(3), {}}}};
+    auto const bytes = common::encode(request);
+    check(common::decodeWaypointRequest(bytes) == request, "a waypoint request survives the wire");
+    check(!common::decodeWaypointRequest(bytes + "x"), "one with bytes left over is refused");
+    bool refused = true;
+    for (std::size_t n = 0; n < bytes.size(); ++n) refused = refused && !common::decodeWaypointRequest(std::string_view(bytes).substr(0, n));
+    check(refused, "a cut one is refused");
+    auto with = [](common::WaypointOp op) { return common::decodeWaypointRequest(common::encode(common::WaypointRequest{1, 0, {std::move(op)}})); };
+    check(!with({Act::Add, 5, at("a")}) && !with({Act::Delete, 5, {}}), "a session's own id is no shared one");
+    check(!with({Act::Add, id(1), at("")}) && !with({Act::Add, id(1), at("a\nb")}) && !with({Act::Add, id(1), at("\xE6\x8B")}),
+          "a name that is empty, has a line break or is cut inside a character is refused");
+    check(!with({Act::Add, id(1), at("far", 30000001)}), "so is a place outside the world");
+    check(!common::decodeWaypointRequest(common::encode(common::WaypointRequest{0, 0, {}})), "0 is what the server says unasked, not a request");
+
+    common::WaypointReply const reply{9, true, {Outcome::Done, Outcome::Gone, Outcome::Full},
+        {{id(1), State::Here, at("a"), "Alex", 0}, {id(2), State::Deleted, at("b"), "Sam", 86400}, {id(3), State::Gone}}};
+    check(common::decodeWaypointReply(common::encode(reply)) == reply, "a reply survives the wire");
+    common::WaypointReply full;
+    common::SharedWaypoint longest = at(std::string(common::maxWaypointName, 'n'));
+    for (std::size_t i = 0; i < common::waypointEntriesPerMessage; ++i)
+        full.entries.push_back({id(i), State::Here, longest, std::string(common::maxPlayerName, 'p'), 0});
+    full.outcomes.assign(common::maxWaypointOps, Outcome::Done);
+    auto const fullBytes = common::encode(full);
+    check(fullBytes.size() <= common::maxMessage && common::decodeWaypointReply(fullBytes) == full, "the longest entries fit one message");
+    check(common::plainPart("ab\ncd", 3) == "abc" && common::plainPart("\xE6\x8B\xA0\xE7\x82\xB9", 5) == "\xE6\x8B\xA0"
+              && common::plainPart("a\xE6\x8B", 9) == "a", "a name keeps whole characters and no line break");
+}
+
+void book() {
+    server::WaypointBook book;
+    constexpr std::int64_t day = common::secondsADay;
+    std::int64_t const now = 1000 * day;
+    check(book.apply({Act::Add, id(1), at("Base")}, "Alex", now).changed, "one is added");
+    auto const again = book.apply({Act::Add, id(1), at("Base")}, "Alex", now);
+    check(again.outcome == Outcome::Done && !again.changed && book.here() == 1, "the same request again adds nothing");
+    check(book.apply({Act::Edit, id(1), at("Home")}, "Sam", now).changed && book.entry(id(1), now).by == "Sam"
+              && book.entry(id(1), now).waypoint.name == "Home", "an edit names who made it");
+    check(book.apply({Act::Edit, id(9), at("x")}, "Sam", now).outcome == Outcome::Gone, "one that is not there cannot be edited");
+    check(book.apply({Act::Delete, id(1), {}}, "Kim", now).changed && book.here() == 0
+              && book.entry(id(1), now + 60).state == State::Deleted && book.entry(id(1), now + 60).deletedAgo == 60
+              && book.entry(id(1), now).by == "Kim", "a deleted one is kept with who and when");
+    check(book.apply({Act::Edit, id(1), at("x")}, "Sam", now).outcome == Outcome::Gone, "and is not edited");
+    check(book.apply({Act::Restore, id(1), {}}, "Sam", now).changed && book.entry(id(1), now).state == State::Here, "it is put back");
+    check(book.apply({Act::Forget, id(1), {}}, "Sam", now).outcome != Outcome::Done || book.entry(id(1), now).state == State::Here,
+          "one that is there is not forgotten without being deleted");
+    book.apply({Act::Delete, id(1), {}}, "Kim", now);
+    check(server::WaypointBook::decode(book.encode()) == book, "the file keeps everything");
+    check(!book.prune(now + 29 * day) && book.prune(now + 31 * day) && book.entry(id(1), now).state == State::Gone,
+          "after 30 days a deleted one is gone");
+    book.apply({Act::Add, id(2), at("b")}, "Kim", now);
+    book.apply({Act::Delete, id(2), {}}, "Kim", now);
+    check(book.apply({Act::Forget, id(2), {}}, "Kim", now).changed && book.entry(id(2), now).state == State::Gone, "deleted for good");
+    bool threw = false;
+    try { server::WaypointBook::decode("{\"version\": 1, "); } catch (std::exception const&) { threw = true; }
+    check(threw, "a broken file is not read as an empty list");
+
+    server::WaypointBook full;
+    for (std::size_t i = 0; i < common::maxSharedWaypoints; ++i) full.apply({Act::Add, id(i), at("w")}, "Kim", now);
+    check(full.apply({Act::Add, id(5000), at("w")}, "Kim", now).outcome == Outcome::Full, "a full list takes no more");
+    std::uint64_t after = 0;
+    std::size_t listed = 0, pages = 0;
+    for (bool more = true; more && pages < 100; ++pages) {
+        auto const part = full.page(after, now, more);
+        listed += part.size();
+        if (!part.empty()) after = part.back().id;
+    }
+    check(listed == common::maxSharedWaypoints && pages > 1, "the list is told in parts, each entry once");
+}
+
+// The client's list against a book that answers.
+struct Pair {
+    map::SharedList list;
+    server::WaypointBook book;
+    std::chrono::steady_clock::time_point now{1h};
+    std::int64_t clock = 1000000;
+    common::WaypointReply answer(common::WaypointRequest const& request) {
+        common::WaypointReply reply;
+        reply.request = request.id;
+        if (request.ops.empty()) reply.entries = book.page(request.after, clock, reply.more);
+        for (auto const& op : request.ops) {
+            reply.outcomes.push_back(book.apply(op, "Kim", clock).outcome);
+            reply.entries.push_back(book.entry(op.id, clock));
+        }
+        return reply;
+    }
+    void settle() {
+        for (int i = 0; i < 200; ++i, now += 100ms)
+            if (auto request = list.next(now)) list.accept(answer(*request), now);
+    }
+    map::SharedList::Item const* find(std::vector<map::SharedList::Item> const& items, std::uint64_t which) {
+        auto const found = std::ranges::find(items, which, &map::SharedList::Item::id);
+        return found == items.end() ? nullptr : &*found;
+    }
+};
+void list() {
+    using End = map::SharedList::End;
+    {
+        Pair p;
+        for (std::uint64_t i = 1; i <= 400; ++i) p.book.apply({Act::Add, id(i), at("w")}, "Alex", p.clock);
+        p.settle();
+        check(p.list.complete() && p.list.items(p.now).size() == 400, "the whole list arrives in parts");
+
+        p.list.queue({Act::Edit, id(1), at("one")});
+        p.list.queue({Act::Edit, id(1), at("two")});
+        auto items = p.list.items(p.now);
+        check(p.find(items, id(1))->waypoint.name == "two", "an edit shows before the answer");
+        auto request = p.list.next(p.now);
+        check(request && request->ops.size() == 1 && request->ops[0].waypoint.name == "two", "only the latest text is sent");
+        check(p.list.busyWith(id(1)) && !p.list.busyWith(id(2)), "what is on its way is known");
+        auto repeated = p.list.next(p.now + 1300ms);
+        check(repeated == request, "an unanswered request goes again as it was");
+        auto refusal = p.answer({request->id, 0, {}});
+        refusal.outcomes = {Outcome::NotAllowed};
+        refusal.entries = {p.book.entry(id(1), p.clock)};
+        p.list.accept(refusal, p.now);
+        items = p.list.items(p.now);
+        auto ended = p.list.takeEnded();
+        check(p.find(items, id(1))->waypoint.name == "w" && ended.size() == 1 && ended[0].end == End::NotAllowed && p.list.takeEnded().empty(),
+              "a refused edit goes back and is told once");
+        p.list.accept(refusal, p.now);
+        check(p.list.takeEnded().empty(), "an answer counts once");
+    }
+    {
+        Pair p;
+        p.book.apply({Act::Add, id(1), at("w")}, "Alex", p.clock);
+        p.settle();
+        p.list.queue({Act::Add, id(7), at("mine")});
+        check(!p.find(p.list.items(p.now), id(7)), "a new one waits for the server: it still stands among one's own");
+        p.settle();
+        check(p.find(p.list.items(p.now), id(7)) && p.list.takeEnded().front().end == End::Done, "and is there once the server has it");
+        p.list.queue({Act::Delete, id(1), {}});
+        check(p.find(p.list.items(p.now), id(1))->deleted, "a deletion shows at once");
+        p.list.queue({Act::Restore, id(1), {}});
+        p.settle();
+        check(!p.find(p.list.items(p.now), id(1))->deleted, "changes end in the order they were made");
+        // What another player does arrives unasked.
+        p.list.accept({0, false, {}, {{id(1), State::Deleted, at("w"), "Sam", 2 * common::secondsADay + 5}}}, p.now);
+        auto const items = p.list.items(p.now);
+        check(p.find(items, id(1))->by == "Sam" && map::daysSince(p.find(items, id(1))->deletedAt, p.now) == 2, "with who and how long ago");
+        p.list.accept({0, false, {}, {{id(1), State::Gone}}}, p.now);
+        check(!p.find(p.list.items(p.now), id(1)), "one deleted for good is gone");
+    }
+    {
+        Pair p;
+        p.settle();
+        p.list.queue({Act::Add, id(3), at("lost")});
+        int sent = 0;
+        for (int i = 0; i < 100; ++i, p.now += 100ms) sent += p.list.next(p.now).has_value();
+        auto const ended = p.list.takeEnded();
+        check(sent == map::SharedList::tries && ended.size() == 1 && ended[0].end == End::NoAnswer, "a silent server is given up on, and it is told");
+        p.list.queue({Act::Edit, id(3), at("x")});
+        p.list.reset();
+        check(!p.list.complete() && p.list.items(p.now).empty() && !p.list.busyWith(id(3)), "leaving the world forgets everything");
+    }
+}
+
+void together() {
+    using namespace map;
+    WaypointSet set;
+    set.waypoints = {{"mine", 0, 5, 64, 0, 0}, waypointFrom(at("near", 1), id(1), "Sam"), waypointFrom(at("far", 50), id(2), "Alex")};
+    set.waypoints[0].id = 1;
+    set.split = true;
+    check(isShared(set.waypoints[1]) && !isShared(set.waypoints[0]) && set.waypoints[1].by == "Sam", "the id tells a shared one");
+    set.sharedShown = false;
+    check(!sideShown(set, set.waypoints[1]) && sideShown(set, set.waypoints[0]), "a side's switch hides that side alone");
+    set.split = false;
+    set.mineShown = false;
+    check(sideShown(set, set.waypoints[0]), "without the headings nothing stays hidden");
+    set.split = set.mineShown = set.sharedShown = true;
+
+    auto after = set;
+    after.waypoints[0].name = "renamed";
+    auto own = splitChange(set, after);
+    check(own.ops.empty() && own.own.waypoints.size() == 1 && own.own.waypoints[0].name == "renamed" && !own.own.split,
+          "a change to one's own is one's own to save");
+    after = set;
+    after.waypoints[1].x = 9;
+    after.waypoints[2].visible = false;
+    auto shared = splitChange(set, after);
+    check(shared.ops.size() == 1 && shared.ops[0].act == Act::Edit && shared.ops[0].id == id(1) && shared.ops[0].waypoint.x == 9
+              && shared.own.hiddenShared == std::vector<std::uint64_t>{id(2)}, "a shared one's change goes to the server, its Show stays here");
+    after = set;
+    after.waypoints.erase(after.waypoints.begin() + 1);
+    auto deleted = splitChange(set, after);
+    check(deleted.ops.size() == 1 && deleted.ops[0].act == Act::Delete && deleted.own.waypoints.size() == 1, "taken out of the list it is deleted");
+    Waypoint odd{"a\n", 40, 40000000, 0, 0, 0};
+    check(common::sound(sharedForm(odd)) && sharedForm({"\n"}).name == "?", "any waypoint can be sent");
+
+    using Kind = WaypointLine::Kind;
+    using Side = WaypointSide;
+    std::vector<size_t> const order{1, 0, 2};
+    auto lines = waypointLines(set, order, 2, {false, false, true});
+    check((lines == std::vector<WaypointLine>{{Kind::Heading, Side::Shared, 0, 2}, {Kind::Waypoint, Side::Shared, 1}, {Kind::Waypoint, Side::Shared, 2},
+              {Kind::Heading, Side::Mine, 0, 1}, {Kind::Waypoint, Side::Mine, 0}, {Kind::Heading, Side::Deleted, 0, 2}}),
+          "each side nearest first under its heading; what was deleted is folded with its count");
+    check(waypointLines(set, order, 0, {true, true, false}).size() == 2, "with nothing deleted that heading is not there");
+    set.split = false;
+    check(waypointLines(set, {0}, 0, {true, true, true}).size() == 1, "where nothing is shared the list is as it was");
+    check(waypointFieldCount(true, true) == 7 && waypointFieldAt(6, true, true) == WaypointField::Color
+              && waypointFieldAt(4, false, true) == WaypointField::Visible && waypointFieldAt(5, false, true) == WaypointField::Color,
+          "a shared one has no Temporary row");
+
+    constexpr int n = 40;
+    std::vector<std::uint32_t> plain(n * n, 0xFF000000u), marked = plain;
+    drawSharedHalo(marked, n, 20, 20, 12, waypointColors[5]);
+    check(marked[20 * n + 20] != plain[0] && marked[20 * n + 29] != plain[0] && marked[20 * n + 34] == plain[0] && marked[5 * n + 5] == plain[0],
+          "the halo reaches past the mark and no further than its own size");
+    check(sharedHaloSize(7) == 13 && sharedHaloSize(9) == 15, "it is three units wider on each side of a small mark");
+}
+}
+void sharedWaypointTests() {
+    wire();
+    book();
+    list();
+    together();
+}

@@ -625,17 +625,18 @@ void anyMark(MinecraftUIRenderContext& context, float x, float y, float scale) {
     // Inside the icon's corner, so it stays within a slot's edge (maintainer 2026-11-21); "*" reads as any.
     labelScaled(context, x, y - 1.5f, 8, "*", scale < 1 ? .625f : .875f, palette::text, Align::Left, true);
 }
-void toggleSwitch(MinecraftUIRenderContext& context, float x, float y, bool on, float scale) {
+void toggleSwitch(MinecraftUIRenderContext& context, float x, float y, bool on, float scale, bool enabled) {
     if (!(scale > 0)) scale = 1;
+    float const alpha = enabled ? 1.f : .45f;
     float const w = switchWidth * scale, h = switchHeight * scale;
     // On the game's window the empty track is the game's lighter grey and the edge black, as its controls'.
     bool const light = onWindow();
-    fill(context,x,y,w,h,on ? palette::accentDeep : light ? palette::vanilla::switchTrack : palette::off);
-    frame(context,x,y,w,h,light ? palette::vanilla::controlEdge : on ? palette::accent : palette::controlEdge);
+    fill(context,x,y,w,h,on ? palette::accentDeep : light ? palette::vanilla::switchTrack : palette::off,alpha);
+    frame(context,x,y,w,h,light ? palette::vanilla::controlEdge : on ? palette::accent : palette::controlEdge,alpha);
     float knob = h - 2;
     float knobX = on ? x + w - 1 - knob : x + 1;
-    fill(context,knobX,y+1,knob,knob,on ? palette::knobOn : palette::knobOff);
-    fill(context,knobX,y+1+knob-2*scale,knob,2*scale,on ? palette::gripOn : palette::gripOff);
+    fill(context,knobX,y+1,knob,knob,on ? palette::knobOn : palette::knobOff,alpha);
+    fill(context,knobX,y+1+knob-2*scale,knob,2*scale,on ? palette::gripOn : palette::gripOff,alpha);
 }
 void slider(MinecraftUIRenderContext& context, float x, float y, float width, float fraction, bool active) {
     if (width < sliderKnobWidth + 2) return;

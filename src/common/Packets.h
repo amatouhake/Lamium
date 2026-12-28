@@ -56,4 +56,12 @@ struct PerformanceReplyPacket : MessagePacket<PerformanceReplyPacket, ll::networ
     static constexpr std::string_view CustomPacketId{"lamium:performance_reply"};
     using MessagePacket::MessagePacket;
 };
+struct WaypointRequestPacket : MessagePacket<WaypointRequestPacket, ll::network::PacketSide::Server> {
+    static constexpr std::string_view CustomPacketId{"lamium:waypoint_request"};
+    using MessagePacket::MessagePacket;
+};
+struct WaypointReplyPacket : MessagePacket<WaypointReplyPacket, ll::network::PacketSide::Client> {
+    static constexpr std::string_view CustomPacketId{"lamium:waypoint_reply"};
+    using MessagePacket::MessagePacket;
+};
 }

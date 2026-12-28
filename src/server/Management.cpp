@@ -1,6 +1,8 @@
 #include "server/Management.h"
 #include "server/Options.h"
 #include "server/ServerSide.h"
+#include "server/Waypoints.h"
+#include "server/WorldFolder.h"
 #include "common/AtomicFile.h"
 #include "ll/api/command/CommandHandle.h"
 #include "ll/api/command/CommandRegistrar.h"
@@ -11,10 +13,8 @@
 #include "ll/api/reflection/Deserialization.h"
 #include "ll/api/reflection/Serialization.h"
 #include "ll/api/service/Bedrock.h"
-#include "mc/deps/core/file/PathBuffer.h"
 #include "mc/server/commands/CommandOutput.h"
 #include "mc/world/level/Level.h"
-#include "mc/world/level/storage/LevelStorage.h"
 #include <nlohmann/json.hpp>
 #include <atomic>
 #include <fstream>
@@ -58,9 +58,7 @@ void read(Level& level) {
     readable = true;
     try {
         if (file.empty()) {
-            std::string const& name = level.getLevelStorage().getFullPath().value; // UTF-8
-            std::filesystem::path const folder{std::u8string(name.begin(), name.end())};
-            if (!folder.empty() && std::filesystem::is_directory(folder)) file = folder / "lamium" / "server.json";
+            if (auto const folder = lamiumFolder(level); !folder.empty()) file = folder / "server.json";
             else logger().warn("The world's folder was not found: the server side's settings start at their defaults");
         }
         if (!file.empty() && std::filesystem::exists(file)) return change(load());
@@ -115,6 +113,12 @@ void registerCommand() {
     command.overload().text("performance").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", performanceLine(options()));
     });
+    command.overload().text("waypoints").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", waypointsSeeLine(options()));
+    });
+    command.overload().text("waypoints").text("change").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", waypointsChangeLine(options()));
+    });
     command.overload().text("requests").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", requestsLine(options()));
     });
@@ -131,6 +135,20 @@ void registerCommand() {
             auto changed = options();
             changed.performance.see = params.who;
             apply(changed, output, std::format("performance see: {}", accessName(params.who)));
+        });
+    command.overload<SeeParams>().text("waypoints").text("see").required("who").execute(
+        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
+            if (stopped(output)) return;
+            auto changed = options();
+            changed.waypoints.see = params.who;
+            apply(changed, output, std::format("waypoints see: {}", accessName(params.who)));
+        });
+    command.overload<SeeParams>().text("waypoints").text("change").required("who").execute(
+        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
+            if (stopped(output)) return;
+            auto changed = options();
+            changed.waypoints.change = params.who;
+            apply(changed, output, std::format("waypoints change: {}", accessName(params.who)));
         });
     command.overload<NumberParams>().text("containers").text("reach").required("number").execute(
         [](CommandOrigin const&, CommandOutput& output, NumberParams const& params) {
@@ -156,6 +174,7 @@ void prepare(Level& level) noexcept {
     if (!running || ready.exchange(true)) return;
     try {
         read(level);
+        waypoints::load(level);
         logger().info("Lamium's server side is ready\n{}", listed(options()));
         registerCommand();
     } catch (std::exception const& error) {
@@ -178,7 +197,9 @@ void start(std::filesystem::path own) {
     // operator changes in more than one way, so it is compared, once a second.
     ticks = bus.emplaceListener<ll::event::ServerLevelTickEvent>([](ll::event::ServerLevelTickEvent& event) {
         prepare(event.level());
-        if (++tick % 20 == 0) tellChanges(event.level());
+        if (++tick % 20 != 0) return;
+        tellChanges(event.level());
+        waypoints::tick();
     });
 }
 void stop() {

@@ -1,4 +1,5 @@
 #pragma once
+#include "common/SharedWaypoints.h"
 #include "features/map/MapImage.h"
 #include "features/map/MapTiles.h"
 #include "features/map/MapView.h"
@@ -11,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -41,8 +43,10 @@ struct Waypoint {
     // Added where the player died (L-328, L-332): an ordinary waypoint in
     // every way; this only makes its mark a cross.
     bool death = false;
+    std::string by{}; // Of a shared one (common::isSharedId(id)): who changed it last; not saved
     bool operator==(Waypoint const&) const = default;
 };
+inline bool isShared(Waypoint const& w) { return common::isSharedId(w.id); }
 // How far a waypoint reads (L-350): 3D by default, or ignoring height. The
 // offsets run from the player's feet to the marked block's middle and floor,
 // so a waypoint added where the player stands reads 0 either way.
@@ -62,8 +66,62 @@ struct WaypointSet {
     std::optional<DeathPoint> death;
     int lastColor = -1; // The next waypoint starts at color 0.
     bool lastTemporary = false; // The add prompt opens with the kind chosen last.
+    std::vector<std::uint64_t> hiddenShared; // Shared ones this player does not show.
+    // Not saved: whether anything is shared here, so lists have both headings,
+    // and which side the player shows (docs/SHARED-WAYPOINTS.md).
+    bool split = false, sharedShown = true, mineShown = true;
     bool operator==(WaypointSet const&) const = default;
 };
+// Whether the switch of its side leaves this one on the maps and in the world.
+// Without the headings there is no switch to turn a side on again.
+inline bool sideShown(WaypointSet const& set, Waypoint const& w) {
+    return !set.split || (isShared(w) ? set.sharedShown : set.mineShown);
+}
+// As the server keeps it; its name in what may be sent.
+inline common::SharedWaypoint sharedForm(Waypoint const& w) {
+    common::SharedWaypoint out{common::plainPart(w.name, common::maxWaypointName), static_cast<std::uint8_t>(clampColor(w.color)),
+                               w.x, w.y, w.z, w.dimension, w.death};
+    if (out.name.empty()) out.name = "?";
+    for (int* value : {&out.x, &out.y, &out.z})
+        *value = std::clamp(*value, -common::waypointCoordinateLimit, common::waypointCoordinateLimit);
+    return out;
+}
+inline Waypoint waypointFrom(common::SharedWaypoint const& s, std::uint64_t id, std::string by) {
+    Waypoint w{s.name, s.color, s.x, s.y, s.z, s.dimension};
+    w.id = id;
+    w.death = s.death;
+    w.by = std::move(by);
+    return w;
+}
+// What a change made to the whole list means: the player's own as they are
+// now, and what the server is asked. A shared one's "Show" stays here.
+struct SplitChange {
+    WaypointSet own;
+    std::vector<common::WaypointOp> ops;
+};
+inline SplitChange splitChange(WaypointSet const& before, WaypointSet after) {
+    SplitChange out;
+    std::unordered_map<std::uint64_t, Waypoint const*> now;
+    for (auto const& w : after.waypoints) if (isShared(w)) now.emplace(w.id, &w);
+    for (auto const& old : before.waypoints) {
+        if (!isShared(old)) continue;
+        auto const found = now.find(old.id);
+        if (found == now.end()) {
+            out.ops.push_back({common::WaypointAct::Delete, old.id, {}});
+            continue;
+        }
+        auto const& w = *found->second;
+        if (auto form = sharedForm(w); form != sharedForm(old)) out.ops.push_back({common::WaypointAct::Edit, old.id, std::move(form)});
+        if (w.visible == old.visible) continue;
+        std::erase(after.hiddenShared, old.id);
+        if (!w.visible) after.hiddenShared.push_back(old.id);
+    }
+    std::erase_if(after.waypoints, [](Waypoint const& w) { return isShared(w); });
+    after.split = false;
+    after.sharedShown = after.mineShown = true;
+    out.own = std::move(after);
+    return out;
+}
 // Temporary waypoints go once the player arrives: within `distance` blocks
 // in 3D of the marked block's bottom middle. One that starts within reach
 // (added where the player stands, or loaded there) counts only after the
@@ -179,6 +237,21 @@ inline void drawDiamond(std::vector<std::uint32_t>& pixels, int n, double cx, do
             if (middle > 0) pixel = over(pixel, 0, 0, 0, middle);
         }
 }
+// What lies behind a shared waypoint's mark (L-502): the same color, larger and faint.
+inline constexpr float sharedHaloOpacity = .38f;
+inline constexpr int sharedHaloSize(int size) { return size + size * 6 / 7 / 2 * 2; }
+inline void drawSharedHalo(std::vector<std::uint32_t>& pixels, int n, double cx, double cy, double size, std::uint32_t color) {
+    double const outer = size / 2 * 13 / 7;
+    int x0 = std::max(0, int(std::floor(cx - outer - 1))), x1 = std::min(n - 1, int(std::ceil(cx + outer + 1)));
+    int y0 = std::max(0, int(std::floor(cy - outer - 1))), y1 = std::min(n - 1, int(std::ceil(cy + outer + 1)));
+    for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x) {
+            float const fill = static_cast<float>(std::clamp(outer + .5 - std::abs(x + .5 - cx) - std::abs(y + .5 - cy), 0.0, 1.0));
+            if (fill <= 0) continue;
+            auto& pixel = pixels[static_cast<size_t>(y) * n + x];
+            pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2), fill * sharedHaloOpacity);
+        }
+}
 // A death's waypoint is a cross with a black edge, red to start with: white
 // read as a passive mob's dot (maintainer, 2026-10-01); its shape tells it
 // from the red hostile dots.
@@ -270,9 +343,50 @@ enum class WaypointField { X, Y, Z, MoveHere, Teleport, Visible, Temporary, Colo
 inline constexpr std::array<WaypointField, 8> waypointFields{WaypointField::X, WaypointField::Y, WaypointField::Z,
     WaypointField::MoveHere, WaypointField::Teleport, WaypointField::Visible, WaypointField::Temporary, WaypointField::Color};
 inline constexpr size_t waypointTeleportRow = 4;
-inline constexpr size_t waypointFieldCount(bool teleport) { return waypointFields.size() - (teleport ? 0 : 1); }
-inline constexpr WaypointField waypointFieldAt(size_t row, bool teleport) {
-    return waypointFields[row + (!teleport && row >= waypointTeleportRow ? 1 : 0)];
+// A shared one has no Temporary row: it cannot be temporary (L-502).
+inline constexpr size_t waypointFieldCount(bool teleport, bool shared = false) {
+    return waypointFields.size() - (teleport ? 0 : 1) - (shared ? 1 : 0);
+}
+inline constexpr WaypointField waypointFieldAt(size_t row, bool teleport, bool shared = false) {
+    row += !teleport && row >= waypointTeleportRow ? 1 : 0;
+    return waypointFields[row + (shared && waypointFields[row] == WaypointField::Temporary ? 1 : 0)];
+}
+// The Waypoints screen's lines. Where anything is shared the two sides and what
+// was deleted lately stand under headings, a folded one with its heading alone.
+enum class WaypointSide { Shared, Mine, Deleted };
+struct WaypointLine {
+    enum class Kind { Heading, Waypoint, Deleted } kind = Kind::Waypoint;
+    WaypointSide side = WaypointSide::Mine;
+    size_t index = 0; // into the set, or into the deleted ones
+    size_t count = 0; // a heading's
+    bool operator==(WaypointLine const&) const = default;
+};
+// `order` is waypointOrder's: nearest first over both sides.
+inline std::vector<WaypointLine> waypointLines(WaypointSet const& set, std::vector<size_t> const& order, size_t deleted,
+                                               std::array<bool, 3> folded) {
+    using Kind = WaypointLine::Kind;
+    std::vector<WaypointLine> out;
+    if (!set.split) {
+        for (auto i : order) out.push_back({Kind::Waypoint, WaypointSide::Mine, i});
+        return out;
+    }
+    for (auto side : {WaypointSide::Shared, WaypointSide::Mine}) {
+        auto const heading = out.size();
+        out.push_back({Kind::Heading, side});
+        size_t count = 0;
+        for (auto i : order) {
+            if (isShared(set.waypoints[i]) != (side == WaypointSide::Shared)) continue;
+            ++count;
+            if (!folded[static_cast<size_t>(side)]) out.push_back({Kind::Waypoint, side, i});
+        }
+        out[heading].count = count;
+    }
+    if (deleted) {
+        out.push_back({Kind::Heading, WaypointSide::Deleted, 0, deleted});
+        if (!folded[static_cast<size_t>(WaypointSide::Deleted)])
+            for (size_t i = 0; i < deleted; ++i) out.push_back({Kind::Deleted, WaypointSide::Deleted, i});
+    }
+    return out;
 }
 // Coordinates the editor accepts.
 inline constexpr int coordinateLimit = 30000000;
