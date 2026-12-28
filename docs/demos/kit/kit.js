@@ -874,13 +874,14 @@
   function sidebar(g, nav, footerTop) {
     const navTop = T.headerHeight, navBottom = footerTop, items = D.navigation;
     L.fill(g, T.sidebarWidth - 1, navTop, 1, navBottom - navTop, 'white', .14);
+    const step = Math.min(T.navItemHeight, Math.floor((navBottom - navTop - 12) / items.length)); // SettingsTable::fit navStep
     const pinnedFrom = items.length - T.pinnedItems;
     items.forEach((item, i) => {
       const pinned = i >= pinnedFrom;
-      const y = pinned ? navBottom - 4 - (T.pinnedItems - (i - pinnedFrom)) * T.navItemHeight : navTop + 4 + i * T.navItemHeight;
+      const y = pinned ? navBottom - 4 - (T.pinnedItems - (i - pinnedFrom)) * step : navTop + 4 + i * step;
       if (i === pinnedFrom) L.rule(g, 7, y - 4, T.sidebarWidth - 14);
       const active = item.key === nav;
-      if (active) { L.fill(g, 1, y, T.sidebarWidth - 2, T.navItemHeight, 'accent', .16); L.fill(g, 1, y, 2, T.navItemHeight, 'accent'); }
+      if (active) { L.fill(g, 1, y, T.sidebarWidth - 2, step, 'accent', .16); L.fill(g, 1, y, 2, step, 'accent'); }
       L.label(g, 8, y + 3, T.sidebarWidth - 14, L.t(item.key), { color: active ? 'text' : 'dim' });
     });
   }
@@ -2591,6 +2592,201 @@
     L.wrap(text, w - 2 * T.pad, 2).forEach((t, i) => L.label(g, T.pad, footerTop + 3 + i * 12, w - 2 * T.pad, t));
     L.label(g, T.pad, footerTop + 30, w - 2 * T.pad, L.t('waypoint.screenHint'), { color: 'faint' });
     return geo;
+  };
+  // ---- Shapes: ShapeEditor.h, ShapesLayout.h, ShapesView.cpp drawShapesBody ----
+  // ShapeEditor.h typeGlyphs, 5 x 5 in `types` order: circle, cylinder, sphere, box, cone, frustum, pyramid, ellipsoid,
+  // dome, plane. shared (a proposal, L-507): the shared waypoints' black edge and fading glow around its outline.
+  const shapeGlyphs = ['.###.#...##...##...#.###.', '.###.######...##...#.###.', '.###.#...#######...#.###.', '######...##...##...######', '..#...#.#..#.#.#...######',
+    '.###..#.#.#...##...######', '..#...###..###.##########', '......###.#...#.###......', '...........###.##########', '######.#.#######.#.######'];
+  const shapeColors = ['shapeCyan', 'shapeYellow', 'shapePink', 'shapeWhite'], shapeNames = ['circle', 'cylinder', 'sphere', 'box', 'cone', 'frustum', 'pyramid', 'ellipsoid', 'dome', 'plane'];
+  L.shapeGlyph = (p, x, y, m, { alpha = 1, fades = [.6, .25] } = {}) => { // drawTypeIcon, 10 x 10
+    const color = shapeColors[m.color], glyph = shapeGlyphs[m.type], on = (u, v) => u >= 0 && v >= 0 && u < 5 && v < 5 && glyph[v * 5 + u] === '#';
+    if (m.shared) {
+      // Rings one unit wide outside the glyph; what it encloses stays empty.
+      const reach = fades.length + 1, from = -reach - 1, to = 10 + reach, key = (a, b) => a + ',' + b, solid = (a, b) => on(Math.floor(a / 2), Math.floor(b / 2));
+      const outside = new Set([key(from, from)]), walk = [[from, from]], sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let at = walk.pop(); at; at = walk.pop()) for (const [dx, dy] of sides) {
+        const a = at[0] + dx, b = at[1] + dy;
+        if (a < from || b < from || a > to || b > to || solid(a, b) || outside.has(key(a, b))) continue;
+        outside.add(key(a, b)); walk.push([a, b]);
+      }
+      let front = [];
+      for (let b = 0; b < 10; b++) for (let a = 0; a < 10; a++) if (solid(a, b)) front.push([a, b]);
+      [null, ...fades].forEach((fade) => {
+        const ring = [];
+        for (const [a, b] of front) for (const [dx, dy] of sides) if (outside.delete(key(a + dx, b + dy))) ring.push([a + dx, b + dy]);
+        for (const [a, b] of ring) L.fill(p, x + a, y + b, 1, 1, fade === null ? 'shade' : color, (fade ?? .85) * alpha);
+        front = ring;
+      });
+    }
+    for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) if (on(u, v)) L.fill(p, x + u * 2, y + v * 2, 2, 2, color, alpha);
+  };
+  // One layer from above (ShapeEditor.h preview): rings for round shapes, whole squares for a box, a plane's lattice.
+  const shapeCells = (m) => {
+    const cells = [], r = Math.ceil(m.radius || 0), disk = (x, z) => x * x + z * z <= m.radius * m.radius;
+    if (m.type === 9) { for (let x = 0; x < m.width; x++) for (let z = 0; z < m.depth; z++) if (!(x % m.spacing) || !(z % m.spacing)) cells.push([x, z]); return cells; }
+    for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++)
+      if (m.type === 3 || (disk(x, z) && !(disk(x + 1, z) && disk(x - 1, z) && disk(x, z + 1) && disk(x, z - 1)))) cells.push([x, z]);
+    return cells;
+  };
+  // shapesScreen(stage, {groups, selected, fieldFirst, press, width, height}): the undocked Shapes screen. width, height:
+  //   the panel's, for a smaller GUI (SettingsTable::fit: 440 to 640 wide). groups as in schematicPlacements, one
+  //   without a heading today; items: [{name, type (0-9), color (0-3), x, y, z, radius, height | width, depth, spacing,
+  //   lines, follow, visible, dist}]. press: row, shown, field(m, id, d), scroll. Without `actions`: Duplicate and Delete.
+  //   Proposals (L-507): `shared` marks; actions(m): {rows: [[{text, w, right, kind, disabled, press}]]}, rows of
+  //   buttons, the last at the bottom; note(m): instead of the preview's hint; held(m): field ids shown faint; detail.
+  L.shapesScreen = (stage, o = {}) => {
+    const w = o.width || T.width, h = o.height || T.height, footerTop = h - T.footerHeight, pad = SL.pad, rowH = SL.rowHeight, press = o.press || {};
+    const g = L.group(stage, Math.round((stage.size.width - w) / 2), Math.round((stage.size.height - h) / 2));
+    L.panel(g, 0, 0, w, h, { frame: true });
+    L.label(g, T.pad, 6, 80, 'Lamium');
+    const closeX = w - pad - SL.closeWidth, dockX = closeX - 4 - SL.dockWidth, keysX = dockX - 4 - SL.keysWidth, drawAllX = keysX - 4 - SL.drawAllWidth;
+    L.button(g, closeX, 4, SL.closeWidth, 12, L.t('closeButton'));
+    L.rule(g, 0, T.headerHeight - 1, w);
+    sidebar(g, 'nav.shapes', footerTop);
+    L.label(g, drawAllX, 6, SL.drawAllWidth - W.switchWidth - 4, L.t('shape.drawAll'), { color: 'dim', align: 'right' });
+    L.switch(g, drawAllX + SL.drawAllWidth - W.switchWidth, 6, true);
+    L.label(g, keysX, 6, SL.keysWidth, L.t('shape.keys'), { color: 'accent', align: 'center' });
+    L.fill(g, keysX + 6, 15, SL.keysWidth - 12, 1, 'accent', .5);
+    L.button(g, dockX, 4, SL.dockWidth, 12, L.t('shape.dock'));
+    const tableWidth = w - T.sidebarWidth, detailWidth = Math.min(280, Math.max(190, tableWidth * .5)), listLeft = T.sidebarWidth, listWidth = tableWidth - detailWidth;
+    const detailLeft = listLeft + listWidth, bodyTop = T.headerHeight, theadTop = bodyTop + SL.toolbarHeight, rowsTop = theadTop + SL.theadHeight;
+    // List pane.
+    L.button(g, listLeft + pad, bodyTop + 2, 86, 12, L.t('shape.new'), { kind: 'primary' });
+    L.fill(g, listLeft, theadTop - 1, listWidth, 1, 'white', .14);
+    const lines = (o.groups || []).reduce((n, k) => n + (k.heading ? 1 : 0) + (k.open ? k.items.length : 0), 0), listVisible = Math.floor((footerTop - rowsTop - 2) / rowH);
+    const listMax = Math.max(0, lines - listVisible), listFirst = Math.min(listMax, o.listFirst || 0), span = listWidth - (listMax ? 5 : 0);
+    const c = { markX: listLeft + pad, nameX: listLeft + pad + 14, shownX: listLeft + span - pad - W.switchWidth - 2 };
+    const far = c.shownX - 4 - 52 - c.nameX < 48 ? 0 : 48; // ListColumns.h: no distance where the name would get too short
+    c.distanceX = far ? c.shownX - 4 - far : c.shownX;
+    const nameEnd = c.distanceX - 4, shownText = L.t('shape.columnShown'), shownW = Math.max(W.switchWidth + 12, L.textWidth(shownText));
+    const shownHead = Math.min(c.shownX + W.switchWidth / 2 - shownW / 2, listLeft + span - 2 - shownW);
+    L.label(g, c.nameX, theadTop + 2, nameEnd - c.nameX, L.t('shape.columnName'), { color: 'faint' });
+    L.label(g, c.distanceX, theadTop + 2, Math.min(far, shownHead - 4 - c.distanceX), far ? L.t('waypoint.columnDistance') : '', { color: 'faint', align: 'right' });
+    L.label(g, shownHead, theadTop + 2, shownW, shownText, { color: 'faint', align: 'center' });
+    L.fill(g, listLeft, rowsTop - 1, listWidth, 1, 'white', .14);
+    let line = -listFirst;
+    const visible = () => line >= 0 && line < listVisible;
+    for (const k of o.groups || []) {
+      if (k.heading) {
+        const y = rowsTop + line * rowH, off = k.on === false;
+        if (visible()) {
+          L.fill(g, listLeft + 1, y + rowH - 1, span - 2, 1, 'white', .14);
+          L.chevron(g, c.markX + 1, y + 5, k.open, off ? 'faint' : 'dim');
+          L.label(g, c.markX + 10, y + 3, 180, k.heading, { color: off ? 'faint' : 'text' });
+          L.label(g, c.markX + 14 + L.textWidth(k.heading), y + 3, 30, String(k.count), { color: 'faint' });
+          L.hot(g, listLeft + 1, y, c.shownX - listLeft - 3, rowH, k.press);
+          if (k.on !== undefined) { L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, k.on); L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, k.toggle); }
+        }
+        line++;
+        if (!k.open) continue;
+      }
+      const step = k.heading ? 4 : 0;
+      for (const m of k.items) {
+        const y = rowsTop + line * rowH, faint = k.on === false || !!k.aside, asideEnd = listLeft + span - pad - 2, asideX = asideEnd - (k.aside ? Math.min(76, L.textWidth(k.aside(m)) + 1) : 0);
+        if (!visible()) { line++; continue; }
+        if (line++ % 2) L.fill(g, listLeft + 1, y, span - 2, rowH, 'white', .025);
+        L.rowBackground(g, listLeft + 1, y, span - 2, rowH, m === o.selected, false);
+        L.shapeGlyph(g, c.markX + step, y + 2, m, { alpha: m.visible && !faint ? 1 : .4 });
+        L.label(g, c.nameX + step, y + 3, (k.aside ? asideX - 4 : nameEnd) - c.nameX - step, L.pick(m.name), { color: faint ? 'faint' : 'text' });
+        if (k.aside) {
+          L.label(g, asideX, y + 3, asideEnd - asideX, k.aside(m), { color: 'faint', align: 'right' });
+          L.hot(g, listLeft + 1, y, span - 2, rowH, press.row && (() => press.row(m)));
+          continue;
+        }
+        L.label(g, c.distanceX, y + 3, far, !far ? '' : m.follow ? '-' : L.t('waypoint.meters', m.dist), { color: 'dim', align: 'right' });
+        L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, m.visible);
+        L.hot(g, listLeft + 1, y, c.shownX - listLeft - 3, rowH, press.row && (() => press.row(m)));
+        L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, press.shown && (() => press.shown(m)));
+      }
+    }
+    if (!lines) L.wrap(L.t('shape.empty'), listWidth - 2 * pad, 3).forEach((t, i) => L.label(g, listLeft + pad, rowsTop + 3 + i * 10, listWidth - 2 * pad, t, { color: 'faint' }));
+    if (listMax) {
+      const track = listVisible * rowH, thumb = Math.max(8, track * listVisible / lines);
+      L.scrollbar(g, listLeft + listWidth - 3, rowsTop, track, rowsTop + (track - thumb) * listFirst / listMax, thumb);
+    }
+    L.fill(g, detailLeft - 1, bodyTop, 1, footerTop - bodyTop, 'white', .14);
+    // Editor pane.
+    const m = o.selected, dx = detailLeft + pad, dw = detailWidth - 2 * pad, nameY = bodyTop + 4, previewY = nameY + rowH + 4, size = SL.previewSize;
+    const buttons = (m && o.actions && o.actions(m, dw)) || { rows: [[{ text: L.t('shape.duplicateShort'), w: SL.actionWidth }, { text: L.t('shape.delete'), w: SL.deleteWidth, right: true, kind: 'danger' }]] };
+    const actionsY = footerTop - SL.actionsHeight - 2 - (buttons.rows.length - 1) * 14, fieldsTop = previewY + size + 4, fit = Math.max(0, Math.floor((actionsY - 2 - fieldsTop) / rowH));
+    const stepW = Math.min(118, dw - 70), stepX = detailLeft + detailWidth - pad - stepW, swX = stepX + stepW - W.switchWidth;
+    let fieldMax = 0;
+    if (!m) L.wrap(L.t(lines ? 'shape.selectHint' : 'shape.empty'), dw, 3).forEach((t, i) => L.label(g, dx, bodyTop + 6 + i * 10, dw, t, { color: 'faint' }));
+    else {
+      L.field(g, dx, nameY, dw, rowH - 1);
+      L.shapeGlyph(g, dx + 3, nameY + 1.5, m, { fades: [] });
+      L.label(g, dx + 17, nameY + 2, dw - 20, L.pick(m.name));
+      L.fill(g, dx, previewY, size, size, 'shade', .35);
+      L.frame(g, dx, previewY, size, size, 'white', .14);
+      const cells = shapeCells(m), us = cells.map((q) => q[0]), vs = cells.map((q) => q[1]), u0 = Math.min(...us), v0 = Math.min(...vs), spanU = Math.max(...us) - u0 + 1, spanV = Math.max(...vs) - v0 + 1;
+      const s = Math.min((size - 4) / spanU, (size - 4) / spanV), ox = dx + (size - spanU * s) / 2 - u0 * s, oy = previewY + (size - spanV * s) / 2 - v0 * s;
+      for (const [u, v] of cells) L.fill(g, ox + u * s, oy + v * s, Math.max(1, s), Math.max(1, s), shapeColors[m.color], .9);
+      L.fill(g, ox, oy, Math.max(1, s), Math.max(1, s), 'accent');
+      const ix = dx + size + 8, iw = dw - size - 8;
+      L.label(g, ix, previewY + 1, iw, L.t(`shape.${shapeNames[m.type]}Name`));
+      L.label(g, ix, previewY + 12, iw, L.t('shape.cellCount', cells.length), { color: 'dim' });
+      L.label(g, ix, previewY + 22, iw, L.t('shape.distance', m.dist), { color: 'dim' });
+      if (m.height > 1) L.stepper(g, ix, previewY + 31, 64, rowH - 2, L.t('shape.layer', '+0'), { numeric: true });
+      const note = o.note && o.note(m);
+      L.label(g, ix, previewY + 45, iw, note || L.wrap(L.t('shape.previewHint'), iw, 1)[0], { color: 'faint' });
+      if (o.detail) o.detail(g, { dx, dw, fieldsTop, stepX, stepW });
+      else {
+        const blocks = (n) => L.t('shape.blocks', n), group = (key) => [null, L.t('shape.group.' + key)], field = (id, key, value) => [id, L.t('shape.field.' + key), value];
+        const rows = [group('shape'), ...(m.type === 9
+          ? [field('width', 'width', blocks(m.width)), field('depth', 'depth', blocks(m.depth)), field('spacing', 'spacing', blocks(m.spacing)), field('orientation', 'orientation', L.t('shape.plane.xz'))]
+          : [field('radius', 'radius', blocks(m.radius)), ...([1, 3].includes(m.type) ? [field('height', 'height', blocks(m.height))] : []), field('snap', 'snap', L.t('shape.blockCenter')), field('axis', 'axis', 'Y')]),
+        group('position'), ['x', 'X', m.x], ['y', 'Y', m.y], ['z', 'Z', m.z], field('reference', 'reference', L.t('shape.ref.standing')), field('move', 'moveHere'), field('follow', 'follow'),
+        group('display'), field('visible', 'visible'), field('style', 'style', L.t('shape.style.' + (m.lines ? 'line' : 'face'))), field('color', 'color')];
+        const held = (o.held && o.held(m)) || [], numeric = ['width', 'depth', 'spacing', 'radius', 'height', 'x', 'y', 'z'];
+        fieldMax = Math.max(0, rows.length - fit);
+        const first = Math.min(fieldMax, o.fieldFirst || 0);
+        rows.slice(first, first + fit).forEach(([id, name, value], i) => {
+          const y = fieldsTop + i * rowH, off = held.includes(id), change = press.field && !off ? (d) => () => press.field(m, id, d) : null;
+          if (!id) { L.label(g, dx, y + 4, dw, name, { color: 'faint' }); return; }
+          const p = off ? L.group(g) : g, sw = id === 'visible' || id === 'follow';
+          if (off) p.style.opacity = .45;
+          L.label(p, dx, y + 3, (sw ? swX : stepX) - dx - 4, name, { color: 'dim' });
+          if (sw) { L.switch(p, swX, y + (rowH - W.switchHeight) / 2, !!m[id]); L.hot(g, dx, y, dw, rowH, change && change(1)); }
+          else if (id === 'move') { L.button(p, stepX, y + 1, stepW, rowH - 2, name); L.hot(g, stepX, y + 1, stepW, rowH - 2, change && change(1)); }
+          else if (id === 'color') {
+            const sq = Math.min(11, Math.max(6, (stepW - 6) / 4)), top = y + (rowH - sq) / 2;
+            shapeColors.forEach((color, k) => {
+              const sx = stepX + k * (sq + 2);
+              if (k === m.color) L.frame(p, sx - 2, top - 2, sq + 4, sq + 4, 'white');
+              L.fill(p, sx, top, sq, sq, color);
+              L.frame(p, sx, top, sq, sq, 'shade', .6);
+              L.hot(g, sx - 1, y, sq + 2, rowH, press.field && (() => press.field(m, 'color', k - m.color)));
+            });
+          } else {
+            L.stepper(p, stepX, y + 1, stepW, rowH - 2, id === 'x' || id === 'y' || id === 'z' ? value.toFixed(m.type === 9 ? 0 : 3) : String(value), { numeric: numeric.includes(id) });
+            if (change) { L.hot(g, stepX, y + 1, stepW / 2, rowH - 2, change(-1)); L.hot(g, stepX + stepW / 2, y + 1, stepW / 2, rowH - 2, change(1)); }
+          }
+        });
+      }
+      L.fill(g, detailLeft, actionsY - 2, detailWidth, 1, 'white', .14);
+      buttons.rows.forEach((row, r) => {
+        let x = dx;
+        for (const b of row) {
+          const bx = b.right ? detailLeft + detailWidth - pad - b.w : x;
+          L.button(g, bx, actionsY + 2 + r * 14, b.w, 12, b.text, { kind: b.kind, disabled: b.disabled });
+          if (!b.disabled) L.hot(g, bx, actionsY + 2 + r * 14, b.w, 12, b.press);
+          x += b.w + 4;
+        }
+      });
+    }
+    g.addEventListener('wheel', (e) => {
+      if (!press.scroll) return;
+      const over = e.clientX - g.getBoundingClientRect().left, unit = stage.getBoundingClientRect().width / stage.size.width, list = over < detailLeft * unit;
+      const [from, max] = list ? [listFirst, listMax] : [Math.min(fieldMax, o.fieldFirst || 0), fieldMax];
+      if (!max) return;
+      e.preventDefault();
+      press.scroll(list ? 'list' : 'field', Math.max(0, Math.min(max, from + Math.sign(e.deltaY))));
+    }, { passive: false });
+    L.rule(g, 0, footerTop, w);
+    const text = o.footer ?? (m ? `${L.pick(m.name)}: ` + L.t(m.visible ? 'shape.shownState' : 'shape.hiddenState') : L.t(lines ? 'shape.selectHint' : 'shape.empty'));
+    L.wrap(text, w - 2 * T.pad, 2).forEach((t, i) => L.label(g, T.pad, footerTop + 3 + i * 12, w - 2 * T.pad, t));
+    L.label(g, T.pad, footerTop + 30, w - 2 * T.pad, L.t('shape.hint'), { color: 'faint' });
   };
   // waypointPrompt(stage, {name, where, color, temporary}): the add prompt (SettingsScreen.cpp renderPrompt).
   //   share (a proposal, L-502): {text, on, press}, a switch row under Temporary's; noTemporary: that row is faint.
