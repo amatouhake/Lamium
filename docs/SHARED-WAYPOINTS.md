@@ -4,7 +4,7 @@ Where Lamium's server side offers it ([SERVER.md](SERVER.md); maintainer 2026-12
 a waypoint is kept in one of two places: "Mine", or "Shared", one copy on the
 server that everyone there sees and may change.
 
-**Status: built (2026-12-29), not seen in game yet** ([VALIDATION.md](VALIDATION.md)).
+**Status: built and seen in single player (2026-12-29), not with a second player** ([VALIDATION.md](VALIDATION.md)).
 
 ## Product
 

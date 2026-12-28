@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shared waypoints in single player (2026-12-29)
+
+L-502, build `61189653` of main (DLL SHA-256
+`f89c66dbf7eae53ee3089b120dcb46e513cfc5c9cccc8dad83fda767f1acb290`), no
+options, 1.26.60.05 Dev, the maintainer, all four items of the checklist:
+- Seen: "Share" moves one's own under the heading "Shared"; the faint larger
+  diamond behind the mark in the lists, on both maps and in the world.
+- Seen: the switch in the heading "Shared" hides them on both maps and in the
+  world, and brings them back; the world map's lists, "All" too, have the headings.
+- Seen: deleting (two presses), "Recently deleted", "Put back"; shared ones
+  still there after entering the world again.
+- Seen: the add prompt's "Share"; one's own added, edited and deleted as before.
+- Remarks: share everything, temporary ones too?; the Waypoints screen's
+  headings would read better in white, as on the world map; headings that come
+  and go bother a little; the button placement as a whole is to be looked at.
+- Not seen: a dedicated server, a second player, `/lamium waypoints`.
+
 ## TPS and MSPT shown (2026-12-28)
 
 L-505, build `c0f90a86` of main (DLL SHA-256
