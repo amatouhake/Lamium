@@ -7,7 +7,7 @@ everyone there sees and may change. What is the same for both, the words, the
 headings with their switches, "Recently deleted", the glow, how a change is sent,
 is in [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md); this is what differs.
 
-**Status: built (2026-12-29), not seen in game** ([VALIDATION.md](VALIDATION.md)).
+**Status: built and seen in single player (2026-12-29), not with a second player** ([VALIDATION.md](VALIDATION.md)).
 
 ## Product
 

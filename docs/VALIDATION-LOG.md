@@ -12,6 +12,23 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shared shapes in single player (2026-12-29)
+
+L-507, build `ba1c7e52` of main (DLL SHA-256
+`a1a83bb88b83f67b6c13cb2a3eae59455c692244dce38e23ae6f7f9dfe74194a`), no
+options, 1.26.60.05 Dev, the maintainer, all four items of the checklist, no remarks:
+- Seen: "Share" moves one's own under the heading "Shared" with a glowing glyph;
+  "Copy to mine", deleting, and putting back from "Recently deleted".
+- Seen: "Share" faint with the reason on a shape that follows the player; "Follow
+  the player" faint and not pressable on a shared one.
+- Seen: the world map's All with one heading for each kind, shared and own mixed;
+  "Shared" and "Mine" with switches in the list of shapes, a side switched off gone
+  from both maps and the world.
+- Seen: shared shapes still there after entering the world again; shared waypoints
+  as before.
+- Not seen: one too large to draw beside one's own, deleting for good,
+  `/lamium shapes`, a dedicated server, a second player.
+
 ## Shared waypoints reworked, in single player (2026-12-29)
 
 L-502, build `84f5a3c0` of main (DLL SHA-256
