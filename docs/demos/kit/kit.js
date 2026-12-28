@@ -454,7 +454,8 @@
   // ---- World map body (WorldMap.cpp): the map area, the bottom bar, the notice box ----
   // worldMapTerrain(p, x, y, w, h, {cx, cz, scale, explored(wx, wz), marks}) -> {toScreen(wx, wz), toWorld(sx, sy)}
   //   Placeholder terrain (the minimap's field and colors); where `explored` says no, mapGround: the world map
-  //   where nothing is recorded. scale: GUI units per block (1/256 to 16 on the real map). `transparent`:
+  //   where nothing is recorded. scale: GUI units per block (1/256 to 16 on the real map). `look(wx, wz)`: 'faint'
+  //   or 'pack' (another resource pack's tone), proposals of L-508. `transparent`:
   //   unexplored left see-through over a checker (a saved PNG's empty pixels shown as an image viewer would).
   L.worldMapTerrain = (p, x, y, w, h, o = {}) => {
     const cx = o.cx ?? 0, cz = o.cz ?? 0, scale = o.scale ?? 1, res = 2, spread = Math.max(1, 1 / (scale * 4)); // far out, wider features
@@ -473,8 +474,11 @@
         c = o.transparent ? ((Math.floor(i / (4 * res)) + Math.floor(j / (4 * res))) % 2 ? light : dark) : ground;
       } else {
         const hgt = field2(wx, wz), shade = (field2(wx - spread, wz - spread) - hgt) * 6;
-        const base = hgt < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55) : grass.map((v, k) => v * (.38 + hgt * .12) + ground[k] * (.62 - hgt * .12));
+        const look = o.look?.(wx, wz), pack = look === 'pack';
+        const base = pack ? (hgt < -.55 ? water.map((v, k) => v * .7 + light[k] * .2) : grass.map((v, k) => v * (.3 + hgt * .1) + light[k] * .3))
+          : hgt < -.55 ? water.map((v, k) => v * .45 + ground[k] * .55) : grass.map((v, k) => v * (.38 + hgt * .12) + ground[k] * (.62 - hgt * .12));
         c = base.map((v) => Math.max(0, Math.min(255, v * (1 - shade))));
+        if (look === 'faint') c = c.map((v, k) => v * .5 + ground[k] * .5);
       }
       const o4 = (j * canvas.width + i) * 4;
       img.data[o4] = c[0]; img.data[o4 + 1] = c[1]; img.data[o4 + 2] = c[2]; img.data[o4 + 3] = 255;
@@ -484,7 +488,7 @@
   };
   // drawBars' bottom bar (bottomHeight 13): the place under the pointer on the left, the hint at 0.75 before
   // the Record switch, the scale bar (WorldMapView.h scaleBarBlocks, at least 30 units) on the right.
-  L.worldMapBottom = (p, width, height, { where = '', hint = L.t('worldMap.hint'), scale = 1, recording = true, settings = null } = {}) => {
+  L.worldMapBottom = (p, width, height, { where = '', hint = L.t('worldMap.hint'), scale = 1, recording = true, settings = null, share = null } = {}) => {
     const top = height - 13, textY = top + 1 + (L.langCode() === 'ja' ? 0 : 1);
     L.fill(p, 0, top, width, 13, 'panel', S.opacity.floating);
     L.fill(p, 0, top, width, 1, 'white', .14);
@@ -500,23 +504,58 @@
     }
     L.label(p, recordX, textY, recordTextW + 2, recordText, { color: recording ? 'dim' : 'warning' });
     L.switch(p, recordX + recordTextW + 4, top + 1 + (12 - W.switchHeight) / 2, recording);
+    let leftX = recordX;
+    if (share) { // a proposal, L-508: {text, on, press} left of Record
+      const tw = L.textWidth(share.text), w = tw + 4 + W.switchWidth;
+      leftX = recordX - 10 - w;
+      L.label(p, leftX, textY, tw + 2, share.text, { color: 'dim' });
+      L.switch(p, leftX + tw + 4, top + 1 + (12 - W.switchHeight) / 2, share.on);
+      if (share.press) L.hot(p, leftX, top, w, 13, share.press);
+    }
     const whereW = where ? L.textWidth(where) : 0;
-    L.label(p, 4, textY, Math.max(1, Math.min(whereW + 2, recordX - 12)), where, { color: 'dim' });
+    L.label(p, 4, textY, Math.max(1, Math.min(whereW + 2, leftX - 12)), where, { color: 'dim' });
     const hintW = L.textWidth(hint) * .75;
-    if (recordX - 10 - hintW >= 4 + whereW + 10) L.labelScaled(p, recordX - 10 - hintW, top + 3, hintW + 2, hint, .75, { color: 'faint', shadow: false });
+    if (leftX - 10 - hintW >= 4 + whereW + 10) L.labelScaled(p, leftX - 10 - hintW, top + 3, hintW + 2, hint, .75, { color: 'faint', shadow: false });
+    return { leftX, top };
+  };
+  // worldMapAsk(p, right, bottom, {lines, check: {text, on, press}, buttons: [{text, kind, press}]}): a floating
+  // plate above the bottom bar's switches that asks once (a proposal, L-508).
+  L.worldMapAsk = (p, right, bottom, { lines = [], check = null, buttons = [] } = {}) => {
+    const pad = 6, bw = buttons.map((b) => L.textWidth(b.text) + 10), checkW = check ? L.textWidth(check.text) + 8 + W.switchWidth : 0;
+    const w = Math.max(...lines.map(L.textWidth), checkW, bw.reduce((a, v) => a + v + 3, -3)) + 2 * pad;
+    const h = 2 * pad + lines.length * 11 + (check ? 16 : 0) + 15, x = Math.max(3, right - w), y = bottom - h;
+    L.fill(p, x, y, w, h, 'panel', S.opacity.floating);
+    L.frame(p, x, y, w, h, 'keyEdge');
+    lines.forEach((t, i) => L.label(p, x + pad, y + pad + i * 11, w - 2 * pad, t, { color: i ? 'dim' : 'text' }));
+    let cy = y + pad + lines.length * 11;
+    if (check) {
+      L.label(p, x + pad, cy + 3, w - 2 * pad - W.switchWidth - 4, check.text);
+      L.switch(p, x + w - pad - W.switchWidth, cy + 2, check.on);
+      if (check.press) L.hot(p, x + pad, cy, w - 2 * pad, 14, check.press);
+      cy += 16;
+    }
+    let bx = x + pad;
+    buttons.forEach((b, i) => {
+      L.button(p, bx, cy + 3, bw[i], 12, b.text, { kind: b.kind || 'plain' });
+      if (b.press) L.hot(p, bx, cy + 3, bw[i], 12, b.press);
+      bx += bw[i] + 3;
+    });
+    return { x, y, w, h };
   };
   // worldMapInfo(p, bar, {link}): WorldMap.cpp drawInfoPanel under the Information button of the bar
   // worldMapBar returned. link: a last row to the settings (a proposal, L-487).
-  L.worldMapInfo = (p, bar, { link = null } = {}) => {
-    const w = 160, rowH = 16, rows = ['feature.slimeChunks', 'feature.radar'], linkH = link ? rowH + 1 : 0, h = rows.length * rowH + 2 + linkH;
+  // extra: rows above them (a proposal, L-508), {text, on, press}.
+  L.worldMapInfo = (p, bar, { link = null, extra = [] } = {}) => {
+    const w = 160, rowH = 16, rows = [...extra, ...['feature.slimeChunks', 'feature.radar'].map((key) => ({ text: L.t(key), on: false }))], linkH = link ? rowH + 1 : 0, h = rows.length * rowH + 2 + linkH;
     const x = Math.min(Math.max(bar.info.x, 3), p.size.width - 3 - w), y = bar.info.y + bar.info.h + 1 > bar.top + 1 ? bar.info.y + bar.info.h + 1 : bar.top + 1;
     L.fill(p, x, y, w, h, 'panel', S.opacity.floating);
     L.frame(p, x, y, w, h, 'keyEdge');
-    rows.forEach((key, i) => {
+    rows.forEach((row, i) => {
       const ry = y + 1 + i * rowH;
       L.fill(p, x + 5, ry + rowH / 2 - 1, 3, 3, 'text');
-      L.label(p, x + 17, ry + 4, w - 60, L.t(key));
-      L.switch(p, x + w - 5 - W.switchWidth, ry + (rowH - W.switchHeight) / 2, false);
+      L.label(p, x + 17, ry + 4, w - 60, row.text);
+      L.switch(p, x + w - 5 - W.switchWidth, ry + (rowH - W.switchHeight) / 2, row.on);
+      if (row.press) L.hot(p, x, ry, w, rowH, row.press);
     });
     if (link) {
       L.rule(p, x + 1, y + 1 + rows.length * rowH, w - 2);

@@ -9,6 +9,7 @@ Text in the demos is Japanese because they were reviewed in Japanese.
 
 | Demo | Status | Notes |
 |---|---|---|
+| [map-sharing.html](map-sharing.html) | Proposed (2026-12-29) | L-508: the recorded map shared through the server side: today, the shared part looking the same or fainter; turning sharing on and off; sharing one area; colors against blocks with two resource packs. |
 | [shape-sharing.html](shape-sharing.html) | Decided (2026-12-29); built | L-507: the Shapes screen with shared shapes: today, and with the "Shared", "Mine" and "Recently deleted" headings; the buttons on a wide and a narrow screen; following shapes; without Lamium Server. |
 | [map-list-headings.html](map-list-headings.html) | Decided (2026-12-29): one heading for each kind under All, mixed, nearest first; built | L-506, L-507: the world map's list once waypoints, schematics and shapes can all be shared: today, one heading for each kind under All with "Shared" and "Mine" in a kind's own list, and both under All (six headings); nearest first mixed, or shared first. |
 | [schematic-sharing.html](schematic-sharing.html) | Decided (2026-12-29): the placement is shared, position locked at first, shown at once; the map's headings in map-list-headings; built | L-506: a schematic placement shared through the server side: the Placed tab with "Shared / Mine / Recently deleted" and the world map beside today's, to be pressed; a position lock or none, another player's shown at once or arriving hidden, one or two headings on the map, a file still arriving. |

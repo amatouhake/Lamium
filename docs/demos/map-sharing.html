@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Sharing</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+<style>
+/* A full screen is drawn one above the other, so its text stays readable. */
+.lk-compare { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>地図の共有</h1>
+    <p class="lk-lede">自分が歩いて記録した地図を、サーバーの全員と 1 つに合わせます。下の帯の「共有」、上の「情報」、出てくる箱のボタンは実際に押せます。地形は見本です。</p>
+    <p class="lk-meta">L-508 · 2026-12-29 案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <div class="lk-box"><b>確認したいこと</b>
+    <ol>
+      <li><b>共有のしかた</b>: 下の帯の「共有」をオンにしている間、記録したものを送り続ける（おすすめ）。最初はオフで、ワールドやサーバーごとに覚えます。範囲を選んで共有するボタンも付けますか？</li>
+      <li><b>これまでの記録</b>: オンにしたときに、前の記録も送るかを聞く（おすすめ）。送るほうを最初の選択にしてよいですか？</li>
+      <li><b>やめたとき</b>: 共有した分を残すか消すかを聞く（おすすめ）。</li>
+      <li><b>見え方</b>: 共有の地図も自分の地図と同じ見た目（おすすめ）か、薄くするか。</li>
+      <li><b>洞窟とネザー</b>: 記録した層はすべて送る（おすすめ）か、地表だけにするか。</li>
+      <li><b>色かブロックか</b>: 今の記録のまま色で送る（おすすめ）か、先に保存形式をブロックに変えるか。変えると、これまでの記録は共有できません。</li>
+    </ol>
+  </div>
+</main>
+<script>
+const T = Object.fromEntries(Object.entries({
+  share: ['Share', '共有', '共享', '共享'],
+  sharedMap: ['Shared map', '共有の地図', '共享的地图', '共享的地圖'],
+  by: ['Alex, 3 days ago', 'Alex・3日前', 'Alex，3 天前', 'Alex，3 天前'],
+  askOn: ['Share your map with everyone here?', '自分の地図をここの全員と共有しますか？', '与这里的所有人共享你的地图？', '要與這裡的所有人共享你的地圖嗎？'],
+  askOnNote: ['They will see where you have been.', '行ったことのある場所が、ほかの人に分かります。', '其他人会知道你去过的地方。', '其他人會知道你去過的地方。'],
+  before: ['What I recorded before too', 'これまでの記録も共有する', '也共享以前的记录', '也共享以前的記錄'],
+  start: ['Share', '共有する', '共享', '共享'],
+  cancel: ['Cancel', 'やめる', '取消', '取消'],
+  goOn: ['Go on sharing', '共有を続ける', '继续共享', '繼續共享'],
+  askOff: ['Stop sharing your map', '地図の共有をやめます', '停止共享你的地图', '停止共享你的地圖'],
+  askOffNote: ['Your own map stays either way.', '自分の地図は、どちらでも残ります。', '无论如何，你自己的地图都会保留。', '無論如何，你自己的地圖都會保留。'],
+  keep: ['Leave what I shared', '共有した分は残す', '保留已共享的部分', '保留已共享的部分'],
+  remove: ['Remove what I shared', '共有した分も消す', '删除已共享的部分', '刪除已共享的部分'],
+  shareArea: ['Share this area', 'この範囲を共有', '共享此区域', '共享此區域'],
+}).map(([k, v]) => [k, Lamium.text(v)]));
+const t = (k) => Lamium.pick(T[k]);
+const W = 640, H = 360, SCALE = .5;
+const SCENES = { view: '見る', on: '共有を始める', off: '共有をやめる', area: '範囲だけ共有', pack: '色かブロックか' };
+// Own ground around the player, Alex's to the east; they overlap in the middle.
+const wave = (v, by, len) => by * Math.sin(v / len);
+const mine = (x, z) => Math.hypot(x + 230, z * 1.25) < 290 + wave(x - z, 26, 40);
+const alex = (x, z) => Math.hypot(x - 270, (z + 20) * 1.2) < 300 + wave(x + z, 24, 46);
+const state = { scene: 'view', sharing: true, before: true, shown: true, info: false, ask: null };
+function enter(scene) {
+  Object.assign(state, { scene, sharing: scene !== 'on' && scene !== 'area', before: true, shown: true, info: scene === 'view', ask: scene === 'on' || scene === 'off' ? scene : null });
+}
+const act = (f) => () => { f(); draw(); };
+function map(stage, { shared = true, look, controls = shared } = {}) {
+  const showShared = shared && state.shown;
+  const m = Lamium.worldMapTerrain(stage, 0, 0, W, H, { cx: 0, cz: 0, scale: SCALE, explored: (x, z) => mine(x, z) || (showShared && alex(x, z)),
+    look: look && ((x, z) => (!mine(x, z) ? look : null)) });
+  const bar = Lamium.worldMapBar(stage, W, { dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }, { text: Lamium.t('worldMap.nether') }, { text: Lamium.t('worldMap.end') }], terrain: Lamium.t('worldMap.surface') });
+  const bottom = Lamium.worldMapBottom(stage, W, H, { where: 'X 312  Y 71  Z -40' + (showShared ? '  ' + t('by') : ''), scale: SCALE,
+    share: controls ? { text: t('share'), on: state.sharing, press: act(() => { state.ask = state.ask ? null : state.sharing ? 'off' : 'on'; }) } : null });
+  if (controls) {
+    Lamium.hot(stage, bar.info.x, bar.info.y, bar.info.w, bar.info.h, act(() => { state.info = !state.info; }));
+    if (state.info) Lamium.worldMapInfo(stage, bar, { extra: [{ text: t('sharedMap'), on: state.shown, press: act(() => { state.shown = !state.shown; }) }] });
+    if (state.ask) ask(stage, bottom);
+  }
+  return { ...m, bar, bottom };
+}
+function ask(stage, bottom) {
+  const done = (sharing) => act(() => { state.sharing = sharing; state.ask = null; });
+  const right = W - 4, y = bottom.top - 3;
+  if (state.ask === 'on') Lamium.worldMapAsk(stage, right, y, { lines: [t('askOn'), t('askOnNote')],
+    check: { text: t('before'), on: state.before, press: act(() => { state.before = !state.before; }) },
+    buttons: [{ text: t('start'), kind: 'primary', press: done(true) }, { text: t('cancel'), press: done(false) }] });
+  else Lamium.worldMapAsk(stage, right, y, { lines: [t('askOff'), t('askOffNote')],
+    buttons: [{ text: t('keep'), press: done(false) }, { text: t('remove'), kind: 'danger', press: done(false) }, { text: t('goOn'), press: done(true) }] });
+}
+function areaScreen(stage, shared = true) {
+  const m = map(stage, { shared }), a = m.toScreen(-380, -120), b = m.toScreen(-120, 90);
+  Lamium.worldMapArea(stage, a.x, a.y, b.x, b.y, { lines: [Lamium.t('worldMap.areaSize', 260, 210)], top: m.bar.top, bottom: H - 13,
+    buttons: [{ text: Lamium.t('worldMap.saveImage') }, ...(shared ? [{ text: t('shareArea') }] : [])] });
+}
+const today = { kind: 'today', title: '今', width: W, height: H, draw: (s) => map(s, { shared: false }), note: '自分が記録した所だけが見えます。' };
+const proposal = (title, drawing, note) => ({ kind: 'proposal', title, width: W, height: H, draw: drawing, note });
+const CASES = {
+  view: () => [today,
+    proposal('共有の地図も同じ見た目（おすすめ）', (s) => map(s), '右側は Alex が記録した所です。誰がいつ記録したかは、指している場所の座標の右に出ます。「情報」の「共有の地図」で隠せます。自分の記録がある所は、自分の地図が上に出ます。'),
+    proposal('共有の地図を薄くする', (s) => map(s, { look: 'faint' }), '自分が行った所との境目が分かりますが、地形は見づらくなります。')],
+  on: () => [today, proposal('「共有」をオンにしたとき', (s) => map(s), '一度だけ聞きます。オンの間は、歩いて記録した所がそのまま共有されます。')],
+  off: () => [today, proposal('「共有」をオフにしたとき', (s) => map(s), 'オフにしても、ほかの人が共有した地図は見えたままです。')],
+  area: () => [{ ...today, draw: (s) => areaScreen(s, false), note: '選んだ範囲は画像で保存できます。' }, proposal('範囲を選んで共有する', (s) => areaScreen(s), 'Shift を押しながらドラッグして選ぶ、今の範囲選択にボタンを足します。「共有」がオフでも使え、選んだ所だけを 1 回送ります。')],
+  pack: () => [today,
+    proposal('色で送る（おすすめ）', (s) => map(s, { look: 'pack' }), 'Alex だけが別のリソースパックを使っている例です。色味の違う所ができますが、これまでの記録をすべて共有できます。同じリソースパックなら違いは出ません。'),
+    proposal('ブロックで送り、見る人が色を付ける', (s) => map(s), '全員が自分のリソースパックの色で見られます。ただし、これまでの記録はブロックに直せないので、行った所をもう一度回る必要があります。')],
+};
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '場面', Object.entries(SCENES), state.scene, (v) => { enter(v); draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+const draw = () => Lamium.page.compare(document.getElementById('view'), CASES[state.scene]());
+enter('view');
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
