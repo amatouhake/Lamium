@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schematic Sharing</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+<style>
+/* A full screen is drawn one above the other, so its text stays readable. */
+.lk-compare { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>設計図の共有</h1>
+    <p class="lk-lede">上が今の Lamium、下が案です。はじめは推奨の組み合わせで、ボタンで切り替えられます。画面は実際に押せます。</p>
+    <p class="lk-meta">L-506 · 2026-12-29 提案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <div class="lk-box"><b>使い方の流れ</b>
+    <ol>
+      <li>これまでどおり「ファイル」タブから置き、位置と向きを合わせます。</li>
+      <li>「配置」タブで「共有する」を押すと、配置が「共有」に移ります。ファイルは自動で全員に届きます。</li>
+      <li>ほかの人の画面にも同じ場所に設計図が出ます。表示、層、余計なブロック、照合の無視は一人ひとり別です。</li>
+      <li>一部を変えて試したい人やファイルだけ欲しい人は「自分用にコピー」を押します。ファイルも自分のフォルダに入ります。</li>
+    </ol>
+  </div>
+  <div class="lk-box"><b>確認したいこと</b>
+    <ol>
+      <li><b>共有の配置を動かす操作</b>: 推奨は「位置を固定」をはじめからオンにする形です。選択中の配置は Alt + ホイールの初期設定で動くので、固定がないと、うっかり全員の設計図をずらします。固定は自分の操作だけに効きます。</li>
+      <li><b>ほかの人が共有したとき</b>: 推奨はすぐ表示です（ウェイポイントと同じ）。もう一方は、非表示で届いてお知らせを出す形です。設計図は目印より大きく視界をふさぎます。</li>
+      <li><b>ワールドマップの一覧</b>: 推奨は見出し 1 つで、共有を先に並べる形です。分けると「すべて」の見出しは 5 つになります。</li>
+      <li><b>共有するもの</b>: 配置（場所と向きとファイルの組）でよいか。ファイルだけの共有も別に欲しいか。</li>
+    </ol>
+  </div>
+</main>
+<script>
+const T4 = Lamium.text, P = Lamium.pick, ME = 'Steve', AT = { x: 0, y: 64, z: 0 };
+const LOCK = T4(['Lock position', '位置を固定', '锁定位置', '鎖定位置']);
+const LOCK_HINT = T4(['Position locked. Turn "Lock position" off to move it; it moves for everyone.', '位置を固定しています。動かすには「位置を固定」をオフにします。動かすと全員の画面で動きます。', '位置已锁定。关闭“锁定位置”后可移动，移动会对所有人生效。', '位置已鎖定。關閉「鎖定位置」後可移動，移動會對所有人生效。']);
+const FREE_HINT = T4(['Shared: moving or turning it changes it for everyone.', '共有の配置です。動かす・回すと全員の画面で変わります。', '共享的放置：移动或旋转会对所有人生效。', '共享的放置：移動或旋轉會對所有人生效。']);
+const RECEIVING = T4(['Receiving the file: {}%', 'ファイルを受信中: {}%', '正在接收文件: {}%', '正在接收檔案: {}%']);
+const ARRIVED = T4(['Alex shared a schematic: storage_hall (hidden)', 'Alex が設計図を共有しました: storage_hall（非表示）', 'Alex 共享了蓝图: storage_hall（隐藏）', 'Alex 共享了藍圖: storage_hall（隱藏）']);
+const SHARED_LONG = T4(['Shared schematics', '共有の設計図', '共享的蓝图', '共享的藍圖']), MINE_LONG = T4(['My schematics', '自分の設計図', '我的蓝图', '我的藍圖']);
+const word = (key, ...args) => Lamium.t('waypoint.' + key, ...args);
+const placement = (name, x, y, z, size, blocks, progress, more = {}) => ({ kind: 'schematic', name: T4([name, name, name, name]), x, y, z, size, blocks, progress,
+  file: name + '.mcstructure', entityCount: 0, rotation: 0, mirror: 'none', visible: true, mode: 'all', cut: 1, extras: true, entities: true, locked: true, ...more });
+const far = (m) => Math.round(Math.hypot(m.x + m.size[0] / 2, m.z + m.size[2] / 2));
+const items = () => [
+  placement('storage_hall', 40, 64, 60, [50, 18, 32], 8412, .32, { shared: true, by: 'Alex', fresh: true }),
+  placement('town_gate', -70, 66, -60, [33, 24, 14], 3120, .86, { shared: true, by: ME, rotation: 1 }),
+  placement('iron_farm', 110, 80, -90, [27, 40, 27], 5230, 0, { shared: true, by: 'Sam', visible: false, entityCount: 12 }),
+  placement('bridge_small', -130, 62, 10, [50, 9, 14], 960, .54),
+  placement('my_house', -40, 65, 40, [17, 13, 21], 1734, .08),
+];
+const removed = () => [placement('old_wall', 20, 64, -120, [60, 8, 4], 1100, 0, { shared: true, gone: 'Sam', days: 3 })];
+const waypoints = () => [
+  { name: T4(['Base', '拠点', '基地', '基地']), color: 3, x: 26, y: 70, z: -40, shared: true, by: 'Alex' }, { name: T4(['Nether portal', 'ネザーゲート', '下界传送门', '地獄傳送門']), color: 8, x: 92, y: 63, z: 10, shared: true, by: ME },
+  { name: T4(['Village', '村', '村庄', '村莊']), color: 2, x: -74, y: 66, z: 100 }, { name: T4(['Diamond cave', 'ダイヤの洞窟', '钻石洞穴', '鑽石洞穴']), color: 5, x: -170, y: -52, z: 96 },
+].map((m) => ({ ...m, dimension: 0, visible: true }));
+const state = { screen: 'placed', server: true, receiving: false };
+const choice = { lock: 'lock', arrive: 'shown', heads: 'one' };
+let sides, s, next;
+const side = () => ({ list: items(), removed: removed(), waypoints: waypoints(), selected: null, field: 0, first: 0, armed: false,
+  on: { shared: true, mine: true, wShared: true, wMine: true }, open: { shared: true, mine: true, deleted: false, wShared: true, wMine: true, all: true, shapes: true } });
+function reset() {
+  sides = { now: side(), next: side() };
+  sides.now.list = sides.now.list.filter((m) => !m.shared);
+  if (!state.server) sides.next.list = sides.next.list.filter((m) => !m.shared);
+  for (const m of sides.next.list) if (m.fresh && choice.arrive === 'hidden') m.visible = false;
+  for (const m of sides.next.list) if (m.fresh && state.receiving) m.receiving = .4;
+  for (const of of Object.values(sides)) of.selected = of.list[0];
+}
+const use = (name) => { s = sides[name]; next = name === 'next'; };
+const act = (f) => { const [of, n] = [s, next]; return (...a) => { s = of; next = n; f(...a); draw(); }; };
+const select = (m) => { s.selected = m; s.armed = false; s.field = 0; };
+const daysText = (r) => (r.days ? word('daysAgo', r.days) : word('today'));
+const reveal = (m) => { s.open[m.shared ? 'shared' : 'mine'] = true; select(m); };
+function remove(m) {
+  if (!s.armed) { s.armed = true; return; }
+  s.list.splice(s.list.indexOf(m), 1);
+  if (m.shared) { s.removed.unshift({ ...m, gone: ME, days: 0 }); s.open.deleted = true; }
+  select(null);
+}
+const removal = (m) => ({ text: s.armed ? (m.shared ? word('confirmForAll') : Lamium.t('confirm.delete')) : Lamium.t('shape.delete'), armed: s.armed, press: act(() => remove(m)) });
+const action = (m) => (m.shared
+  ? { text: word('copyToMine'), disabled: m.receiving !== undefined, press: act(() => { const c = { ...m, shared: false, by: undefined, fresh: false }; s.list.push(c); reveal(c); }) }
+  : { text: word('share'), disabled: !state.server, press: act(() => { m.shared = true; m.by = ME; m.locked = true; reveal(m); }) });
+const step = (list, value, d) => list[(list.indexOf(value) + d + list.length) % list.length];
+function field(m, id, d) {
+  if (m.shared && ['x', 'y', 'z', 'rotation', 'mirror', 'move'].includes(id)) m.by = ME;
+  if (id === 'x' || id === 'y' || id === 'z') m[id] += d;
+  else if (id === 'move') Object.assign(m, AT);
+  else if (id === 'rotation') m.rotation = (m.rotation + d + 4) % 4;
+  else if (id === 'mirror') m.mirror = step(['none', 'x', 'z'], m.mirror, d);
+  else if (id === 'mode') m.mode = step(['all', 'only', 'upTo'], m.mode, d);
+  else if (id === 'cut') { m.cut = Math.max(1, Math.min(m.size[1], m.cut + d)); if (m.mode === 'all') m.mode = 'only'; }
+  else if (id === 'extras' || id === 'visible' || id === 'entities') m[id] = !m[id];
+}
+const press = () => ({ row: act(select), shown: act((m) => { m.visible = !m.visible; }), field: act(field), scroll: act((n) => { s.field = n; }) });
+const fold = (key, heading, list, more = {}) => ({ heading, count: list.length, open: s.open[key], items: list, press: act(() => { s.open[key] = !s.open[key]; }), ...more });
+const switched = (key) => ({ on: s.on[key], toggle: act(() => { s.on[key] = !s.on[key]; }) });
+
+function drawPlaced(stage) {
+  for (const m of [...s.list, ...s.removed]) m.dist = far(m);
+  const m = s.selected && !s.selected.color ? s.selected : null, r = m?.gone ? m : null, headed = next && state.server;
+  const groups = !headed ? [{ items: s.list, open: true }] : [
+    fold('shared', word('sideShared'), s.list.filter((q) => q.shared), switched('shared')), fold('mine', word('sideMine'), s.list.filter((q) => !q.shared), switched('mine')),
+    fold('deleted', word('recentlyDeleted'), s.removed, { aside: (q) => `${q.gone} · ${daysText(q)}` })];
+  const locks = next && choice.lock === 'lock';
+  Lamium.schematicPlacements(stage, {
+    groups, selected: m, fieldFirst: s.field, press: press(), action: next ? action : undefined, remove: removal,
+    lockRow: locks ? (q) => (q.shared ? { text: P(LOCK), on: q.locked, press: act(() => { q.locked = !q.locked; }) } : undefined) : undefined,
+    notes: (q) => (q.receiving !== undefined ? [P(RECEIVING).replace('{}', Math.round(q.receiving * 100))] : q.shared ? [word('changedBy', q.by)] : []),
+    footer: r ? `${P(r.name)}: ${word('daysLeft', 30 - r.days)}` : !next || !m ? undefined : m.shared ? `${P(m.name)}: ${P(locks && m.locked ? LOCK_HINT : FREE_HINT)}`
+      : !state.server ? `${word('share')}: ${Lamium.t('lookInside.noServer')}` : undefined,
+    detail: r ? (g, geo) => {
+      geo.head(r, [[word('deletedBy', r.gone) + ' (' + daysText(r) + ')', 'faint']]);
+      Lamium.button(g, geo.dx, geo.actionsY + 2, 96, 12, word('restore'), { kind: 'primary' });
+      Lamium.hot(g, geo.dx, geo.actionsY + 2, 96, 12, act(() => { s.removed.splice(s.removed.indexOf(r), 1); const back = { ...r, gone: undefined, by: ME }; s.list.push(back); reveal(back); }));
+      Lamium.button(g, geo.deleteX, geo.actionsY + 2, 96, 12, word(s.armed ? 'confirmForGood' : 'deleteForGood'), { kind: s.armed ? 'armed' : 'danger' });
+      Lamium.hot(g, geo.deleteX, geo.actionsY + 2, 96, 12, act(() => { if (!s.armed) { s.armed = true; return; } s.removed.splice(s.removed.indexOf(r), 1); select(null); }));
+    } : undefined,
+  });
+}
+function drawMap(stage) {
+  const w = stage.size.width, h = stage.size.height, scale = .75, panel = 160;
+  for (const m of s.list) { m.x0 = m.x; m.z0 = m.z; m.x1 = m.x + m.size[m.rotation % 2 ? 2 : 0]; m.z1 = m.z + m.size[m.rotation % 2 ? 0 : 2]; }
+  Lamium.worldMapTerrain(stage, 0, 0, w, h, { cx: AT.x + panel / 2 / scale, cz: AT.z, scale });
+  const bar = Lamium.worldMapBar(stage, w, { dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }], terrain: Lamium.t('worldMap.surface') });
+  const split = state.server, points = s.waypoints.filter((m) => state.server || !m.shared), of = (shared) => s.list.filter((m) => !!m.shared === shared);
+  const groups = split
+    ? [fold('wShared', word('sideSharedLong'), points.filter((m) => m.shared), switched('wShared')), fold('wMine', word('sideMineLong'), points.filter((m) => !m.shared), switched('wMine'))]
+    : [fold('wMine', Lamium.t('nav.waypoints'), points)];
+  if (next && split && choice.heads === 'two') groups.push(fold('shared', P(SHARED_LONG), of(true), switched('shared')), fold('mine', P(MINE_LONG), of(false), switched('mine')));
+  else groups.push(fold('all', Lamium.t('nav.schematics'), [...of(true), ...of(false)]));
+  groups.push(fold('shapes', Lamium.t('nav.shapes'), []));
+  const shownSide = (m) => s.on[m.shared ? 'shared' : 'mine'];
+  Lamium.worldMapWaypoints(stage, { list: points, marks: points.filter((m) => !split || s.on[m.shared ? 'wShared' : 'wMine']), areas: s.list.filter((m) => !next || shownSide(m)), groups,
+    selected: s.list.includes(s.selected) || points.includes(s.selected) ? s.selected : null, at: AT, scale, top: bar.top, title: Lamium.t('nav.all'), look: 'fade',
+    count: groups.reduce((n, k) => n + k.items.length, 0), scroll: { first: s.first, step: act((n) => { s.first = n; }) }, press: press() });
+  if (next && state.server && choice.arrive === 'hidden') Lamium.notice(stage, (w - panel) / 2, bar.top + 8, w - panel - 40, P(ARRIVED));
+  Lamium.worldMapBottom(stage, w, h, { where: '0, 0', scale });
+}
+
+const SCREENS = [['placed', '「配置」タブ'], ['map', 'ワールドマップ']];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  const pick = (label, options, from, key, again) => Lamium.page.choice(c, label, options, from[key], (v) => { from[key] = v; if (again) reset(); draw(); });
+  pick('画面', SCREENS, state, 'screen');
+  pick('共有の配置を動かす', [['lock', '固定から始める'], ['free', '固定なし']], choice, 'lock');
+  pick('ほかの人が共有したら', [['shown', 'すぐ表示'], ['hidden', '非表示で届く']], choice, 'arrive', true);
+  pick('ワールドマップの見出し', [['one', '「設計図」1 つ'], ['two', '共有と自分に分ける']], choice, 'heads');
+  pick('Alex の storage_hall', [[false, '受信済み'], [true, '受信中']], state, 'receiving', true);
+  pick('サーバーに Lamium Server が', [[true, 'ある'], [false, 'ない']], state, 'server', true);
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+const note = () => (!state.server ? 'Lamium Server がなければ今と同じ一覧で、「共有する」は薄くなり、理由が下に出ます。'
+  : state.screen === 'map' ? (choice.heads === 'one' ? '共有の配置は光る縁で分かり、一覧では先に並びます。片側をまとめて隠すスイッチは「配置」タブだけにあります。' : '片側をまとめて隠すスイッチがここにも出ますが、見出しが 5 つになり、項目の見える数が減ります。')
+    : state.receiving ? 'ファイルが届くまで設計図は出ません。8 MB のファイルでも圧縮すると約 100 KB なので、計算では 1 秒ほどです。'
+      : choice.lock === 'lock' ? '共有のものは「位置を固定」がオンで、位置と向きの行が薄くなります。表示や層は自分だけのものなので、いつでも変えられます。' : '位置と向きは自分の配置と同じように動かせます。下に全員に効くことが出ます。');
+function draw() {
+  const size = { width: 640, height: state.screen === 'map' ? 360 : 380 }, paint = { placed: drawPlaced, map: drawMap }[state.screen], title = SCREENS.find(([v]) => v === state.screen)[1];
+  Lamium.page.compare(document.getElementById('view'), [
+    { kind: 'today', title, ...size, draw: (stage) => { use('now'); paint(stage); } },
+    { kind: 'proposal', title, ...size, draw: (stage) => { use('next'); paint(stage); }, note: note() },
+  ]);
+}
+reset();
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

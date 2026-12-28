@@ -1091,8 +1091,8 @@
     });
     return { x, y, w: boxW, h: boxH };
   };
-  L.schematicFiles = (stage, opts = {}) => {
-    const files = opts.files || [];
+  // The panel, header, sidebar and tab strip around a tab of the schematic screen.
+  const schematicShell = (stage, opts, active) => {
     const left = Math.round((stage.size.width - T.width) / 2), top = Math.round((stage.size.height - T.height) / 2);
     const g = L.group(stage, left, top);
     const w = T.width, h = T.height, footerTop = h - T.footerHeight;
@@ -1113,7 +1113,6 @@
     l.toolbarTop = bodyTop; l.theadTop = bodyTop + SL.toolbarHeight; l.rowsTop = l.theadTop + SL.theadHeight;
     l.actionsY = bodyBottom - SL.actionsHeight - 2;
     l.nameY = bodyTop + 4; l.previewY = l.nameY + SL.rowHeight + 4;
-    const visible = Math.max(0, Math.floor((bodyBottom - l.rowsTop - 2) / SL.rowHeight));
     // drawToolHeader
     L.label(g, l.drawAllX, l.drawAllY + 2, SL.drawAllWidth - W.switchWidth - 4, L.t('feature.schematic'), { color: 'dim', align: 'right' });
     L.switch(g, l.drawAllX + SL.drawAllWidth - W.switchWidth, l.drawAllY + 2, opts.showAll ?? true);
@@ -1123,9 +1122,14 @@
     // drawSchematicTabs
     const tabNames = ['schematic.tab.files', 'schematic.tab.placements', 'schematic.tab.verify', 'schematic.tab.materials'];
     const tabW = (l.listWidth - 2 * SL.pad) / tabNames.length;
-    tabNames.forEach((key, i) => L.schematicTab(g, l.listLeft + SL.pad + i * tabW, l.toolbarTop + 2, tabW, L.t(key), i === 0));
+    tabNames.forEach((key, i) => L.schematicTab(g, l.listLeft + SL.pad + i * tabW, l.toolbarTop + 2, tabW, L.t(key), i === active));
     L.fill(g, l.listLeft + SL.pad, l.toolbarTop + 2 + W.tabHeight, tabW * tabNames.length, 1, 'white', .22);
     L.fill(g, l.listLeft, l.theadTop - 1, l.listWidth, 1, 'white', .14);
+    return { g, left, top, w, h, l, footerTop };
+  };
+  L.schematicFiles = (stage, opts = {}) => {
+    const files = opts.files || [];
+    const { g, left, top, w, h, l, footerTop } = schematicShell(stage, opts, 0), visible = Math.max(0, Math.floor((footerTop - l.rowsTop - 2) / SL.rowHeight));
     // Columns: schematics_rows::listPlaces, a proposal's columns left of the size.
     const scroll = files.length > visible;
     const listRight = l.listLeft + l.listWidth - (scroll ? 4 : 0), colLeft = l.listLeft + SL.pad;
@@ -1191,6 +1195,117 @@
     String(text).split('\n').slice(0, 2).forEach((line, i) => L.label(g, T.pad, footerTop + 3 + i * 12, w - 2 * T.pad, line));
     L.label(g, T.pad, footerTop + 30, w - 2 * T.pad, opts.hint ?? L.t('schematic.screenHint'), { color: 'faint' });
     return geo;
+  };
+  // The Placed tab: drawSchematicRows (Placements), drawPlacementDetail and the footer.
+  // schematicPlacements(stage, {groups, selected, fieldFirst, press, ...}): groups as in waypointsScreen, one without
+  //   a heading today; items: [{name, x, y, z, rotation, mirror, visible, mode, cut, layers, extras, entities, size,
+  //   blocks, entityCount, file, dist, progress}]. Proposals (L-506): `shared` marks and `receiving` (0-1, instead of
+  //   the progress); action, remove, aside, detail as in waypointsScreen; lockRow(m): {text, on, press}, a switch row
+  //   above X that dims the rows moving it; notes(m): lines under the progress.
+  L.schematicPlacements = (stage, o = {}) => {
+    const press = o.press || {}, { g, w, l, footerTop } = schematicShell(stage, o, 1), rowH = SL.rowHeight, own = 26;
+    const c = { markX: l.listLeft + SL.pad, nameX: l.listLeft + SL.pad + 14, shownX: l.listLeft + l.listWidth - SL.pad - W.switchWidth - 2 };
+    c.ownX = c.shownX - 4 - own; c.distanceX = c.ownX - 4 - 48;
+    const nameEnd = c.distanceX - 4, shownText = L.t('shape.columnShown'), shownW = Math.max(W.switchWidth + 12, L.textWidth(shownText));
+    const shownHead = Math.min(c.shownX + W.switchWidth / 2 - shownW / 2, l.listLeft + l.listWidth - 2 - shownW), limit = shownHead - 4;
+    const head = (x, hw, text, align = 'left') => L.label(g, x, l.theadTop + 2, hw, text, { color: 'faint', align });
+    head(c.nameX, nameEnd - c.nameX, L.t('shape.columnName'));
+    const rightHead = (end, text) => { const e = Math.min(end, limit), tw = L.textWidth(text); head(e - tw, tw + 1, text); return e - tw; };
+    rightHead(Math.min(c.distanceX + 48, rightHead(c.ownX + own, L.t('schematic.column.progress')) - 4), L.t('waypoint.columnDistance'));
+    head(shownHead, shownW, shownText, 'center');
+    L.fill(g, l.listLeft, l.rowsTop - 1, l.listWidth, 1, 'white', .14);
+    let line = 0;
+    for (const k of o.groups || []) {
+      if (k.heading) {
+        const y = l.rowsTop + line++ * rowH, off = k.on === false;
+        L.fill(g, l.listLeft + 1, y + rowH - 1, l.listWidth - 2, 1, 'white', .14);
+        L.chevron(g, c.markX + 1, y + 5, k.open, off ? 'faint' : 'dim');
+        L.label(g, c.markX + 10, y + 3, 180, k.heading, { color: off ? 'faint' : 'text' });
+        L.label(g, c.markX + 14 + L.textWidth(k.heading), y + 3, 30, String(k.count), { color: 'faint' });
+        L.hot(g, l.listLeft + 1, y, c.shownX - l.listLeft - 3, rowH, k.press);
+        if (k.on !== undefined) { L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, k.on); L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, k.toggle); }
+        if (!k.open) continue;
+      }
+      const step = k.heading ? 4 : 0;
+      for (const m of k.items) {
+        const y = l.rowsTop + line * rowH, faint = k.on === false || !!k.aside;
+        if (line++ % 2) L.fill(g, l.listLeft + 1, y, l.listWidth - 2, rowH, 'white', .025);
+        L.rowBackground(g, l.listLeft + 1, y, l.listWidth - 2, rowH, m === o.selected, false);
+        if (m === o.selected && !k.aside) L.fill(g, l.listLeft + 1, y, 2, rowH, 'accent');
+        L.areaGlyph(g, c.markX + 1 + step, y + rowH / 2, { kind: 'schematic', shared: m.shared }, m.visible && !faint ? 1 : .4);
+        L.label(g, c.nameX + step, y + 3, nameEnd - c.nameX - step, L.pick(m.name), { color: faint ? 'faint' : 'text' });
+        if (k.aside) {
+          L.label(g, c.distanceX - 20, y + 3, l.listLeft + l.listWidth - SL.pad - 2 - c.distanceX + 20, k.aside(m), { color: 'faint', align: 'right' });
+          L.hot(g, l.listLeft + 1, y, l.listWidth - 2, rowH, press.row && (() => press.row(m)));
+          continue;
+        }
+        L.label(g, c.distanceX, y + 3, 48, L.t('waypoint.meters', m.dist), { color: 'dim', align: 'right' });
+        const part = m.receiving ?? m.progress;
+        L.label(g, c.ownX, y + 1, own, m.receiving !== undefined ? '-' : Math.floor(part * 100) + '%', { align: 'right' });
+        L.fill(g, c.ownX, y + 11, own, 1, 'white', .12);
+        L.fill(g, c.ownX, y + 11, own * part, 1, m.receiving !== undefined ? 'warning' : 'accent');
+        L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, m.visible);
+        L.hot(g, l.listLeft + 1, y, c.shownX - l.listLeft - 3, rowH, press.row && (() => press.row(m)));
+        L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, press.shown && (() => press.shown(m)));
+      }
+    }
+    if (!line) L.wrap(L.t('schematic.noPlacements'), l.listWidth - 2 * SL.pad, 4).forEach((t, i) => L.label(g, c.markX, l.rowsTop + 3 + i * 10, l.listWidth - 12, t, { color: 'faint' }));
+    L.fill(g, l.detailLeft - 1, l.toolbarTop, 1, footerTop - l.toolbarTop, 'white', .14);
+    // The pane.
+    const dx = l.detailLeft + SL.pad, dw = l.detailWidth - 2 * SL.pad, stepW = Math.min(118, dw - 70), stepX = l.detailLeft + l.detailWidth - SL.pad - stepW;
+    const fieldsTop = l.previewY + SL.previewSize + 4, visible = Math.floor((l.actionsY - 2 - fieldsTop) / rowH), deleteX = l.detailLeft + l.detailWidth - SL.pad - SL.deleteWidth;
+    const m = o.selected, geo = { l, dx, dw, stepX, stepW, deleteX, actionsY: l.actionsY };
+    geo.head = (q, lines) => {
+      L.label(g, dx, l.nameY + 2, dw, L.pick(q.name));
+      [[L.t('schematic.size', ...q.size), 'dim'], [L.t('schematic.blocks', q.blocks), 'dim'], [L.t('schematic.entities', q.entityCount ?? 0), 'dim'], [q.file, 'faint'], ...lines]
+        .forEach(([t, color], i) => L.label(g, dx, l.previewY + i * 11, dw, t, { color }));
+    };
+    L.fill(g, l.detailLeft, l.actionsY - 2, l.detailWidth, 1, 'white', .14);
+    if (!m) L.wrap(L.t('schematic.selectHint'), dw, 4).forEach((t, i) => L.label(g, dx, l.toolbarTop + 6 + i * 10, dw, t, { color: 'faint' }));
+    else if (o.detail) o.detail(g, geo);
+    else {
+      const notes = (o.notes ? o.notes(m) : []).map((t) => [t, 'faint']);
+      geo.head(m, m.receiving !== undefined ? notes : [[L.t('schematic.progress', Math.floor((m.progress ?? 0) * 100)), 'dim'], ...notes]);
+      const lock = o.lockRow && o.lockRow(m), all = m.mode === 'all';
+      const rows = [...(lock ? [['lock']] : []), ['X', m.x, 'x'], ['Y', m.y, 'y'], ['Z', m.z, 'z'],
+        [L.t('schematic.rotation'), m.rotation * 90 + '°', 'rotation'], [L.t('schematic.mirror'), L.t('schematic.mirror.' + m.mirror), 'mirror'], [L.t('schematic.moveHere'), null, 'move'],
+        [L.t('schematic.shown'), null, 'visible'], [L.t('schematic.layerAxis'), 'Y', 'axis'], [L.t('schematic.layerMode'), L.t('schematic.mode.' + m.mode), 'mode'],
+        [L.t('schematic.layer'), L.t('schematic.layerValue', m.cut, m.size[1]), 'cut'], [L.t('schematic.keep'), L.t('schematic.keep.low'), 'keep'], [L.t('schematic.matchLayer'), null, 'match'],
+        [L.t('schematic.extras'), L.t('schematic.extras.' + (m.extras ? 'show' : 'ignore')), 'extras'], [L.t('schematic.showEntities'), null, 'entities']];
+      const moving = ['x', 'y', 'z', 'rotation', 'mirror', 'move'], max = Math.max(0, rows.length - visible), first = Math.min(max, o.fieldFirst || 0);
+      rows.slice(first, first + visible).forEach(([name, value, id], i) => {
+        const y = fieldsTop + i * rowH, mid = y + (rowH - W.switchHeight) / 2, sw = stepX + stepW - W.switchWidth;
+        if (name === 'lock') {
+          L.label(g, dx, y + 3, sw - dx - 4, lock.text, { color: 'dim' });
+          L.switch(g, sw, mid, lock.on);
+          L.hot(g, dx, y, dw, rowH, lock.press);
+          return;
+        }
+        const held = lock && lock.on && moving.includes(id), p = held ? L.group(g) : g, change = held || !press.field ? null : (d) => () => press.field(m, id, d);
+        if (held) p.style.opacity = .45;
+        L.label(p, dx, y + 3, (['visible', 'entities'].includes(id) ? sw : stepX) - dx - 4, name, { color: 'dim' });
+        if (id === 'visible' || id === 'entities') { L.switch(p, sw, mid, m[id]); L.hot(g, dx, y, dw, rowH, change && change(1)); return; }
+        if (id === 'move' || id === 'match') { L.button(p, stepX, y + 1, stepW, rowH - 2, L.t(id === 'move' ? 'schematic.moveHere' : 'schematic.matchLayerButton')); L.hot(g, stepX, y + 1, stepW, rowH - 2, id === 'move' && change ? change(1) : null); return; }
+        L.stepper(p, stepX, y + 1, stepW, rowH - 2, String(value), { numeric: ['x', 'y', 'z', 'cut'].includes(id) });
+        if (change) { L.hot(g, stepX, y + 1, stepW / 2, rowH - 2, change(-1)); L.hot(g, stepX + stepW / 2, y + 1, stepW / 2, rowH - 2, change(1)); }
+      });
+      if (max) {
+        const track = visible * rowH, thumb = Math.max(8, track * visible / rows.length);
+        L.scrollbar(g, l.detailLeft + l.detailWidth - 3, fieldsTop, track, fieldsTop + (track - thumb) * first / max, thumb);
+        g.addEventListener('wheel', (e) => { if (!press.scroll) return; e.preventDefault(); press.scroll(Math.max(0, Math.min(max, first + Math.sign(e.deltaY)))); }, { passive: false });
+      }
+      const act = o.action && o.action(m), gone = o.remove ? o.remove(m) : { text: L.t('shape.delete') };
+      if (act) {
+        L.button(g, dx, l.actionsY + 2, 96, 12, act.text, { disabled: act.disabled });
+        if (!act.disabled) L.hot(g, dx, l.actionsY + 2, 96, 12, act.press);
+      }
+      L.button(g, deleteX, l.actionsY + 2, SL.deleteWidth, 12, gone.text, { kind: gone.armed ? 'armed' : 'danger' });
+      L.hot(g, deleteX, l.actionsY + 2, SL.deleteWidth, 12, gone.press);
+    }
+    L.rule(g, 0, footerTop, w);
+    const text = o.footer ?? (m ? L.t('schematic.placedHint', L.pick(m.name)) : L.t('schematic.selectHint'));
+    L.wrap(text, w - 2 * T.pad, 2).forEach((t, i) => L.label(g, T.pad, footerTop + 3 + i * 12, w - 2 * T.pad, t));
+    L.label(g, T.pad, footerTop + 30, w - 2 * T.pad, L.t('schematic.screenHint'), { color: 'faint' });
   };
   // The Files tab's preview box with the kit's untextured scene centred in it, and the hint in its corner
   // while it turns (drawPreviewLabel).
@@ -2297,7 +2412,14 @@
     if (w.temporary) rows(cx, Math.max(1, Math.floor(colored / 2)) | 1, 'shade', .85 * alpha);
   };
   // drawFootprintGlyph and shapeIcon: a placement's and a shape's symbol in a list.
+  // area.shared (a proposal, L-506): the shared waypoints' fading glow around it, two rings in a list.
+  const areaGlow = (p, x, y, w, h, color, fades, alpha) =>
+    fades.forEach((a, i) => L.frame(p, x - i - 1, y - i - 1, w + 2 * i + 2, h + 2 * i + 2, color, a * alpha));
   L.areaGlyph = (p, x, cy, area, alpha = 1) => {
+    if (area.shared) {
+      areaGlow(p, x - 1, cy - 4, 9, 8, 'map.waypoint5', [.6, .25], alpha);
+      L.frame(p, x - 1, cy - 4, 9, 8, 'shade', .85 * alpha);
+    }
     const color = area.kind === 'schematic' ? 'map.waypoint5' : 'shapeYellow';
     if (area.kind === 'schematic') {
       L.fill(p, x, cy - 3, 7, 6, color, .16 * alpha);
@@ -2527,6 +2649,7 @@
       const ax = X(a.x0), az = Z(a.z0), aw = X(a.x1) - ax, ah = Z(a.z1) - az, color = a.kind === 'schematic' ? 'map.waypoint5' : 'shapeYellow';
       const alpha = a.visible ? 1 : .35, line = a === o.selected ? 'white' : color;
       if (a.kind === 'schematic') L.fill(g, ax, az, aw, ah, color, .16 * alpha);
+      if (a.shared) areaGlow(g, ax - 1, az - 1, aw + 2, ah + 2, color, L.sharedFades.fade, alpha);
       L.frame(g, ax - 1, az - 1, aw + 2, ah + 2, 'shade', .6 * alpha);
       L.frame(g, ax, az, aw, ah, line, alpha);
       if (a.kind === 'schematic') for (const px of [ax - 1, ax + aw - 1]) for (const pz of [az - 1, az + ah - 1]) L.fill(g, px, pz, 2, 2, line, alpha);
