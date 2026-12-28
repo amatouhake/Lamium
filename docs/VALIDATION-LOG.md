@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## TPS and MSPT shown (2026-12-28)
+
+L-505, build `c0f90a86` of main (DLL SHA-256
+`4cacc68b222b9cf5e5d4f8ab1ff5072091a320f7b476ffb6a4a0a8d8565046ec`), no
+options, 1.26.60.05 Dev, the maintainer, all four items of the checklist:
+- Seen: the Info HUD's TPS and MSPT in a local world, changing each second,
+  about 20 TPS; both settings rows carry the "Server side" mark.
+- Seen: Debug view's server line under the fps line.
+- Seen: TPS stays about 20 after a pause of some 15 s.
+- Seen: on a server without Lamium Server both lines say "Unavailable", Debug
+  view has no such line, and the settings screen gives the reason.
+- Lamium Server of the same source, on local BDS 1.26.60.6 with nobody joined:
+  it starts, and `/lamium performance see` shows and changes the setting.
+- Not seen: the lines on a dedicated server with Lamium Server, "No answer".
+
 ## Tick times in single player, paused too (2026-12-28)
 
 L-505, build `c1963031` of main (DLL SHA-256

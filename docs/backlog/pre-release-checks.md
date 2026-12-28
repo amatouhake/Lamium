@@ -473,4 +473,5 @@ validation checkpoints" (snapshot 2026-10-20).
 | Map names, minimap size and text defaults, L-457 | Seen at 1080p on a saved layout (2026-12-07). Players' names in white on a plate on both maps, a new install (288 px, 96 blocks, standard text), an untouched older file taking the new defaults, other GUI scales and resolutions remain. |
 | Map faces and rims on whole GUI units, L-456 | Seen at 1080p, UI zoom 75 % and 100 %. Other resolutions, GUI scales 5 and 6, and marks low on the screen remain. |
 | Custom dimensions, L-445 | Placements, waypoints, the world map and caves seen with the test pack (2026-12-06). Holobuild, a server, Night vision in a custom dimension and the redesigned top bar remain. |
+| TPS and MSPT, L-505 | On a dedicated server with Lamium Server: the lines, "No answer" when it stops answering, `/lamium performance see` for operators and off. |
 | Distribution listings | 0.1.4–0.1.8 registry pickup is recorded; LeviLauncher 0.2.0 was seen; 0.5.1 is offered by the LIP registry, Bedrinth and LeviLauncher (VALIDATION-LOG 2026-11-07). Verify the version being released using DISTRIBUTION.md rather than reopening old release gates. |

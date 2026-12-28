@@ -2,6 +2,7 @@
 
 Finished, closed and parked Design items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-505](backlog/done/L-505.md) Show the server's TPS and MSPT
 - [L-476](backlog/done/L-476.md) Settings rows: the sibling dependencies not yet declared
 - [L-449](backlog/done/L-449.md) Entity highlight: chosen entity types stand out
 - [L-435](backlog/done/L-435.md) Smooth camera turning for recording
