@@ -2365,11 +2365,8 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
 
     // The list's height is fixed: the panel minus the tallest details, a
     // waypoint's, so no row moves when the selection changes (L-489).
-    auto const removeLabel = ui::translated("worldMap.delete");
-    bool const openOnTwoRows = ui::textWidth(context, ui::translated(openScreenKey(MarkLayer::Waypoint))) + 8
-        > inner - ui::armedWidth(context, removeLabel, set.split || shapeSides.split || placementSides.split ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete(), 8) - 3;
     constexpr float headingGap = 3;
-    float const room = world_layout::listRoom(y, bottom, world_layout::waypointDetailsHeight(openOnTwoRows), rowH);
+    float const room = world_layout::listRoom(y, bottom, world_layout::waypointDetailsHeight, rowH);
     int const lineCount = static_cast<int>(lines.size());
     // After a selection on the map, its first row in list order comes into view (L-491).
     if (std::exchange(state.listToSelection, false)) {
@@ -2535,13 +2532,12 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         else ui::drawButton(context, sx, sy, width, buttonHeight, std::move(text), over);
         state.hits.push_back(world_layout::hit({sx, sy, width, buttonHeight}, target, item));
     };
-    // The mark's own screen, then Delete, on one row where both labels fit and
-    // else on two; with no room for two the first label is cut, never Delete (L-486).
-    // Either way they fill the panel's width, as the buttons above them do.
+    // The mark's own screen, then Delete, a full-width row each for every kind of mark (maintainer 2026-12-29).
+    // Only a panel too short for two rows has them side by side, the first label cut, never Delete (L-486).
     auto openAndDelete = [&](float sx, float sy, MarkLayer layer) {
         auto open = ui::translated(openScreenKey(layer)), remove = ui::translated("worldMap.delete");
         float const removeW = std::min(inner, ui::armedWidth(context, remove, confirmText, 8)), beside = inner - removeW - 3; // Holds both its labels, so arming moves nothing
-        if (ui::textWidth(context, open) + 8 > beside && sy + 25 < bottom) {
+        if (sy + 25 < bottom) {
             small(sx, sy, inner, std::move(open), Target::OpenScreen, 0);
             small(sx, sy + 13, inner, std::move(remove), Target::Delete, 0, true);
             return;

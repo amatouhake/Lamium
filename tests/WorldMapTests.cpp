@@ -980,11 +980,10 @@ void sideList() {
     check(revealLine(rows, 99, 4, 55, 11, 3) == 4, "no line to show leaves the list where it is");
 
     // The list's height does not depend on what is selected.
-    float const room = listRoom(30, 330, waypointDetailsHeight(false), 11);
-    check(room == 143 && std::fmod(room, 11.f) == 0 && 30 + room + 6 + waypointDetailsHeight(false) <= 330,
+    float const room = listRoom(30, 330, waypointDetailsHeight, 11);
+    check(room == 132 && std::fmod(room, 11.f) == 0 && 30 + room + 6 + waypointDetailsHeight <= 330,
           "the list leaves the tallest details their room below it, in whole rows");
-    check(listRoom(30, 330, waypointDetailsHeight(true), 11) == 132, "Open and Delete on two rows take one row from the list");
-    check(listRoom(30, 120, waypointDetailsHeight(false), 11) == 33, "a short panel keeps three rows");
+    check(listRoom(30, 120, waypointDetailsHeight, 11) == 33, "a short panel keeps three rows");
 
     // The narrowest panel (124): a heading's count stays whole and inside.
     Rect const narrow = sidePanel(300, 14, 200);

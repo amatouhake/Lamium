@@ -372,11 +372,9 @@ inline int wheelStep(ListWindow const& window, int notch = 3) {
     return std::clamp(static_cast<int>(window.lines.size()), 1, notch);
 }
 // The tallest details, a waypoint's (L-489): its name field, its place, the
-// three axes, Move to feet, Share, Teleport, Shown, Temporary, the colors, and Open
-// with Delete (on two rows when the two labels do not fit side by side).
-inline constexpr float waypointDetailsHeight(bool openOnTwoRows) {
-    return 14 + 9 + 3 * 12 + 13 + 13 + 13 + 12 + 12 + 12 + (openOnTwoRows ? 26.f : 13.f);
-}
+// three axes, Move to feet, Share, Teleport, Shown, Temporary, the colors, Open
+// and Delete.
+inline constexpr float waypointDetailsHeight = 14 + 9 + 3 * 12 + 13 + 13 + 13 + 12 + 12 + 12 + 26;
 // The list's fixed height: from its top down to the rule over the details,
 // which leaves the tallest details room, so no row moves when the selection
 // changes. At least `minRows` rows.
