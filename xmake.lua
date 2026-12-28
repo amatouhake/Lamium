@@ -147,6 +147,12 @@ option("shape_trace")
     set_description("Enable bounded local shape world-identity diagnostics")
 option_end()
 
+option("file_transfer_trial")
+    set_default(false)
+    set_showmenu(true)
+    set_description("L-506: 20 s after entering a world with Lamium's server side, send files of several sizes there and back and log time, delay and frames")
+option_end()
+
 option("server_trace")
     set_default(false)
     set_showmenu(true)
@@ -251,6 +257,7 @@ if not has_config("vs_runtime") then
 end
 
 target("Lamium")
+    if has_config("file_transfer_trial") then add_defines("LAMIUM_FILE_TRANSFER_TRIAL") end
     if has_config("server_trace") then add_defines("LAMIUM_SERVER_TRACE") end
     if has_config("automation_trace") then add_defines("LAMIUM_AUTOMATION_TRACE") end
     if has_config("restock_trace") then add_defines("LAMIUM_RESTOCK_TRACE") end
@@ -311,7 +318,7 @@ target("Lamium")
         )
         set_toolchains("clang-cl")
         -- SystemInfo reads the registry and display adapter for Debug View.
-        add_syslinks("advapi32", "user32", "shell32")
+        add_syslinks("advapi32", "user32", "shell32", "bcrypt")
     end
     add_packages("levilamina-client-sdk", "nlohmann_json", "zstd")
     set_kind("shared")
@@ -342,7 +349,8 @@ target("LamiumTests")
     add_files("src/client/settings/SettingsStore.cpp")
     add_files("src/client/overlay/ShapeDocument.cpp")
     add_files("src/client/overlay/ShapeStore.cpp")
-    add_files("src/common/AtomicFile.cpp")
+    add_files("src/common/AtomicFile.cpp", "src/common/ContentName.cpp")
+    add_syslinks("bcrypt")
     add_files("src/client/features/map/WaypointStore.cpp")
     add_files("src/server/SharedBook.cpp")
     add_files("src/client/features/map/Dimensions.cpp")

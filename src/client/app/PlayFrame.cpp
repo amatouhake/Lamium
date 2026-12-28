@@ -8,6 +8,7 @@
 #include "features/map/WorldMap.h"
 #include "features/schematic/GhostRenderer.h"
 #include "features/schematic/SchematicActions.h"
+#include "features/sharing/TransferTrial.h"
 #include "features/visuals/BlockHighlightHooks.h"
 #include "features/visuals/EntityHighlight.h"
 #include "features/visuals/ServerPacks.h"
@@ -25,6 +26,10 @@ void playFrame(IClientInstance& client) {
     auto const& runtime = *snapshot;
     map::dimensions::frame(client);
     information::serverLink::frame();
+#ifdef LAMIUM_FILE_TRANSFER_TRIAL
+    sharing::trial::frame();
+    if (auto message = sharing::trial::takeMessage()) ui::showMessageToast(std::move(*message));
+#endif
     map::waypoints::sharedFrame();
     if (auto problem = map::waypoints::takeSharedProblem()) ui::showMessageToast(ui::translated(*problem));
     overlay::shapes::sharedFrame();
