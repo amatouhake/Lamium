@@ -224,6 +224,11 @@ Sides sidesNow() {
     auto const settings = Runtime::instance().snapshot();
     return {link.seeing() == information::Support::Works, settings->schematic.shared, settings->schematic.mine};
 }
+bool roomFor(std::size_t memory) {
+    std::size_t kept = 0;
+    for (auto const& [name, file] : sharedFiles) kept += file.memory;
+    return kept + memory <= sharedMemoryMost;
+}
 void take(std::string const& name, shared_files::Result result) {
     auto const at = sharedFiles.find(name);
     if (at == sharedFiles.end()) return; // No longer shared
@@ -231,9 +236,7 @@ void take(std::string const& name, shared_files::Result result) {
     file.structure.reset();
     file.memory = 0;
     if (result.absent) { file.state = SharedFile::State::Coming; return; }
-    std::size_t kept = 0;
-    for (auto const& [other, one] : sharedFiles) kept += one.memory;
-    if (result.structure && kept + result.memory > sharedMemoryMost) {
+    if (result.structure && !roomFor(result.memory)) {
         file.error = "the shared schematics together take too much memory";
         file.state = SharedFile::State::NoRoom;
     } else {
@@ -507,6 +510,11 @@ void share(std::uint64_t id) {
             if (packed->name.empty()) {
                 if (!packed->error.empty()) log("sharing failed: " + packed->error);
                 return stopSharing(id, packed->tooLarge ? "schematic.shareTooLarge" : "schematic.shareFileFailed");
+            }
+            // The others would find no room for it either. One shared already is counted.
+            if (auto const known = sharedFiles.find(packed->name); (known == sharedFiles.end() || !known->second.structure) && !roomFor(packed->memory)) {
+                log("sharing failed: the shared schematics together would take too much memory");
+                return stopSharing(id, "schematic.shareNoRoom");
             }
             auto& file = sharedFiles[packed->name];
             file.state = SharedFile::State::Here;

@@ -82,7 +82,8 @@ using Inflate = std::optional<std::string> (*)(std::span<std::uint8_t const>, st
 inline constexpr std::size_t maxInflatedBodySize = 256ull * 1024 * 1024;
 
 // Throws std::runtime_error with a reason when the file is not a usable structure.
-// `maxMemory` bounds the tags of the file, and those of a packed body again (nbt::read).
+// `maxMemory` bounds the file's tags, a packed body's among them (nbt::read);
+// the structure made from them comes on top until they are let go.
 Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate = nullptr,
                          std::size_t maxMemory = std::numeric_limits<std::size_t>::max());
 // What a structure keeps in memory, about.

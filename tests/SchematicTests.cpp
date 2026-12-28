@@ -272,6 +272,13 @@ void structurePackedBody() {
     check(refused && reason.find("compressed") != std::string::npos,
           "a compressed body without an inflater is refused by name");
 
+    auto const outer = nbt::memoryOf(nbt::read(span(bytes)).compound), packedBody = nbt::memoryOf(nbt::read(span(inner)).compound);
+    auto const within = [&](std::size_t memory) {
+        try { parseStructure(span(bytes), &fakeInflate, memory); } catch (std::runtime_error const&) { return false; }
+        return true;
+    };
+    check(within(outer + packedBody) && !within(outer + packedBody - 1), "a memory limit holds for a file and its packed body together");
+
     fakeInflateFails = true;
     refused = false;
     reason.clear();

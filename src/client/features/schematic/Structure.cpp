@@ -97,7 +97,8 @@ Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate, s
                 if (!inflated) fail("the compressed structure body could not be decompressed or is too large");
                 plain = std::move(*inflated);
             } else plain.assign(reinterpret_cast<char const*>(packed->data()), packed->size());
-            unpacked = nbt::read({reinterpret_cast<std::uint8_t const*>(plain.data()), plain.size()}, maxMemory);
+            unpacked = nbt::read({reinterpret_cast<std::uint8_t const*>(plain.data()), plain.size()},
+                                 maxMemory - std::min(maxMemory, nbt::memoryOf(root)));
             body = &unpacked->compound;
         }
     }

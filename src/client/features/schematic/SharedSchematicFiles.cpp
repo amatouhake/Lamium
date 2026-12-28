@@ -13,7 +13,7 @@ namespace lamium::schematic::shared_files {
 namespace {
 namespace zip = ll::utils::compress_utils;
 constexpr std::size_t unpackedMost = 256ull * 1024 * 1024; // A player's own file may be as large.
-// While being read. The largest layers take a quarter of it; the rest is for what blocks and entities hold.
+// Of a file's tags while it is read. The largest layers take a quarter of it; the rest is for what blocks and entities hold.
 constexpr std::size_t memoryMost = 512ull * 1024 * 1024;
 constexpr std::uintmax_t folderMost = 512ull * 1024 * 1024;
 std::filesystem::path folder() { return Runtime::instance().self().getModDir() / "shared-schematics"; }
