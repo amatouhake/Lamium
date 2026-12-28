@@ -1566,15 +1566,20 @@
       const at = edgeAt(w.x, w.z, 6 * marker + extra), r = 6 * marker, color = 'map.waypoint' + Math.max(0, Math.min(11, w.color));
       if (!at.inside && extra) pointer(at, r + extra, color);
       const diamond = (radius, fill) => { g.beginPath(); g.moveTo(at.x, at.y - radius); g.lineTo(at.x + radius, at.y); g.lineTo(at.x, at.y + radius); g.lineTo(at.x - radius, at.y); g.closePath(); g.fillStyle = fill; g.fill(); };
-      if (w.shared && o.sharedLook) { // proposal, L-502: as waypointMark's `shared`
-        const c1 = 1.4 * r / 6, plate = (n, fill) => { g.fillStyle = fill; g.fillRect(at.x - n, at.y - n, 2 * n, 2 * n); };
-        if (o.sharedLook === 'edge') { diamond(r + 1.6 * c1, ink); diamond(r, L.color('white')); diamond(r * .66, L.color(color)); }
-        else { plate(r * .82, ink); plate(r * .82 - c1, L.color(color)); }
-        wayPlaced.push({ ...w, at, dist: Math.hypot(w.x - cx, w.z - cz) });
-        continue;
+      if (w.shared && o.sharedLook === 'stack') { // proposal, L-502: as waypointMark's `shared`
+        const ax = at.x;
+        at.x += r * .9;
+        diamond(r, ink); g.globalAlpha = .55; diamond(r * .72, L.color(color)); g.globalAlpha = 1;
+        at.x = ax;
+      }
+      if (w.shared && o.sharedLook === 'bar') {
+        const u = r / 3.5;
+        g.fillStyle = ink; g.fillRect(at.x - 3.5 * u, at.y + 4 * u, 7 * u, 3 * u);
+        g.fillStyle = L.color(color); g.fillRect(at.x - 2.5 * u, at.y + 5 * u, 5 * u, u);
       }
       diamond(r, ink); diamond(r * .72, L.color(color));
       if (w.temporary) diamond(r * .36, ink);
+      else if (w.shared && o.sharedLook === 'dot') diamond(r * .36, L.color('white'));
       wayPlaced.push({ ...w, at, dist: Math.hypot(w.x - cx, w.z - cz) });
     }
     // The player's arrow (MapImage.h arrowShape), black outline 1.5 mockup pixels.
@@ -2234,57 +2239,52 @@
     e.addEventListener('click', (event) => { event.stopPropagation(); press(); });
   };
   // waypointMark(p, cx, cy, w, {size, edged, alpha, shared}): the diamond (hollow: temporary) or a death's cross.
-  //   shared (a proposal, L-502), for a w.shared mark: 'edge' a white ring around it | 'square' a square, and a
-  //   death's cross in a square | absent: today's mark.
+  //   shared (a proposal, L-502), for a w.shared mark, today's mark and: 'stack' a second one behind it to the right |
+  //   'bar' a short bar under it in its color | 'dot' a white middle | absent: nothing more.
   L.waypointMark = (p, cx, cy, w, { size = 7, edged = true, alpha = 1, shared = null } = {}) => {
-    const color = 'map.waypoint' + w.color, look = w.shared ? shared : null;
-    const rows = (n, c, a) => {
+    const color = 'map.waypoint' + w.color, look = w.shared ? shared : null, colored = edged ? size - 2 : size;
+    const rows = (x, n, c, a) => {
       const half = Math.floor(n / 2);
-      for (let r = -half; r <= half; r++) { const k = half - Math.abs(r); L.fill(p, cx - k - .5, cy - half - .5 + r + half, 2 * k + 1, 1, c, a); }
+      for (let r = -half; r <= half; r++) { const k = half - Math.abs(r); L.fill(p, x - k - .5, cy - .5 + r, 2 * k + 1, 1, c, a); }
     };
-    const square = (n, c, a) => L.fill(p, cx - n / 2, cy - n / 2, n, n, c, a);
-    if (w.death) {
-      const cross = (n, c, a) => { for (let i = -2; i <= 2; i++) for (const s of [1, -1]) L.fill(p, cx + i - n / 2, cy + s * i - n / 2, n, n, c, a); };
-      if (look === 'square') { square(11, 'shade', .85 * alpha); L.frame(p, cx - 5.5, cy - 5.5, 11, 11, color, alpha); }
-      if (look === 'edge') { if (edged) cross(5, 'shade', alpha); cross(3, 'white', alpha); }
-      else if (edged && look !== 'square') cross(3, 'shade', .85 * alpha);
-      cross(1, color, alpha);
-      return;
+    const cross = (x, n, c, a) => { for (let i = -2; i <= 2; i++) for (const s of [1, -1]) L.fill(p, x + i - n / 2, cy + s * i - n / 2, n, n, c, a); };
+    const mark = (x, back) => {
+      if (w.death) { if (edged || back) cross(x, 3, 'shade', .85 * alpha); cross(x, 1, color, (back ? .55 : 1) * alpha); return; }
+      if (edged) rows(x, size, 'shade', .85 * alpha);
+      else if (back) rows(x, size, 'shade', alpha);
+      rows(x, colored, color, (back ? .55 : 1) * alpha);
+    };
+    if (look === 'stack') {
+      mark(cx + Math.round(size * .45), true);
+      if (!edged && !w.death) rows(cx, size + 2, 'panel', alpha); // on a panel the front one needs its own edge
     }
-    const colored = edged ? size - 2 : size;
-    if (look === 'square') {
-      if (edged) square(size, 'shade', .85 * alpha);
-      square(edged ? colored : size - 1, color, alpha);
-      return;
+    if (look === 'bar') {
+      const y = cy + Math.floor(size / 2) + 1.5, half = Math.floor(colored / 2) + .5;
+      if (edged) L.fill(p, cx - half - 1, y - .5, 2 * half + 2, 3, 'shade', .85 * alpha);
+      L.fill(p, cx - half, y + (edged ? .5 : 0), 2 * half, 1, color, alpha);
     }
-    if (look === 'edge') {
-      if (edged) rows(size + 2, 'shade', .85 * alpha);
-      rows(size, 'white', alpha);
-      rows(size - 2, color, alpha);
-      return;
+    mark(cx, false);
+    if (w.death) { if (look === 'dot') L.fill(p, cx - .5, cy - .5, 1, 1, 'white', alpha); return; }
+    if (w.temporary) rows(cx, Math.max(1, Math.floor(colored / 2)) | 1, 'shade', .85 * alpha);
+    else if (look === 'dot') rows(cx, Math.max(1, Math.floor(colored / 2)) | 1, 'white', alpha);
+  };
+  // drawFootprintGlyph and shapeIcon: a placement's and a shape's symbol in a list.
+  L.areaGlyph = (p, x, cy, area, alpha = 1) => {
+    const color = area.kind === 'schematic' ? 'map.waypoint5' : 'shapeYellow';
+    if (area.kind === 'schematic') {
+      L.fill(p, x, cy - 3, 7, 6, color, .16 * alpha);
+      for (const dx of [-1, 6]) for (const dy of [-4, 2]) L.fill(p, x + dx, cy + dy, 2, 2, color, alpha);
     }
-    if (edged) rows(size, 'shade', .85 * alpha);
-    rows(colored, color, alpha);
-    if (w.temporary) rows(Math.max(1, Math.floor(colored / 2)) | 1, 'shade', .85 * alpha);
+    L.frame(p, x, cy - 3, 7, 6, color, alpha);
   };
   const waypointDistance = (w, at) => Math.round(Math.hypot(w.x - at.x, w.y - at.y, w.z - at.z));
-  // One of several in a row of equal tabs (drawTab); a disabled one is faint and takes no press.
-  const waypointTabs = (p, x, y, w, tabs) => {
-    const tw = w / tabs.length;
-    tabs.forEach((t, i) => {
-      if (t.on) L.fill(p, x + i * tw, y, tw, W.tabHeight, 'accent', .18);
-      L.label(p, x + i * tw, y + 2, tw, t.text, { color: t.disabled ? 'faint' : t.on ? 'text' : 'dim', align: 'center' });
-      L.hot(p, x + i * tw, y, tw, W.tabHeight, t.press);
-    });
-    L.fill(p, x, y + W.tabHeight - 1, w, 1, 'white', .22);
-    tabs.forEach((t, i) => { if (t.on) L.fill(p, x + i * tw, y + W.tabHeight - 1, tw, 1, 'accent'); });
-  };
   // waypointsScreen(stage, {list, selected, at, dimension, dimensionName(d), press...}): the undocked Waypoints screen.
   //   list: [{name, color, x, y, z, dimension, visible, temporary, death}] in list order; selected: one of them.
-  //   Proposals (L-502): tabs beside "+ Add here"; look, marks' `shared`; own: a column of its own {heading, width,
-  //   value(w)}; tail: rows after the list [{heading, count, open, press} | {name, aside, mark, selected, press}];
-  //   notes(w): lines under the distance; placeRow(w): {text, button, disabled, press}, a row after the others;
-  //   hides: field ids left out; remove(w): {text, armed, press}; detail(g, geo): draws the editor pane instead.
+  //   Proposals (L-502): look, marks' `shared`; filter: {text, step(d)}, a stepper right of "+ Add here"; groups instead
+  //   of list: [{heading, count, open, press, on, toggle, items, aside(m)}], rows under the headings of the world
+  //   map's All list (chevron, name, count), with a switch where `on` is given; aside: no switch, a faint text;
+  //   notes(w): lines under the distance; hides: field ids left out; action(w): {text, disabled, press}, a button left
+  //   of Delete (where Shapes has Duplicate); remove(w): {text, armed, press}; detail(g, geo): draws the pane instead.
   L.waypointsScreen = (stage, o = {}) => {
     const list = o.list || [], at = o.at || { x: 0, y: 64, z: 0 }, here = o.dimension ?? 0, press = o.press || {};
     const g = L.group(stage, Math.round((stage.size.width - T.width) / 2), Math.round((stage.size.height - T.height) / 2));
@@ -2306,48 +2306,59 @@
     const newWidth = 86, theadTop = bodyTop + SL.toolbarHeight, rowsTop = theadTop + SL.theadHeight;
     L.button(g, listLeft + pad, bodyTop + 2, newWidth, 12, L.t('waypoint.addHere'), { kind: 'primary' });
     L.hot(g, listLeft + pad, bodyTop + 2, newWidth, 12, press.add);
-    if (o.tabs) waypointTabs(g, listLeft + pad + newWidth + 8, bodyTop + 2, listWidth - 2 * pad - newWidth - 8, o.tabs);
+    if (o.filter) {
+      const fx = listLeft + listWidth - pad - 96;
+      L.stepper(g, fx, bodyTop + 2, 96, 12, o.filter.text);
+      L.hot(g, fx, bodyTop + 2, 48, 12, () => o.filter.step(-1));
+      L.hot(g, fx + 48, bodyTop + 2, 48, 12, () => o.filter.step(1));
+    }
     L.fill(g, listLeft, theadTop - 1, listWidth, 1, 'white', .14);
     // ListColumns.h listColumns with drawListHeadings.
     const c = { markX: listLeft + pad, nameX: listLeft + pad + 14, shownX: listLeft + listWidth - pad - W.switchWidth - 2 };
     let end = c.shownX - 4;
-    if (o.own) { c.ownX = end - o.own.width; end = c.ownX - 4; }
     c.distanceX = end - 48; end = c.distanceX - 4;
     const shownText = L.t('shape.columnShown'), shownW = Math.max(W.switchWidth + 12, L.textWidth(shownText));
     const shownHead = Math.min(c.shownX + W.switchWidth / 2 - shownW / 2, listLeft + listWidth - 2 - shownW), limit = shownHead - 4;
     L.label(g, c.nameX, theadTop + 2, end - c.nameX, L.t('shape.columnName'), { color: 'faint' });
-    if (o.own) L.label(g, c.ownX - 20, theadTop + 2, Math.min(c.ownX + o.own.width, limit) - c.ownX + 20, L.pick(o.own.heading), { color: 'faint', align: 'right' });
     L.label(g, c.distanceX, theadTop + 2, Math.min(48, limit - c.distanceX), L.t('waypoint.columnDistance'), { color: 'faint', align: 'right' });
     L.label(g, shownHead, theadTop + 2, shownW, shownText, { color: 'faint', align: 'center' });
     L.fill(g, listLeft, rowsTop - 1, listWidth, 1, 'white', .14);
     const rowH = SL.rowHeight, away = (m) => (m.dimension !== here ? o.dimensionName(m.dimension) : L.t('waypoint.meters', waypointDistance(m, at)));
-    if (!list.length) L.label(g, listLeft + pad, rowsTop + 3, listWidth - 2 * pad, L.pick(o.empty ?? '') || L.t('waypoint.empty'), { color: 'faint' });
-    list.forEach((m, i) => {
-      const y = rowsTop + i * rowH, near = m.dimension === here;
-      if (i % 2) L.fill(g, listLeft + 1, y, listWidth - 2, rowH, 'white', .025);
-      L.rowBackground(g, listLeft + 1, y, listWidth - 2, rowH, m === o.selected, false);
-      L.waypointMark(g, c.markX + 4, y + rowH / 2, m, { edged: false, alpha: m.visible && near ? 1 : .35, shared: o.look });
-      L.label(g, c.nameX, y + 3, end - c.nameX, L.pick(m.name), { color: near ? 'text' : 'faint' });
-      if (o.own) L.label(g, c.ownX, y + 3, o.own.width, L.pick(o.own.value(m)), { color: m.shared ? 'info' : 'faint', align: 'right' });
-      L.label(g, c.distanceX, y + 3, 48, away(m), { color: 'dim', align: 'right' });
-      L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, m.visible);
-      L.hot(g, listLeft + 1, y, c.shownX - listLeft - 3, rowH, press.row && (() => press.row(m)));
-      L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, press.shown && (() => press.shown(m)));
-    });
-    (o.tail || []).forEach((r, i) => {
-      const y = rowsTop + (Math.max(1, list.length) + i) * rowH + 4, wide = listWidth - 2;
-      if (r.heading) {
-        L.chevron(g, c.markX + 1, y + 4, r.open);
-        L.label(g, c.nameX, y + 3, wide - 40, r.heading, { color: 'dim' });
-        L.label(g, c.nameX + L.textWidth(r.heading) + 4, y + 3, 30, String(r.count), { color: 'faint' });
-      } else {
-        L.rowBackground(g, listLeft + 1, y, wide, rowH, r.selected, false);
-        L.waypointMark(g, c.markX + 4, y + rowH / 2, r.mark, { edged: false, alpha: .35, shared: o.look });
-        L.label(g, c.nameX, y + 3, 110, r.name, { color: 'faint' });
-        L.label(g, c.nameX + 110, y + 3, listLeft + listWidth - pad - c.nameX - 110, r.aside, { color: 'faint', align: 'right' });
+    const groups = o.groups || [{ items: list, open: true }];
+    if (!groups.some((k) => k.heading || k.items.length)) L.label(g, listLeft + pad, rowsTop + 3, listWidth - 2 * pad, L.t('waypoint.empty'), { color: 'faint' });
+    let line = 0;
+    for (const k of groups) {
+      if (k.heading) {
+        const y = rowsTop + line++ * rowH, off = k.on === false;
+        L.fill(g, listLeft + 1, y, listWidth - 2, rowH, 'white', .05);
+        L.chevron(g, c.markX + 1, y + 5, k.open, off ? 'faint' : 'dim');
+        L.label(g, c.markX + 10, y + 3, 180, k.heading, { color: off ? 'faint' : 'text' });
+        L.label(g, c.markX + 14 + L.textWidth(k.heading), y + 3, 30, String(k.count), { color: 'faint' });
+        L.hot(g, listLeft + 1, y, c.shownX - listLeft - 3, rowH, k.press);
+        if (k.on !== undefined) {
+          L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, k.on);
+          L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, k.toggle);
+        }
+        if (!k.open) continue;
       }
-      L.hot(g, listLeft + 1, y, wide, rowH, r.press);
-    });
+      const step = k.heading ? 4 : 0; // the world map's allRowIndent
+      for (const m of k.items) {
+        const y = rowsTop + line * rowH, near = m.dimension === here, dim = k.on === false || !!k.aside;
+        if (line++ % 2) L.fill(g, listLeft + 1, y, listWidth - 2, rowH, 'white', .025);
+        L.rowBackground(g, listLeft + 1, y, listWidth - 2, rowH, m === o.selected, false);
+        L.waypointMark(g, c.markX + 4 + step, y + rowH / 2, m, { edged: false, alpha: m.visible && near && !dim ? 1 : .35, shared: o.look });
+        L.label(g, c.nameX + step, y + 3, end - c.nameX - step, L.pick(m.name), { color: near && !dim ? 'text' : 'faint' });
+        if (k.aside) {
+          L.label(g, c.distanceX - 30, y + 3, listLeft + listWidth - pad - 2 - c.distanceX + 30, k.aside(m), { color: 'faint', align: 'right' });
+          L.hot(g, listLeft + 1, y, listWidth - 2, rowH, press.row && (() => press.row(m)));
+          continue;
+        }
+        L.label(g, c.distanceX, y + 3, 48, away(m), { color: 'dim', align: 'right' });
+        L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, m.visible);
+        L.hot(g, listLeft + 1, y, c.shownX - listLeft - 3, rowH, press.row && (() => press.row(m)));
+        L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, press.shown && (() => press.shown(m)));
+      }
+    }
     L.fill(g, detailLeft - 1, bodyTop, 1, footerTop - bodyTop, 'white', .14);
     // Editor pane.
     const dx = detailLeft + pad, dw = detailWidth - 2 * pad, nameY = bodyTop + 4, previewY = nameY + rowH + 4, size = SL.previewSize;
@@ -2392,14 +2403,11 @@
           }
         } else L.stepper(g, stepX, y + 1, stepW, rowH - 2, String(m[id]), { numeric: true });
       });
-      const place = o.placeRow && o.placeRow(m);
-      if (place) {
-        const y = fieldsTop + rows.length * rowH + 5;
-        L.fill(g, dx, y - 3, dw, 1, 'white', .14);
-        L.label(g, dx, y + 3, stepX - dx - 4, place.text, { color: 'dim' });
-        L.button(g, stepX, y + 1, stepW, rowH - 2, place.button, { disabled: place.disabled });
-        if (!place.disabled) L.hot(g, stepX, y + 1, stepW, rowH - 2, place.press);
-        if (place.note) L.wrap(place.note, dw, 2).forEach((t, i) => L.label(g, dx, y + rowH + 3 + i * 10, dw, t, { color: 'faint' }));
+      const action = o.action && o.action(m);
+      if (action) {
+        const aw = Math.min(detailWidth - 2 * pad - SL.deleteWidth - 4, Math.max(SL.actionWidth, L.textWidth(action.text) + 12));
+        L.button(g, dx, actionsY + 2, aw, 12, action.text, { disabled: action.disabled });
+        if (!action.disabled) L.hot(g, dx, actionsY + 2, aw, 12, action.press);
       }
       const gone = o.remove ? o.remove(m) : { text: L.t('shape.delete') };
       L.button(g, deleteX, actionsY + 2, SL.deleteWidth, 12, gone.text, { kind: gone.armed ? 'armed' : 'danger' });
@@ -2413,9 +2421,9 @@
     return geo;
   };
   // waypointPrompt(stage, {name, where, color, temporary}): the add prompt (SettingsScreen.cpp renderPrompt).
-  //   place (a proposal, L-502): {label, tabs, note}, a row under the colors; noTemporary: that row is off and faint.
+  //   share (a proposal, L-502): {text, on, press}, a switch row under Temporary's; noTemporary: that row is faint.
   L.waypointPrompt = (stage, o = {}) => {
-    const w = 214, extra = o.place ? 17 : 0, h = 111 + extra, pad = 7, inner = w - 2 * pad, press = o.press || {};
+    const w = 214, extra = o.share ? 13 : 0, h = 111 + extra, pad = 7, inner = w - 2 * pad, press = o.press || {};
     const left = Math.round((stage.size.width - w) / 2), top = Math.round((stage.size.height - h) / 2), g = L.group(stage, left, top);
     L.panel(g, 0, 0, w, h, { frame: true });
     L.label(g, pad, pad, inner, L.t('waypoint.add'));
@@ -2428,16 +2436,19 @@
       L.frame(g, sx, sy, 11, 11, 'shade', .6);
       L.hot(g, sx - 2, sy - 1, 15, 13, press.color && (() => press.color(i)));
     }
-    if (o.place) {
-      L.label(g, pad, pad + 61, 70, o.place.label, { color: 'dim' });
-      waypointTabs(g, w - pad - 112, pad + 59, 112, o.place.tabs);
-    }
-    const ty = pad + 58 + extra;
+    const ty = pad + 58;
     L.label(g, pad, ty + 2, inner - W.switchWidth - 4, L.t('waypoint.temporary'), { color: o.noTemporary ? 'faint' : 'dim' });
-    if (!o.noTemporary) {
-      L.switch(g, w - pad - W.switchWidth, ty + 2, !!o.temporary);
-      L.hot(g, pad, ty, inner, 13, press.temporary);
-    } else L.label(g, w - pad - 112, ty + 2, 112, o.noTemporary, { color: 'faint', align: 'right' });
+    const faded = o.noTemporary ? L.group(g) : g;
+    if (o.noTemporary) faded.style.opacity = .45;
+    L.switch(faded, w - pad - W.switchWidth, ty + 2, !o.noTemporary && !!o.temporary);
+    if (!o.noTemporary) L.hot(g, pad, ty, inner, 13, press.temporary);
+    if (o.share) {
+      const row = o.share.disabled ? L.group(g) : g;
+      if (o.share.disabled) row.style.opacity = .45;
+      L.label(row, pad, ty + 15, inner - W.switchWidth - 4, o.share.text, { color: 'dim' });
+      L.switch(row, w - pad - W.switchWidth, ty + 15, o.share.on);
+      if (!o.share.disabled) L.hot(g, pad, ty + 13, inner, 13, o.share.press);
+    }
     const by = pad + 74 + extra, cancelX = w - pad - 74, addX = cancelX - 78;
     L.button(g, addX, by, 74, 13, L.t('waypoint.addButton'), { kind: 'primary' });
     L.button(g, cancelX, by, 74, 13, L.t('waypoint.cancelButton'));
@@ -2447,27 +2458,43 @@
     return { x: left, y: top, w, h };
   };
   // worldMapWaypoints(stage, {list, selected, at, scale, top}): the marks with their names (drawMarkers, names on)
-  // and the side panel listing waypoints (drawPanel). Proposals as in waypointsScreen: tabs, look, own, info(w),
-  // wide(w): {text, disabled, press} after the switches, hides, remove(w).
+  // and the side panel listing waypoints (drawPanel). areas: [{kind: 'schematic' | 'shape', name, x0, z0, x1, z1,
+  // visible}], drawn on the map; title: the list's name when not Waypoints. groups as in waypointsScreen, under All's
+  // headings (their items marks or areas); scroll: {first, step(d)}. Proposals: look, filter (a stepper row over the
+  // list), info(w), wide(w): {text, disabled, press} under Move to feet, hides, remove(w); marks: what the map draws.
   L.worldMapWaypoints = (stage, o = {}) => {
     const W0 = stage.size.width, H0 = stage.size.height, top = o.top, bottom = H0 - 13, w = Math.min(160, Math.max(124, W0 * .3)), x0 = W0 - w;
     const at = o.at, press = o.press || {}, list = o.list, scale = o.scale ?? .5;
-    const g = L.group(stage);
-    for (const m of list) {
-      const sx = Math.round((W0 - w) / 2 + (m.x - at.x) * scale), sy = Math.round((top + bottom) / 2 + (m.z - at.z) * scale), alpha = m.visible ? 1 : .35;
+    const g = L.group(stage), groups = o.groups || [{ items: list, open: true }];
+    const farOf = (m) => (m.kind ? Math.round(Math.hypot((m.x0 + m.x1) / 2 - at.x, (m.z0 + m.z1) / 2 - at.z)) : waypointDistance(m, at));
+    const nameUnder = (sx, y, m) => {
+      const name = L.pick(m.name) + (m.visible ? '' : ' ' + L.t('worldMap.hidden')), nw = L.textWidth(name) * .75;
+      L.fill(g, Math.round(sx - nw / 2) - 2, y - 1, Math.round(nw) + 4, 9.5, 'shade', S.opacity.plate);
+      L.labelScaled(g, sx - nw / 2, y, nw + 2, name, .75, { color: m.visible ? 'text' : 'faint' });
+    };
+    const X = (v) => Math.round((W0 - w) / 2 + (v - at.x) * scale), Z = (v) => Math.round((top + bottom) / 2 + (v - at.z) * scale);
+    for (const a of o.areas || []) { // drawAreas
+      const ax = X(a.x0), az = Z(a.z0), aw = X(a.x1) - ax, ah = Z(a.z1) - az, color = a.kind === 'schematic' ? 'map.waypoint5' : 'shapeYellow';
+      const alpha = a.visible ? 1 : .35, line = a === o.selected ? 'white' : color;
+      if (a.kind === 'schematic') L.fill(g, ax, az, aw, ah, color, .16 * alpha);
+      L.frame(g, ax - 1, az - 1, aw + 2, ah + 2, 'shade', .6 * alpha);
+      L.frame(g, ax, az, aw, ah, line, alpha);
+      if (a.kind === 'schematic') for (const px of [ax - 1, ax + aw - 1]) for (const pz of [az - 1, az + ah - 1]) L.fill(g, px, pz, 2, 2, line, alpha);
+      nameUnder(ax + aw / 2, az + ah + 3, a);
+    }
+    for (const m of o.marks || list) {
+      const sx = X(m.x), sy = Z(m.z), alpha = m.visible ? 1 : .35;
       if (m === o.selected) {
         if (m.death) L.frame(g, sx - 5, sy - 5, 10, 10, 'white');
-        else for (let r = -7; r <= 7; r++) L.fill(g, sx - (7 - Math.abs(r)) - .5, sy + r - .5, 2 * (7 - Math.abs(r)) + 1, 1, 'white');
+        else for (let r = -6; r <= 6; r++) L.fill(g, sx - (6 - Math.abs(r)) - .5, sy + r - .5, 2 * (6 - Math.abs(r)) + 1, 1, 'white');
       }
       L.waypointMark(g, sx, sy, m, { size: 9, alpha, shared: o.look });
-      const name = L.pick(m.name) + (m.visible ? '' : ' ' + L.t('worldMap.hidden')), nw = L.textWidth(name) * .75;
-      L.fill(g, Math.round(sx - nw / 2) - 2, sy + 7, Math.round(nw) + 4, 9.5, 'shade', S.opacity.plate);
-      L.labelScaled(g, sx - nw / 2, sy + 8, nw + 2, name, .75, { color: m.visible ? 'text' : 'faint' });
+      nameUnder(sx, sy + (m.shared && o.look === 'bar' ? 10 : 8), m);
     }
     // The panel.
     L.fill(g, x0, top, w, bottom - top, 'panel', S.opacity.floating);
     L.fill(g, x0, top, 1, bottom - top, 'white', .14);
-    const pad = 4, rowH = 11, inner = w - 2 * pad, x = x0 + pad, title = L.t('nav.waypoints'), count = String(list.length);
+    const pad = 4, rowH = 11, inner = w - 2 * pad, x = x0 + pad, title = o.title ?? L.t('nav.waypoints'), count = String(o.count ?? list.length);
     let y = top + 2;
     const headW = Math.min(L.textWidth(title) + 4 + L.textWidth(count) + 14, inner - 30);
     L.button(g, x - 2, y, headW, 11, '');
@@ -2483,30 +2510,68 @@
     y += 14;
     L.fill(g, x0 + 1, y, w - 1, 1, 'white', .14);
     y += 1;
-    if (o.tabs) { waypointTabs(g, x, y + 1, inner, o.tabs); y += 14; }
+    if (o.filter) {
+      L.label(g, x, y + 3, inner - 88, o.filter.label, { color: 'dim' });
+      const fx = x0 + w - pad - 84;
+      L.stepper(g, fx, y + 1, 84, 11, o.filter.text, { cell: 10 });
+      L.hot(g, fx, y + 1, 42, 11, () => o.filter.step(-1));
+      L.hot(g, fx + 42, y + 1, 42, 11, () => o.filter.step(1));
+      y += 14;
+    }
     const open = L.t('worldMap.openWaypoints'), confirm = L.t('confirm.delete');
     const dangerW = (text) => Math.max(L.textWidth(text), L.textWidth(confirm)) + 8;
     const gone = (m) => (o.remove ? o.remove(m) : { text: L.t('worldMap.delete') });
-    const widest = Math.max(...(list.length ? list : [{}]).map((m) => dangerW(gone(m).text)));
+    const widest = Math.max(...(list.length ? list : [{}]).filter((m) => !m.kind).map((m) => dangerW(gone(m).text)), 0);
     const twoRows = L.textWidth(open) + 8 > inner - widest - 3;
-    const details = 14 + 9 + 36 + 13 + 13 + 12 + 12 + 12 + (twoRows ? 26 : 13) + (o.wide ? 13 : 0);
-    const room = Math.max(3 * rowH, Math.floor((bottom - y - 6 - details) / rowH) * rowH), visible = Math.floor(room / rowH);
-    if (!list.length) L.label(g, x, y + 2, inner, L.pick(o.empty ?? '') || L.t('worldMap.noWaypoints'), { color: 'faint' });
-    const over = list.length > visible, rowW = w - (over ? 4 : 0);
-    const first = Math.max(0, Math.min(list.length - visible, list.indexOf(o.selected) - visible + 1));
-    list.slice(first, first + visible).forEach((m, i) => {
-      const ry = y + i * rowH, switchX = x0 + rowW - pad - W.switchWidth, far = L.t('waypoint.meters', waypointDistance(m, at)), farW = L.textWidth(far) * .75;
+    const details = 14 + 9 + 36 + 13 + 13 + 12 + 12 + 12 + (twoRows ? 26 : 13); // Teleport's row is kept free
+    const room = Math.max(3 * rowH, Math.floor((bottom - y - 6 - details) / rowH) * rowH), gap = 3;
+    const lines = [];
+    for (const k of groups) { if (k.heading) lines.push({ k }); if (!k.heading || k.open) for (const m of k.items) lines.push({ k, m }); }
+    if (!lines.length) L.label(g, x, y + 2, inner, L.t('worldMap.noWaypoints'), { color: 'faint' });
+    // listWindow: whole lines from `first`, a gap before every heading but the top one, the kind's heading pinned on top.
+    const windowFrom = (first) => {
+      const out = [];
+      let used = 0;
+      if (lines[first] && lines[first].m && lines[first].k.heading) { out.push({ line: { k: lines[first].k }, top: 0 }); used = rowH; }
+      for (let i = first; i < lines.length; i++) {
+        const before = !lines[i].m && out.length ? gap : 0;
+        if (used + before + rowH > room) return { out, end: false };
+        out.push({ line: lines[i], top: used + before });
+        used += before + rowH;
+      }
+      return { out, end: true };
+    };
+    let last = 0;
+    while (last < lines.length && !windowFrom(last).end) last++;
+    const first = Math.min(last, Math.max(0, o.scroll ? o.scroll.first : 0)), over = last > 0, rowW = w - (over ? 4 : 0);
+    if (o.scroll) g.addEventListener('wheel', (e) => { e.preventDefault(); o.scroll.step(Math.max(0, Math.min(last, first + (e.deltaY > 0 ? 3 : -3)))); }, { passive: false });
+    for (const { line: { k, m }, top: dy } of windowFrom(first).out) {
+      const ry = y + dy, switchX = x0 + rowW - pad - W.switchWidth, off = k.on === false;
+      if (!m) { // drawHeading
+        L.chevron(g, x + 1, ry + 3, k.open, off ? 'faint' : 'dim');
+        L.label(g, x + 10, ry + 2, switchX - x - 24, k.heading, { color: off ? 'faint' : 'text' });
+        L.label(g, x + 14 + L.textWidth(k.heading), ry + 2, 20, String(k.count), { color: 'faint' });
+        L.hot(g, x0 + 1, ry, switchX - x0 - 3, rowH, k.press);
+        if (k.on !== undefined) { L.switch(g, switchX, ry + 1, k.on); L.hot(g, switchX - 1, ry, W.switchWidth + 2, rowH, k.toggle); }
+        continue;
+      }
+      const rowX = x + (k.heading ? 4 : 0), far = k.aside ? k.aside(m) : L.t('waypoint.meters', farOf(m)), farW = L.textWidth(far) * .75;
+      const shown = m.visible && !off && !k.aside, farX = k.aside ? x0 + rowW - pad - farW : switchX - 3 - farW;
       L.rowBackground(g, x0 + 1, ry, rowW - 1, rowH, m === o.selected, false);
-      L.waypointMark(g, x + 4, ry + rowH / 2, m, { alpha: m.visible ? 1 : .4, shared: o.look });
-      const tag = o.own ? L.pick(o.own.value(m)) : '', tagW = tag ? L.textWidth(tag) * .75 + 4 : 0;
-      L.label(g, x + 11, ry + 2, switchX - farW - 4 - x - 11 - tagW, L.pick(m.name), { color: m.visible ? 'text' : 'faint' });
-      if (tag) L.labelScaled(g, switchX - 3 - farW - tagW, ry + 3, tagW, tag, .75, { color: m.shared ? 'info' : 'faint' });
-      L.labelScaled(g, switchX - 3 - farW, ry + 3, farW + 2, far, .75, { color: 'dim' });
-      L.switch(g, switchX, ry + 1, m.visible);
+      if (m.kind) L.areaGlyph(g, rowX + 1, ry + rowH / 2, m, shown ? 1 : .4);
+      else L.waypointMark(g, rowX + 4, ry + rowH / 2 - (m.shared && o.look === 'bar' ? 1 : 0), m, { alpha: shown ? 1 : .4, shared: o.look });
+      const nameX = rowX + (o.look === 'stack' && groups.some((q) => q.items.some((i) => i.shared)) ? 14 : 11);
+      L.label(g, nameX, ry + 2, farX - 4 - nameX, L.pick(m.name), { color: shown ? 'text' : 'faint' });
+      L.labelScaled(g, farX, ry + 3, farW + 2, far, .75, { color: 'dim' });
       L.hot(g, x0 + 1, ry, switchX - x0 - 3, rowH, press.row && (() => press.row(m)));
+      if (k.aside) continue;
+      L.switch(g, switchX, ry + 1, m.visible);
       L.hot(g, switchX - 1, ry, W.switchWidth + 2, rowH, press.shown && (() => press.shown(m)));
-    });
-    if (over) L.scrollbar(g, x0 + w - 3, y, room, y + room * first / list.length, Math.max(6, room * visible / list.length));
+    }
+    if (over) {
+      const thumb = Math.max(6, room * (lines.length - last) / lines.length);
+      L.scrollbar(g, x0 + w - 3, y, room, y + (room - thumb) * first / last, thumb);
+    }
     y += room + 2;
     L.fill(g, x0 + 1, y, w - 1, 1, 'white', .14);
     y += 4;
@@ -2514,6 +2579,19 @@
     if (!m) { L.labelScaled(g, x, y, inner, L.t('worldMap.selectHint'), .75, { color: 'faint' }); return; }
     L.field(g, x, y, inner, 12, { text: L.pick(m.name) });
     y += 14;
+    if (m.kind) { // a placement or a shape
+      L.labelScaled(g, x, y, inner, `X ${m.x0}..${m.x1 - 1}  Z ${m.z0}..${m.z1 - 1}`, .75, { color: 'dim' });
+      L.labelScaled(g, x, y + 9, inner, L.t('worldMap.areaSize', m.x1 - m.x0, m.z1 - m.z0), .75, { color: 'dim' });
+      L.label(g, x, y + 22, inner - 24, L.t('waypoint.shown'), { color: 'dim' });
+      L.switch(g, x0 + w - pad - W.switchWidth, y + 21, m.visible);
+      L.hot(g, x, y + 20, inner, rowH, press.shown && (() => press.shown(m)));
+      const text = L.t(m.kind === 'schematic' ? 'worldMap.openPlaced' : 'worldMap.openShapes'), tw = L.textWidth(text) + 8, dw = dangerW(L.t('worldMap.delete'));
+      const two = tw > inner - dw - 3;
+      L.button(g, x, y + 34, tw, 11, text);
+      L.button(g, two ? x : x + tw + 3, y + (two ? 47 : 34), dw, 11, L.t('worldMap.delete'), { kind: 'danger' });
+      return;
+    }
+    if (o.detail) { o.detail(g, x, y, inner); return; }
     L.labelScaled(g, x, y, inner, `${m.x}, ${m.y}, ${m.z}` + (o.info ? o.info(m) : ''), .75, { color: 'dim' });
     y += 9;
     for (const axis of ['x', 'y', 'z']) {
@@ -2523,6 +2601,12 @@
     }
     L.button(g, x, y, inner, 11, L.t('waypoint.moveHere'));
     y += 13;
+    const wide = o.wide && o.wide(m);
+    if (wide) {
+      L.button(g, x, y, inner, 11, wide.text, { disabled: wide.disabled });
+      if (!wide.disabled) L.hot(g, x, y, inner, 11, wide.press);
+      y += 13;
+    }
     for (const id of ['shown', 'temporary']) {
       if ((o.hides || []).includes(id)) continue;
       L.label(g, x, y + 2, inner - 24, L.t('waypoint.' + id), { color: 'dim' });
@@ -2537,12 +2621,6 @@
       L.hot(g, sx - 1, y - 1, 9, 9, press.color && (() => press.color(m, i)));
     }
     y += 12;
-    const wide = o.wide && o.wide(m);
-    if (wide) {
-      L.button(g, x, y, inner, 11, wide.text, { disabled: wide.disabled });
-      if (!wide.disabled) L.hot(g, x, y, inner, 11, wide.press);
-      y += 13;
-    }
     const remove = gone(m), dw = Math.min(inner, dangerW(remove.text)), openW = L.textWidth(open) + 8;
     L.button(g, x, y, Math.min(openW, twoRows ? inner : inner - dw - 3), 11, open);
     const rx = twoRows ? x : x + Math.min(openW, inner - dw - 3) + 3, ry = twoRows ? y + 13 : y;
