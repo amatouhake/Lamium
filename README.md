@@ -6,7 +6,7 @@
 
 <p align="center">
   Client-side quality-of-life tools for Minecraft Bedrock and LeviLamina Client.<br>
-  No server plugin or companion protocol is required.
+  No server plugin is required; a few features use an optional server side.
 </p>
 
 <p align="center">
@@ -40,9 +40,17 @@ Night vision's light, Edge guard, Connected textures, ghost blocks) stay
 vanilla; the settings screen, toggle toasts and a toast on joining a world
 say which features are paused.
 
-On servers: Lamium runs entirely on your client, and whether a server
-allows automation such as automatic clicking or input assists is between
-the server and you. Check the server's rules before using them there.
+On servers: nearly all of Lamium runs on your client alone and needs nothing
+on the server. Whether a server allows automation such as automatic clicking
+or input assists is between the server and you. Check the server's rules
+before using them there.
+
+After 0.12.0, a few features also need Lamium where the world runs
+([server side](docs/SERVER.md)): Look into containers, shared waypoints,
+shapes and schematics, and the server's TPS and MSPT. Lamium brings that part
+to your own worlds and to those you host. A dedicated server needs Lamium
+Server, which is not in a release yet. While you host a world, guests with
+Lamium can see into its containers too; `/lamium containers see off` stops that.
 
 ## Install
 
