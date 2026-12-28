@@ -105,9 +105,9 @@ map::Waypoint const* selectedWaypoint() {
 bool teleportShown(map::Waypoint const* w) {
     return w && screen::client() && map::canTeleportTo(*screen::client(), w->dimension);
 }
-int fieldCountOf(map::Waypoint const* w) { return w ? static_cast<int>(map::waypointFieldCount(teleportShown(w), isShared(*w))) : 0; }
+int fieldCountOf(map::Waypoint const* w) { return w ? static_cast<int>(map::waypointFieldCount(teleportShown(w))) : 0; }
 map::WaypointField fieldAt(int row, map::Waypoint const& w) {
-    return map::waypointFieldAt(static_cast<size_t>(row), teleportShown(&w), isShared(w));
+    return map::waypointFieldAt(static_cast<size_t>(row), teleportShown(&w));
 }
 // A change to one waypoint, found by its id when the change runs.
 bool changeWaypoint(std::optional<map::MarkKey> mark, std::function<void(map::Waypoint&)> const& apply) {
@@ -277,17 +277,19 @@ void shareOrCopy() {
         else screen::setMessage(translated("waypoint.saveError"));
         return;
     }
-    if (!w->temporary && map::waypoints::canShare()) map::waypoints::share(w->id);
+    if (map::waypoints::canShare()) map::waypoints::share(w->id);
 }
 // What a deleted one offers: 0 puts it back, 1 deletes it for good.
 void deletedAction(int index) {
     if (!selectedDeleted()) return;
     auto const id = *deletedSelected;
     if (index == 0) {
+        if (!map::waypoints::canShare()) return;
         map::waypoints::restore(id);
         showWaypoint(id);
         return;
     }
+    if (!map::waypoints::canDeleteForGood()) return;
     if (!waypointDeleteArmed) { waypointDeleteArmed = true; return; }
     map::waypoints::deleteForGood(id);
     selectWaypoint(std::nullopt);
@@ -427,8 +429,8 @@ void handleWaypointClick(float x, float y, bool right) {
         if (deletedSelected) { deletedAction(hit.index); return; }
         if (hit.index == 0) { shareOrCopy(); return; }
         if (!waypointSelected) return;
-        // A temporary waypoint goes on the first click (L-261).
-        if (auto const* w = selectedWaypoint(); !waypointDeleteArmed && !(w && w->temporary)) { waypointDeleteArmed = true; return; }
+        // A temporary waypoint goes on the first click (L-261), not one others see too.
+        if (auto const* w = selectedWaypoint(); !waypointDeleteArmed && !(w && w->temporary && !isShared(*w))) { waypointDeleteArmed = true; return; }
         deleteSelectedWaypoint();
         return;
     default: return;
@@ -488,7 +490,11 @@ void drawCrossGlyph(MinecraftUIRenderContext& context, float cx, float cy, Rgb c
 // A waypoint's mark at the list's size, over the halo a shared one has.
 void drawMarkGlyph(MinecraftUIRenderContext& context, float cx, float cy, map::Waypoint const& w, float opacity) {
     auto const color = waypointRgb(w.color);
-    if (isShared(w)) map::drawSharedHalo(context, cx, cy, 7, color, opacity);
+    if (isShared(w)) {
+        map::drawSharedHalo(context, cx, cy, w.death ? map::smallCross : map::HaloShape::diamond(7), color, opacity);
+        if (w.death) drawCrossGlyph(context, cx, cy, palette::shade, 2, 3, opacity::edge * opacity);
+        else return map::drawWaypointDiamond(context, cx, cy, 7, color, {opacity, w.temporary});
+    }
     if (w.death) drawCrossGlyph(context, cx, cy, color, 2, 1, opacity);
     else map::drawWaypointDiamond(context, cx, cy, 7, color, {opacity, w.temporary, false, .85f}); // hollow: temporary (L-261)
 }
@@ -499,16 +505,21 @@ std::string daysLeftText(int days) { return translated("waypoint.daysLeft", stat
 // Why one's own waypoint cannot be shared, empty when it can.
 std::string shareRefusal(map::Waypoint const& w) {
     if (isShared(w)) return {};
-    if (auto const reason = map::waypoints::cannotShare(); !reason.empty()) return translated(reason);
-    return w.temporary ? translated("waypoint.shareTemporary") : std::string{};
+    auto const reason = map::waypoints::cannotShare();
+    return reason.empty() ? std::string{} : translated(reason);
 }
 std::string waypointDescription() {
-    if (auto const* gone = selectedDeleted()) return gone->waypoint.name + ": " + daysLeftText(gone->daysAgo);
+    if (auto const* gone = selectedDeleted()) {
+        auto const reason = map::waypoints::cannotDeleteForGood();
+        return reason.empty() ? gone->waypoint.name + ": " + daysLeftText(gone->daysAgo)
+                              : translated("waypoint.deleteForGood") + ": " + translated(reason);
+    }
     if (severalSelected()) return translated("list.selectedCount", waypointRows.keys.size());
     auto const* w = selectedWaypoint();
     if (!w) return translated(waypointSet.waypoints.empty() ? "waypoint.empty" : "waypoint.selectHint");
     if (editingWaypointField >= 0) return translated("integerRange", -map::coordinateLimit, map::coordinateLimit);
     if (auto refusal = shareRefusal(*w); !refusal.empty()) return translated("waypoint.share") + ": " + refusal;
+    if (isShared(*w) && w->temporary) return w->name + ": " + translated("waypoint.sharedTemporary");
     if (w->dimension != screen::playerDimension()) return w->name + ": " + translated("waypoint.elsewhere");
     return w->name + ": " + translated(w->visible ? "waypoint.shownState" : "waypoint.hiddenState");
 }
@@ -521,7 +532,8 @@ void drawWaypointHead(MinecraftUIRenderContext& context, ShapesLayout const& l, 
     fill(context,dx,l.previewY,size,size,palette::shade,.35f);
     frame(context,dx,l.previewY,size,size,palette::white,.14f);
     int const outer = 31;
-    if (isShared(w)) map::drawSharedHalo(context, dx + size / 2, l.previewY + size / 2, outer, waypointRgb(w.color));
+    if (isShared(w)) map::drawSharedHalo(context, dx + size / 2, l.previewY + size / 2,
+        w.death ? map::HaloShape{3, 10, 4} : map::HaloShape::diamond(outer), waypointRgb(w.color));
     if (w.death) {
         drawCrossGlyph(context, dx + size / 2, l.previewY + size / 2, palette::shade, 10, 6, .8f);
         drawCrossGlyph(context, dx + size / 2, l.previewY + size / 2, waypointRgb(w.color), 9, 3);
@@ -566,16 +578,16 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         auto const& line = waypointLines[static_cast<size_t>(i)];
         bool const goneRow = line.kind == map::WaypointLine::Kind::Deleted;
         if (line.kind == map::WaypointLine::Kind::Heading) {
-            // As the settings table's group headings; the switch hides the side as a whole.
+            // White, as on the world map (maintainer 2026-12-29); the switch hides the side as a whole.
             constexpr std::array<std::string_view, 3> names{"waypoint.sideShared", "waypoint.sideMine", "waypoint.recentlyDeleted"};
             bool const switched = line.side != map::WaypointSide::Deleted;
             bool const on = line.side == map::WaypointSide::Shared ? waypointSet.sharedShown : line.side == map::WaypointSide::Mine ? waypointSet.mineShown : true;
             if (over(ShapeZone::ListRow, i)) fill(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,palette::white,opacity::hover);
-            fill(context,l.listLeft+1,y+ShapesLayout::rowHeight-1,l.rowWidth(),1,palette::accent,opacity::heading);
+            fill(context,l.listLeft+1,y+ShapesLayout::rowHeight-1,l.rowWidth(),1,palette::white,opacity::rule);
             chevron(context,columns.markX+1,y+5,!waypointFolds[static_cast<size_t>(line.side)],on ? palette::dim : palette::faint);
             auto const name = translated(names[static_cast<size_t>(line.side)]);
             float const nameX = columns.markX + 10, nameW = textWidth(context, name);
-            label(context,nameX,y+3,columns.shownX-nameX-4,name,on ? palette::accent : palette::faint);
+            label(context,nameX,y+3,columns.shownX-nameX-4,name,on ? palette::text : palette::faint);
             label(context,nameX+nameW+4,y+3,30,std::to_string(line.count),palette::faint);
             if (switched) toggleSwitch(context,columns.shownX,y+(ShapesLayout::rowHeight-switchHeight)/2,on);
             continue;
@@ -636,8 +648,10 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         drawWaypointHead(context,l,gone->waypoint,{translated("waypoint.deletedBy", gone->waypoint.by) + " (" + daysAgoText(gone->daysAgo) + ")",
             daysLeftText(gone->daysAgo)});
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,opacity::rule);
-        drawButton(context,l.actionX(0),l.actionsY+2,l.firstActionWidth,12,translated("waypoint.restore"),over(ShapeZone::Action,0),ButtonKind::Primary);
-        drawDangerButton(context,l.deleteX(),l.actionsY+2,ShapesLayout::deleteWidth,12,
+        drawButton(context,l.actionX(0),l.actionsY+2,l.firstActionWidth,12,translated("waypoint.restore"),map::waypoints::canShare() && over(ShapeZone::Action,0),ButtonKind::Primary,map::waypoints::canShare());
+        if (!map::waypoints::canDeleteForGood())
+            drawButton(context,l.deleteX(),l.actionsY+2,ShapesLayout::deleteWidth,12,translated("waypoint.deleteForGood"),false,ButtonKind::Plain,false);
+        else drawDangerButton(context,l.deleteX(),l.actionsY+2,ShapesLayout::deleteWidth,12,
             armedLabel(context,translated("waypoint.deleteForGood"),translated("waypoint.confirmForGood"),waypointDeleteArmed,ShapesLayout::deleteWidth),
             over(ShapeZone::Action,1),waypointDeleteArmed);
     } else if (!w) {
@@ -647,7 +661,7 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         // Name field with the waypoint's diamond.
         drawTextField(context,dx,l.nameY,dw,ShapesLayout::rowHeight-1,editingWaypointName,&waypointNameInput,w->name,{},17);
         std::vector<std::string> notes;
-        if (isShared(*w)) notes = {translated("waypoint.sideShared"), translated("waypoint.changedBy", w->by)};
+        if (isShared(*w)) notes = {translated("waypoint.sideShared") + (w->temporary ? " / " + translated("waypoint.temporary") : ""), translated("waypoint.changedBy", w->by)};
         else if (w->temporary) notes = {translated("waypoint.temporaryNote")};
         drawWaypointHead(context, l, *w, notes);
         // Fields. Teleport's row is there only while /tp is (L-484).

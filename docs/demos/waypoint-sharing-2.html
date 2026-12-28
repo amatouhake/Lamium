@@ -18,7 +18,7 @@
   <div>
     <h1>共有ウェイポイントの見直し</h1>
     <p class="lk-lede">左か上が今の Lamium、もう一方が案です。はじめは推奨の組み合わせで、ボタンで切り替えられます。画面は実際に押せます。</p>
-    <p class="lk-meta">L-502 · 2026-12-29 提案</p>
+    <p class="lk-meta">L-502 · 2026-12-29 決定（3 段のぼかし、白い見出しをいつも、使い捨ても共有可。共有はオフから始め、操作は今のボタン）</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
@@ -35,9 +35,10 @@
 <script>
 const T4 = Lamium.text, P = Lamium.pick;
 const KEY = { everyone: 'waypoint.sideShared', mine: 'waypoint.sideMine', everyoneLong: 'waypoint.sideSharedLong', mineLong: 'waypoint.sideMineLong', share: 'waypoint.share', copy: 'waypoint.copyToMine',
-  confirmAll: 'waypoint.confirmForAll', forever: 'waypoint.deleteForGood', confirmForever: 'waypoint.confirmForGood', changedBy: 'waypoint.changedBy', temporaryNote: 'waypoint.shareTemporary',
+  confirmAll: 'waypoint.confirmForAll', forever: 'waypoint.deleteForGood', confirmForever: 'waypoint.confirmForGood', changedBy: 'waypoint.changedBy',
   deleted: 'waypoint.recentlyDeleted', restore: 'waypoint.restore', today: 'waypoint.today', days: 'waypoint.daysAgo', left: 'waypoint.daysLeft', deletedBy: 'waypoint.deletedBy' };
-const word = (key, ...args) => Lamium.t(KEY[key], ...args);
+const NOT_TEMPORARY = Lamium.text(['A temporary waypoint cannot be shared', '使い捨てのウェイポイントは共有できません', '临时路径点无法共享', '臨時路徑點無法共享']);
+const word = (key, ...args) => (key === 'temporaryNote' ? Lamium.pick(NOT_TEMPORARY) : Lamium.t(KEY[key], ...args));
 const ME = 'Steve', AT = { x: 0, y: 64, z: 0 };
 const place = (name, color, x, y, z, more = {}) => ({ name: T4(name), color, x, y, z, dimension: 0, visible: true, ...more });
 const distance = (m) => (m.dimension ? 1e6 : Math.hypot(m.x, m.y - 64, m.z));

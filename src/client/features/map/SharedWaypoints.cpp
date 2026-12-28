@@ -53,6 +53,10 @@ information::Support changing() {
     auto const see = seeing();
     return see == information::Support::Works ? information::serverLink::support(common::changeWaypointsFeature, running) : see;
 }
+information::Support forgetting() {
+    auto const change = changing();
+    return change == information::Support::Works ? information::serverLink::support(common::forgetWaypointsFeature, running) : change;
+}
 void frame() {
     if (!running) return;
     try {

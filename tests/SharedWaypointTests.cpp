@@ -63,11 +63,25 @@ void book() {
           "one that is there is not forgotten without being deleted");
     book.apply({Act::Delete, id(1), {}}, "Kim", now);
     check(server::WaypointBook::decode(book.encode()) == book, "the file keeps everything");
-    check(!book.prune(now + 29 * day) && book.prune(now + 31 * day) && book.entry(id(1), now).state == State::Gone,
+    check(book.prune(now + 29 * day).empty() && book.prune(now + 31 * day) == std::vector<std::uint64_t>{id(1)} && book.entry(id(1), now).state == State::Gone,
           "after 30 days a deleted one is gone");
     book.apply({Act::Add, id(2), at("b")}, "Kim", now);
     book.apply({Act::Delete, id(2), {}}, "Kim", now);
     check(book.apply({Act::Forget, id(2), {}}, "Kim", now).changed && book.entry(id(2), now).state == State::Gone, "deleted for good");
+    auto brief = at("Meet here");
+    brief.temporary = true;
+    book.apply({Act::Add, id(3), brief}, "Kim", now);
+    book.apply({Act::Edit, id(3), [&] { auto w = brief; w.x = 5; return w; }()}, "Sam", now + day / 2);
+    check(server::WaypointBook::decode(book.encode()) == book, "the file keeps a temporary one's time");
+    check(book.prune(now + day - 1).empty() && book.prune(now + day) == std::vector<std::uint64_t>{id(3)}
+              && book.entry(id(3), now + day).state == State::Gone, "a temporary one goes a day after it was shared, also when it was moved");
+    book.apply({Act::Add, id(4), at("Stays")}, "Kim", now);
+    book.apply({Act::Edit, id(4), brief}, "Kim", now + 3 * day);
+    check(book.prune(now + 3 * day + 5).empty(), "one made temporary later has its day from then");
+    book.apply({Act::Delete, id(4), {}}, "Kim", now + 3 * day);
+    check(book.prune(now + 5 * day).empty(), "a deleted one is kept its 30 days");
+    book.apply({Act::Restore, id(4), {}}, "Kim", now + 5 * day);
+    check(book.prune(now + 5 * day + 5).empty() && book.prune(now + 6 * day).size() == 1, "put back it has a day again");
     bool threw = false;
     try { server::WaypointBook::decode("{\"version\": 1, "); } catch (std::exception const&) { threw = true; }
     check(threw, "a broken file is not read as an empty list");
@@ -204,6 +218,37 @@ void together() {
     Waypoint odd{"a\n", 40, 40000000, 0, 0, 0};
     check(common::sound(sharedForm(odd)) && sharedForm({"\n"}).name == "?", "any waypoint can be sent");
 
+    after = set;
+    after.waypoints[1].temporary = true;
+    check(splitChange(set, after).ops.size() == 1 && splitChange(set, after).ops[0].waypoint.temporary
+              && waypointFrom(sharedForm(after.waypoints[1]), id(1), "Sam").temporary, "a shared one may be temporary");
+    {
+        // Arriving hides a shared one for this player and removes one's own.
+        WaypointSet live = after;
+        live.waypoints[0].temporary = true;
+        ArrivalWatch watch;
+        std::vector<common::WaypointOp> asked;
+        auto step = [&](double x) {
+            return arrivalStep(watch, live, x < 500 ? 1 : 0, x < 500 ? x : x - 1000, 64, -7, 6, [&](WaypointSet const& candidate) {
+                auto split = splitChange(live, candidate);
+                asked.insert(asked.end(), split.ops.begin(), split.ops.end());
+                live = candidate;
+                return true;
+            });
+        };
+        step(100);
+        check(step(1) == std::vector<Reached>{{"near", true}} && live.waypoints.size() == 3 && !live.waypoints[1].visible && asked.empty(),
+              "a shared temporary one is hidden on arrival, and the server is asked nothing");
+        step(100);
+        check(step(1).empty(), "a hidden one is not reached again");
+        live.waypoints[1].visible = true;
+        step(100);
+        check(step(1).size() == 1, "shown again it is");
+        live.waypoints[0].z = -7;
+        step(1200);
+        check(step(1005) == std::vector<Reached>{{"mine", false}} && live.waypoints.size() == 2, "one's own is removed");
+    }
+
     using Kind = WaypointLine::Kind;
     using Side = WaypointSide;
     std::vector<size_t> const order{1, 0, 2};
@@ -211,19 +256,37 @@ void together() {
     check((lines == std::vector<WaypointLine>{{Kind::Heading, Side::Shared, 0, 2}, {Kind::Waypoint, Side::Shared, 1}, {Kind::Waypoint, Side::Shared, 2},
               {Kind::Heading, Side::Mine, 0, 1}, {Kind::Waypoint, Side::Mine, 0}, {Kind::Heading, Side::Deleted, 0, 2}}),
           "each side nearest first under its heading; what was deleted is folded with its count");
-    check(waypointLines(set, order, 0, {true, true, false}).size() == 2, "with nothing deleted that heading is not there");
+    check(waypointLines(set, order, 0, {true, true, false}).size() == 3 && waypointLines({.split = true}, {}, 0, {}).size() == 3,
+          "the headings stand with nothing under them");
     set.split = false;
     check(waypointLines(set, {0}, 0, {true, true, true}).size() == 1, "where nothing is shared the list is as it was");
-    check(waypointFieldCount(true, true) == 7 && waypointFieldAt(6, true, true) == WaypointField::Color
-              && waypointFieldAt(4, false, true) == WaypointField::Visible && waypointFieldAt(5, false, true) == WaypointField::Color,
-          "a shared one has no Temporary row");
 
     constexpr int n = 40;
     std::vector<std::uint32_t> plain(n * n, 0xFF000000u), marked = plain;
     drawSharedHalo(marked, n, 20, 20, 12, waypointColors[5]);
-    check(marked[20 * n + 20] != plain[0] && marked[20 * n + 29] != plain[0] && marked[20 * n + 34] == plain[0] && marked[5 * n + 5] == plain[0],
-          "the halo reaches past the mark and no further than its own size");
-    check(sharedHaloSize(7) == 13 && sharedHaloSize(9) == 15, "it is three units wider on each side of a small mark");
+    auto const blue = [&](int x) { return channel(marked[static_cast<size_t>(20 * n + x)], 2); };
+    check(blue(26) > blue(28) && blue(28) > blue(30) && blue(30) > 0 && marked[20 * n + 34] == plain[0] && marked[5 * n + 5] == plain[0],
+          "the halo is strongest beside the mark, weaker outwards and ends");
+    auto crossed = plain;
+    drawSharedHalo(crossed, n, 20, 20, 11, waypointColors[5], true);
+    check(crossed[27 * n + 28] != plain[0] && crossed[20 * n + 32] == plain[0], "a cross's follows the cross");
+    for (auto shape : {HaloShape::diamond(7), smallCross}) {
+        // What the rows add up to at each unit is that ring's opacity.
+        float total[21][21]{};
+        for (auto const& row : haloRows(shape))
+            for (int x = row.x; x < row.x + row.width; ++x) {
+                auto& at = total[row.y + 10][x + 10];
+                at += (1 - at) * row.opacity;
+            }
+        bool right = true;
+        for (int y = -10; y <= 10; ++y)
+            for (int x = -10; x <= 10; ++x) {
+                int const beyond = shape.beyond(x, y);
+                float const wanted = beyond > 3 ? 0.f : sharedFade[static_cast<size_t>(std::max(beyond, 1) - 1)];
+                right = right && std::abs(total[y + 10][x + 10] - wanted) < .001f;
+            }
+        check(right, "three rings around a small mark, each with its own opacity");
+    }
 }
 }
 void sharedWaypointTests() {

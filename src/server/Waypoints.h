@@ -12,8 +12,12 @@ void newWorld();
 // Once per world, on the server's thread. False: nothing is offered here.
 bool load(Level& level);
 bool ready();
-// Once a second: saves edits, which come many at a time while a name is typed.
-void tick();
+// Whether a player may still see them.
+using Sees = std::function<bool(Player&)>;
+// Once a second: takes out what is over and tells it, and saves edits, which
+// come many at a time while a name is typed.
+void tick(Level& level, Sees const& maySee);
+struct Rights { bool change = false, forget = false; }; // forget: delete for good
 // Answers one request of a player who may see them.
-void answer(Player& player, common::WaypointRequest const& request, bool mayChange, std::function<bool(Player&)> const& maySee);
+void answer(Player& player, common::WaypointRequest const& request, Rights rights, Sees const& maySee);
 }

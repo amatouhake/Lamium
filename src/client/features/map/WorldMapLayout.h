@@ -289,7 +289,7 @@ inline constexpr std::array<int, listGroups> groupOrder{sharedGroup, 0, 1, 2};
 // One kind's rows; or with `shown` "All", the groups that have rows in order
 // (waypoints, schematics, shapes), each under its heading, a folded one with
 // its heading alone. `split`: the waypoints' two groups keep their headings
-// also in the list of waypoints alone.
+// also in the list of waypoints alone, and without rows.
 inline std::vector<ListLine> listLines(std::array<int, listGroups> counts, int shown, std::array<bool, listGroups> folded,
                                        bool split = false) {
     std::vector<ListLine> out;
@@ -302,7 +302,7 @@ inline std::vector<ListLine> listLines(std::array<int, listGroups> counts, int s
     }
     for (int kind : groupOrder) {
         if (shown != allKinds && kind != 0 && kind != sharedGroup) continue;
-        if (counts[static_cast<size_t>(kind)] <= 0) continue;
+        if (counts[static_cast<size_t>(kind)] <= 0 && !(split && (kind == 0 || kind == sharedGroup))) continue;
         out.push_back({true, kind, -1});
         if (!folded[static_cast<size_t>(kind)]) rows(kind);
     }

@@ -4,6 +4,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lamium::server {
 // The waypoints everyone on the server shares, with those deleted lately.
@@ -14,6 +15,7 @@ public:
         common::SharedWaypoint waypoint;
         std::string by;            // Who changed it last, or deleted it
         std::int64_t deletedAt = 0; // 0: it is there
+        std::int64_t temporarySince = 0; // When it was shared as a temporary one, became one or was put back; else 0
         bool operator==(Kept const&) const = default;
     };
     struct Result {
@@ -21,8 +23,8 @@ public:
         bool changed = false; // Off for a request repeated after a lost answer.
     };
     Result apply(common::WaypointOp const& op, std::string const& by, std::int64_t now);
-    // Forgets what was deleted more than 30 days ago.
-    bool prune(std::int64_t now);
+    // Forgets what was deleted more than 30 days ago and temporary ones a day old; returns their ids.
+    std::vector<std::uint64_t> prune(std::int64_t now);
     // As a client is told; gone when nothing is kept under the id.
     common::WaypointEntry entry(std::uint64_t id, std::int64_t now) const;
     // One message's worth of the entries past `after`; `more` when others follow.

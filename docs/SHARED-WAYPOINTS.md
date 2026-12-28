@@ -4,32 +4,45 @@ Where Lamium's server side offers it ([SERVER.md](SERVER.md); maintainer 2026-12
 a waypoint is kept in one of two places: "Mine", or "Shared", one copy on the
 server that everyone there sees and may change.
 
-**Status: built and seen in single player (2026-12-29), not with a second player** ([VALIDATION.md](VALIDATION.md)).
+**Status: built. The first form was seen in single player (2026-12-29); its rework of the same day and a second player are not seen yet** ([VALIDATION.md](VALIDATION.md)).
 
 ## Product
 
 - "Share" on one's own moves it there with one press, so a place never has two
   marks; the add prompt has it as a switch under "Temporary", off every time.
   There is no "stop sharing": a shared one offers "Copy to mine" and "Delete"
-  (second press "Confirm for all"). Both sit left of Delete in the Waypoints
+  (second press "Confirm for all"). Share is a button, not a switch beside
+  "Show" (maintainer 2026-12-29): it moves the waypoint for everyone, where
+  Show changes one's own screen. Both sit left of Delete in the Waypoints
   screen and under "Move to feet" on the world map. No notice of what others share.
-- A temporary one cannot be shared, and a shared one has no Temporary row. A
-  death's is shared only by hand and keeps its cross.
+- A temporary one can be shared (maintainer 2026-12-29): "meet here", "we go
+  there". Arriving hides it on that player's own screen (its Show goes off, so
+  it stays in the list, faint) with a toast, since others may still be on their
+  way. A day after it was shared, made temporary or put back it goes for
+  everyone, not into "Recently deleted". Deleting it asks as for any shared one.
+- A death's is shared only by hand and keeps its cross.
 - Shared: name, color, place. One's own: whether it shows. The details say who
   changed it last.
-- Mark: today's over a larger faint one in its color, everywhere it is drawn
-  (`drawSharedHalo`); its labels start 2 units lower.
+- Mark: its color glows around the black edge, strong beside it and weaker
+  outwards in three rings of the edge's width, along the outline of a diamond or
+  a death's cross, everywhere it is drawn (`sharedFade`, `drawSharedHalo`;
+  maintainer 2026-12-29, [mockup](demos/waypoint-sharing-2.html)). A shared one
+  has the black edge in the Waypoints screen too. Its labels start 2 units lower.
 - Lists: headings "Shared", "Mine" and in the Waypoints screen "Recently
-  deleted" (folded at first), nearest first under each; the screen draws them
-  as the settings table's group headings. In the map panel's All they are "Shared
-  waypoints" and "My waypoints". They are there once something is shared or
-  lately deleted; until then, and without the server side, the lists are as before.
+  deleted" (folded at first), nearest first under each; white over a thin line, as
+  on the world map (green read as the settings' look, not as easily). In the map panel's All they are "Shared
+  waypoints" and "My waypoints". They always stand where the
+  server side offers shared waypoints, also with nothing under them: headings
+  that came and went bothered (maintainer 2026-12-29). Without it the lists are
+  as before.
 - The switch in a heading hides that side on the minimap, the world map and in
   the world, each waypoint's own Show left alone. It is a setting
   (`waypointsShared`, `waypointsMine`), so it is remembered and takes a key; it
   counts only while the headings are there.
 - "Recently deleted" keeps one for 30 days: who deleted it and when, "Put back",
-  and "Delete for good" (two presses, "Confirm, no undo").
+  and "Delete for good" (two presses, "Confirm, no undo"). The latter is for
+  operators to begin with, nobody being able to take it back
+  (`waypoints.forget`); for others it is dim and the footer says why.
 - Where it cannot be shared "Share" is dim; the Waypoints screen's footer and
   the prompt say why, the world map when it is pressed.
 
@@ -41,7 +54,7 @@ server that everyone there sees and may change.
   world closes. A file that cannot be read is left as it is, reported in
   the log, and nothing is shared until it is mended.
 - An entry holds the name, color, place, dimension, whether it marks a death,
-  and the name of who changed it last; no account id. At most 1,000 are
+  since when it is temporary, and the name of who changed it last; no account id. At most 1,000 are
   there; a deleted one is kept 30 days (at most 1,000, the oldest go first).
 - The client names a new one with a random id, so a request sent again after a
   lost answer changes nothing twice (`WaypointBook.h`). Of two changes at the

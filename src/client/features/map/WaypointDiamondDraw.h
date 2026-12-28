@@ -1,6 +1,8 @@
 #pragma once
 #include "features/map/Waypoints.h"
 #include "ui/Widgets.h"
+#include <map>
+#include <vector>
 
 namespace lamium::map {
 struct WaypointDiamondLook {
@@ -17,10 +19,15 @@ inline void fillDiamondRows(MinecraftUIRenderContext& context, float cx, float c
         ui::fill(context, cx - half, top + i, 2 * half, 1, color, opacity);
     }
 }
-// Behind a shared waypoint's mark, a death's cross too: a larger faint diamond
-// in its own color (L-502). `size` is the mark's.
-inline void drawSharedHalo(MinecraftUIRenderContext& context, float cx, float cy, int size, ui::Rgb color, float opacity = 1) {
-    fillDiamondRows(context, cx, cy, sharedHaloSize(size), color, sharedHaloOpacity * opacity);
+// Behind a shared waypoint's mark: its color fading outwards from the black
+// edge (L-502), which such a mark needs everywhere, or the two run together.
+inline void drawSharedHalo(MinecraftUIRenderContext& context, float cx, float cy, HaloShape shape, ui::Rgb color, float opacity = 1) {
+    thread_local std::map<HaloShape, std::vector<HaloRow>> made; // The few shapes the screens use
+    auto& rows = made[shape];
+    if (rows.empty()) rows = haloRows(shape);
+    for (auto const& row : rows)
+        ui::fill(context, cx + static_cast<float>(row.x) - .5f, cy + static_cast<float>(row.y) - .5f, static_cast<float>(row.width), 1,
+                 color, row.opacity * opacity);
 }
 // A waypoint diamond as rows of rectangles. `edged` is the world marker's black edge;
 // a flat glyph uses the color over the whole size (the waypoints screen's rows).

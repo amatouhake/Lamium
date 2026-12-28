@@ -94,8 +94,8 @@ constexpr std::uint32_t packed(Rgb color, float alpha = 1) {
 namespace opacity {
 // DESIGN "Colors": panel over the world, over another Lamium panel (the world map's bars too);
 // the map names' shade plate; a field's shade back; a mark's shade edge; a row or link's white hover wash;
-// the white line between parts of a panel; the accent line under a group heading.
-inline constexpr float screen = .8f, floating = .97f, plate = .5f, field = .45f, edge = .85f, hover = .06f, rule = .14f, heading = .3f;
+// the white line between parts of a panel.
+inline constexpr float screen = .8f, floating = .97f, plate = .5f, field = .45f, edge = .85f, hover = .06f, rule = .14f;
 }
 enum class Align { Left, Right, Center };
 

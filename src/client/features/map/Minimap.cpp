@@ -1098,8 +1098,8 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
             }
             // Faces and dots are drawn over the map on screen pixels, below (L-458).
             for (auto const& mark : overlay.marks) {
-                if (mark.shared) drawSharedHalo(state.image, pixels, mark.x + .5, mark.y + .5, 12 * marker,
-                                                waypointColors[static_cast<size_t>(clampColor(mark.color))]);
+                if (mark.shared) drawSharedHalo(state.image, pixels, mark.x + .5, mark.y + .5, (mark.cross ? 11 : 12) * marker,
+                                                waypointColors[static_cast<size_t>(clampColor(mark.color))], mark.cross);
                 if (mark.cross) drawCross(state.image, pixels, mark.x + .5, mark.y + .5, 11 * marker,
                                           waypointColors[static_cast<size_t>(clampColor(mark.color))]);
                 else drawDiamond(state.image, pixels, mark.x + .5, mark.y + .5, 12 * marker,

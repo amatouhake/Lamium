@@ -753,7 +753,6 @@ Request panelAction(Hit const& hit) {
             if (auto const id = waypoints::copyToMine(w->id)) select(waypointKey(id), false);
             else say(ui::translated("waypoint.saveError"));
         } else if (auto const reason = waypoints::cannotShare(); !reason.empty()) say(ui::translated(reason));
-        else if (w->temporary) say(ui::translated("waypoint.shareTemporary"));
         else waypoints::share(w->id);
         break;
     }
@@ -796,7 +795,7 @@ Request panelAction(Hit const& hit) {
     case Target::Swatch: changeSelected([&](Waypoint& w) { w.color = clampColor(hit.item); }); break;
     case Target::Delete: {
         auto const* chosen = state.selected ? waypointOf(set, *state.selected) : nullptr;
-        if (!state.deleteArmed && !(chosen && chosen->temporary)) { state.deleteArmed = true; break; }
+        if (!state.deleteArmed && !(chosen && chosen->temporary && !isShared(*chosen))) { state.deleteArmed = true; break; }
         state.deleteArmed = false;
         if (!state.selected) break;
         if (!deleteMark(*state.selected)) say(ui::translated("waypoint.saveError"));
@@ -983,7 +982,7 @@ Request chooseMenu(int index) {
     auto const* area = ground ? nullptr : areaOf(menu.mark);
     if (!ground && !w && !area) { state.menu.reset(); return request; } // Gone meanwhile: nothing to act on.
     if (item == MenuItem::Delete) {
-        if (!menu.armed && !(w && w->temporary)) { state.menu->armed = true; return request; }
+        if (!menu.armed && !(w && w->temporary && !isShared(*w))) { state.menu->armed = true; return request; }
         state.menu.reset();
         auto name = w ? w->name : area->name;
         bool saved = deleteMark(menu.mark);
@@ -1064,7 +1063,7 @@ void cross(MinecraftUIRenderContext& context, float cx, float cy, Rgb color, flo
 // A waypoint's mark in the side panel.
 void waypointGlyph(MinecraftUIRenderContext& context, float cx, float cy, Waypoint const& w, float opacity) {
     Rgb const color = rgb(waypointColors[static_cast<size_t>(clampColor(w.color))]);
-    if (isShared(w)) drawSharedHalo(context, cx, cy, 7, color, opacity);
+    if (isShared(w)) drawSharedHalo(context, cx, cy, w.death ? smallCross : HaloShape::diamond(7), color, opacity);
     if (w.death) cross(context, cx, cy, color, opacity);
     else drawWaypointDiamond(context, cx, cy, 7, color, {opacity, w.temporary});
 }
@@ -1588,7 +1587,7 @@ void drawMarkers(MinecraftUIRenderContext& context, Settings::Map const& setting
             float opacity = w.visible ? 1.f : .35f;
             Rgb const color = rgb(waypointColors[static_cast<size_t>(clampColor(w.color))]);
             bool const chosen = state.panelWidth > 0 && state.rows.contains(waypointKey(w.id));
-            if (isShared(w)) drawSharedHalo(context, x, y, 9, color, opacity);
+            if (isShared(w)) drawSharedHalo(context, x, y, w.death ? smallCross : HaloShape::diamond(9), color, opacity);
             if (w.death) {
                 // A death's waypoint keeps the cross for its mark (L-328).
                 if (chosen) ui::frame(context, x - 5, y - 5, 10, 10, ui::palette::white);
@@ -2539,7 +2538,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     if (y + 12 < bottom) {
         // Dim where it cannot be shared; pressing it says why.
         wide(x, y, inner, ui::translated(chosenShared ? "waypoint.copyToMine" : "waypoint.share"), Target::Share, {},
-             chosenShared || (waypoints::canShare() && !p.temporary));
+             chosenShared || waypoints::canShare());
         y += 13;
     }
     if (state.client && canTeleportTo(*state.client, p.dimension) && y + 12 < bottom) {
@@ -2553,7 +2552,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit(world_layout::switchHit(sx, y, rowH, ui::switchWidth), Target::RowVisible, 0, *state.selected));
         y += 12;
     }
-    if (!chosenShared && y + 12 < bottom) {
+    if (y + 12 < bottom) {
         ui::label(context, x, y + inset, inner - 24, ui::translated("waypoint.temporary"), ui::palette::dim);
         float sx = x0 + w - pad - ui::switchWidth;
         ui::toggleSwitch(context, sx, y + 1, p.temporary);

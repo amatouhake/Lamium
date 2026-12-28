@@ -40,6 +40,7 @@ struct PerformanceOptions {
 struct WaypointOptions {
     Access see = Access::everyone;
     Access change = Access::everyone; // Add, change and delete, also another player's
+    Access forget = Access::operators; // Delete for good what was deleted: the one thing nobody can take back
     bool operator==(WaypointOptions const&) const = default;
 };
 struct Options {
@@ -65,12 +66,15 @@ inline Options normalized(Options options) {
 // something from the players, so nobody is answered until it is mended.
 inline Options closed() {
     Options options;
-    options.containers.see = options.performance.see = options.waypoints.see = options.waypoints.change = Access::off;
+    options.containers.see = options.performance.see = options.waypoints.see = options.waypoints.change = options.waypoints.forget = Access::off;
     return options;
 }
 inline bool seesWaypoints(Options const& options, bool isOperator) { return allows(options.waypoints.see, isOperator); }
 inline bool changesWaypoints(Options const& options, bool isOperator) {
     return seesWaypoints(options, isOperator) && allows(options.waypoints.change, isOperator);
+}
+inline bool forgetsWaypoints(Options const& options, bool isOperator) {
+    return changesWaypoints(options, isOperator) && allows(options.waypoints.forget, isOperator);
 }
 // What the hello tells this player: what they may use, and what only operators may.
 inline std::uint32_t features(Options const& options, bool isOperator) {
@@ -81,7 +85,8 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
     return offer(options.containers.see, common::containerContentsFeature)
         | offer(options.performance.see, common::serverPerformanceFeature)
         | offer(options.waypoints.see, common::sharedWaypointsFeature)
-        | offer(std::min(options.waypoints.see, options.waypoints.change), common::changeWaypointsFeature);
+        | offer(std::min(options.waypoints.see, options.waypoints.change), common::changeWaypointsFeature)
+        | offer(std::min({options.waypoints.see, options.waypoints.change, options.waypoints.forget}), common::forgetWaypointsFeature);
 }
 // A setting with its value and what it may be, as the command shows it.
 inline std::string seeLine(Options const& options) {
@@ -99,11 +104,15 @@ inline std::string waypointsSeeLine(Options const& options) {
 inline std::string waypointsChangeLine(Options const& options) {
     return std::format("waypoints change: {} (off, operators, everyone)", accessName(options.waypoints.change));
 }
+inline std::string waypointsForgetLine(Options const& options) {
+    return std::format("waypoints forget: {} (off, operators, everyone)", accessName(options.waypoints.forget));
+}
 inline std::string requestsLine(Options const& options) {
     return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);
 }
 inline std::string listed(Options const& options) {
     return seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n"
-        + waypointsSeeLine(options) + "\n" + waypointsChangeLine(options) + "\n" + requestsLine(options);
+        + waypointsSeeLine(options) + "\n" + waypointsChangeLine(options) + "\n" + waypointsForgetLine(options) + "\n"
+        + requestsLine(options);
 }
 }

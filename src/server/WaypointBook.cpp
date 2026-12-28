@@ -23,18 +23,20 @@ void WaypointBook::dropOldestDeleted() {
 WaypointBook::Result WaypointBook::apply(common::WaypointOp const& op, std::string const& by, std::int64_t now) {
     auto const found = kept.find(op.id);
     bool const known = found != kept.end(), deleted = known && found->second.deletedAt != 0;
+    auto const since = [&](common::SharedWaypoint const& w) { return w.temporary ? std::max<std::int64_t>(now, 1) : 0; };
     auto const full = [&] { return here() >= common::maxSharedWaypoints; };
     switch (op.act) {
     case WaypointAct::Add:
         if (known) return {};
         if (full()) return {WaypointOutcome::Full};
-        kept.emplace(op.id, Kept{op.waypoint, by});
+        kept.emplace(op.id, Kept{op.waypoint, by, 0, since(op.waypoint)});
         return {WaypointOutcome::Done, true};
     case WaypointAct::Edit: {
         if (!known || deleted) return {WaypointOutcome::Gone};
         auto changed = op.waypoint;
         changed.death = found->second.waypoint.death;
         if (changed == found->second.waypoint) return {};
+        if (changed.temporary != found->second.waypoint.temporary) found->second.temporarySince = since(changed);
         found->second.waypoint = std::move(changed);
         found->second.by = by;
         return {WaypointOutcome::Done, true};
@@ -52,6 +54,7 @@ WaypointBook::Result WaypointBook::apply(common::WaypointOp const& op, std::stri
         if (full()) return {WaypointOutcome::Full};
         found->second.by = by;
         found->second.deletedAt = 0;
+        found->second.temporarySince = since(found->second.waypoint); // Its day starts again, or it would go at once.
         return {WaypointOutcome::Done, true};
     case WaypointAct::Forget:
         if (!known) return {};
@@ -61,8 +64,16 @@ WaypointBook::Result WaypointBook::apply(common::WaypointOp const& op, std::stri
     default: return {WaypointOutcome::NotAllowed};
     }
 }
-bool WaypointBook::prune(std::int64_t now) {
-    return std::erase_if(kept, [&](auto const& e) { return e.second.deletedAt && now - e.second.deletedAt >= keptFor; }) > 0;
+std::vector<std::uint64_t> WaypointBook::prune(std::int64_t now) {
+    std::vector<std::uint64_t> gone;
+    std::erase_if(kept, [&](auto const& e) {
+        auto const& at = e.second;
+        bool const over = at.deletedAt ? now - at.deletedAt >= keptFor
+                                       : at.waypoint.temporary && now - at.temporarySince >= std::int64_t{common::temporaryKept};
+        if (over) gone.push_back(e.first);
+        return over;
+    });
+    return gone;
 }
 common::WaypointEntry WaypointBook::entry(std::uint64_t id, std::int64_t now) const {
     common::WaypointEntry out;
@@ -95,6 +106,7 @@ std::string WaypointBook::encode() const {
         nlohmann::ordered_json entry{{"id", id}, {"name", w.name}, {"color", w.color}, {"x", w.x}, {"y", w.y}, {"z", w.z},
                                      {"dimension", w.dimension}};
         if (w.death) entry["death"] = true;
+        if (w.temporary) entry["temporarySince"] = at.temporarySince;
         entry["by"] = at.by;
         if (at.deletedAt) entry["deletedAt"] = at.deletedAt;
         list.push_back(std::move(entry));
@@ -122,6 +134,8 @@ WaypointBook WaypointBook::decode(std::string_view text) {
             at.waypoint.z = whole("z");
             at.waypoint.dimension = whole("dimension");
             at.waypoint.death = entry.value("death", false);
+            at.temporarySince = std::max<std::int64_t>(entry.value("temporarySince", std::int64_t{0}), 0);
+            at.waypoint.temporary = at.temporarySince != 0;
             at.by = common::plainPart(entry.value("by", std::string{}), common::maxPlayerName);
             at.deletedAt = std::max<std::int64_t>(entry.value("deletedAt", std::int64_t{0}), 0);
             if (!common::isSharedId(id) || !common::sound(at.waypoint)) continue;

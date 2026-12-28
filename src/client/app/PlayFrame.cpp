@@ -39,9 +39,9 @@ void playFrame(IClientInstance& client) {
     if (auto* player = client.getLocalPlayer(); player && player->isAlive()) {
         auto feet = player->getFeetPos();
         if (runtime.map.waypoints && std::isfinite(feet.x) && std::isfinite(feet.y) && std::isfinite(feet.z))
-            for (auto& name : map::waypoints::arrive(static_cast<int>(player->getDimensionId()), feet.x, feet.y, feet.z,
+            for (auto const& reached : map::waypoints::arrive(static_cast<int>(player->getDimensionId()), feet.x, feet.y, feet.z,
                                                      runtime.map.waypointArrival))
-                ui::showMessageToast(ui::translated("waypoint.reached", name));
+                ui::showMessageToast(ui::translated(reached.shared ? "waypoint.reachedShared" : "waypoint.reached", reached.name));
     }
     if (auto message = schematic::ghosts::takeSaveMessage()) ui::showMessageToast(std::move(*message));
     // Once the world shows: the server's look is missing on purpose.

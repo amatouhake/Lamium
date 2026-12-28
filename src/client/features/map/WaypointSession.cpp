@@ -59,7 +59,6 @@ std::uint64_t nextId = 1; // never reset: ids are not reused within the session
 ll::event::ListenerPtr startJoinListener, joinListener, exitListener;
 // The shared ones as `current` hands them out, made again when they change.
 std::vector<Waypoint> sharedOnes;
-bool anyShared = false; // Also one deleted lately
 std::uint64_t sharedRevision = 0;
 bool sharedStale = true;
 std::unordered_map<std::uint64_t, std::uint64_t> moving, moved; // Own id -> shared id
@@ -371,7 +370,6 @@ void leave() {
     fullerFound = {};
     set = {};
     sharedOnes.clear();
-    anyShared = false;
     sharedStale = true;
     moving.clear();
     moved.clear();
@@ -396,23 +394,25 @@ bool commit(WaypointSet candidate) {
     return true;
 }
 // The caller holds the lock.
-WaypointSet whole() {
+void refreshShared() {
     if (auto const revision = shared::revision(); sharedStale || revision != sharedRevision) {
         sharedStale = false;
         sharedRevision = revision;
         sharedOnes.clear();
         std::unordered_set<std::uint64_t> const hidden(set.hiddenShared.begin(), set.hiddenShared.end());
         auto const items = shared::items();
-        anyShared = !items.empty();
         for (auto const& item : items) {
             if (item.deleted) continue;
             sharedOnes.push_back(waypointFrom(item.waypoint, item.id, item.by));
             sharedOnes.back().visible = !hidden.contains(item.id);
         }
     }
+}
+WaypointSet whole() {
+    refreshShared();
     auto all = set;
     all.waypoints.insert(all.waypoints.end(), sharedOnes.begin(), sharedOnes.end());
-    all.split = anyShared;
+    all.split = shared::seeing() == information::Support::Works;
     auto const settings = Runtime::instance().snapshot();
     all.sharedShown = settings->map.waypointsShared;
     all.mineShown = settings->map.waypointsMine;
@@ -501,7 +501,6 @@ bool share(std::uint64_t id) {
     int const at = indexOfId(set.waypoints, id);
     if (at < 0 || !canShare()) return false;
     auto const& w = set.waypoints[static_cast<size_t>(at)];
-    if (w.temporary) return false;
     if (moving.contains(id)) return true;
     auto const as = shared::newId();
     moving[id] = as;
@@ -533,6 +532,8 @@ std::vector<DeletedWaypoint> recentlyDeleted() {
     return out;
 }
 void restore(std::uint64_t id) { shared::queue({common::WaypointAct::Restore, id, {}}); }
+std::string_view cannotDeleteForGood() { return information::unusableReason(shared::forgetting()); }
+bool canDeleteForGood() { return shared::forgetting() == information::Support::Works; }
 void deleteForGood(std::uint64_t id) { shared::queue({common::WaypointAct::Forget, id, {}}); }
 std::optional<std::string_view> takeSharedProblem() {
     std::lock_guard lock(mutex);
@@ -570,10 +571,15 @@ void frame(bool recordDeath, bool temporary, std::string const& name) {
         dated = deathName(name, local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min);
     if (map::recordDeath(candidate, death, std::move(dated), temporary)) commit(std::move(candidate));
 }
-std::vector<std::string> arrive(int dimension, double x, double y, double z, double distance) {
+std::vector<Reached> arrive(int dimension, double x, double y, double z, double distance) {
     std::lock_guard lock(mutex);
-    return arrivalStep(arrivalWatch, set, dimension, x, y, z, distance,
-                       [](WaypointSet const& candidate) { return commit(candidate); });
+    refreshShared();
+    if (std::ranges::none_of(sharedOnes, &Waypoint::temporary)) // No copy of the list each frame for nothing
+        return arrivalStep(arrivalWatch, set, dimension, x, y, z, distance,
+                           [](WaypointSet const& candidate) { return commit(candidate); });
+    auto const all = whole();
+    return arrivalStep(arrivalWatch, all, dimension, x, y, z, distance,
+                       [&](WaypointSet const& candidate) { return commit(splitChange(all, candidate).own); });
 }
 void start() {
     auto& bus = ll::event::EventBus::getInstance();

@@ -11,6 +11,7 @@ void frame();
 // Whether the server's waypoints can be seen, and changed, by this player.
 information::Support seeing();
 information::Support changing();
+information::Support forgetting(); // Deleting for good
 bool complete();
 std::uint64_t revision();
 std::vector<SharedList::Item> items();

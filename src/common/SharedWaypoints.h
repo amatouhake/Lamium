@@ -11,6 +11,7 @@ inline constexpr std::size_t maxWaypointOps = 64;
 inline constexpr std::uint8_t waypointColorCount = 12;
 inline constexpr int waypointCoordinateLimit = 30000000;
 inline constexpr std::uint32_t daysDeletedKept = 30, secondsADay = 24 * 60 * 60;
+inline constexpr std::uint32_t temporaryKept = secondsADay; // Then a shared temporary one goes for everyone (L-502).
 // Set in every shared id and in no session id, so both kinds stand in one list.
 inline constexpr std::uint64_t sharedIdBit = 1ull << 63;
 constexpr bool isSharedId(std::uint64_t id) { return (id & sharedIdBit) != 0; }
@@ -56,6 +57,7 @@ struct SharedWaypoint {
     std::uint8_t color = 0;
     int x = 0, y = 0, z = 0, dimension = 0;
     bool death = false;
+    bool temporary = false; // Hidden for each player who arrives, gone for everyone after a day
     bool operator==(SharedWaypoint const&) const = default;
 };
 inline bool sound(SharedWaypoint const& w) {
@@ -69,6 +71,7 @@ inline void put(WireWriter& out, SharedWaypoint const& w) {
     out.number(w.color);
     for (int value : {w.x, w.y, w.z, w.dimension}) out.number(value);
     out.number(static_cast<std::uint8_t>(w.death));
+    out.number(static_cast<std::uint8_t>(w.temporary));
 }
 inline SharedWaypoint takeWaypoint(WireReader& in) {
     SharedWaypoint w;
@@ -76,6 +79,7 @@ inline SharedWaypoint takeWaypoint(WireReader& in) {
     w.color = in.number<std::uint8_t>();
     for (int* value : {&w.x, &w.y, &w.z, &w.dimension}) *value = in.number<int>();
     w.death = in.number<std::uint8_t>() != 0;
+    w.temporary = in.number<std::uint8_t>() != 0;
     return w;
 }
 }
@@ -150,7 +154,7 @@ struct WaypointReply {
     bool operator==(WaypointReply const&) const = default;
 };
 // What one entry takes at most, for filling a message without overrunning it.
-inline constexpr std::size_t maxEntryBytes = 8 + 1 + (2 + maxWaypointName + 1 + 16 + 1) + (2 + maxPlayerName) + 4;
+inline constexpr std::size_t maxEntryBytes = 8 + 1 + (2 + maxWaypointName + 1 + 16 + 2) + (2 + maxPlayerName) + 4;
 inline constexpr std::size_t waypointEntriesPerMessage = (maxMessage - 128) / maxEntryBytes;
 inline std::string encode(WaypointReply const& reply) {
     WireWriter out;

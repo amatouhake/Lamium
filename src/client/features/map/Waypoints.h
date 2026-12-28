@@ -7,8 +7,10 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <compare>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -67,7 +69,7 @@ struct WaypointSet {
     int lastColor = -1; // The next waypoint starts at color 0.
     bool lastTemporary = false; // The add prompt opens with the kind chosen last.
     std::vector<std::uint64_t> hiddenShared; // Shared ones this player does not show.
-    // Not saved: whether anything is shared here, so lists have both headings,
+    // Not saved: whether waypoints are shared here, so lists have both headings,
     // and which side the player shows (docs/SHARED-WAYPOINTS.md).
     bool split = false, sharedShown = true, mineShown = true;
     bool operator==(WaypointSet const&) const = default;
@@ -80,7 +82,7 @@ inline bool sideShown(WaypointSet const& set, Waypoint const& w) {
 // As the server keeps it; its name in what may be sent.
 inline common::SharedWaypoint sharedForm(Waypoint const& w) {
     common::SharedWaypoint out{common::plainPart(w.name, common::maxWaypointName), static_cast<std::uint8_t>(clampColor(w.color)),
-                               w.x, w.y, w.z, w.dimension, w.death};
+                               w.x, w.y, w.z, w.dimension, w.death, w.temporary};
     if (out.name.empty()) out.name = "?";
     for (int* value : {&out.x, &out.y, &out.z})
         *value = std::clamp(*value, -common::waypointCoordinateLimit, common::waypointCoordinateLimit);
@@ -90,6 +92,7 @@ inline Waypoint waypointFrom(common::SharedWaypoint const& s, std::uint64_t id, 
     Waypoint w{s.name, s.color, s.x, s.y, s.z, s.dimension};
     w.id = id;
     w.death = s.death;
+    w.temporary = s.temporary;
     w.by = std::move(by);
     return w;
 }
@@ -142,7 +145,8 @@ public:
                      double distance) const {
         ArrivalPlan result;
         for (auto const& w : waypoints) {
-            if (!w.temporary || !w.id) continue;
+            // A shared one already hidden has been reached, or is not wanted.
+            if (!w.temporary || !w.id || (isShared(w) && !w.visible)) continue;
             bool was = armed.contains(w.id);
             if (w.dimension != dimension || !(distance > 0)) { if (was) result.armed.insert(w.id); continue; }
             double d = waypointDistance(w, x, y, z, false); // always 3D, whatever the setting (L-350)
@@ -158,18 +162,25 @@ public:
 // the set and their names come back to announce. `save` stands for the store
 // and reports whether it wrote the copy; only then does the watch keep the
 // planned state, so a failed save leaves the waypoint armed and announced
-// again on a later frame instead of never (L-276).
+// again on a later frame instead of never (L-276). A shared one is only hidden
+// for this player: others may still be on their way (L-502).
+struct Reached {
+    std::string name;
+    bool shared = false;
+    bool operator==(Reached const&) const = default;
+};
 template<class Save>
-std::vector<std::string> arrivalStep(ArrivalWatch& watch, WaypointSet const& set, int dimension, double x, double y,
+std::vector<Reached> arrivalStep(ArrivalWatch& watch, WaypointSet const& set, int dimension, double x, double y,
                                      double z, double distance, Save&& save) {
     auto plan = watch.plan(set.waypoints, dimension, x, y, z, distance);
-    std::vector<std::string> names;
+    std::vector<Reached> names;
     if (!plan.reached.empty()) {
         auto candidate = set;
-        std::erase_if(candidate.waypoints, [&](Waypoint const& w) {
-            bool gone = std::find(plan.reached.begin(), plan.reached.end(), w.id) != plan.reached.end();
-            if (gone) names.push_back(w.name);
-            return gone;
+        std::erase_if(candidate.waypoints, [&](Waypoint& w) {
+            if (std::find(plan.reached.begin(), plan.reached.end(), w.id) == plan.reached.end()) return false;
+            names.push_back({w.name, isShared(w)});
+            w.visible = !isShared(w) && w.visible;
+            return !isShared(w);
         });
         if (!save(candidate)) return {};
     }
@@ -237,19 +248,76 @@ inline void drawDiamond(std::vector<std::uint32_t>& pixels, int n, double cx, do
             if (middle > 0) pixel = over(pixel, 0, 0, 0, middle);
         }
 }
-// What lies behind a shared waypoint's mark (L-502): the same color, larger and faint.
-inline constexpr float sharedHaloOpacity = .38f;
-inline constexpr int sharedHaloSize(int size) { return size + size * 6 / 7 / 2 * 2; }
-inline void drawSharedHalo(std::vector<std::uint32_t>& pixels, int n, double cx, double cy, double size, std::uint32_t color) {
-    double const outer = size / 2 * 13 / 7;
+// What glows around a shared waypoint's mark (L-502): its color, strong right
+// outside the black edge and weaker outwards, in rings as wide as the edge.
+inline constexpr std::array<float, 3> sharedFade{.7f, .4f, .18f};
+// The mark's outline in whole units from its middle: a diamond, or with `reach`
+// a cross of squares, `half` units each way, along both diagonals.
+struct HaloShape {
+    int half = 3, reach = 0, ring = 1; // ring: one ring's width
+    auto operator<=>(HaloShape const&) const = default;
+    static constexpr HaloShape diamond(int size) { return {size / 2, 0, std::max(1, size / 7)}; }
+    // How far a unit lies outside, counted along the axes; 0 inside.
+    int beyond(int x, int y) const {
+        if (reach == 0) return std::max(0, std::abs(x) + std::abs(y) - half);
+        int nearest = std::numeric_limits<int>::max();
+        for (int i = -reach; i <= reach; ++i)
+            for (int side : {i, -i})
+                nearest = std::min(nearest, std::max(0, std::abs(x - i) - half) + std::max(0, std::abs(y - side) - half));
+        return nearest;
+    }
+};
+inline constexpr HaloShape smallCross{1, 2, 1}; // the lists', the maps' and the world's cross
+// Rows of units `width` wide from `x`, the widest ring first. Each covers the
+// rings inside it too, so their opacities add up to sharedFade's.
+struct HaloRow { int x = 0, y = 0, width = 0; float opacity = 0; };
+inline std::vector<HaloRow> haloRows(HaloShape shape) {
+    std::vector<HaloRow> rows;
+    int const extent = shape.half + shape.reach + static_cast<int>(sharedFade.size()) * shape.ring;
+    float under = 0;
+    for (int ring = static_cast<int>(sharedFade.size()); ring > 0; --ring) {
+        float const wanted = sharedFade[static_cast<size_t>(ring - 1)], opacity = (wanted - under) / (1 - under);
+        under = wanted;
+        for (int y = -extent; y <= extent; ++y)
+            for (int x = -extent; x <= extent; ++x) {
+                if (shape.beyond(x, y) > ring * shape.ring) continue;
+                int const from = x;
+                while (x < extent && shape.beyond(x + 1, y) <= ring * shape.ring) ++x;
+                rows.push_back({from, y, x - from + 1, opacity});
+            }
+    }
+    return rows;
+}
+// The same without steps, `rings` ring widths outside the mark.
+inline float haloOpacity(double rings) {
+    if (rings >= sharedFade.size()) return 0;
+    double const at = std::max(0.0, rings - .5);
+    auto const step = static_cast<size_t>(at);
+    float const next = step + 1 < sharedFade.size() ? sharedFade[step + 1] : 0.f;
+    return static_cast<float>(sharedFade[step] + (next - sharedFade[step]) * (at - static_cast<double>(step)) * (step + 1 < sharedFade.size() ? 1 : 2));
+}
+// How far a pixel lies outside drawCross's black edge.
+inline double beyondCross(double px, double py, double size) {
+    double const half = size / 2, thick = std::max(1.0, size / 5);
+    auto arm = [&](double sign) {
+        double const along = std::clamp((px + sign * py) / 2, -half, half);
+        return std::hypot(px - along, py - sign * along);
+    };
+    return std::min(arm(1), arm(-1)) - thick;
+}
+// `size` is the mark's: drawDiamond's, or with `cross` drawCross's.
+inline void drawSharedHalo(std::vector<std::uint32_t>& pixels, int n, double cx, double cy, double size, std::uint32_t color,
+                           bool cross = false) {
+    double const ring = std::max(1.0, size / 7), outer = size / 2 + (cross ? size / 5 : 0) + sharedFade.size() * ring;
     int x0 = std::max(0, int(std::floor(cx - outer - 1))), x1 = std::min(n - 1, int(std::ceil(cx + outer + 1)));
     int y0 = std::max(0, int(std::floor(cy - outer - 1))), y1 = std::min(n - 1, int(std::ceil(cy + outer + 1)));
     for (int y = y0; y <= y1; ++y)
         for (int x = x0; x <= x1; ++x) {
-            float const fill = static_cast<float>(std::clamp(outer + .5 - std::abs(x + .5 - cx) - std::abs(y + .5 - cy), 0.0, 1.0));
+            double const px = x + .5 - cx, py = y + .5 - cy;
+            float const fill = haloOpacity((cross ? beyondCross(px, py, size) : std::abs(px) + std::abs(py) - size / 2) / ring);
             if (fill <= 0) continue;
             auto& pixel = pixels[static_cast<size_t>(y) * n + x];
-            pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2), fill * sharedHaloOpacity);
+            pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2), fill);
         }
 }
 // A death's waypoint is a cross with a black edge, red to start with: white
@@ -343,16 +411,14 @@ enum class WaypointField { X, Y, Z, MoveHere, Teleport, Visible, Temporary, Colo
 inline constexpr std::array<WaypointField, 8> waypointFields{WaypointField::X, WaypointField::Y, WaypointField::Z,
     WaypointField::MoveHere, WaypointField::Teleport, WaypointField::Visible, WaypointField::Temporary, WaypointField::Color};
 inline constexpr size_t waypointTeleportRow = 4;
-// A shared one has no Temporary row: it cannot be temporary (L-502).
-inline constexpr size_t waypointFieldCount(bool teleport, bool shared = false) {
-    return waypointFields.size() - (teleport ? 0 : 1) - (shared ? 1 : 0);
+inline constexpr size_t waypointFieldCount(bool teleport) {
+    return waypointFields.size() - (teleport ? 0 : 1);
 }
-inline constexpr WaypointField waypointFieldAt(size_t row, bool teleport, bool shared = false) {
-    row += !teleport && row >= waypointTeleportRow ? 1 : 0;
-    return waypointFields[row + (shared && waypointFields[row] == WaypointField::Temporary ? 1 : 0)];
+inline constexpr WaypointField waypointFieldAt(size_t row, bool teleport) {
+    return waypointFields[row + (!teleport && row >= waypointTeleportRow ? 1 : 0)];
 }
-// The Waypoints screen's lines. Where anything is shared the two sides and what
-// was deleted lately stand under headings, a folded one with its heading alone.
+// The Waypoints screen's lines. Where waypoints are shared the two sides and what
+// was deleted lately always stand under headings, a folded one with its heading alone.
 enum class WaypointSide { Shared, Mine, Deleted };
 struct WaypointLine {
     enum class Kind { Heading, Waypoint, Deleted } kind = Kind::Waypoint;
@@ -381,11 +447,9 @@ inline std::vector<WaypointLine> waypointLines(WaypointSet const& set, std::vect
         }
         out[heading].count = count;
     }
-    if (deleted) {
-        out.push_back({Kind::Heading, WaypointSide::Deleted, 0, deleted});
-        if (!folded[static_cast<size_t>(WaypointSide::Deleted)])
-            for (size_t i = 0; i < deleted; ++i) out.push_back({Kind::Deleted, WaypointSide::Deleted, i});
-    }
+    out.push_back({Kind::Heading, WaypointSide::Deleted, 0, deleted});
+    if (!folded[static_cast<size_t>(WaypointSide::Deleted)])
+        for (size_t i = 0; i < deleted; ++i) out.push_back({Kind::Deleted, WaypointSide::Deleted, i});
     return out;
 }
 // Coordinates the editor accepts.

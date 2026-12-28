@@ -85,6 +85,7 @@ the world starts (`src/server/Management.cpp`).
 | `performance.see` | `/lamium performance see <who>` | everyone | off, operators, everyone |
 | `waypoints.see` | `/lamium waypoints see <who>` | everyone | off, operators, everyone |
 | `waypoints.change` | `/lamium waypoints change <who>` | everyone | off, operators, everyone; add, change and delete, also another player's |
+| `waypoints.forget` | `/lamium waypoints forget <who>` | operators | off, operators, everyone; delete for good what was deleted; only who may also change |
 | `requestsPerSecond` | `/lamium requests <number>` | 5 | 4 to 20 for each player |
 
 - A setting that says who may do something names one action, and its value

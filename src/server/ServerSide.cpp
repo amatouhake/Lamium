@@ -50,7 +50,7 @@ void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer) no
 }
 std::uint32_t offeredTo(Player& player) {
     auto const all = features(active, player.isOperator());
-    constexpr auto shared = common::sharedWaypointsFeature | common::changeWaypointsFeature;
+    constexpr auto shared = common::sharedWaypointsFeature | common::changeWaypointsFeature | common::forgetWaypointsFeature;
     return waypoints::ready() ? all : all & ~(shared | common::operatorsOnly(shared));
 }
 void sayHello(Player& player, std::uint32_t offered) {
@@ -108,7 +108,8 @@ public:
             if (!seesWaypoints(active, player.isOperator())) return;
             auto request = common::decodeWaypointRequest(packet.bytes);
             if (!request) return logProblem("a malformed waypoint request was dropped");
-            waypoints::answer(player, *request, changesWaypoints(active, player.isOperator()),
+            bool const isOperator = player.isOperator();
+            waypoints::answer(player, *request, {changesWaypoints(active, isOperator), forgetsWaypoints(active, isOperator)},
                               [](Player& other) { return seesWaypoints(active, other.isOperator()); });
         });
     }

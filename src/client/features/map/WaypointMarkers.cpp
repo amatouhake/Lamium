@@ -155,7 +155,7 @@ void draw(MinecraftUIRenderContext& context, float width, float height, Settings
         // rounding to it made markers jump while the player moved.
         float x = snap(static_cast<float>(m.sx)), y = snap(static_cast<float>(m.sy));
         auto const color = rgb(waypointColors[static_cast<size_t>(clampColor(m.color))]);
-        if (m.shared) drawSharedHalo(context, x, y, 7, color);
+        if (m.shared) drawSharedHalo(context, x, y, m.cross ? smallCross : HaloShape::diamond(7), color);
         if (m.cross) cross(context, x, y, color);
         else drawWaypointDiamond(context, x, y, 7, color, {1.f, m.temporary});
         float below = y + (m.shared ? 7 : 5);

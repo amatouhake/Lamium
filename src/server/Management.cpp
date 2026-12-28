@@ -14,6 +14,7 @@
 #include "ll/api/reflection/Serialization.h"
 #include "ll/api/service/Bedrock.h"
 #include "mc/server/commands/CommandOutput.h"
+#include "mc/world/actor/player/Player.h"
 #include "mc/world/level/Level.h"
 #include <nlohmann/json.hpp>
 #include <atomic>
@@ -119,6 +120,9 @@ void registerCommand() {
     command.overload().text("waypoints").text("change").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", waypointsChangeLine(options()));
     });
+    command.overload().text("waypoints").text("forget").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", waypointsForgetLine(options()));
+    });
     command.overload().text("requests").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", requestsLine(options()));
     });
@@ -149,6 +153,13 @@ void registerCommand() {
             auto changed = options();
             changed.waypoints.change = params.who;
             apply(changed, output, std::format("waypoints change: {}", accessName(params.who)));
+        });
+    command.overload<SeeParams>().text("waypoints").text("forget").required("who").execute(
+        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
+            if (stopped(output)) return;
+            auto changed = options();
+            changed.waypoints.forget = params.who;
+            apply(changed, output, std::format("waypoints forget: {}", accessName(params.who)));
         });
     command.overload<NumberParams>().text("containers").text("reach").required("number").execute(
         [](CommandOrigin const&, CommandOutput& output, NumberParams const& params) {
@@ -199,7 +210,7 @@ void start(std::filesystem::path own) {
         prepare(event.level());
         if (++tick % 20 != 0) return;
         tellChanges(event.level());
-        waypoints::tick();
+        waypoints::tick(event.level(), [](Player& other) { return seesWaypoints(options(), other.isOperator()); });
     });
 }
 void stop() {

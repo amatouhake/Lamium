@@ -599,10 +599,8 @@ void commitPrompt() {
     auto const& typed = prompt->name.value();
     if (typed.find_first_not_of(' ') != std::string::npos) waypoint.name = typed;
     // Added as one's own first, which it stays when the server does not take it.
-    // A shared one cannot be temporary; the kind chosen last is then left alone.
     bool const share = prompt->share && map::waypoints::canShare();
-    if (share) waypoint.temporary = false;
-    auto const id = map::waypoints::add(waypoint, !share);
+    auto const id = map::waypoints::add(waypoint, true);
     bool const saved = id != 0;
     if (saved && share) map::waypoints::share(id);
     auto said = saved ? translated("waypoint.added", waypoint.name) : translated("waypoint.saveError");
@@ -629,7 +627,7 @@ void handlePromptClick(float x, float y, glm::vec2 size) {
     auto hit = WaypointPromptLayout::at(size.x, size.y).hit(x, y);
     using Part = WaypointPromptLayout::Part;
     if (hit.part == Part::Swatch) prompt->draft.color = hit.swatch;
-    else if (hit.part == Part::Temporary) { if (!promptShares()) prompt->draft.temporary = !prompt->draft.temporary; }
+    else if (hit.part == Part::Temporary) prompt->draft.temporary = !prompt->draft.temporary;
     else if (hit.part == Part::Share) prompt->share = !prompt->share && map::waypoints::canShare();
     else if (hit.part == Part::Add) commitPrompt();
     else if (hit.part == Part::Cancel) endPrompt();
@@ -653,8 +651,8 @@ void renderPrompt(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 p
     }
     auto hover = l.hit(pointer.x, pointer.y).part;
     label(context, x, l.temporaryY() + boxTextInset(), l.inner() - L::switchWidth - 4, translated("waypoint.temporary"),
-        promptShares() ? palette::faint : hover == L::Part::Temporary ? palette::text : palette::dim);
-    toggleSwitch(context, l.switchX(), l.temporaryY() + (L::rowHeight - switchHeight) / 2, d.temporary && !promptShares(), 1, !promptShares());
+        hover == L::Part::Temporary ? palette::text : palette::dim);
+    toggleSwitch(context, l.switchX(), l.temporaryY() + (L::rowHeight - switchHeight) / 2, d.temporary);
     bool const canShare = map::waypoints::canShare();
     label(context, x, l.shareY() + boxTextInset(), l.inner() - L::switchWidth - 4, translated("waypoint.share"),
         !canShare ? palette::faint : hover == L::Part::Share ? palette::text : palette::dim);

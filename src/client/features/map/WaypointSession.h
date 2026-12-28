@@ -32,7 +32,7 @@ void sharedFrame();
 std::string_view cannotShare();
 bool canShare();
 // Moves one of the player's own to the server. It leaves their own once the
-// server has it; movedTo() then names it. False for a temporary one.
+// server has it; movedTo() then names it.
 bool share(std::uint64_t id);
 std::optional<std::uint64_t> movedTo(std::uint64_t id);
 // The new own waypoint's id, 0 when saving failed.
@@ -43,6 +43,9 @@ struct DeletedWaypoint {
 };
 std::vector<DeletedWaypoint> recentlyDeleted(); // The latest first
 void restore(std::uint64_t id);
+// Why this player can delete nothing for good, as a translation key; empty when they can or nothing is known yet.
+std::string_view cannotDeleteForGood();
+bool canDeleteForGood();
 void deleteForGood(std::uint64_t id);
 // Why the last change was refused, as a translation key, once.
 std::optional<std::string_view> takeSharedProblem();
@@ -54,8 +57,9 @@ void watchDeath(IClientInstance&);
 // death point from an older file is turned into one the same way.
 void frame(bool recordDeath, bool temporary, std::string const& name);
 // Called every play frame with the player's body (not FreeCamera's view):
-// removes the temporary waypoints reached (L-261) and returns their names.
-std::vector<std::string> arrive(int dimension, double x, double y, double z, double distance);
+// removes the temporary waypoints reached (L-261), hides the shared ones
+// (L-502) and returns them.
+std::vector<Reached> arrive(int dimension, double x, double y, double z, double distance);
 // The joined world, for the world map's saved regions: `world` changes with
 // every join; `mapFolder` is the world's Lamium folder "map" (local) or a
 // per-server folder in the config, none when kept for the session only.

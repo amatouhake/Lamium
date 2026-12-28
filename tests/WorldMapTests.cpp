@@ -921,6 +921,7 @@ void sideList() {
           "shared waypoints stand first, under their own heading");
     check((listLines({1, 1, 0, 1}, 0, {false, false, false, true}, true) == std::vector<L>{{true, sharedGroup, -1}, {true, 0, -1}, {false, 0, 0}}),
           "the waypoints alone keep the two headings and their folds");
+    check((listLines({0, 0, 0, 0}, allKinds, {}, true) == std::vector<L>{{true, sharedGroup, -1}, {true, 0, -1}}), "and stand without rows");
 
     // 11-unit lines and a 3-unit gap before every heading but the top one.
     auto top = listWindow(all, 0, 44, 11, 3);
