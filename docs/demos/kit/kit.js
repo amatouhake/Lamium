@@ -2416,11 +2416,11 @@
   const areaGlow = (p, x, y, w, h, color, fades, alpha) =>
     fades.forEach((a, i) => L.frame(p, x - i - 1, y - i - 1, w + 2 * i + 2, h + 2 * i + 2, color, a * alpha));
   L.areaGlyph = (p, x, cy, area, alpha = 1) => {
+    const color = area.kind === 'schematic' ? 'map.waypoint5' : 'shapeYellow';
     if (area.shared) {
-      areaGlow(p, x - 1, cy - 4, 9, 8, 'map.waypoint5', [.6, .25], alpha);
+      areaGlow(p, x - 1, cy - 4, 9, 8, color, [.6, .25], alpha);
       L.frame(p, x - 1, cy - 4, 9, 8, 'shade', .85 * alpha);
     }
-    const color = area.kind === 'schematic' ? 'map.waypoint5' : 'shapeYellow';
     if (area.kind === 'schematic') {
       L.fill(p, x, cy - 3, 7, 6, color, .16 * alpha);
       for (const dx of [-1, 6]) for (const dy of [-4, 2]) L.fill(p, x + dx, cy + dy, 2, 2, color, alpha);
@@ -2633,7 +2633,8 @@
   // and the side panel listing waypoints (drawPanel). areas: [{kind: 'schematic' | 'shape', name, x0, z0, x1, z1,
   // visible}], drawn on the map; title: the list's name when not Waypoints. groups as in waypointsScreen, under All's
   // headings (their items marks or areas); scroll: {first, step(d)}. Proposals: look, filter (a stepper row over the
-  // list), info(w), wide(w): {text, disabled, press} under Move to feet, hides, remove(w); marks: what the map draws.
+  // list), info(w), wide(w): {text, disabled, press} under Move to feet, hides, remove(w); marks: what the map draws; faint(m): a
+  // row of something hidden with its side.
   L.worldMapWaypoints = (stage, o = {}) => {
     const W0 = stage.size.width, H0 = stage.size.height, top = o.top, bottom = H0 - 13, w = Math.min(160, Math.max(124, W0 * .3)), x0 = W0 - w;
     const at = o.at, press = o.press || {}, list = o.list, scale = o.scale ?? .5;
@@ -2729,7 +2730,7 @@
         continue;
       }
       const rowX = x + (k.heading ? 4 : 0), far = k.aside ? k.aside(m) : L.t('waypoint.meters', farOf(m)), farW = L.textWidth(far) * .75;
-      const shown = m.visible && !off && !k.aside, farX = k.aside ? x0 + rowW - pad - farW : switchX - 3 - farW;
+      const shown = m.visible && !off && !k.aside && !(o.faint && o.faint(m)), farX = k.aside ? x0 + rowW - pad - farW : switchX - 3 - farW;
       L.rowBackground(g, x0 + 1, ry, rowW - 1, rowH, m === o.selected, false);
       if (m.kind) L.areaGlyph(g, rowX + 1, ry + rowH / 2, m, shown ? 1 : .4);
       else L.waypointMark(g, rowX + 4, ry + rowH / 2, m, { alpha: shown ? 1 : .4, shared: o.look });

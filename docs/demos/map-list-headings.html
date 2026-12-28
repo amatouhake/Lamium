@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map List Headings</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+<style>
+/* A full screen is drawn one above the other, so its text stays readable. */
+.lk-compare { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ワールドマップの一覧の見出し</h1>
+    <p class="lk-lede">ウェイポイント・設計図・形状をどれも共有できるようにしたときの、右の一覧です。左上の「すべて ▼」にあたる切り替えは下のボタンで選びます。見出し、行、スイッチは実際に押せます。</p>
+    <p class="lk-meta">L-502 / L-506 / L-507 · 2026-12-29 提案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <div class="lk-box"><b>確認したいこと</b>
+    <ol>
+      <li><b>見出し</b>: 「すべて」は機能ごとの 3 つ、機能を選んだときは「共有」と「自分」の 2 つでよいか（推奨）。</li>
+      <li><b>「すべて」の中の並び</b>: 推奨は共有も自分も混ぜて近い順です。共有は光る印で分かります。もう一方は共有を先に並べる形です。</li>
+      <li><b>片側をまとめて隠すスイッチ</b>: 機能を選んだ一覧の見出しだけに置き、「すべて」には置かない形でよいか。隠した側の行は「すべて」では薄くなります。</li>
+    </ol>
+  </div>
+</main>
+<script>
+const T4 = Lamium.text, P = Lamium.pick, AT = { x: 0, y: 64, z: 0 };
+const LONG = {
+  schematic: { shared: T4(['Shared schematics', '共有の設計図', '共享的蓝图', '共享的藍圖']), mine: T4(['My schematics', '自分の設計図', '我的蓝图', '我的藍圖']) },
+  shape: { shared: T4(['Shared shapes', '共有の形状', '共享的形状', '共享的形狀']), mine: T4(['My shapes', '自分の形状', '我的形状', '我的形狀']) },
+};
+const KINDS = ['waypoint', 'schematic', 'shape'], NAV = { all: 'nav.all', waypoint: 'nav.waypoints', schematic: 'nav.schematics', shape: 'nav.shapes' };
+const point = (name, color, x, y, z, shared) => ({ name: T4(name), color, x, y, z, dimension: 0, visible: true, shared, by: 'Alex' });
+const area = (kind, name, x0, z0, w, d, shared) => ({ kind, name: T4(name), x0, z0, x1: x0 + w, z1: z0 + d, visible: true, shared });
+const same = (name) => [name, name, name, name];
+const things = () => [
+  point(['Base', '拠点', '基地', '基地'], 3, 26, 70, -40, true), point(['Nether portal', 'ネザーゲート', '下界传送门', '地獄傳送門'], 8, 92, 63, 14, true),
+  point(['Village', '村', '村庄', '村莊'], 2, -78, 66, 104), point(['Diamond cave', 'ダイヤの洞窟', '钻石洞穴', '鑽石洞穴'], 5, -170, -52, 96),
+  area('schematic', same('storage_hall'), 40, 66, 50, 32, true), area('schematic', same('town_gate'), -60, -66, 14, 33, true),
+  area('schematic', same('my_house'), -40, 40, 17, 21), area('schematic', same('bridge_small'), -140, 0, 50, 14),
+  area('shape', ['Town wall', '町の外壁', '城镇外墙', '城鎮外牆'], -110, -110, 90, 24, true), area('shape', ['Farm range', '農場の範囲', '农场范围', '農場範圍'], 116, -104, 56, 56), area('shape', ['Tower base', '塔の土台', '塔的底座', '塔的底座'], 4, -8, 16, 16),
+];
+const kindOf = (m) => m.kind || 'waypoint', sideOf = (m) => (m.shared ? 'shared' : 'mine');
+const far = (m) => (m.kind ? Math.hypot((m.x0 + m.x1) / 2 - AT.x, (m.z0 + m.z1) / 2 - AT.z) : Math.hypot(m.x - AT.x, m.y - AT.y, m.z - AT.z));
+const state = { list: 'all', order: 'near', server: true };
+const fresh = () => { const list = things(); return { list, selected: list[4], first: 0, closed: {}, off: {} }; };
+let sides, s, look;
+function reset() {
+  sides = { now: fresh(), kind: fresh(), six: fresh() };
+  for (const [name, of] of Object.entries(sides)) for (const m of of.list) if (!state.server || (name === 'now' && m.kind)) m.shared = false;
+}
+const use = (name) => { s = sides[name]; look = name; };
+const act = (f) => { const [of, l] = [s, look]; return (...a) => { s = of; look = l; f(...a); draw(); }; };
+const splits = (kind) => state.server && (look !== 'now' || kind === 'waypoint');
+const shown = (m) => !(splits(kindOf(m)) && s.off[kindOf(m) + sideOf(m)]);
+function groupsOf() {
+  const near = (list) => list.slice().sort((a, b) => far(a) - far(b));
+  const fold = (key, heading, items, more = {}) => ({ heading, count: items.length, open: !s.closed[key], items, press: act(() => { s.closed[key] = !s.closed[key]; }), ...more });
+  const pair = (kind, long) => ['shared', 'mine'].map((side) => {
+    const key = kind + side, name = !long ? Lamium.t(side === 'shared' ? 'waypoint.sideShared' : 'waypoint.sideMine')
+      : kind === 'waypoint' ? Lamium.t(side === 'shared' ? 'waypoint.sideSharedLong' : 'waypoint.sideMineLong') : P(LONG[kind][side]);
+    return fold(key, name, near(s.list.filter((m) => kindOf(m) === kind && sideOf(m) === side)), { on: !s.off[key], toggle: act(() => { s.off[key] = !s.off[key]; }) });
+  });
+  if (state.list !== 'all') return splits(state.list) ? pair(state.list, false) : [{ items: near(s.list.filter((m) => kindOf(m) === state.list)), open: true }];
+  return KINDS.flatMap((kind) => {
+    if (look !== 'kind' && splits(kind)) return pair(kind, true);
+    let items = near(s.list.filter((m) => kindOf(m) === kind));
+    if (state.order === 'side' && look === 'kind') items = [...items.filter((m) => m.shared), ...items.filter((m) => !m.shared)];
+    // A row of a side switched off is faint here too.
+    return [fold(kind, Lamium.t(NAV[kind]), items)];
+  });
+}
+function drawMap(stage) {
+  const w = stage.size.width, h = stage.size.height, scale = .75, panel = 160;
+  Lamium.worldMapTerrain(stage, 0, 0, w, h, { cx: AT.x + panel / 2 / scale, cz: AT.z, scale });
+  const bar = Lamium.worldMapBar(stage, w, { dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }], terrain: Lamium.t('worldMap.surface') });
+  const groups = groupsOf(), points = s.list.filter((m) => !m.kind), listed = groups.flatMap((k) => k.items);
+  Lamium.worldMapWaypoints(stage, {
+    list: points, marks: points.filter(shown), areas: s.list.filter((m) => m.kind && shown(m)), groups, selected: listed.includes(s.selected) ? s.selected : null,
+    at: AT, scale, top: bar.top, title: Lamium.t(NAV[state.list]), look: 'fade', count: listed.length, faint: (m) => !shown(m),
+    scroll: { first: s.first, step: act((n) => { s.first = n; }) }, press: { row: act((m) => { s.selected = m; }), shown: act((m) => { m.visible = !m.visible; }) },
+  });
+  Lamium.worldMapBottom(stage, w, h, { where: '0, 0', scale });
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  const first = () => { for (const of of Object.values(sides)) of.first = 0; };
+  Lamium.page.choice(c, '一覧', Object.keys(NAV).map((k) => [k, Lamium.t(NAV[k])]), state.list, (v) => { state.list = v; first(); draw(); });
+  Lamium.page.choice(c, '「すべて」の中の並び', [['near', '混ぜて近い順'], ['side', '共有を先に']], state.order, (v) => { state.order = v; draw(); });
+  Lamium.page.choice(c, 'サーバーに Lamium Server が', [[true, 'ある'], [false, 'ない']], state.server, (v) => { state.server = v; reset(); draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  const all = state.list === 'all', size = { width: 640, height: 360 };
+  const of = (title, name, note) => ({ kind: 'proposal', title, ...size, draw: (stage) => { use(name); drawMap(stage); }, note });
+  const plain = 'Lamium Server がなければ、どの一覧も今と同じです。';
+  Lamium.page.compare(document.getElementById('view'), [
+    { ...of('今（ウェイポイントだけ共有できる）', 'now', all ? 'ウェイポイントだけ 2 つに分かれ、見出しは 4 つです。' : ''), kind: 'today' },
+    of(all ? '機能ごとの 3 つ（推奨）' : '「共有」と「自分」', 'kind', !state.server ? plain
+      : all ? '共有は光る印で見分けます。片側をまとめて隠すスイッチは、機能を選んだ一覧にあります。' : 'どの機能も同じ 2 つの見出しで、片側をまとめて隠せます。'),
+    ...(all && state.server ? [of('機能と共有の両方で分ける', 'six', '見出しが 6 つになり、同じ高さで見える項目が減ります。下はホイールで送れます。')] : []),
+  ]);
+}
+reset();
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
