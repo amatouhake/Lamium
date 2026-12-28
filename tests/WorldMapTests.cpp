@@ -6,6 +6,7 @@
 #include "features/map/MapFaces.h"
 #include "features/map/SkinGeometry.h"
 #include "features/map/MapMarks.h"
+#include <map>
 #include <cmath>
 #include <numbers>
 #include <format>
@@ -916,12 +917,40 @@ void sideList() {
     check((listLines({2, 3, 1}, 1, {true, true, true}) == std::vector<L>{{false, 1, 0}, {false, 1, 1}, {false, 1, 2}}),
           "one kind lists its rows without a heading, folded or not");
     check(listLines({0, 0, 0}, allKinds, {}).empty(), "All with nothing has no lines");
-    check((listLines({1, 1, 0, 1}, allKinds, {}, true)
-              == std::vector<L>{{true, sharedGroup, -1}, {false, sharedGroup, 0}, {true, 0, -1}, {false, 0, 0}, {true, 1, -1}, {false, 1, 0}}),
-          "shared waypoints stand first, under their own heading");
-    check((listLines({1, 1, 0, 1}, 0, {false, false, false, true}, true) == std::vector<L>{{true, sharedGroup, -1}, {true, 0, -1}, {false, 0, 0}}),
-          "the waypoints alone keep the two headings and their folds");
-    check((listLines({0, 0, 0, 0}, allKinds, {}, true) == std::vector<L>{{true, sharedGroup, -1}, {true, 0, -1}}), "and stand without rows");
+    int const shared = sideGroup(2, true), mine = sideGroup(2, false);
+    std::array<int, listGroups> sides{1, 0, 3};
+    sides[static_cast<size_t>(shared)] = 1;
+    sides[static_cast<size_t>(mine)] = 2;
+    check((listLines(sides, allKinds, {}, true) == std::vector<L>{{true, 0, -1}, {false, 0, 0}, {true, 2, -1}, {false, 2, 0}, {false, 2, 1}, {false, 2, 2}}),
+          "All has one heading for a kind, shared or one's own");
+    check((listLines(sides, 2, {}, true) == std::vector<L>{{true, shared, -1}, {false, shared, 0}, {true, mine, -1}, {false, mine, 0}, {false, mine, 1}}),
+          "a shared kind alone has its two sides under headings");
+    std::array<bool, listGroups> folded{true, true, true};
+    folded[static_cast<size_t>(shared)] = true;
+    check((listLines(sides, 2, folded, true) == std::vector<L>{{true, shared, -1}, {true, mine, -1}, {false, mine, 0}, {false, mine, 1}}),
+          "with folds of their own");
+    check((listLines({}, 0, {}, true) == std::vector<L>{{true, sideGroup(0, true), -1}, {true, sideGroup(0, false), -1}}), "and they stand without rows");
+    bool apart = true;
+    for (int kind = 0; kind < 3; ++kind)
+        apart = apart && groupKind(kind) == kind && !isSide(kind) && groupKind(sideGroup(kind, true)) == kind && groupKind(sideGroup(kind, false)) == kind
+            && sharedSide(sideGroup(kind, true)) && !sharedSide(sideGroup(kind, false)) && !sharedSide(kind) && sideGroup(kind, false) < listGroups;
+    check(apart, "each side knows its kind");
+
+    // A shared round shape's glow: whole bands, nothing twice.
+    for (auto [w, h] : {std::pair{7, 7}, {8, 6}, {30, 17}, {3, 40}}) {
+        std::map<std::pair<int, int>, int> hit;
+        for (int ring = 1; ring <= 4; ++ring)
+            for (auto const& rect : ellipseBand(0, 0, w, h, ring))
+                for (int x = rect.x; x < rect.x + rect.w; ++x) ++hit[{x, rect.y}];
+        bool once = true, closed = true;
+        for (auto const& [at, count] : hit) once = once && count == 1;
+        // Every row is covered without a gap from the outermost band to the ellipse.
+        auto const outer = ellipseInsets(w + 8, h + 8), inner = ellipseInsets(w, h);
+        for (int y = 0; y < h; ++y)
+            for (int x = outer[static_cast<size_t>(y + 4)] - 4; x < inner[static_cast<size_t>(y)]; ++x)
+                closed = closed && hit.contains({x, y}) && hit.contains({w - 1 - x, y});
+        check(once && closed, "bands around an ellipse lie side by side");
+    }
 
     // 11-unit lines and a 3-unit gap before every heading but the top one.
     auto top = listWindow(all, 0, 44, 11, 3);

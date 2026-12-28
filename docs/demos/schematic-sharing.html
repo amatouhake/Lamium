@@ -135,7 +135,7 @@ function drawMap(stage) {
   const bar = Lamium.worldMapBar(stage, w, { dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }], terrain: Lamium.t('worldMap.surface') });
   const split = state.server, points = s.waypoints.filter((m) => state.server || !m.shared), of = (shared) => s.list.filter((m) => !!m.shared === shared);
   const groups = split
-    ? [fold('wShared', word('sideSharedLong'), points.filter((m) => m.shared), switched('wShared')), fold('wMine', word('sideMineLong'), points.filter((m) => !m.shared), switched('wMine'))]
+    ? [fold('wShared', Lamium.pick(['Shared waypoints', '共有のウェイポイント', '共享的路径点', '共享的路徑點']), points.filter((m) => m.shared), switched('wShared')), fold('wMine', Lamium.pick(['My waypoints', '自分のウェイポイント', '自己的路径点', '自己的路徑點']), points.filter((m) => !m.shared), switched('wMine'))]
     : [fold('wMine', Lamium.t('nav.waypoints'), points)];
   if (next && split && choice.heads === 'two') groups.push(fold('shared', P(SHARED_LONG), of(true), switched('shared')), fold('mine', P(MINE_LONG), of(false), switched('mine')));
   else groups.push(fold('all', Lamium.t('nav.schematics'), [...of(true), ...of(false)]));

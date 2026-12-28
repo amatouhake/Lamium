@@ -1,5 +1,5 @@
 #pragma once
-#include "common/SharedWaypoints.h"
+#include "common/Shared.h"
 #include <algorithm>
 #include <chrono>
 #include <map>
@@ -7,14 +7,19 @@
 #include <string>
 #include <vector>
 
-namespace lamium::map {
-// The client's copy of the server's shared waypoints (docs/SERVER.md) and the
-// changes on their way there. Pure; SharedWaypoints.cpp sends and receives.
+namespace lamium::sharing {
+enum class SharedEnd { Done, NotAllowed, Gone, Full, NoAnswer };
+// The client's copy of what the server keeps of one kind for everyone, waypoints
+// or shapes (docs/SHARED-WAYPOINTS.md), and the changes on their way there. Pure;
+// SharedLink.cpp sends and receives.
 // The player's own change shows at once, over what the server said, and goes
 // again when the server refuses it: a name typed or a stepper held would
 // otherwise work on values a round trip old.
+template <class Thing>
 class SharedList {
 public:
+    using Op = common::SharedOp<Thing>;
+    using Request = common::SharedRequest<Thing>;
     using Clock = std::chrono::steady_clock;
     static constexpr auto spacing = std::chrono::milliseconds(300); // The server allows five requests a second, for everything asked.
     static constexpr auto patience = std::chrono::milliseconds(1200);
@@ -23,14 +28,13 @@ public:
 
     struct Item {
         std::uint64_t id = 0;
-        common::SharedWaypoint waypoint;
+        Thing thing;
         std::string by;
         bool deleted = false;
         Clock::time_point deletedAt{};
         bool operator==(Item const&) const = default;
     };
-    enum class End { Done, NotAllowed, Gone, Full, NoAnswer };
-    struct Ended { common::WaypointOp op; End end = End::Done; };
+    struct Ended { Op op; SharedEnd end = SharedEnd::Done; };
 
     void reset() {
         entries.clear();
@@ -46,20 +50,20 @@ public:
     // The whole list has arrived.
     bool complete() const { return listed; }
 
-    void queue(common::WaypointOp op) {
+    void queue(Op op) {
         ++changes;
         // Typing a name: only the latest text needs to go.
-        if (op.act == common::WaypointAct::Edit)
+        if (op.act == common::SharedAct::Edit)
             for (auto it = waiting.rbegin(); it != waiting.rend(); ++it) {
                 if (it->id != op.id) continue;
-                if (it->act != common::WaypointAct::Edit) break;
-                it->waypoint = std::move(op.waypoint);
+                if (it->act != common::SharedAct::Edit) break;
+                it->thing = std::move(op.thing);
                 return;
             }
         waiting.push_back(std::move(op));
     }
     // What to send now, if anything. The same request goes again until it is answered.
-    std::optional<common::WaypointRequest> next(Clock::time_point now) {
+    std::optional<Request> next(Clock::time_point now) {
         if (asked) {
             if (now - sentAt < patience) return std::nullopt;
             if (sent < tries) {
@@ -76,18 +80,18 @@ public:
             }
             lost.insert(lost.end(), waiting.begin(), waiting.end());
             waiting.clear();
-            for (auto& op : lost) ended.push_back({std::move(op), End::NoAnswer});
+            for (auto& op : lost) ended.push_back({std::move(op), SharedEnd::NoAnswer});
             ++changes;
             return std::nullopt;
         }
         if (now - sentAt < spacing || now < quietUntil) return std::nullopt;
-        common::WaypointRequest request;
+        Request request;
         if (!listed) {
             if (cursor == 0) { entries.clear(); ++changes; }
             request.after = cursor;
         } else {
             if (waiting.empty()) return std::nullopt;
-            auto const count = static_cast<std::ptrdiff_t>(std::min(waiting.size(), common::maxWaypointOps));
+            auto const count = static_cast<std::ptrdiff_t>(std::min(waiting.size(), common::maxSharedOps));
             request.ops.assign(waiting.begin(), waiting.begin() + count);
             waiting.erase(waiting.begin(), waiting.begin() + count);
         }
@@ -98,7 +102,7 @@ public:
         sentAt = now;
         return request;
     }
-    void accept(common::WaypointReply const& reply, Clock::time_point now) {
+    void accept(common::SharedReply<Thing> const& reply, Clock::time_point now) {
         bool const answers = asked && reply.request == asked->id;
         if (reply.request != 0 && !answers) return; // A second answer to a request sent twice.
         for (auto const& entry : reply.entries) take(entry, now);
@@ -111,12 +115,12 @@ public:
             return;
         }
         for (std::size_t i = 0; i < request.ops.size(); ++i)
-            ended.push_back({request.ops[i], i < reply.outcomes.size() ? endOf(reply.outcomes[i]) : End::NoAnswer});
+            ended.push_back({request.ops[i], i < reply.outcomes.size() ? endOf(reply.outcomes[i]) : SharedEnd::NoAnswer});
     }
     // The changes that came to an end since the last call, in order.
     std::vector<Ended> takeEnded() { return std::exchange(ended, {}); }
     bool busyWith(std::uint64_t id) const {
-        auto const names = [&](common::WaypointOp const& op) { return op.id == id; };
+        auto const names = [&](Op const& op) { return op.id == id; };
         return std::ranges::any_of(waiting, names) || (asked && std::ranges::any_of(asked->ops, names));
     }
     // Those here and those deleted lately, with the player's own changes in them.
@@ -131,8 +135,8 @@ public:
     }
 private:
     std::map<std::uint64_t, Item> entries;
-    std::vector<common::WaypointOp> waiting;
-    std::optional<common::WaypointRequest> asked;
+    std::vector<Op> waiting;
+    std::optional<Request> asked;
     std::vector<Ended> ended;
     Clock::time_point sentAt{}, quietUntil{};
     std::uint64_t cursor = 0, changes = 0;
@@ -140,39 +144,64 @@ private:
     int sent = 0;
     bool listed = false;
 
-    static End endOf(common::WaypointOutcome outcome) {
+    static SharedEnd endOf(common::SharedOutcome outcome) {
         switch (outcome) {
-        case common::WaypointOutcome::Done: return End::Done;
-        case common::WaypointOutcome::NotAllowed: return End::NotAllowed;
-        case common::WaypointOutcome::Full: return End::Full;
-        default: return End::Gone;
+        case common::SharedOutcome::Done: return SharedEnd::Done;
+        case common::SharedOutcome::NotAllowed: return SharedEnd::NotAllowed;
+        case common::SharedOutcome::Full: return SharedEnd::Full;
+        default: return SharedEnd::Gone;
         }
     }
-    void take(common::WaypointEntry const& entry, Clock::time_point now) {
-        if (entry.state == common::WaypointState::Gone) { entries.erase(entry.id); return; }
+    void take(common::SharedEntry<Thing> const& entry, Clock::time_point now) {
+        if (entry.state == common::SharedState::Gone) { entries.erase(entry.id); return; }
         // A server's word is bounded too.
-        if (!entries.contains(entry.id) && entries.size() >= 2 * (common::maxSharedWaypoints + common::maxDeletedWaypoints)) return;
-        entries[entry.id] = {entry.id, entry.waypoint, entry.by, entry.state == common::WaypointState::Deleted,
+        if (!entries.contains(entry.id) && entries.size() >= 2 * (Thing::most + Thing::mostDeleted)) return;
+        entries[entry.id] = {entry.id, entry.thing, entry.by, entry.state == common::SharedState::Deleted,
                              now - std::chrono::seconds(entry.deletedAgo)};
     }
     // Shows a change as if it were done. A new one is not shown: it is still among the player's own.
-    static void foresee(std::map<std::uint64_t, Item>& shown, common::WaypointOp const& op, Clock::time_point now) {
+    static void foresee(std::map<std::uint64_t, Item>& shown, Op const& op, Clock::time_point now) {
         auto const at = shown.find(op.id);
         if (at == shown.end()) return;
         auto& item = at->second;
         switch (op.act) {
-        case common::WaypointAct::Edit: if (!item.deleted) item.waypoint = op.waypoint; break;
-        case common::WaypointAct::Delete:
+        case common::SharedAct::Edit: if (!item.deleted) item.thing = op.thing; break;
+        case common::SharedAct::Delete:
             if (!item.deleted) item.deletedAt = now;
             item.deleted = true;
             break;
-        case common::WaypointAct::Restore: item.deleted = false; break;
-        case common::WaypointAct::Forget: if (item.deleted) shown.erase(at); break;
+        case common::SharedAct::Restore: item.deleted = false; break;
+        case common::SharedAct::Forget: if (item.deleted) shown.erase(at); break;
         default: break;
         }
     }
 };
-inline int daysSince(SharedList::Clock::time_point then, SharedList::Clock::time_point now) {
+// One's own being moved to the server: it stays among one's own, under its own
+// id, until the server has it.
+class Moves {
+    std::map<std::uint64_t, std::uint64_t> moving, moved; // Own id to shared id
+public:
+    bool underWay(std::uint64_t own) const { return moving.contains(own); }
+    void begin(std::uint64_t own, std::uint64_t shared) { moving[own] = shared; }
+    // The own one an ended Add was for; it has moved when the server took it.
+    std::optional<std::uint64_t> end(std::uint64_t shared, bool done) {
+        auto const at = std::ranges::find_if(moving, [&](auto const& m) { return m.second == shared; });
+        if (at == moving.end()) return std::nullopt;
+        auto const own = at->first;
+        moving.erase(at);
+        if (done) moved[own] = shared;
+        return own;
+    }
+    std::optional<std::uint64_t> to(std::uint64_t own) const {
+        auto const at = moved.find(own);
+        return at == moved.end() ? std::nullopt : std::optional(at->second);
+    }
+    void clear() {
+        moving.clear();
+        moved.clear();
+    }
+};
+inline int daysSince(std::chrono::steady_clock::time_point then, std::chrono::steady_clock::time_point now) {
     return static_cast<int>(std::max<std::int64_t>(0, std::chrono::duration_cast<std::chrono::hours>(now - then).count() / 24));
 }
 }

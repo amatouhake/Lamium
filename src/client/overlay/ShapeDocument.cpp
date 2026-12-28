@@ -1,4 +1,5 @@
 #include "overlay/ShapeDocument.h"
+#include "common/SharedShapes.h"
 #include <nlohmann/json.hpp>
 
 namespace lamium::overlay {
@@ -33,7 +34,7 @@ void triple(Json const& value) {
     if (!value.is_array() || value.size()!=3) throw std::invalid_argument("Expected three coordinates");
 }
 }
-std::vector<ShapeDefinition> decodeShapes(std::string_view text) {
+ShapeFile decodeShapeFile(std::string_view text) {
     if (text.size() > 1024*1024) throw std::length_error("Shape document exceeds size limit");
     auto root = Json::parse(text);
     if (!root.is_object() || integer(root.at("version")) != 1) throw std::invalid_argument("Unsupported shape document");
@@ -72,9 +73,16 @@ std::vector<ShapeDefinition> decodeShapes(std::string_view text) {
     }
     ShapeCollection validation;
     validation.replace(result);
-    return result;
+    ShapeFile file{std::move(result), {}};
+    // Never a reason to refuse the player's own shapes.
+    if (auto found = root.find("hiddenShared"); found != root.end() && found->is_array())
+        for (auto const& id : *found)
+            if (id.is_number_unsigned() && common::isSharedId(id.get<uint64_t>()) && file.hiddenShared.size() < common::SharedShape::most + common::SharedShape::mostDeleted)
+                file.hiddenShared.push_back(id.get<uint64_t>());
+    return file;
 }
-std::string encodeShapes(std::vector<ShapeDefinition> const& definitions) {
+std::vector<ShapeDefinition> decodeShapes(std::string_view text) { return decodeShapeFile(text).shapes; }
+std::string encodeShapes(std::vector<ShapeDefinition> const& definitions, std::vector<uint64_t> const& hiddenShared) {
     ShapeCollection validation;
     validation.replace(definitions);
     Json root{{"version",1},{"shapes",Json::array()}};
@@ -98,6 +106,7 @@ std::string encodeShapes(std::vector<ShapeDefinition> const& definitions) {
         // Written only when on: a file without following reads as before.
         if (definition.follow) root["shapes"].back()["follow"] = true;
     }
+    if (!hiddenShared.empty()) root["hiddenShared"] = hiddenShared;
     return root.dump(2) + "\n";
 }
 }

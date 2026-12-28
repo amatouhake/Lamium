@@ -135,7 +135,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, 
   X/Y/Z (typed or stepped), Move to feet (two presses), Teleport when /tp is
   allowed within the player's dimension, Show, Color; delete takes two presses.
   Opened from the map it shows "< Map"; that and Esc return with the view kept.
-  Several rows (L-190): show, hide, delete. Shared ones (L-502): [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md).
+  Several rows (L-190): show, hide, delete. Shared ones: [waypoints](SHARED-WAYPOINTS.md), [shapes](SHARED-SHAPES.md).
 
 ### Waypoints and death records
 
@@ -237,7 +237,7 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, 
   kind); "+" adds a waypoint, in the waypoint list and in All.
 - All (L-489): the kinds with marks in order, nearest first under each, under a heading with the fold chevron at the left, its white name and faint
   count, no kind symbol; a gap of 3 before every heading but the top one. Rows under a heading are indented 4, their backgrounds, hits, distances
-  and switches undisturbed. Scrolled into a kind, its heading stays pinned on top. A click folds it (`State::folded`, session-only). A kind off on the map is faint.
+  and switches undisturbed. Scrolled into a kind, its heading stays pinned on top. A click folds it (`State::folded`, session-only). A kind off on the map is faint. A shared kind's own list has "Shared" and "Mine" instead.
 - The list's height is fixed: the panel minus a waypoint's details, the tallest (`world_layout::listRoom`), so no row moves when the selection
   changes; under a placement's or shape's details the rest stays empty. Nothing selected: one hint line.
 - Placement and shape rows match waypoint rows (symbol in the mark's color, name, distance, nearest first, switch); a click centers and selects (a
@@ -338,7 +338,7 @@ Under `src/client/features/map/` unless stated; pure parts tested in
   marks inside; L-462), `MapImageExport.cpp` (PNG writer), `MapMarks.h` (`layerShown`, `listKind`, hit order),
   `MapLayers.cpp` (footprints), `MapSlime.h`, `SeedLink.h`, `Teleport.*`.
 - `WaypointStore.cpp`, `WaypointSession.cpp` (`resolve`), `ServerIdentity.h`,
-  `WaypointMarkers.cpp`, `Waypoints.h`, `src/client/features/map/WaypointsView.cpp`; `SharedList.h`, `SharedWaypoints.cpp`.
+  `WaypointMarkers.cpp`, `Waypoints.h`, `src/client/features/map/WaypointsView.cpp`; `src/client/features/sharing/`.
 - zstd is an xmake package (THIRD_PARTY_NOTICES.md, PROVENANCE), linked into
   `LamiumTests`. `scripts/Lmr2Fixture.py` independently writes the golden
   file in `tests/fixtures/lmr2` and reads C++ output: after `xmake run

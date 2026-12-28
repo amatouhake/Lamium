@@ -87,6 +87,7 @@ toolbar). Editing keeps both scroll positions.
   where the player left the shape's dimension. The maps draw the followed
   place.
 - Shapes also appear on the world map and minimap ([MAP.md](MAP.md)).
+- Shared through the server side (L-507): [SHARED-SHAPES.md](SHARED-SHAPES.md).
 
 ### Shape look
 

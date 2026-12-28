@@ -11,7 +11,7 @@
 #include "overlay/RedstoneOverlay.h"
 #include "overlay/SimulatedChunks.h"
 #include "overlay/ShapeSession.h"
-#include "overlay/ShapeWorkspace.h"
+#include "overlay/ShapeDrawing.h"
 #include "features/map/PlayerPositions.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/WaypointMarkers.h"
@@ -77,20 +77,9 @@
 namespace lamium::overlay {
 namespace {
 bool installed = false;
-std::mutex shapeMutex;
-ShapeWorkspace shapeWorkspace;
-auto const& shapeCollection = shapeWorkspace.collection();
 ll::event::ListenerPtr exitListener;
 ll::event::ListenerPtr startJoinListener, joinListener;
 std::atomic<bool> joiningLocal{false};
-// The joined world the shapes were loaded for (map::waypoints::place().world, L-356): a local world's
-// Lamium folder or a server's file in the config folder, as the waypoints and placements.
-unsigned shapeWorld = 0;
-// World exit (or a reload of the shapes) asks the next frame to release the uploaded meshes.
-std::atomic<bool> releaseMeshes{false};
-// The latest feet block per dimension, under shapeMutex (L-311): a following
-// shape stays where the player left its dimension.
-std::map<int, Cell> followFeet;
 #ifdef LAMIUM_SHAPE_TRACE
 std::atomic<unsigned> identitySamples{0};
 void traceIdentity(ll::event::ClientJoinLevelEvent& event) noexcept {
@@ -116,29 +105,6 @@ void joinWorld(ll::event::ClientJoinLevelEvent& event) noexcept {
 #endif
     (void)event;
 }
-// Loads the shapes of the joined world when it changed (a join, other server data chosen, a merge). The
-// caller holds shapeMutex. Without a file the shapes are kept for the session only.
-void followWorld() {
-    auto place = map::waypoints::place();
-    if (place.world == shapeWorld) return;
-    shapeWorld = place.world;
-    shapeWorkspace.leave();
-    releaseMeshes = true; // Reloaded shapes get new ids; the old ids' meshes go.
-    if (!place.active || !place.shapeFile) return;
-    try { shapeWorkspace.enter(*place.shapeFile); }
-    catch (std::exception const& error) {
-        try { Runtime::instance().self().getLogger().error("Shape workspace load failed: {}", error.what()); } catch (...) {}
-    } catch (...) {}
-}
-// A shape being created is previewed as lines and never persisted.
-ShapeCollection draftCollection(1);
-constexpr ShapeId draftKey = ~ShapeId{0};
-bool hasShapes() {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    return !shapeCollection.entries().empty() || !draftCollection.entries().empty();
-}
-
 } // namespace
 FaceMaterial faceMaterial(IClientInstance& client) {
     auto mode = client.getOptions().getGraphicsMode();
@@ -966,12 +932,12 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     auto const settings = runtime.snapshot();
     auto const& preferences = settings->overlays;
     bool restricting = settings->interaction.restrictionFaces && (settings->interaction.breaking || settings->interaction.placement);
-    if (releaseMeshes.exchange(false)) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); releaseSimulated(); clearHitboxTracks(); }
+    if (shapes::takeReload()) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); releaseSimulated(); clearHitboxTracks(); }
     if (!preferences.hitboxes) clearHitboxTracks();
     if (!preferences.light && !lightChunks.empty()) releaseLight();
     if (!preferences.redstone && !redstoneChunks.empty()) releaseRedstone();
     if (!preferences.simulated && simulatedView.built) releaseSimulated();
-    bool shapesShown = preferences.shapes && hasShapes();
+    bool shapesShown = preferences.shapes && shapes::any();
     auto const& visuals = settings->visuals;
     bool glowShown = visuals.blockHighlight && !visuals.highlightBlocks.empty()
         && capabilities::registry().status(capabilities::Id::BlockHighlight).available();
@@ -990,23 +956,17 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     if (!player) return;
     try {
         if (shapesShown) {
-            std::lock_guard lock(shapeMutex);
             auto const faces = faceMaterial(client);
-            int dimensionId = static_cast<int>(player->getDimensionId());
             // The body, not a detached camera: FreeCamera looks at the shape around it.
             Vec3 const body = player->getFeetPos();
             Cell const feet{static_cast<int>(std::floor(body.x)), static_cast<int>(std::floor(body.y)),
                             static_cast<int>(std::floor(body.z))};
-            followFeet[dimensionId] = feet;
-            shapeCollection.forVisible(dimensionId,
-                [&](ShapeId id, ManagedShape const& shape) { drawShape(context, faces, id, shape, false, feet); });
-            draftCollection.forVisible(dimensionId,
-                [&](ShapeId, ManagedShape const& shape) { drawShape(context, faces, draftKey, shape, true); });
+            shapes::draw(static_cast<int>(player->getDimensionId()), feet, [&](ShapeId id, ManagedShape const& shape) {
+                bool const draft = id == shapes::draftKey;
+                drawShape(context, faces, id, shape, draft, draft ? std::nullopt : std::optional(feet));
+            });
             // Release meshes of removed shapes.
-            if (shapeMeshes.size() > shapeCollection.entries().size() + draftCollection.entries().size())
-                std::erase_if(shapeMeshes, [&](auto const& entry) {
-                    return entry.first == draftKey ? draftCollection.entries().empty() : !shapeCollection.find(entry.first);
-                });
+            if (shapeMeshes.size() > shapes::count()) std::erase_if(shapeMeshes, [](auto const& entry) { return !shapes::held(entry.first); });
         }
         if (restricting) {
             // Faint faces over the allowed cells around where the player aims,
@@ -1181,108 +1141,6 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     }
 }
 }
-namespace shapes {
-std::vector<Summary> list() {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    std::vector<Summary> result;
-    result.reserve(shapeCollection.entries().size());
-    for (auto const& [id, shape] : shapeCollection.entries()) result.push_back({id, shape.definition});
-    return result;
-}
-std::optional<ShapeDefinition> find(ShapeId id) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    auto shape = shapeCollection.find(id);
-    return shape ? std::optional(shape->definition) : std::nullopt;
-}
-ShapeId add(ShapeDefinition definition) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    return shapeWorkspace.change([&](auto& values) { return values.add(std::move(definition)); });
-}
-void edit(ShapeId id, ShapeDefinition definition) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    shapeWorkspace.change([&](auto& values) { values.edit(id, std::move(definition)); });
-}
-void setVisible(ShapeId id, bool visible) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    shapeWorkspace.change([&](auto& values) { values.setVisible(id, visible); });
-}
-void rename(ShapeId id, std::string name) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    shapeWorkspace.change([&](auto& values) { values.rename(id,std::move(name)); });
-}
-bool remove(ShapeId id) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    return shapeWorkspace.change([&](auto& values) { return values.remove(id); });
-}
-void setVisible(std::vector<ShapeId> const& ids, bool visible) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    shapeWorkspace.change([&](auto& values) {
-        for (auto id : ids) if (values.find(id)) values.setVisible(id, visible);
-    });
-}
-void remove(std::vector<ShapeId> const& ids) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    shapeWorkspace.change([&](auto& values) { for (auto id : ids) values.remove(id); });
-}
-std::optional<Cell> lastFeet(int dimension) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    auto found = followFeet.find(dimension);
-    return found == followFeet.end() ? std::nullopt : std::optional(found->second);
-}
-std::vector<Footprint> footprints(int dimension) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    // Boxes by shape and the revision they were computed for.
-    static std::map<ShapeId, std::pair<uint64_t, std::optional<ShapeFootprint>>> cache;
-    std::erase_if(cache, [](auto const& entry) { return !shapeCollection.find(entry.first); });
-    std::vector<Footprint> result;
-    for (auto const& [id, shape] : shapeCollection.entries()) {
-        if (shape.definition.dimension != dimension) continue;
-        auto& cached = cache[id];
-        if (cached.first != shape.revision || !cached.first) cached = {shape.revision, shapeFootprint(shape)};
-        if (!cached.second) continue;
-        auto area = *cached.second;
-        if (auto feet = followFeet.find(dimension); shape.definition.follow && feet != followFeet.end()) {
-            auto const shift = followShift(shape.definition, feet->second);
-            area = {area.x0 + shift.x, area.z0 + shift.z, area.x1 + shift.x, area.z1 + shift.z};
-        }
-        result.push_back({id, shape.definition.name, shape.definition.color, shape.definition.visible, area,
-                          roundFromAbove(shape.definition)});
-    }
-    return result;
-}
-void setDraft(std::optional<ShapeDefinition> definition) {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    draftCollection.clear();
-    if (definition) draftCollection.add(std::move(*definition));
-}
-void clear() {
-    std::lock_guard lock(shapeMutex);
-    draftCollection.clear();
-    releaseMeshes = true;
-    visuals::highlight::clearMarks();
-    followFeet.clear();
-    shapeWorkspace.leave();
-    joiningLocal = false;
-}
-Storage storage() {
-    std::lock_guard lock(shapeMutex);
-    followWorld();
-    return shapeWorkspace.failedToLoad() ? Storage::LoadFailed
-        : shapeWorkspace.persistent() ? Storage::Saved : Storage::Session;
-}
-}
 void start() {
     if (installed) return;
     try {
@@ -1296,7 +1154,7 @@ void start() {
 #endif
         auto& bus = ll::event::EventBus::getInstance();
         startJoinListener = bus.emplaceListener<ll::event::ClientStartJoinLevelEvent>(
-            [](auto& event) { shapes::clear(); std::lock_guard lock(shapeMutex); joiningLocal = event.isJoiningLocalServer(); });
+            [](auto& event) { shapes::clear(); joiningLocal = event.isJoiningLocalServer(); });
         joinListener = bus.emplaceListener<ll::event::ClientJoinLevelEvent>(joinWorld);
         if (!startJoinListener || !joinListener) throw std::runtime_error("Could not subscribe shape world entry");
     } catch (...) { stop(); throw; }

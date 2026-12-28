@@ -1,5 +1,6 @@
 #pragma once
-#include "common/Messages.h"
+#include "common/SharedShapes.h"
+#include "common/SharedWaypoints.h"
 #include "ll/api/network/packet/Packet.h"
 #include "mc/deps/core/utility/BinaryStream.h"
 #include "mc/deps/core/utility/ReadOnlyBinaryStream.h"
@@ -63,5 +64,26 @@ struct WaypointRequestPacket : MessagePacket<WaypointRequestPacket, ll::network:
 struct WaypointReplyPacket : MessagePacket<WaypointReplyPacket, ll::network::PacketSide::Client> {
     static constexpr std::string_view CustomPacketId{"lamium:waypoint_reply"};
     using MessagePacket::MessagePacket;
+};
+struct ShapeRequestPacket : MessagePacket<ShapeRequestPacket, ll::network::PacketSide::Server> {
+    static constexpr std::string_view CustomPacketId{"lamium:shape_request"};
+    using MessagePacket::MessagePacket;
+};
+struct ShapeReplyPacket : MessagePacket<ShapeReplyPacket, ll::network::PacketSide::Client> {
+    static constexpr std::string_view CustomPacketId{"lamium:shape_reply"};
+    using MessagePacket::MessagePacket;
+};
+// The packets a kind of shared thing travels in.
+template <class Thing>
+struct SharedPackets;
+template <>
+struct SharedPackets<SharedWaypoint> {
+    using Request = WaypointRequestPacket;
+    using Reply = WaypointReplyPacket;
+};
+template <>
+struct SharedPackets<SharedShape> {
+    using Request = ShapeRequestPacket;
+    using Reply = ShapeReplyPacket;
 };
 }

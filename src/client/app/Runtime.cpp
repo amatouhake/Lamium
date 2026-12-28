@@ -72,7 +72,7 @@
 #include "features/information/ServerPerformance.h"
 #include "features/information/TargetInfo.h"
 #include "features/map/Minimap.h"
-#include "features/map/SharedWaypoints.h"
+#include "features/sharing/SharedLink.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/MapStore.h"
 #include "features/map/WaypointMarkers.h"
@@ -190,7 +190,7 @@ Feature const features[] = {
     {"Server contents", started<information::serverContents::start>,
         [] { information::containerLook::setHeld(false); information::serverContents::stop(); }},
     {"Minimap", started<map::start>, map::stop},
-    {"Shared waypoints", started<map::shared::start>, map::shared::stop},
+    {"Shared waypoints and shapes", started<sharing::start>, sharing::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},
     {"World map store", started<map::store::start>, map::store::stop},
     {"Waypoint markers", started<map::markers::start>, map::markers::stop},

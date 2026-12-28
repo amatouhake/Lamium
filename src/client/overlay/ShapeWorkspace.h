@@ -9,6 +9,7 @@ namespace lamium::overlay {
 // No game pointers or file I/O belong in the rendering callback.
 class ShapeWorkspace {
     ShapeCollection shapes;
+    std::vector<uint64_t> hidden; // Shared ones this player does not show
     std::optional<std::filesystem::path> destination;
     bool loadFailed = false;
 
@@ -23,11 +24,13 @@ class ShapeWorkspace {
     }
 public:
     ShapeCollection const& collection() const { return shapes; }
+    std::vector<uint64_t> const& hiddenShared() const { return hidden; }
     bool persistent() const { return destination.has_value(); }
     bool failedToLoad() const { return loadFailed; }
 
     void leave() {
         shapes.clear();
+        hidden.clear();
         destination.reset();
         loadFailed = false;
     }
@@ -38,12 +41,26 @@ public:
         try {
             if (path.empty() || path.filename().empty())
                 throw std::invalid_argument("Missing shape workspace file");
-            if (std::filesystem::exists(path)) shapes.replace(readShapes(path));
+            if (std::filesystem::exists(path)) {
+                auto file = readShapeFile(path);
+                shapes.replace(std::move(file.shapes));
+                hidden = std::move(file.hiddenShared);
+            }
             destination = std::move(path);
         } catch (...) {
             loadFailed = true;
             throw;
         }
+    }
+
+    // Saves first, as a change of the shapes does, without copying them.
+    void setHiddenShared(std::vector<uint64_t> ids) {
+        if (loadFailed) throw std::runtime_error("Shape workspace failed to load; retry before editing");
+        if (destination) {
+            try { writeShapes(*destination, definitions(shapes), ids); }
+            catch (std::exception const& error) { throw ShapeSaveError(error.what()); }
+        }
+        hidden = std::move(ids);
     }
 
     // Change a candidate first. Publish it only after persistence succeeds;
@@ -56,7 +73,7 @@ public:
         auto candidate = shapes;
         auto commit = [&] {
             if (destination) {
-                try { writeShapes(*destination, definitions(candidate)); }
+                try { writeShapes(*destination, definitions(candidate), hidden); }
                 catch (std::exception const& error) { throw ShapeSaveError(error.what()); }
             }
             shapes = std::move(candidate);

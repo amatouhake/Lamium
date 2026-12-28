@@ -596,6 +596,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::overlays, &Settings::Overlays::simulated>("overlays.simulated", "simulatedChunks", "simulatedChunks"),
     toggle<&Settings::overlays, &Settings::Overlays::simulatedOthers>("overlays.simulatedOthers", "simulatedChunks", "simulatedOthers"),
     toggle<&Settings::overlays, &Settings::Overlays::shapes>("overlays.shapes", "shapes", "shapeRendering"),
+    toggle<&Settings::overlays, &Settings::Overlays::shapesShared>("overlays.shapesShared", "shapes", "shapesShared"),
+    toggle<&Settings::overlays, &Settings::Overlays::shapesMine>("overlays.shapesMine", "shapes", "shapesMine"),
     choice<&Settings::camera, &Settings::Camera::zoomToggle, activationLabels>("camera.zoomActivation", "zoom", "zoomActivation"),
     choice<&Settings::camera, &Settings::Camera::freelookToggle, activationLabels>("camera.freelookActivation", "freelook", "freelookActivation"),
     choice<&Settings::camera, &Settings::Camera::freelookStartPerspective, perspectiveLabels>("camera.freelookStartPerspective", "freelook", "freelookStartPerspective"),

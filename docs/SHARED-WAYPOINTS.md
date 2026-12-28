@@ -30,8 +30,10 @@ server that everyone there sees and may change.
   has the black edge in the Waypoints screen too. Its labels start 2 units lower.
 - Lists: headings "Shared", "Mine" and in the Waypoints screen "Recently
   deleted" (folded at first), nearest first under each; white over a thin line, as
-  on the world map (green read as the settings' look, not as easily). In the map panel's All they are "Shared
-  waypoints" and "My waypoints". They always stand where the
+  on the world map (green read as the settings' look, not as easily). In the map panel they
+  stand in the list of waypoints alone; its All has one heading for each kind, shared
+  and own mixed, nearest first, without side switches (maintainer 2026-12-29,
+  [mockup](demos/map-list-headings.html)). They always stand where the
   server side offers shared waypoints, also with nothing under them: headings
   that came and went bothered (maintainer 2026-12-29). Without it the lists are
   as before.
@@ -56,8 +58,8 @@ server that everyone there sees and may change.
 - An entry holds the name, color, place, dimension, whether it marks a death,
   since when it is temporary, and the name of who changed it last; no account id. At most 1,000 are
   there; a deleted one is kept 30 days (at most 1,000, the oldest go first).
-- The client names a new one with a random id, so a request sent again after a
-  lost answer changes nothing twice (`WaypointBook.h`). Of two changes at the
+- The client names a new one with an id of the time and a random part, so a request sent again after a
+  lost answer changes nothing twice (`SharedBook.h`). Of two changes at the
   same time the later one holds.
 - The list is asked for once, in parts, when the server side has answered the
   hello; from then on every change is told to every client that asked.
@@ -68,11 +70,15 @@ server that everyone there sees and may change.
 
 ## Code
 
-- Both ends: `src/common/SharedWaypoints.h` (messages, limits, plain names).
-- Server side: `WaypointBook.h` (the list, pure), `Waypoints.cpp` (file,
+Every shared kind ([shapes](SHARED-SHAPES.md) too) uses the same parts:
+
+- Both ends: `src/common/Shared.h` (messages, plain names); `SharedWaypoints.h` says
+  what a waypoint holds and its limits.
+- Server side: `SharedBook.h` (the list, pure), `SharedKeeper.cpp` (file,
   answers, telling the others).
-- Client: `SharedList.h` (its copy and the changes on their way, pure),
-  `SharedWaypoints.cpp` (sends and receives), `WaypointSession.cpp` (`current`
+- Client: `features/sharing/SharedList.h` (its copy and the changes on their way,
+  pure), `SharedLink.cpp` (sends and receives), `SidedLines.h` (a list under the
+  headings); for waypoints `WaypointSession.cpp` (`current`
   gives one's own and the shared ones together, `change` splits what was
   changed), `Waypoints.h` (`splitChange`, `sideShown`, `waypointLines`).
 - Tests: `tests/SharedWaypointTests.cpp`.

@@ -1146,8 +1146,8 @@ void settingsRowsTests() {
     check(rows.size() >= 2 && rows[1].feature->id == "zoom" && !rows[1].expanded, "Japanese feature search keeps a matched feature collapsed");
     query.clear(); query.append("Shape rendering");
     rows = ui::buildSettingsRows(false, {}, query, expanded, translate);
-    check(rows.size() >= 2 && rows[1].heading() && rows[1].feature->id == "shapes" && rows[1].children == 2,
-        "shape rendering keeps the key that opens its screen and the beacon range key (SETTINGS-KEYMAP: openers sit with their feature, L-173)");
+    check(rows.size() >= 2 && rows[1].heading() && rows[1].feature->id == "shapes" && rows[1].children == 4,
+        "shape rendering has its two shared sides, and keeps the key that opens its screen and the beacon range key (SETTINGS-KEYMAP: openers sit with their feature, L-173)");
     query.clear(); query.append("shapes");
     auto hotkeyRows = ui::buildSettingsRows(true, {}, query, expanded, translate);
     size_t shapeKeys = 0;

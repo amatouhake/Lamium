@@ -59,6 +59,45 @@ inline constexpr auto typeGlyphs = std::to_array<std::string_view>({
     "######.#.#######.#.######", // plane: lattice
 });
 static_assert(typeGlyphs.size() == types.size());
+// What lies around a shared shape's glyph (L-507), in units from the glyph's corner: a black edge along
+// its outline, then its color in rings growing fainter. What the outline encloses stays empty.
+inline constexpr std::array<float, 2> glyphFade{.6f, .25f};
+struct GlowRun { int x = 0, y = 0, width = 0, ring = 0; }; // Ring 0: the edge
+inline std::vector<GlowRun> glyphGlow(int type) {
+    constexpr int rings = 1 + static_cast<int>(glyphFade.size()), from = -rings - 1, size = 10 + 2 * (rings + 1);
+    auto const glyph = typeGlyphs[static_cast<size_t>(type)];
+    constexpr int unseen = -1, solid = -2;
+    std::array<int, size * size> at{}; // unseen, solid, or 1 + the ring; 0: outside
+    at.fill(unseen);
+    auto cell = [&](int x, int y) -> int& { return at[static_cast<size_t>((y - from) * size + (x - from))]; };
+    auto within = [&](int x, int y) { return x >= from && y >= from && x < from + size && y < from + size; };
+    constexpr std::array<std::pair<int, int>, 4> sides{{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}};
+    std::vector<std::pair<int, int>> front, walk{{from, from}};
+    for (int y = 0; y < 10; ++y) for (int x = 0; x < 10; ++x)
+        if (glyph[static_cast<size_t>(y / 2 * 5 + x / 2)] == '#') { cell(x, y) = solid; front.push_back({x, y}); }
+    cell(from, from) = 0;
+    while (!walk.empty()) {
+        auto const [x, y] = walk.back();
+        walk.pop_back();
+        for (auto [dx, dy] : sides)
+            if (within(x + dx, y + dy) && cell(x + dx, y + dy) == unseen) { cell(x + dx, y + dy) = 0; walk.push_back({x + dx, y + dy}); }
+    }
+    for (int ring = 0; ring < rings; ++ring) {
+        std::vector<std::pair<int, int>> next;
+        for (auto [x, y] : front) for (auto [dx, dy] : sides)
+            if (within(x + dx, y + dy) && cell(x + dx, y + dy) == 0) { cell(x + dx, y + dy) = ring + 1; next.push_back({x + dx, y + dy}); }
+        front = std::move(next);
+    }
+    std::vector<GlowRun> out;
+    for (int y = from; y < from + size; ++y) for (int x = from; x < from + size; ++x) {
+        int const ring = cell(x, y);
+        if (ring <= 0) continue;
+        int const start = x;
+        while (x + 1 < from + size && cell(x + 1, y) == ring) ++x;
+        out.push_back({start, y, x - start + 1, ring - 1});
+    }
+    return out;
+}
 
 // Where a new shape's center comes from. It also chooses how the center snaps:
 // the standing and targeted blocks use block centers, the exact position none.

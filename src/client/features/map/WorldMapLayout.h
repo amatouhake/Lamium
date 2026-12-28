@@ -274,37 +274,41 @@ inline constexpr std::array<int, 4> kindMenuOrder{allKinds, 0, 1, 2};
 // ---- The side panel's list (L-489) ----
 // Rows under "All"'s headings are indented this far; the headings are not.
 inline constexpr float allRowIndent = 4;
-// One line of the list: a kind's heading (only in "All") or a row, counted
-// within its kind's rows, nearest first.
+// One line of the list: a group's heading or a row, counted within its
+// group's rows, nearest first.
 struct ListLine {
     bool heading = false;
-    int kind = 0;
+    int kind = 0; // The group
     int row = -1;
     friend bool operator==(ListLine const&, ListLine const&) = default;
 };
-// The list's groups: the three kinds, and the shared waypoints apart from the
-// player's own (L-502), which kind 0 then holds alone.
-inline constexpr int sharedGroup = 3, listGroups = 4;
-inline constexpr std::array<int, listGroups> groupOrder{sharedGroup, 0, 1, 2};
-// One kind's rows; or with `shown` "All", the groups that have rows in order
-// (waypoints, schematics, shapes), each under its heading, a folded one with
-// its heading alone. `split`: the waypoints' two groups keep their headings
-// also in the list of waypoints alone, and without rows.
+// The list's groups: the three kinds, each with what is shared and one's own
+// together, and each kind's two sides (docs/SHARED-WAYPOINTS.md).
+inline constexpr int listGroups = 9;
+inline constexpr int sideGroup(int kind, bool shared) { return 3 + 2 * kind + (shared ? 0 : 1); }
+inline constexpr bool isSide(int group) { return group >= 3; }
+inline constexpr bool sharedSide(int group) { return isSide(group) && (group - 3) % 2 == 0; }
+inline constexpr int groupKind(int group) { return isSide(group) ? (group - 3) / 2 : group; }
+// The groups listed, in order: all kinds, one kind, or with `split` its two sides.
+inline std::vector<int> shownGroups(int shown, bool split) {
+    if (shown == allKinds) return {0, 1, 2};
+    int const kind = clampListKind(shown);
+    if (split) return {sideGroup(kind, true), sideGroup(kind, false)};
+    return {kind};
+}
+// "All": the kinds that have rows, each under its heading, a folded one with
+// its heading alone. One kind: its rows, or where it is shared its two sides
+// under headings, which stand without rows too.
 inline std::vector<ListLine> listLines(std::array<int, listGroups> counts, int shown, std::array<bool, listGroups> folded,
                                        bool split = false) {
     std::vector<ListLine> out;
-    auto rows = [&](int kind) {
-        for (int r = 0; r < counts[static_cast<size_t>(kind)]; ++r) out.push_back({false, kind, r});
-    };
-    if (shown != allKinds && !(split && clampListKind(shown) == 0)) {
-        rows(clampListKind(shown));
-        return out;
-    }
-    for (int kind : groupOrder) {
-        if (shown != allKinds && kind != 0 && kind != sharedGroup) continue;
-        if (counts[static_cast<size_t>(kind)] <= 0 && !(split && (kind == 0 || kind == sharedGroup))) continue;
-        out.push_back({true, kind, -1});
-        if (!folded[static_cast<size_t>(kind)]) rows(kind);
+    for (int group : shownGroups(shown, split)) {
+        int const count = counts[static_cast<size_t>(group)];
+        if (shown == allKinds && count <= 0) continue;
+        bool const headed = shown == allKinds || split;
+        if (headed) out.push_back({true, group, -1});
+        if (headed && folded[static_cast<size_t>(group)]) continue;
+        for (int r = 0; r < count; ++r) out.push_back({false, group, r});
     }
     return out;
 }

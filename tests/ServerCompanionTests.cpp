@@ -79,12 +79,13 @@ void serverCompanionTests() {
     {
         server::Options options;
         check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature
-                      | common::sharedWaypointsFeature | common::changeWaypointsFeature | common::operatorsOnly(common::forgetWaypointsFeature))
+                      | common::sharedWaypointsFeature | common::changeWaypointsFeature | common::operatorsOnly(common::forgetWaypointsFeature)
+                      | common::sharedShapesFeature | common::changeShapesFeature | common::operatorsOnly(common::forgetShapesFeature))
                   && (server::features(options, true) & common::forgetWaypointsFeature),
               "the defaults serve everything to everyone, deleting for good only to operators");
         options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
-        options.containers.see = options.performance.see = options.waypoints.see = server::Access::off;
+        options.containers.see = options.performance.see = options.waypoints.see = options.shapes.see = server::Access::off;
         auto fixed = server::normalized(options);
         check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
         check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,
@@ -104,8 +105,12 @@ void serverCompanionTests() {
         fixed.waypoints.change = server::Access::operators;
         check(server::features(fixed, false) == (common::sharedWaypointsFeature | common::operatorsOnly(common::changeWaypointsFeature | common::forgetWaypointsFeature)),
               "waypoints may be seen by everyone and changed by operators");
+        fixed.shapes.see = server::Access::operators;
+        check(server::features(fixed, true) & common::changeShapesFeature && server::sees(fixed.waypoints, false) && !server::sees(fixed.shapes, false),
+              "shapes have their own answer");
+        fixed.shapes.see = server::Access::off;
         fixed.waypoints.forget = server::Access::everyone;
-        check(!server::forgetsWaypoints(fixed, false) && server::forgetsWaypoints(fixed, true), "who may not change them deletes none for good");
+        check(!server::forgets(fixed.waypoints, false) && server::forgets(fixed.waypoints, true), "who may not change them deletes none for good");
         check(server::features(server::closed(), true) == 0, "nothing is offered while the config cannot be read");
         check(!server::allows(server::closed().containers.see, true), "a config that cannot be read answers nobody");
         check(server::reachRange.holds(64) && !server::reachRange.holds(64.5) && !server::reachRange.holds(options.containers.reach),
@@ -113,10 +118,11 @@ void serverCompanionTests() {
         auto const list = server::listed(server::closed());
         check(list.starts_with("containers see: off ") && list.find("containers reach: 8 blocks") != std::string::npos,
               "the command lists each setting with its value");
+        std::string shared;
+        for (auto const& setting : server::sharedSettings) shared += server::sharedLine(setting, server::closed()) + "\n";
+        check(shared.starts_with("waypoints see: off ") && shared.find("\nshapes forget: off ") != std::string::npos, "each shared kind has its three settings");
         check(list == server::seeLine(server::closed()) + "\n" + server::reachLine(server::closed()) + "\n"
-                          + server::performanceLine(server::closed()) + "\n" + server::waypointsSeeLine(server::closed()) + "\n"
-                          + server::waypointsChangeLine(server::closed()) + "\n"
-                          + server::waypointsForgetLine(server::closed()) + "\n" + server::requestsLine(server::closed())
+                          + server::performanceLine(server::closed()) + "\n" + shared + server::requestsLine(server::closed())
                   && server::requestsLine(options).starts_with("requests: "),
               "a setting asked for alone reads as in the list");
     }

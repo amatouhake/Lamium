@@ -125,7 +125,12 @@ class ShapeCollection {
             throw std::invalid_argument("Unknown shape style");
         if (static_cast<unsigned>(definition.color) > static_cast<unsigned>(ShapeColor::White))
             throw std::invalid_argument("Unknown shape color");
-        size_t available = maximumLines - (totalLines - replacedLines);
+        return build(std::move(definition), maximumLines - (totalLines - replacedLines), nextRevision++);
+    }
+public:
+    static constexpr size_t defaultLines = 4000000;
+    // What is drawn of a definition, in at most `available` lines; throws past them.
+    static ManagedShape build(ShapeDefinition definition, size_t available, uint64_t revision) {
         std::vector<Line> lines;
         std::vector<CellFace> faces;
         if (auto spec = std::get_if<ShapeSpec>(&definition.geometry)) {
@@ -139,12 +144,12 @@ class ShapeCollection {
             lines = gridSurfaceLines(cells, available);
             faces = boundaryFaces(cells);
         }
-        return {std::move(definition), std::move(lines), std::move(faces), nextRevision++};
+        return {std::move(definition), std::move(lines), std::move(faces), revision};
     }
-public:
-    explicit ShapeCollection(size_t shapeLimit = 32, size_t lineLimit = 4000000)
+    explicit ShapeCollection(size_t shapeLimit = 32, size_t lineLimit = defaultLines)
         : maximumShapes(shapeLimit), maximumLines(lineLimit) {}
     auto const& entries() const { return shapes; }
+    size_t lineCount() const { return totalLines; }
     ManagedShape const* find(ShapeId id) const {
         auto found = shapes.find(id);
         return found == shapes.end() ? nullptr : &found->second;

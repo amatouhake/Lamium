@@ -1,7 +1,7 @@
 #include "server/Management.h"
 #include "server/Options.h"
 #include "server/ServerSide.h"
-#include "server/Waypoints.h"
+#include "server/SharedKeeper.h"
 #include "server/WorldFolder.h"
 #include "common/AtomicFile.h"
 #include "ll/api/command/CommandHandle.h"
@@ -114,15 +114,18 @@ void registerCommand() {
     command.overload().text("performance").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", performanceLine(options()));
     });
-    command.overload().text("waypoints").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
-        if (!stopped(output)) output.success("{}", waypointsSeeLine(options()));
-    });
-    command.overload().text("waypoints").text("change").execute([](CommandOrigin const&, CommandOutput& output) {
-        if (!stopped(output)) output.success("{}", waypointsChangeLine(options()));
-    });
-    command.overload().text("waypoints").text("forget").execute([](CommandOrigin const&, CommandOutput& output) {
-        if (!stopped(output)) output.success("{}", waypointsForgetLine(options()));
-    });
+    for (auto const& setting : sharedSettings) {
+        command.overload().text(setting.kind).text(setting.right).execute([&setting](CommandOrigin const&, CommandOutput& output) {
+            if (!stopped(output)) output.success("{}", sharedLine(setting, options()));
+        });
+        command.overload<SeeParams>().text(setting.kind).text(setting.right).required("who").execute(
+            [&setting](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
+                if (stopped(output)) return;
+                auto changed = options();
+                changed.*setting.options.*setting.access = params.who;
+                apply(changed, output, std::format("{} {}: {}", setting.kind, setting.right, accessName(params.who)));
+            });
+    }
     command.overload().text("requests").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", requestsLine(options()));
     });
@@ -139,27 +142,6 @@ void registerCommand() {
             auto changed = options();
             changed.performance.see = params.who;
             apply(changed, output, std::format("performance see: {}", accessName(params.who)));
-        });
-    command.overload<SeeParams>().text("waypoints").text("see").required("who").execute(
-        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
-            if (stopped(output)) return;
-            auto changed = options();
-            changed.waypoints.see = params.who;
-            apply(changed, output, std::format("waypoints see: {}", accessName(params.who)));
-        });
-    command.overload<SeeParams>().text("waypoints").text("change").required("who").execute(
-        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
-            if (stopped(output)) return;
-            auto changed = options();
-            changed.waypoints.change = params.who;
-            apply(changed, output, std::format("waypoints change: {}", accessName(params.who)));
-        });
-    command.overload<SeeParams>().text("waypoints").text("forget").required("who").execute(
-        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
-            if (stopped(output)) return;
-            auto changed = options();
-            changed.waypoints.forget = params.who;
-            apply(changed, output, std::format("waypoints forget: {}", accessName(params.who)));
         });
     command.overload<NumberParams>().text("containers").text("reach").required("number").execute(
         [](CommandOrigin const&, CommandOutput& output, NumberParams const& params) {
@@ -185,7 +167,7 @@ void prepare(Level& level) noexcept {
     if (!running || ready.exchange(true)) return;
     try {
         read(level);
-        waypoints::load(level);
+        shared::load(level);
         logger().info("Lamium's server side is ready\n{}", listed(options()));
         registerCommand();
     } catch (std::exception const& error) {
@@ -210,7 +192,8 @@ void start(std::filesystem::path own) {
         prepare(event.level());
         if (++tick % 20 != 0) return;
         tellChanges(event.level());
-        waypoints::tick(event.level(), [](Player& other) { return seesWaypoints(options(), other.isOperator()); });
+        shared::tick<common::SharedWaypoint>(event.level(), [](Player& other) { return sees(options().waypoints, other.isOperator()); });
+        shared::tick<common::SharedShape>(event.level(), [](Player& other) { return sees(options().shapes, other.isOperator()); });
     });
 }
 void stop() {

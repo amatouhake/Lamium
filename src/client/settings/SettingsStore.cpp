@@ -262,6 +262,7 @@ Json encode(Settings const& settings) {
                      {"skipServerPacks", settings.visuals.skipServerPacks}}},
         {"overlays", {{"chunkBorders", settings.overlays.chunkBorders}, {"simulated", settings.overlays.simulated},
                       {"simulatedOthers", settings.overlays.simulatedOthers}, {"hitboxes", settings.overlays.hitboxes}, {"shapes", settings.overlays.shapes},
+                      {"shapesShared", settings.overlays.shapesShared}, {"shapesMine", settings.overlays.shapesMine},
                       {"light", settings.overlays.light},
                       {"lightValue", overlay::lightValueNames[static_cast<size_t>(settings.overlays.lightValue)]},
                       {"lightRange", settings.overlays.lightRange},
@@ -661,6 +662,8 @@ Settings decodeSettings(std::string_view text) {
         value.overlays.simulatedOthers = settingsValue(overlays, "simulatedOthers", value.overlays.simulatedOthers);
         value.overlays.hitboxes = settingsValue(overlays, "hitboxes", value.overlays.hitboxes);
         value.overlays.shapes = settingsValue(overlays, "shapes", value.overlays.shapes);
+        value.overlays.shapesShared = settingsValue(overlays, "shapesShared", value.overlays.shapesShared);
+        value.overlays.shapesMine = settingsValue(overlays, "shapesMine", value.overlays.shapesMine);
         value.overlays.light = settingsValue(overlays, "light", value.overlays.light);
         // Older files had a sky-light switch instead of the value choice.
         auto lightValue = settingsValue(overlays, "lightValue", std::string(settingsValue(overlays, "skyLight", false) ? "sky" : "block"));

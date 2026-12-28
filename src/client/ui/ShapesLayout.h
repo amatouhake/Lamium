@@ -20,6 +20,8 @@ struct ShapesLayout {
 
     bool docked{}, draft{}, picking{};
     float firstActionWidth = actionWidth; // Wider when the first action has a long label.
+    float deleteW = deleteWidth; // Narrower beside a second action
+    bool secondAction = false; // Between the first and Delete: one's own shape has Share, Duplicate and Delete (L-507)
     float left{}, top{}, width{}, height{};
     float closeX{}, dockX{}, keysX{}, drawAllX{}, drawAllY{};
     float listLeft{}, listWidth{}, toolbarTop{}, theadTop{}, rowsTop{};
@@ -165,7 +167,14 @@ struct ShapesLayout {
     static constexpr float actionWidth = 56, deleteWidth = 96;
     float actionX(int index) const { return detailLeft + pad + index * (actionWidth + 4); }
     // The delete action sits at the right edge.
-    float deleteX() const { return detailLeft + detailWidth - pad - deleteWidth; }
+    float deleteX() const { return detailLeft + detailWidth - pad - deleteW; }
+    float secondActionX() const { return actionX(0) + firstActionWidth + 4; }
+    // Makes room for the second action, where Share is `share` wide.
+    void placeSecondAction(float share) {
+        secondAction = true;
+        firstActionWidth = share;
+        deleteW = std::min(deleteWidth, detailLeft + detailWidth - pad - (secondActionX() + actionWidth + 4));
+    }
     // The selection pane in the detail pane: the count where the name sits,
     // the summary and the names below, the buttons where the editor's actions are.
     // `below`: room kept under the names for the view's own lines;
@@ -224,10 +233,11 @@ struct ShapesLayout {
             return at >= 0 ? Hit{Zone::Bulk, at} : Hit{};
         }
         if (y >= actionsY && y < actionsY + actionsHeight) {
-            // Draft: Create, Cancel. Existing shape: Duplicate, then Delete at the right edge.
+            // Draft: Create, Cancel. Otherwise the first action, perhaps a second (2), then Delete at the right edge (1).
             if (x >= actionX(0) && x < actionX(0) + firstActionWidth) return {Zone::Action, 0};
+            if (secondAction && x >= secondActionX() && x < secondActionX() + actionWidth) return {Zone::Action, 2};
             float second = draft ? actionX(1) : deleteX();
-            if (x >= second && x < second + (draft ? actionWidth : deleteWidth)) return {Zone::Action, 1};
+            if (x >= second && x < second + (draft ? actionWidth : deleteW)) return {Zone::Action, 1};
             return {};
         }
         if (picking) {

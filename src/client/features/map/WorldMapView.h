@@ -158,6 +158,16 @@ inline constexpr bool radarDotShown(bool player, double unitsPerBlock) { return 
 // clean pixel circle; taller ones join at most 96 points around it by a
 // horizontal and a vertical run each.
 struct UnitRect { int x, y, w, h; };
+// Each row's inset from either side of a pixel circle, the halves mirrored.
+inline std::vector<int> ellipseInsets(int w, int h) {
+    std::vector<int> inset(static_cast<size_t>(h));
+    for (int j = 0; j < (h + 1) / 2; ++j) {
+        double v = (j + .5 - h / 2.0) / (h / 2.0);
+        int in = static_cast<int>(std::lround(w / 2.0 * (1 - std::sqrt(std::max(0.0, 1 - v * v)))));
+        inset[static_cast<size_t>(j)] = inset[static_cast<size_t>(h - 1 - j)] = std::min(in, (w - 1) / 2);
+    }
+    return inset;
+}
 inline std::vector<UnitRect> ellipseOutline(int x0, int y0, int x1, int y1) {
     std::vector<UnitRect> rects;
     int const w = x1 - x0, h = y1 - y0;
@@ -166,14 +176,7 @@ inline std::vector<UnitRect> ellipseOutline(int x0, int y0, int x1, int y1) {
         return rects;
     }
     if (h <= 160) {
-        // Each row's inset from the left; the right side mirrors it, and the
-        // lower half mirrors the upper.
-        std::vector<int> inset(static_cast<size_t>(h));
-        for (int j = 0; j < (h + 1) / 2; ++j) {
-            double v = (j + .5 - h / 2.0) / (h / 2.0);
-            int in = static_cast<int>(std::lround(w / 2.0 * (1 - std::sqrt(std::max(0.0, 1 - v * v)))));
-            inset[static_cast<size_t>(j)] = inset[static_cast<size_t>(h - 1 - j)] = std::min(in, (w - 1) / 2);
-        }
+        auto const inset = ellipseInsets(w, h);
         for (int j = 0; j < h; ++j) {
             int in = inset[static_cast<size_t>(j)];
             bool edge = j == 0 || j == h - 1;
@@ -199,6 +202,24 @@ inline std::vector<UnitRect> ellipseOutline(int x0, int y0, int x1, int y1) {
         auto p = points[i], q = points[(i + 1) % points.size()];
         rects.push_back({std::min(p[0], q[0]), p[1], std::abs(q[0] - p[0]) + 1, 1});
         if (q[1] != p[1]) rects.push_back({q[0], std::min(p[1], q[1]), 1, std::abs(q[1] - p[1]) + 1});
+    }
+    return rects;
+}
+// The unit wide band around that ellipse, `ring` units out from its edge
+// (1: the first outside): a shared one's glow, without the gaps and overlaps
+// of outlines one inside the other (L-507).
+inline std::vector<UnitRect> ellipseBand(int x0, int y0, int x1, int y1, int ring) {
+    int const w = x1 - x0 + 2 * ring, h = y1 - y0 + 2 * ring;
+    if (h > 160 || x1 - x0 < 2 || y1 - y0 < 2) return ellipseOutline(x0 - ring, y0 - ring, x1 + ring, y1 + ring);
+    auto const outer = ellipseInsets(w, h), inner = ellipseInsets(w - 2, h - 2);
+    std::vector<UnitRect> rects;
+    for (int j = 0; j < h; ++j) {
+        int const from = outer[static_cast<size_t>(j)], x = x0 - ring + from, y = y0 - ring + j;
+        if (j == 0 || j == h - 1) { rects.push_back({x, y, w - 2 * from, 1}); continue; }
+        int const width = 1 + inner[static_cast<size_t>(j - 1)] - from;
+        if (width <= 0) continue;
+        rects.push_back({x, y, width, 1});
+        rects.push_back({x1 + ring - from - width, y, width, 1});
     }
     return rects;
 }

@@ -1242,7 +1242,10 @@ void render(ll::event::UIRenderEvent& event) {
     if (!ownsTop()) { if (seen) clear(); return; }
     seen = true;
     map::waypoints::sharedFrame(); // Like the merge below: no play frame runs under a screen.
-    if (auto problem = map::waypoints::takeSharedProblem()) {
+    overlay::shapes::sharedFrame();
+    auto problem = map::waypoints::takeSharedProblem();
+    if (!problem) problem = overlay::shapes::takeSharedProblem();
+    if (problem) {
         if (worldMapOpen) map::world::notice(translated(*problem));
         else screen::setMessage(translated(*problem));
     }

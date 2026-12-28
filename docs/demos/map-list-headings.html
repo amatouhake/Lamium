@@ -65,7 +65,7 @@ function groupsOf() {
   const fold = (key, heading, items, more = {}) => ({ heading, count: items.length, open: !s.closed[key], items, press: act(() => { s.closed[key] = !s.closed[key]; }), ...more });
   const pair = (kind, long) => ['shared', 'mine'].map((side) => {
     const key = kind + side, name = !long ? Lamium.t(side === 'shared' ? 'waypoint.sideShared' : 'waypoint.sideMine')
-      : kind === 'waypoint' ? Lamium.t(side === 'shared' ? 'waypoint.sideSharedLong' : 'waypoint.sideMineLong') : P(LONG[kind][side]);
+      : kind === 'waypoint' ? P(side === 'shared' ? ['Shared waypoints', '共有のウェイポイント', '共享的路径点', '共享的路徑點'] : ['My waypoints', '自分のウェイポイント', '自己的路径点', '自己的路徑點']) : P(LONG[kind][side]);
     return fold(key, name, near(s.list.filter((m) => kindOf(m) === kind && sideOf(m) === side)), { on: !s.off[key], toggle: act(() => { s.off[key] = !s.off[key]; }) });
   });
   if (state.list !== 'all') return splits(state.list) ? pair(state.list, false) : [{ items: near(s.list.filter((m) => kindOf(m) === state.list)), open: true }];

@@ -94,7 +94,7 @@ map::WaypointLine const* lineAt(int row) {
 // The selection a list row stands for.
 std::optional<map::MarkKey> waypointAtRow(int row) {
     auto const* line = lineAt(row);
-    if (!line || line->kind != map::WaypointLine::Kind::Waypoint) return std::nullopt;
+    if (!line || line->kind != map::WaypointLine::Kind::Thing) return std::nullopt;
     return map::waypointKey(waypointSet.waypoints[line->index].id);
 }
 map::Waypoint const* selectedWaypoint() {
@@ -498,10 +498,6 @@ void drawMarkGlyph(MinecraftUIRenderContext& context, float cx, float cy, map::W
     if (w.death) drawCrossGlyph(context, cx, cy, color, 2, 1, opacity);
     else map::drawWaypointDiamond(context, cx, cy, 7, color, {opacity, w.temporary, false, .85f}); // hollow: temporary (L-261)
 }
-std::string daysAgoText(int days) {
-    return days <= 0 ? translated("waypoint.today") : days == 1 ? translated("waypoint.yesterday") : translated("waypoint.daysAgo", days);
-}
-std::string daysLeftText(int days) { return translated("waypoint.daysLeft", static_cast<int>(common::daysDeletedKept) - days); }
 // Why one's own waypoint cannot be shared, empty when it can.
 std::string shareRefusal(map::Waypoint const& w) {
     if (isShared(w)) return {};
@@ -578,33 +574,20 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         auto const& line = waypointLines[static_cast<size_t>(i)];
         bool const goneRow = line.kind == map::WaypointLine::Kind::Deleted;
         if (line.kind == map::WaypointLine::Kind::Heading) {
-            // White, as on the world map (maintainer 2026-12-29); the switch hides the side as a whole.
-            constexpr std::array<std::string_view, 3> names{"waypoint.sideShared", "waypoint.sideMine", "waypoint.recentlyDeleted"};
-            bool const switched = line.side != map::WaypointSide::Deleted;
-            bool const on = line.side == map::WaypointSide::Shared ? waypointSet.sharedShown : line.side == map::WaypointSide::Mine ? waypointSet.mineShown : true;
-            if (over(ShapeZone::ListRow, i)) fill(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,palette::white,opacity::hover);
-            fill(context,l.listLeft+1,y+ShapesLayout::rowHeight-1,l.rowWidth(),1,palette::white,opacity::rule);
-            chevron(context,columns.markX+1,y+5,!waypointFolds[static_cast<size_t>(line.side)],on ? palette::dim : palette::faint);
-            auto const name = translated(names[static_cast<size_t>(line.side)]);
-            float const nameX = columns.markX + 10, nameW = textWidth(context, name);
-            label(context,nameX,y+3,columns.shownX-nameX-4,name,on ? palette::text : palette::faint);
-            label(context,nameX+nameW+4,y+3,30,std::to_string(line.count),palette::faint);
-            if (switched) toggleSwitch(context,columns.shownX,y+(ShapesLayout::rowHeight-switchHeight)/2,on);
+            std::optional<bool> on;
+            if (line.side != map::WaypointSide::Deleted) on = line.side == map::WaypointSide::Shared ? waypointSet.sharedShown : waypointSet.mineShown;
+            drawSideHeading(context,l,columns,y,line.side,line.count,waypointFolds[static_cast<size_t>(line.side)],on,over(ShapeZone::ListRow, i));
             continue;
         }
         if (i % 2) fill(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,palette::white,.025f);
         rowBackground(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,
             goneRow ? deletedSelected == waypointsDeleted[line.index].waypoint.id : value && waypointRows.contains(*value),over(ShapeZone::ListRow,i));
-        float const indent = waypointSet.split ? 4.f : 0.f; // under a heading, as on the world map
+        float const indent = waypointSet.split ? sideIndent : 0.f; // under a heading, as on the world map
         float gx = columns.markX + 4 + indent, gy = y + ShapesLayout::rowHeight / 2;
         if (goneRow) {
             auto const& gone = waypointsDeleted[line.index];
             drawMarkGlyph(context, gx, gy, gone.waypoint, .35f);
-            auto const aside = gone.waypoint.by + " · " + daysAgoText(gone.daysAgo);
-            float const end = columns.shownX + columns.shownWidth, room = end - columns.nameX - indent;
-            float const asideW = std::min(textWidth(context, aside) + 2, room * .6f);
-            label(context,columns.nameX+indent,y+3,room-asideW-4,gone.waypoint.name,palette::faint);
-            label(context,end-asideW,y+3,asideW,aside,palette::faint,Align::Right);
+            drawDeletedRow(context,columns,y,gone.waypoint.name,gone.waypoint.by,gone.daysAgo);
             continue;
         }
         auto const& w = waypointSet.waypoints[line.index];

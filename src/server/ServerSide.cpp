@@ -3,7 +3,7 @@
 #include "server/ContainerReader.h"
 #include "server/Performance.h"
 #include "server/RequestLimits.h"
-#include "server/Waypoints.h"
+#include "server/SharedKeeper.h"
 #include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -50,8 +50,10 @@ void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer) no
 }
 std::uint32_t offeredTo(Player& player) {
     auto const all = features(active, player.isOperator());
-    constexpr auto shared = common::sharedWaypointsFeature | common::changeWaypointsFeature | common::forgetWaypointsFeature;
-    return waypoints::ready() ? all : all & ~(shared | common::operatorsOnly(shared));
+    std::uint32_t missing = 0; // Kinds whose file could not be read
+    if (!shared::ready<common::SharedWaypoint>()) missing |= common::sharedWaypointsFeature | common::changeWaypointsFeature | common::forgetWaypointsFeature;
+    if (!shared::ready<common::SharedShape>()) missing |= common::sharedShapesFeature | common::changeShapesFeature | common::forgetShapesFeature;
+    return all & ~(missing | common::operatorsOnly(missing));
 }
 void sayHello(Player& player, std::uint32_t offered) {
     common::HelloToClient answer{common::encode(common::Hello{common::protocolNumber, offered})};
@@ -100,18 +102,29 @@ public:
         });
     }
 };
+template <class Thing>
+void serveShared(NetworkIdentifier const& source, SubClientId subId, std::string const& bytes, SharedOptions Options::*kind) {
+    serve(source, subId, [&](ServerPlayer& player) {
+        bool const isOperator = player.isOperator();
+        if (!sees(active.*kind, isOperator)) return;
+        auto request = common::decodeSharedRequest<Thing>(bytes);
+        if (!request) return logProblem("a malformed request about what is shared was dropped");
+        shared::answer<Thing>(player, *request, {changes(active.*kind, isOperator), forgets(active.*kind, isOperator)},
+                              [kind](Player& other) { return sees(active.*kind, other.isOperator()); });
+    });
+}
 class WaypointHandler : public ll::network::PacketHandlerBase<WaypointHandler, common::WaypointRequestPacket> {
 public:
     void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
                       common::WaypointRequestPacket const& packet) const {
-        serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
-            if (!seesWaypoints(active, player.isOperator())) return;
-            auto request = common::decodeWaypointRequest(packet.bytes);
-            if (!request) return logProblem("a malformed waypoint request was dropped");
-            bool const isOperator = player.isOperator();
-            waypoints::answer(player, *request, {changesWaypoints(active, isOperator), forgetsWaypoints(active, isOperator)},
-                              [](Player& other) { return seesWaypoints(active, other.isOperator()); });
-        });
+        serveShared<common::SharedWaypoint>(source, packet.mSenderSubId, packet.bytes, &Options::waypoints);
+    }
+};
+class ShapeHandler : public ll::network::PacketHandlerBase<ShapeHandler, common::ShapeRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::ShapeRequestPacket const& packet) const {
+        serveShared<common::SharedShape>(source, packet.mSenderSubId, packet.bytes, &Options::shapes);
     }
 };
 }
@@ -120,18 +133,18 @@ void start(bool pausable) {
     active = closed();
     running = true;
     performance::start(pausable);
-    waypoints::start();
+    shared::start();
 }
 void stop() {
     running = false;
     forget = true;
     performance::stop();
-    waypoints::stop();
+    shared::stop();
 }
 void newWorld() {
     active = closed();
     performance::newWorld();
-    waypoints::newWorld();
+    shared::newWorld();
     rate.clear();
     told.clear();
 }

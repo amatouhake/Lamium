@@ -11,6 +11,7 @@
 #include "features/visuals/BlockHighlightHooks.h"
 #include "features/visuals/EntityHighlight.h"
 #include "features/visuals/ServerPacks.h"
+#include "overlay/ShapeSession.h"
 #include "ui/Localization.h"
 #include "ui/SavedDataView.h"
 #include "ui/Toast.h"
@@ -26,6 +27,8 @@ void playFrame(IClientInstance& client) {
     information::serverLink::frame();
     map::waypoints::sharedFrame();
     if (auto problem = map::waypoints::takeSharedProblem()) ui::showMessageToast(ui::translated(*problem));
+    overlay::shapes::sharedFrame();
+    if (auto problem = overlay::shapes::takeSharedProblem()) ui::showMessageToast(ui::translated(*problem));
     map::record(client, runtime.map);
     map::world::toastImageResult();
     // Waypoints off is all of it off: no death point, nothing reached (L-319).

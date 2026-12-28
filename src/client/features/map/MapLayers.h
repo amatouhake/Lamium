@@ -11,6 +11,8 @@
 // off returns nothing, so its marks, and any selection or menu on them, go
 // with it. Storage stays with each feature.
 namespace lamium::map {
+// Shared through the server side; placements are not yet (L-506).
+inline bool isShared(MarkKey key) { return key.layer != MarkLayer::Placement && common::isSharedId(key.id); }
 // A footprint mark: a schematic placement or a shape seen from above.
 struct AreaMark {
     MarkKey key;
@@ -20,6 +22,9 @@ struct AreaMark {
     bool visible = true;
     bool selected = false; // placements: the schematic's selected one
     bool round = false;    // shapes: drawn as the ellipse in the area (L-296)
+    bool sideShown = true; // Off: only listed (its side of the list is switched off)
+    std::string by{};      // Of a shared one: who changed it last
+    bool shared() const { return isShared(key); }
 };
 // The map palette's cyan; the outline shape tells it from a waypoint.
 inline constexpr std::uint32_t placementColor = waypointColors[5];

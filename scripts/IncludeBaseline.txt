@@ -9,6 +9,7 @@ app features/map
 app features/recipes
 app features/research
 app features/schematic
+app features/sharing
 app features/visuals
 app input
 app overlay
@@ -56,6 +57,7 @@ features/map features/camera
 features/map features/information
 features/map features/inspection
 features/map features/schematic
+features/map features/sharing
 features/map features/visuals
 features/map overlay
 features/map settings
@@ -87,6 +89,9 @@ features/schematic input
 features/schematic overlay
 features/schematic settings
 features/schematic ui
+features/sharing app
+features/sharing common
+features/sharing features/information
 features/visuals app
 features/visuals overlay
 features/visuals ui
@@ -104,9 +109,11 @@ input ui
 overlay app
 overlay common
 overlay features/camera
+overlay features/information
 overlay features/interaction
 overlay features/map
 overlay features/recipes
+overlay features/sharing
 overlay features/visuals
 overlay ui
 server common
@@ -129,6 +136,7 @@ ui features/map
 ui features/recipes
 ui features/research
 ui features/schematic
+ui features/sharing
 ui features/visuals
 ui input
 ui overlay

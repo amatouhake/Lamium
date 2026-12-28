@@ -11,6 +11,7 @@
 #include "features/map/DimensionSession.h"
 #include "app/SessionIds.h"
 #include "features/map/MapLayers.h"
+#include "overlay/ShapeSession.h"
 #include "features/map/PlayerPositions.h"
 #include "overlay/SimulatedChunks.h"
 #include "features/map/WorldMapView.h"
@@ -540,15 +541,19 @@ void toggleRecording() {
     value.map.worldMap = !value.map.worldMap;
     if (!Runtime::instance().save(value)) log("could not save the recording switch");
 }
-// The group of the side list a mark stands in: shared waypoints have their own (L-502).
-int listGroup(MarkKey mark) {
-    return mark.layer == MarkLayer::Waypoint && common::isSharedId(mark.id) ? world_layout::sharedGroup : listKind(mark.layer);
-}
-void toggleSide(bool shared) {
+// Shows or hides one side of a kind; like the heading, it is there only where the kind is shared.
+void toggleSide(int kind, bool shared) {
     auto value = Runtime::instance().preferences();
-    bool& on = shared ? value.map.waypointsShared : value.map.waypointsMine;
+    bool& on = kind == 2 ? (shared ? value.overlays.shapesShared : value.overlays.shapesMine)
+                         : (shared ? value.map.waypointsShared : value.map.waypointsMine);
     on = !on;
-    if (!Runtime::instance().save(value)) log("could not save the shown waypoints");
+    if (!Runtime::instance().save(value)) log("could not save the shown sides");
+}
+// Unfolds the headings a mark is listed under.
+void unfold(MarkKey mark) {
+    int const kind = listKind(mark.layer);
+    state.folded[static_cast<size_t>(kind)] = false;
+    state.folded[static_cast<size_t>(world_layout::sideGroup(kind, isShared(mark)))] = false;
 }
 bool panelOpen() { return Runtime::instance().snapshot()->map.worldMapPanel; }
 int shownList() { return clampShownList(Runtime::instance().snapshot()->map.worldMapList); }
@@ -631,8 +636,7 @@ void focus(double x, double z) {
 }
 // Shows a mark's row: its kind's list, or in "All" its kind unfolded (L-489).
 void reveal(MarkKey mark) {
-    if (listGroup(mark) == world_layout::sharedGroup) state.folded[static_cast<size_t>(world_layout::sharedGroup)] = false;
-    if (shownList() == allKinds || listKind(mark.layer) == 0) state.folded[static_cast<size_t>(listGroup(mark))] = false;
+    unfold(mark);
     if (shownList() != allKinds) setShownList(listKind(mark.layer));
 }
 void select(std::optional<MarkKey> mark, bool move) {
@@ -700,6 +704,18 @@ void beginName() {
     state.name.append(current);
     state.name.selectAll();
 }
+void shareShape(overlay::ShapeId id) {
+    namespace shapes = overlay::shapes;
+    auto const definition = shapes::find(id);
+    if (!definition) return;
+    if (overlay::isShared(id)) {
+        try { select(shapeKey(shapes::copyToMine(id)), false); }
+        catch (overlay::ShapeSaveError const&) { say(ui::translated("shape.saveError")); }
+        catch (std::exception const&) { say(ui::translated("shape.editError")); }
+    } else if (auto const reason = shapes::cannotShare(); !reason.empty()) say(ui::translated(reason));
+    else if (definition->follow) say(ui::translated("waypoint.share") + ": " + ui::translated("shape.shareFollows"));
+    else if (!shapes::share(id)) say(ui::translated("shape.editError"));
+}
 Request panelAction(Hit const& hit) {
     Request request;
     // A click on the field being typed in keeps typing (L-172 moves the caret).
@@ -744,9 +760,10 @@ Request panelAction(Hit const& hit) {
     case Target::Heading:
         if (hit.item >= 0 && hit.item < world_layout::listGroups) state.folded[static_cast<size_t>(hit.item)] = !state.folded[static_cast<size_t>(hit.item)];
         break;
-    case Target::HeadingSwitch: toggleSide(hit.item == world_layout::sharedGroup); break;
+    case Target::HeadingSwitch: toggleSide(world_layout::groupKind(hit.item), world_layout::sharedSide(hit.item)); break;
     case Target::Share: {
-        // One's own moves to the server; a shared one is copied (L-502).
+        // One's own moves to the server; a shared one is copied (L-502, L-507).
+        if (state.selected && state.selected->layer == MarkLayer::Shape) { shareShape(state.selected->id); break; }
         auto const* w = state.selected ? waypointOf(set, *state.selected) : nullptr;
         if (!w) break;
         if (isShared(*w)) {
@@ -929,7 +946,7 @@ void takeAreaMarks() {
     commitName();
     setPanelOpen(true);
     setShownList(taken.listKind);
-    for (auto key : taken.keys) state.folded[static_cast<size_t>(listGroup(key))] = false;
+    for (auto key : taken.keys) unfold(key);
     state.rows.selectAll(taken.keys);
     state.selected = state.rows.single();
     state.listToSelection = true;
@@ -964,7 +981,7 @@ std::vector<MenuRow> menuRows(Menu const& menu, WaypointSet const& set) {
         case MenuItem::UseMoveTarget: text = ui::translated("worldMap.useMoveTarget"); break;
         case MenuItem::ToggleVisible: text = ui::translated(visible ? "worldMap.hide" : "worldMap.show"); break;
         case MenuItem::OpenScreen: text = ui::translated(openScreenKey(menu.mark.layer)); break;
-        case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), w && isShared(*w) ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete(), menu.armed); break;
+        case MenuItem::Delete: text = ui::armedLabel(ui::translated("worldMap.delete"), isShared(menu.mark) ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete(), menu.armed); break;
         }
         rows.push_back({std::move(text), entry.item, entry.lineBefore});
     }
@@ -1428,6 +1445,22 @@ void drawSimulatedChunks(MinecraftUIRenderContext& context, Settings::Map const&
     paint(true);
     paint(false);
 }
+// A shared shape's glow (L-507): its color in rings outside the black edge, growing fainter.
+template <size_t N>
+void boxGlow(MinecraftUIRenderContext& context, float x, float y, float w, float h, Rgb color, std::array<float, N> const& fade, float opacity) {
+    for (size_t i = 0; i < N; ++i) {
+        float const out = static_cast<float>(i) + 2;
+        ui::frame(context, x - out, y - out, w + 2 * out, h + 2 * out, color, fade[i] * opacity);
+    }
+}
+void band(MinecraftUIRenderContext& context, int x0, int y0, int x1, int y1, int ring, Rgb color, float opacity) {
+    for (auto const& r : ellipseBand(x0, y0, x1, y1, ring))
+        ui::fill(context, static_cast<float>(r.x), static_cast<float>(r.y), static_cast<float>(r.w), static_cast<float>(r.h), color, opacity);
+}
+template <size_t N>
+void roundGlow(MinecraftUIRenderContext& context, int x0, int y0, int x1, int y1, Rgb color, std::array<float, N> const& fade, float opacity) {
+    for (size_t i = 0; i < N; ++i) band(context, x0, y0, x1, y1, static_cast<int>(i) + 2, color, fade[i] * opacity);
+}
 // A placement's corner marks (L-296): an L two units thick at each corner,
 // reaching one unit out of the frame.
 void footprintCorners(MinecraftUIRenderContext& context, float x, float y, float w, float h, Rgb color, float opacity) {
@@ -1450,7 +1483,7 @@ void drawAreas(MinecraftUIRenderContext& context, std::vector<MarkName>& names) 
     state.allAreas.insert(state.allAreas.end(), placements.begin(), placements.end());
     state.areas.clear();
     for (auto const& mark : state.allAreas)
-        if (layerShown(on, mark.key.layer)) state.areas.push_back(mark);
+        if (mark.sideShown && layerShown(on, mark.key.layer)) state.areas.push_back(mark);
     auto spot = playerSpot();
     for (auto const& mark : state.areas) {
         auto const& a = mark.area;
@@ -1474,6 +1507,7 @@ void drawAreas(MinecraftUIRenderContext& context, std::vector<MarkName>& names) 
             footprintCorners(context, x0, y0, w, h, line, opacity);
         } else if (mark.round) {
             int ix0 = static_cast<int>(x0), iy0 = static_cast<int>(y0), ix1 = static_cast<int>(x0 + w), iy1 = static_cast<int>(y0 + h);
+            if (mark.shared()) roundGlow(context, ix0, iy0, ix1, iy1, color, sharedFade, opacity);
             for (auto const& r : ellipseOutline(ix0 - 1, iy0 - 1, ix1 + 1, iy1 + 1))
                 ui::fill(context, static_cast<float>(r.x), static_cast<float>(r.y), static_cast<float>(r.w), static_cast<float>(r.h),
                          ui::palette::shade, .5f * opacity);
@@ -1481,6 +1515,7 @@ void drawAreas(MinecraftUIRenderContext& context, std::vector<MarkName>& names) 
                 ui::fill(context, static_cast<float>(r.x), static_cast<float>(r.y), static_cast<float>(r.w), static_cast<float>(r.h),
                          line, opacity);
         } else {
+            if (mark.shared()) boxGlow(context, x0, y0, w, h, color, sharedFade, opacity);
             ui::frame(context, x0 - 1, y0 - 1, w + 2, h + 2, ui::palette::shade, .5f * opacity);
             ui::frame(context, x0, y0, w, h, line, opacity);
         }
@@ -1657,6 +1692,25 @@ void shapeIcon(MinecraftUIRenderContext& context, float x, float cy, Rgb color, 
     int ix = static_cast<int>(x), iy = static_cast<int>(cy) - 3;
     for (auto const& r : ellipseOutline(ix, iy, ix + 7, iy + 7))
         ui::fill(context, static_cast<float>(r.x), static_cast<float>(r.y), static_cast<float>(r.w), static_cast<float>(r.h), color, alpha);
+}
+// A listed placement or shape; a shared one has the black edge and a shorter glow than on the map.
+void areaIcon(MinecraftUIRenderContext& context, float x, float cy, AreaMark const& area, float alpha) {
+    constexpr std::array<float, 2> fade{.6f, .25f};
+    Rgb const color = rgb(area.color);
+    if (area.key.layer == MarkLayer::Placement) return footprintIcon(context, x, cy, color, alpha);
+    if (area.round) {
+        int const ix = static_cast<int>(x), iy = static_cast<int>(cy) - 3;
+        if (area.shared()) {
+            roundGlow(context, ix, iy, ix + 7, iy + 7, color, fade, alpha);
+            band(context, ix, iy, ix + 7, iy + 7, 1, ui::palette::shade, ui::opacity::edge * alpha);
+        }
+        return shapeIcon(context, x, cy, color, alpha);
+    }
+    if (area.shared()) {
+        boxGlow(context, x, cy - 3, 7, 6, color, fade, alpha);
+        ui::frame(context, x - 1, cy - 4, 9, 8, ui::palette::shade, ui::opacity::edge * alpha);
+    }
+    ui::frame(context, x, cy - 3, 7, 6, color, alpha);
 }
 constexpr std::uint32_t shapeSymbolColor = ui::packed(ui::palette::shapeYellow);
 // A layer's symbol in the top bar and the list menu.
@@ -2191,16 +2245,20 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         return spot && spot->dimension == state.dimension ? waypointDistance(p, spot->x, spot->y, spot->z, horizontal) : 0.0;
     };
     std::stable_sort(entries.begin(), entries.end(), [&](int a, int b) { return distance(a) < distance(b); });
-    // The shared ones first, under their own heading (L-502).
-    auto const ownFirst = std::stable_partition(entries.begin(), entries.end(), [&](int i) { return isShared(set.waypoints[static_cast<size_t>(i)]); });
-    int const sharedCount = static_cast<int>(ownFirst - entries.begin());
     // One that moved to the server stays selected there.
-    if (auto const alone = state.rows.single(); alone && alone->layer == MarkLayer::Waypoint && !waypointOf(set, *alone))
-        if (auto const moved = waypoints::movedTo(alone->id); moved && waypointOf(set, waypointKey(*moved))) {
-            state.rows.only(waypointKey(*moved));
-            state.folded[static_cast<size_t>(world_layout::sharedGroup)] = false;
+    if (auto const alone = state.rows.single()) {
+        std::optional<MarkKey> moved;
+        if (alone->layer == MarkLayer::Waypoint && !waypointOf(set, *alone)) {
+            if (auto const id = waypoints::movedTo(alone->id); id && waypointOf(set, waypointKey(*id))) moved = waypointKey(*id);
+        } else if (alone->layer == MarkLayer::Shape && !areaOf(*alone)) {
+            if (auto const id = overlay::shapes::movedTo(alone->id); id && areaOf(shapeKey(*id))) moved = shapeKey(*id);
+        }
+        if (moved) {
+            state.rows.only(*moved);
+            unfold(*moved);
             state.listToSelection = true;
         }
+    }
     state.rows.retain([&](MarkKey mark) { return !pointLayer(mark.layer) || waypointOf(set, mark); });
     state.selected = state.rows.single();
     // This dimension's placements and shapes (L-204), nearest first.
@@ -2210,26 +2268,30 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         return spot && spot->dimension == state.dimension
             ? std::hypot((area.area.x0 + area.area.x1) / 2.0 - spot->x, (area.area.z0 + area.area.z1) / 2.0 - spot->z) : 0.0;
     };
-    std::array<std::vector<AreaMark const*>, 2> areaRows; // placements, shapes
-    for (auto const& area : state.allAreas) areaRows[static_cast<size_t>(listKind(area.key.layer) == 1 ? 0 : 1)].push_back(&area);
-    for (auto& kindRows : areaRows)
-        std::stable_sort(kindRows.begin(), kindRows.end(),
-                         [&](AreaMark const* a, AreaMark const* b) { return areaDistance(*a) < areaDistance(*b); });
-    state.kindCounts = {static_cast<int>(entries.size()) - sharedCount, static_cast<int>(areaRows[0].size()), static_cast<int>(areaRows[1].size()), sharedCount};
-    // The lines: one kind's rows, or with "All" the three under headings (L-489).
-    auto const lines = world_layout::listLines(state.kindCounts, kind, state.folded, set.split);
-    bool const headed = all || (set.split && kind == 0);
-    auto waypointRow = [&](int k, int row) { return entries[static_cast<size_t>(k == world_layout::sharedGroup ? row : sharedCount + row)]; };
-    auto markOf = [&](int k, int row) {
-        return k == 0 || k == world_layout::sharedGroup ? waypointKey(set.waypoints[static_cast<size_t>(waypointRow(k, row))].id)
-                      : areaRows[static_cast<size_t>(k - 1)][static_cast<size_t>(row)]->key;
-    };
+    // Each group's rows, nearest first: a kind's, then its two sides' in the same order.
+    struct Listed { MarkKey key; int waypoint = -1; AreaMark const* area = nullptr; };
+    std::array<std::vector<Listed>, world_layout::listGroups> groupRows;
+    for (int i : entries) groupRows[0].push_back({waypointKey(set.waypoints[static_cast<size_t>(i)].id), i});
+    for (auto const& area : state.allAreas) groupRows[static_cast<size_t>(listKind(area.key.layer))].push_back({area.key, -1, &area});
+    for (size_t k : {size_t{1}, size_t{2}})
+        std::stable_sort(groupRows[k].begin(), groupRows[k].end(),
+                         [&](Listed const& a, Listed const& b) { return areaDistance(*a.area) < areaDistance(*b.area); });
+    for (int k = 0; k < 3; ++k)
+        for (auto const& row : groupRows[static_cast<size_t>(k)])
+            groupRows[static_cast<size_t>(world_layout::sideGroup(k, isShared(row.key)))].push_back(row);
+    for (size_t g = 0; g < groupRows.size(); ++g) state.kindCounts[g] = static_cast<int>(groupRows[g].size());
+    // The lines: one kind's rows, under the headings of its two sides where it
+    // is shared, or with "All" the three kinds under theirs (L-489, L-507).
+    auto const shapeSides = overlay::shapes::sides();
+    bool const split = kind == 0 ? set.split : kind == 2 && shapeSides.split;
+    auto const lines = world_layout::listLines(state.kindCounts, kind, state.folded, split);
+    bool const headed = all || split;
+    auto rowOf = [&](int group, int row) -> Listed const& { return groupRows[static_cast<size_t>(group)][static_cast<size_t>(row)]; };
     state.listOrder.clear();
     state.allOrder.clear();
-    for (auto const& line : lines) if (!line.heading) state.listOrder.push_back(markOf(line.kind, line.row));
-    for (int k : world_layout::groupOrder)
-        if (all || k == kind || (kind == 0 && k == world_layout::sharedGroup))
-            for (int r = 0; r < state.kindCounts[static_cast<size_t>(k)]; ++r) state.allOrder.push_back(markOf(k, r));
+    for (auto const& line : lines) if (!line.heading) state.listOrder.push_back(rowOf(line.kind, line.row).key);
+    for (int group : world_layout::shownGroups(kind, split))
+        for (auto const& row : groupRows[static_cast<size_t>(group)]) state.allOrder.push_back(row.key);
     // Several rows stay those of the listed kinds (another layer or dimension drops them; a fold keeps them).
     // A Delete armed for the rows dropped this way is disarmed.
     if (state.rows.several()) {
@@ -2245,8 +2307,8 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     // The header names the listed layer, or All, and opens the menu of layers.
     constexpr std::array<std::string_view, 3> kindNames{"nav.waypoints", "nav.schematics", "nav.shapes"};
     auto title = ui::translated(all ? std::string_view{"nav.all"} : kindNames[static_cast<size_t>(kind)]);
-    auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2] + state.kindCounts[3]
-                                    : state.kindCounts[static_cast<size_t>(kind)] + (kind == 0 ? sharedCount : 0));
+    auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2]
+                                    : state.kindCounts[static_cast<size_t>(kind)]);
     float headW = std::min(ui::textWidth(context, title) + 4 + ui::textWidth(context, count) + 14, inner - 30);
     bool headOver = hovering(x - 2, y, headW, buttonHeight);
     Rgb headColor = ui::drawButtonBox(context, x - 2, y, headW, buttonHeight, headOver,
@@ -2266,10 +2328,10 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     ui::fill(context, x0 + 1, y, w - 1, 1, ui::palette::white, .14f);
     y += 1;
     constexpr std::array<MarkLayer, 3> kindLayers{MarkLayer::Waypoint, MarkLayer::Placement, MarkLayer::Shape};
-    auto kindHidden = [&](int k) { return !layerShown(layers(), kindLayers[static_cast<size_t>(k == world_layout::sharedGroup ? 0 : k)]); };
+    auto kindHidden = [&](int k) { return !layerShown(layers(), kindLayers[static_cast<size_t>(world_layout::groupKind(k))]); };
     // A layer switched off on the map keeps its list, where it is found; in
     // All, when a kind with rows is off (its heading is faint).
-    bool hiddenLine = all ? std::ranges::any_of(world_layout::groupOrder, [&](int k) { return state.kindCounts[static_cast<size_t>(k)] > 0 && kindHidden(k); })
+    bool hiddenLine = all ? std::ranges::any_of(std::array{0, 1, 2}, [&](int k) { return state.kindCounts[static_cast<size_t>(k)] > 0 && kindHidden(k); })
                           : kindHidden(kind);
     if (hiddenLine) {
         // Its own line, clear of the first row's highlight.
@@ -2281,7 +2343,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     // waypoint's, so no row moves when the selection changes (L-489).
     auto const removeLabel = ui::translated("worldMap.delete");
     bool const openOnTwoRows = ui::textWidth(context, ui::translated(openScreenKey(MarkLayer::Waypoint))) + 8
-        > inner - ui::armedWidth(context, removeLabel, set.split ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete(), 8) - 3;
+        > inner - ui::armedWidth(context, removeLabel, set.split || shapeSides.split ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete(), 8) - 3;
     constexpr float headingGap = 3;
     float const room = world_layout::listRoom(y, bottom, world_layout::waypointDetailsHeight(openOnTwoRows), rowH);
     int const lineCount = static_cast<int>(lines.size());
@@ -2289,7 +2351,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     if (std::exchange(state.listToSelection, false)) {
         int at = 0;
         for (auto const& line : lines) {
-            if (!line.heading && state.rows.contains(markOf(line.kind, line.row))) {
+            if (!line.heading && state.rows.contains(rowOf(line.kind, line.row).key)) {
                 state.listFirst = world_layout::revealLine(lines, at, state.listFirst, room, rowH, headingGap);
                 break;
             }
@@ -2325,14 +2387,13 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     // A heading (L-489): the fold chevron and the kind's name and count, as
     // the settings screen's opening rows. A kind hidden on the map is faint.
     auto drawHeading = [&](int k, float ry) {
-        bool const side = set.split && (k == 0 || k == world_layout::sharedGroup), shared = k == world_layout::sharedGroup;
-        // Among other kinds a side says that it is waypoints'.
-        auto name = ui::translated(!side ? kindNames[static_cast<size_t>(k)] : all ? (shared ? "waypoint.sideSharedLong" : "waypoint.sideMineLong")
-                                                                                   : (shared ? "waypoint.sideShared" : "waypoint.sideMine"));
+        bool const side = world_layout::isSide(k), shared = world_layout::sharedSide(k);
+        auto name = ui::translated(!side ? kindNames[static_cast<size_t>(k)] : shared ? "waypoint.sideShared" : "waypoint.sideMine");
         auto number = std::to_string(state.kindCounts[static_cast<size_t>(k)]);
         float const numberW = ui::textWidth(context, number);
         auto const parts = world_layout::heading(x, rowW - 2 * pad - (side ? ui::switchWidth + 4 : 0), ui::textWidth(context, name), numberW);
-        bool const sideOn = !side || (shared ? set.sharedShown : set.mineShown);
+        bool const sideOn = !side || (world_layout::groupKind(k) == 2 ? (shared ? shapeSides.sharedShown : shapeSides.mineShown)
+                                                                 : (shared ? set.sharedShown : set.mineShown));
         bool const hidden = kindHidden(k) || !sideOn;
         if (overRow(ry)) ui::fill(context, x0 + 1, ry, rowW - 1, rowH, ui::palette::white, .05f);
         ui::chevron(context, parts.chevronX, ry + 3, !state.folded[static_cast<size_t>(k)], hidden ? ui::palette::faint : ui::palette::dim);
@@ -2345,22 +2406,20 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::HeadingSwitch, k));
     };
     float const rowIndent = headed ? world_layout::allRowIndent : 0.f;
-    float const nameStep = sharedCount ? 13.f : 11.f; // A shared mark is wider.
+    float const nameStep = std::ranges::any_of(state.listOrder, [](MarkKey mark) { return isShared(mark); }) ? 13.f : 11.f; // A shared mark is wider.
     auto drawAreaRow = [&](AreaMark const& area, float ry) {
         bool selected = state.rows.contains(area.key), over = overRow(ry);
         ui::rowBackground(context, x0 + 1, ry, rowW - 1, rowH, selected, over); // the shared list row (maintainer 2026-11-26)
         state.hits.push_back(world_layout::hit({x0, ry, rowW, rowH}, Target::Row, -2, area.key));
         float const rowX = x + rowIndent;
-        float iconAlpha = area.visible ? 1.f : .4f;
-        if (area.key.layer == MarkLayer::Placement) footprintIcon(context, rowX + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
-        else if (area.round) shapeIcon(context, rowX + 1, ry + rowH / 2, rgb(area.color), iconAlpha);
-        else ui::frame(context, rowX + 1, ry + rowH / 2 - 3, 7, 6, rgb(area.color), iconAlpha);
+        bool const bright = area.visible && area.sideShown;
+        areaIcon(context, rowX + 1, ry + rowH / 2, area, bright ? 1.f : .4f);
         float switchX = x0 + rowW - pad - ui::switchWidth;
         std::string far;
         if (spot && spot->dimension == state.dimension)
             far = ui::translated("waypoint.meters", static_cast<int>(std::lround(areaDistance(area))));
         float farW = far.empty() ? 0 : ui::textWidthScaled(context, far, .75f);
-        ui::label(context, rowX + 11, ry + inset, switchX - farW - 4 - rowX - 11, area.name, area.visible ? ui::palette::text : ui::palette::faint);
+        ui::label(context, rowX + nameStep, ry + inset, switchX - farW - 4 - rowX - nameStep, area.name, bright ? ui::palette::text : ui::palette::faint);
         if (!far.empty()) ui::labelScaled(context, switchX - 3 - farW, ry + 3, farW + 2, far, .75f, ui::palette::dim);
         ui::toggleSwitch(context, switchX, ry + 1, area.visible);
         state.hits.push_back(world_layout::hit(world_layout::switchHit(switchX, ry, rowH, ui::switchWidth), Target::RowVisible, -2, area.key));
@@ -2388,8 +2447,8 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         auto const& line = lines[static_cast<size_t>(window.lines[i])];
         float const ry = y + window.tops[i];
         if (line.heading) drawHeading(line.kind, ry);
-        else if (line.kind == 0 || line.kind == world_layout::sharedGroup) drawWaypointRow(waypointRow(line.kind, line.row), ry);
-        else drawAreaRow(*areaRows[static_cast<size_t>(line.kind - 1)][static_cast<size_t>(line.row)], ry);
+        else if (auto const& row = rowOf(line.kind, line.row); row.area) drawAreaRow(*row.area, ry);
+        else drawWaypointRow(row.waypoint, ry);
     }
     y = state.listBottom + 2;
     ui::fill(context, x0 + 1, y, w - 1, 1, ui::palette::white, .14f);
@@ -2431,10 +2490,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             if (auto const* p = waypointOf(set, mark)) {
                 waypointGlyph(context, gx, gy, *p, p->visible ? 1.f : .4f);
             } else if (auto const* area = areaOf(mark)) {
-                float alpha = area->visible ? 1.f : .4f;
-                if (mark.layer == MarkLayer::Placement) footprintIcon(context, gx - 3, gy, rgb(area->color), alpha);
-                else if (area->round) shapeIcon(context, gx - 3, gy, rgb(area->color), alpha);
-                else ui::frame(context, gx - 3, gy - 3, 7, 6, rgb(area->color), alpha);
+                areaIcon(context, gx - 3, gy, *area, area->visible ? 1.f : .4f);
             }
         }, actions, state.bulk, static_cast<float>(state.pointer.x), static_cast<float>(state.pointer.y), shown);
         if (!pane.buttonX.empty()) ui::fill(context, x0 + 1, pane.buttonsY - 3, w - 1, 1, ui::palette::white, .14f);
@@ -2444,7 +2500,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     }
 
     auto const* chosenWaypoint = state.selected ? waypointOf(set, *state.selected) : nullptr;
-    bool const chosenShared = chosenWaypoint && isShared(*chosenWaypoint);
+    bool const chosenShared = state.selected && isShared(*state.selected);
     auto const confirmText = chosenShared ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete();
     auto small = [&](float sx, float sy, float width, std::string text, Target target, int item, bool danger = false) {
         // Delete holds both its labels, so arming moves nothing.
@@ -2490,6 +2546,17 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         y += 9;
         ui::labelScaled(context, x, y, inner, ui::translated("worldMap.areaSize", a.x1 - a.x0, a.z1 - a.z0), .75f, ui::palette::dim);
         y += 11;
+        if (chosenShared) {
+            ui::labelScaled(context, x, y - 2, inner, ui::translated("waypoint.changedBy", area->by), .75f, ui::palette::dim);
+            y += 9;
+        }
+        if (area->key.layer == MarkLayer::Shape && y + 12 < bottom) {
+            // Dim where it cannot be shared; pressing it says why.
+            auto const definition = chosenShared ? std::nullopt : overlay::shapes::find(area->key.id);
+            wide(x, y, inner, ui::translated(chosenShared ? "waypoint.copyToMine" : "waypoint.share"), Target::Share, {},
+                 chosenShared || (overlay::shapes::canShare() && definition && !definition->follow));
+            y += 13;
+        }
         if (y + 12 < bottom) {
             ui::label(context, x, y + inset, inner - 24, ui::translated("waypoint.shown"), ui::palette::dim);
             float sx = x0 + w - pad - ui::switchWidth;
@@ -2633,8 +2700,8 @@ void drawKindMenu(MinecraftUIRenderContext& context) {
         bool const all = i == allKinds;
         if (all) allLayersSymbol(context, x + 3, ry + rowH / 2, 1.f);
         else layerSymbol(context, i, x + 3, ry + rowH / 2, 1.f);
-        auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2] + state.kindCounts[3]
-                                        : state.kindCounts[static_cast<size_t>(i)] + (i == 0 ? state.kindCounts[3] : 0));
+        auto count = std::to_string(all ? state.kindCounts[0] + state.kindCounts[1] + state.kindCounts[2]
+                                        : state.kindCounts[static_cast<size_t>(i)]);
         float countW = ui::textWidth(context, count);
         ui::label(context, x + 14, ry + 1 + ui::boxTextInset(), w - 20 - countW,
                   ui::translated(all ? std::string_view{"nav.all"} : names[static_cast<size_t>(i)]),

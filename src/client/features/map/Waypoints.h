@@ -1,5 +1,6 @@
 #pragma once
 #include "common/SharedWaypoints.h"
+#include "features/sharing/SidedLines.h"
 #include "features/map/MapImage.h"
 #include "features/map/MapTiles.h"
 #include "features/map/MapView.h"
@@ -85,7 +86,7 @@ inline common::SharedWaypoint sharedForm(Waypoint const& w) {
                                w.x, w.y, w.z, w.dimension, w.death, w.temporary};
     if (out.name.empty()) out.name = "?";
     for (int* value : {&out.x, &out.y, &out.z})
-        *value = std::clamp(*value, -common::waypointCoordinateLimit, common::waypointCoordinateLimit);
+        *value = std::clamp(*value, -common::sharedCoordinateLimit, common::sharedCoordinateLimit);
     return out;
 }
 inline Waypoint waypointFrom(common::SharedWaypoint const& s, std::uint64_t id, std::string by) {
@@ -100,7 +101,7 @@ inline Waypoint waypointFrom(common::SharedWaypoint const& s, std::uint64_t id, 
 // now, and what the server is asked. A shared one's "Show" stays here.
 struct SplitChange {
     WaypointSet own;
-    std::vector<common::WaypointOp> ops;
+    std::vector<common::SharedOp<common::SharedWaypoint>> ops;
 };
 inline SplitChange splitChange(WaypointSet const& before, WaypointSet after) {
     SplitChange out;
@@ -110,11 +111,11 @@ inline SplitChange splitChange(WaypointSet const& before, WaypointSet after) {
         if (!isShared(old)) continue;
         auto const found = now.find(old.id);
         if (found == now.end()) {
-            out.ops.push_back({common::WaypointAct::Delete, old.id, {}});
+            out.ops.push_back({common::SharedAct::Delete, old.id, {}});
             continue;
         }
         auto const& w = *found->second;
-        if (auto form = sharedForm(w); form != sharedForm(old)) out.ops.push_back({common::WaypointAct::Edit, old.id, std::move(form)});
+        if (auto form = sharedForm(w); form != sharedForm(old)) out.ops.push_back({common::SharedAct::Edit, old.id, std::move(form)});
         if (w.visible == old.visible) continue;
         std::erase(after.hiddenShared, old.id);
         if (!w.visible) after.hiddenShared.push_back(old.id);
@@ -248,9 +249,6 @@ inline void drawDiamond(std::vector<std::uint32_t>& pixels, int n, double cx, do
             if (middle > 0) pixel = over(pixel, 0, 0, 0, middle);
         }
 }
-// What glows around a shared waypoint's mark (L-502): its color, strong right
-// outside the black edge and weaker outwards, in rings as wide as the edge.
-inline constexpr std::array<float, 3> sharedFade{.7f, .4f, .18f};
 // The mark's outline in whole units from its middle: a diamond, or with `reach`
 // a cross of squares, `half` units each way, along both diagonals.
 struct HaloShape {
@@ -287,14 +285,6 @@ inline std::vector<HaloRow> haloRows(HaloShape shape) {
             }
     }
     return rows;
-}
-// The same without steps, `rings` ring widths outside the mark.
-inline float haloOpacity(double rings) {
-    if (rings >= sharedFade.size()) return 0;
-    double const at = std::max(0.0, rings - .5);
-    auto const step = static_cast<size_t>(at);
-    float const next = step + 1 < sharedFade.size() ? sharedFade[step + 1] : 0.f;
-    return static_cast<float>(sharedFade[step] + (next - sharedFade[step]) * (at - static_cast<double>(step)) * (step + 1 < sharedFade.size() ? 1 : 2));
 }
 // How far a pixel lies outside drawCross's black edge.
 inline double beyondCross(double px, double py, double size) {
@@ -417,40 +407,12 @@ inline constexpr size_t waypointFieldCount(bool teleport) {
 inline constexpr WaypointField waypointFieldAt(size_t row, bool teleport) {
     return waypointFields[row + (!teleport && row >= waypointTeleportRow ? 1 : 0)];
 }
-// The Waypoints screen's lines. Where waypoints are shared the two sides and what
-// was deleted lately always stand under headings, a folded one with its heading alone.
-enum class WaypointSide { Shared, Mine, Deleted };
-struct WaypointLine {
-    enum class Kind { Heading, Waypoint, Deleted } kind = Kind::Waypoint;
-    WaypointSide side = WaypointSide::Mine;
-    size_t index = 0; // into the set, or into the deleted ones
-    size_t count = 0; // a heading's
-    bool operator==(WaypointLine const&) const = default;
-};
-// `order` is waypointOrder's: nearest first over both sides.
+// The Waypoints screen's lines; `order` is waypointOrder's: nearest first over both sides.
+using WaypointSide = sharing::Side;
+using WaypointLine = sharing::SidedLine;
 inline std::vector<WaypointLine> waypointLines(WaypointSet const& set, std::vector<size_t> const& order, size_t deleted,
                                                std::array<bool, 3> folded) {
-    using Kind = WaypointLine::Kind;
-    std::vector<WaypointLine> out;
-    if (!set.split) {
-        for (auto i : order) out.push_back({Kind::Waypoint, WaypointSide::Mine, i});
-        return out;
-    }
-    for (auto side : {WaypointSide::Shared, WaypointSide::Mine}) {
-        auto const heading = out.size();
-        out.push_back({Kind::Heading, side});
-        size_t count = 0;
-        for (auto i : order) {
-            if (isShared(set.waypoints[i]) != (side == WaypointSide::Shared)) continue;
-            ++count;
-            if (!folded[static_cast<size_t>(side)]) out.push_back({Kind::Waypoint, side, i});
-        }
-        out[heading].count = count;
-    }
-    out.push_back({Kind::Heading, WaypointSide::Deleted, 0, deleted});
-    if (!folded[static_cast<size_t>(WaypointSide::Deleted)])
-        for (size_t i = 0; i < deleted; ++i) out.push_back({Kind::Deleted, WaypointSide::Deleted, i});
-    return out;
+    return sharing::sidedLines(set.split, order, [&](size_t i) { return isShared(set.waypoints[i]); }, deleted, folded);
 }
 // Coordinates the editor accepts.
 inline constexpr int coordinateLimit = 30000000;

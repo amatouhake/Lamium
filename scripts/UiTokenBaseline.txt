@@ -14,7 +14,7 @@ opacity src/client/ui/SettingsScreen.cpp 6
 button src/client/ui/SettingsTableView.cpp 1
 primary src/client/ui/SettingsTableView.cpp 1
 opacity src/client/ui/SettingsTableView.cpp 17
-primary src/client/ui/ShapesView.cpp 2
+primary src/client/ui/ShapesView.cpp 3
 opacity src/client/ui/ShapesView.cpp 11
 opacity src/client/features/information/ChatPosition.cpp 1
 packed src/client/features/information/InfoHud.cpp 2

@@ -1,6 +1,7 @@
 #pragma once
 // Pieces the list-and-detail views (Shapes, Waypoints, Schematics) and the
 // prompts draw with, on top of Widgets.h.
+#include "features/sharing/SidedLines.h"
 #include "ui/HudContents.h"
 #include "ui/HudLook.h"
 #include "ui/ListColumns.h"
@@ -78,6 +79,16 @@ void drawDangerButton(MinecraftUIRenderContext& context, float x, float y, float
 void drawListHeadings(MinecraftUIRenderContext& context, ListColumns const& c, float top, std::string_view ownKey = {});
 std::string listDistanceText(int x, int z, int dimension);
 std::string listDistanceText(int x, int y, int z, int dimension);
+// Where things are shared (docs/SHARED-WAYPOINTS.md): a side's heading row, `on` its switch, none
+// for the deleted ones; white, as on the world map (maintainer 2026-12-29).
+void drawSideHeading(MinecraftUIRenderContext& context, ShapesLayout const& l, ListColumns const& c, float y, sharing::Side side,
+                     size_t count, bool folded, std::optional<bool> on, bool hovered);
+// What stands under a heading starts this much further in.
+inline constexpr float sideIndent = 4;
+// A deleted one's row after its mark: the name, and who deleted it and when.
+void drawDeletedRow(MinecraftUIRenderContext& context, ListColumns const& c, float y, std::string name, std::string const& by, int daysAgo);
+std::string daysAgoText(int days);
+std::string daysLeftText(int daysAgo);
 // A footprint's small mark (a placement in the lists and the map, L-296):
 // a faint fill and a frame with corner dots, 7 wide from `x`, centered on `cy`.
 void drawFootprintGlyph(MinecraftUIRenderContext& context, float x, float cy, Rgb color, float alpha = 1);

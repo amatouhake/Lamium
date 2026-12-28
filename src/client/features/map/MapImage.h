@@ -138,17 +138,29 @@ inline bool insidePolygon(Point p, Polygon const& polygon) {
     }
     return inside;
 }
+// What glows around a shared thing's mark (L-502, L-507): its color, strong right
+// outside the black edge and weaker outwards, in rings as wide as the edge.
+inline constexpr std::array<float, 3> sharedFade{.7f, .4f, .18f};
+// The same without steps, `rings` ring widths outside the mark.
+inline float haloOpacity(double rings) {
+    if (rings >= sharedFade.size()) return 0;
+    double const at = std::max(0.0, rings - .5);
+    auto const step = static_cast<size_t>(at);
+    float const next = step + 1 < sharedFade.size() ? sharedFade[step + 1] : 0.f;
+    return static_cast<float>(sharedFade[step] + (next - sharedFade[step]) * (at - static_cast<double>(step)) * (step + 1 < sharedFade.size() ? 1 : 2));
+}
 // A footprint on the minimap: a black-edged colored outline around a faint
 // fill, clipped to the map's shape. `marks` (pixels, 0 for none) thickens
 // the outline along each corner for that length: schematic placements'
-// corner marks (L-296). The polygon is a box's 4 corners or a round shape's
+// corner marks (L-296). `glow` (pixels, 0 for none) is one ring's width of a
+// shared one's glow outside the edge. The polygon is a box's 4 corners or a round shape's
 // ring.
 template <class Polygon>
 inline void drawPolygonOutline(std::vector<std::uint32_t>& pixels, int n, Polygon const& corners, std::uint32_t color,
-                               double width, bool round, float fillAlpha = .18f, double marks = 0) {
+                               double width, bool round, float fillAlpha = .18f, double marks = 0, double glow = 0) {
     size_t const count = corners.size();
     if (count < 3) return;
-    double reach = width / 2 + 2.5;
+    double reach = width / 2 + 2.5 + sharedFade.size() * glow;
     double minX = corners[0].x, maxX = minX, minY = corners[0].y, maxY = minY;
     for (auto const& c : corners) {
         minX = std::min(minX, c.x); maxX = std::max(maxX, c.x);
@@ -177,7 +189,11 @@ inline void drawPolygonOutline(std::vector<std::uint32_t>& pixels, int n, Polygo
             for (auto const& [a, b] : markSegments) m = std::min(m, segmentDistance(p, a, b));
             double thick = width / 2 + 1.5; // the marks' half-width
             auto& pixel = pixels[static_cast<size_t>(y) * n + x];
-            if (insidePolygon(p, corners) && fillAlpha > 0)
+            bool const inside = insidePolygon(p, corners);
+            if (glow > 0 && !inside)
+                if (float const halo = haloOpacity((d - (width / 2 + 1)) / glow); halo > 0)
+                    pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2), halo);
+            if (inside && fillAlpha > 0)
                 pixel = over(pixel, channel(color, 0), channel(color, 1), channel(color, 2), fillAlpha);
             float edge = static_cast<float>(std::clamp(std::max(width / 2 + 1.5 - d, thick + 1 - m), 0.0, 1.0));
             if (edge > 0) pixel = over(pixel, 0, 0, 0, edge * .8f);
@@ -187,7 +203,7 @@ inline void drawPolygonOutline(std::vector<std::uint32_t>& pixels, int n, Polygo
 }
 // A box footprint; one smaller than a few pixels still shows as a small square.
 inline void drawOutline(std::vector<std::uint32_t>& pixels, int n, std::array<Point, 4> corners, std::uint32_t color,
-                        double width, bool round, float fillAlpha = .18f, double marks = 0) {
+                        double width, bool round, float fillAlpha = .18f, double marks = 0, double glow = 0) {
     constexpr double smallest = 3;
     double cx = 0, cy = 0;
     for (auto const& c : corners) { cx += c.x / 4; cy += c.y / 4; }
@@ -196,7 +212,7 @@ inline void drawOutline(std::vector<std::uint32_t>& pixels, int n, std::array<Po
         corners = {{{cx - h, cy - h}, {cx + h, cy - h}, {cx + h, cy + h}, {cx - h, cy + h}}};
         marks = 0;
     }
-    drawPolygonOutline(pixels, n, corners, color, width, round, fillAlpha, marks);
+    drawPolygonOutline(pixels, n, corners, color, width, round, fillAlpha, marks, glow);
 }
 // Points around the ellipse inscribed in a world box, for a round shape's
 // footprint (L-296); the caller maps them onto the map.

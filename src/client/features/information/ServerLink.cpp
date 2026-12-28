@@ -30,6 +30,8 @@ void forget() {
 bool sameVersion(std::uint32_t feature) {
     if (feature & (common::sharedWaypointsFeature | common::changeWaypointsFeature | common::forgetWaypointsFeature))
         return common::WaypointRequestPacket::canSendToServer();
+    if (feature & (common::sharedShapesFeature | common::changeShapesFeature | common::forgetShapesFeature))
+        return common::ShapeRequestPacket::canSendToServer();
     return feature == common::serverPerformanceFeature ? common::PerformanceRequestPacket::canSendToServer()
                                                        : common::ContainerRequestPacket::canSendToServer();
 }

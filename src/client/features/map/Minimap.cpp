@@ -235,6 +235,7 @@ struct State {
             // L-296: placements filled with corner marks; shapes a plain
             // line, round ones along `ring` instead of the corners.
             bool placement = false;
+            bool shared = false; // Glows, as a shared waypoint does (L-507)
             std::vector<Point> ring;
             bool operator==(Outline const&) const = default;
         };
@@ -1057,10 +1058,11 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         auto placements = marks.schematics ? placementMarks(view->dimension) : std::vector<AreaMark>{};
         areas.insert(areas.end(), placements.begin(), placements.end());
         for (auto const& mark : areas) {
-            if (!mark.visible) continue;
+            if (!mark.visible || !mark.sideShown) continue;
             auto const& a = mark.area;
             State::Overlay::Outline outline{{}, mark.selected ? packColor(255, 255, 255) : mark.color};
             outline.placement = mark.key.layer == MarkLayer::Placement;
+            outline.shared = mark.shared();
             // Quarter pixels: a still map is not redrawn for rounding noise.
             auto onMap = [&](double x, double z) {
                 auto p = worldToPixel(transform, centerX, centerZ, x, z, blocks, pixels);
@@ -1092,9 +1094,10 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
                                    (pixels * 16.0 / blocks) >= 12.0);
             for (auto const& outline : overlay.outlines) {
                 double width = std::max(1.0, 1.5 * marker);
-                if (!outline.ring.empty()) drawPolygonOutline(state.image, pixels, outline.ring, outline.color, width, settings.round, 0);
+                double const glow = outline.shared ? std::max(1.0, 1.5 * marker) : 0;
+                if (!outline.ring.empty()) drawPolygonOutline(state.image, pixels, outline.ring, outline.color, width, settings.round, 0, 0, glow);
                 else drawOutline(state.image, pixels, outline.corners, outline.color, width, settings.round,
-                                 outline.placement ? .18f : 0, outline.placement ? 4 * marker : 0);
+                                 outline.placement ? .18f : 0, outline.placement ? 4 * marker : 0, glow);
             }
             // Faces and dots are drawn over the map on screen pixels, below (L-458).
             for (auto const& mark : overlay.marks) {

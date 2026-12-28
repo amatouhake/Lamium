@@ -1,4 +1,5 @@
 #include "ui/ListViewWidgets.h"
+#include "common/Shared.h"
 #include "ui/ScrollBar.h"
 #include "ui/ScrollDrag.h"
 #include "ui/ItemAmount.h"
@@ -9,6 +10,7 @@
 #include <format>
 #include "mc/client/renderer/screen/MinecraftUIRenderContext.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 
@@ -189,6 +191,30 @@ std::string listDistanceText(int x, int y, int z, int dimension) {
     if (dimension != screen::playerDimension()) return screen::dimensionName(dimension);
     return translated("waypoint.meters", screen::distanceTo(x, y, z));
 }
+void drawSideHeading(MinecraftUIRenderContext& context, ShapesLayout const& l, ListColumns const& c, float y, sharing::Side side,
+                     size_t count, bool folded, std::optional<bool> on, bool hovered) {
+    constexpr std::array<std::string_view, 3> names{"waypoint.sideShared", "waypoint.sideMine", "waypoint.recentlyDeleted"};
+    bool const lit = on.value_or(true);
+    if (hovered) fill(context,l.listLeft+1,y,l.rowWidth(),ShapesLayout::rowHeight,palette::white,opacity::hover);
+    fill(context,l.listLeft+1,y+ShapesLayout::rowHeight-1,l.rowWidth(),1,palette::white,opacity::rule);
+    chevron(context,c.markX+1,y+5,!folded,lit ? palette::dim : palette::faint);
+    auto const name = translated(names[static_cast<size_t>(side)]);
+    float const nameX = c.markX + 10, nameW = textWidth(context, name);
+    label(context,nameX,y+3,c.shownX-nameX-4,name,lit ? palette::text : palette::faint);
+    label(context,nameX+nameW+4,y+3,30,std::to_string(count),palette::faint);
+    if (on) toggleSwitch(context,c.shownX,y+(ShapesLayout::rowHeight-switchHeight)/2,*on);
+}
+void drawDeletedRow(MinecraftUIRenderContext& context, ListColumns const& c, float y, std::string name, std::string const& by, int daysAgo) {
+    auto const aside = by + " · " + daysAgoText(daysAgo);
+    float const end = c.shownX + c.shownWidth, room = end - c.nameX - sideIndent;
+    float const asideW = std::min(textWidth(context, aside) + 2, room * .6f);
+    label(context,c.nameX+sideIndent,y+3,room-asideW-4,std::move(name),palette::faint);
+    label(context,end-asideW,y+3,asideW,aside,palette::faint,Align::Right);
+}
+std::string daysAgoText(int days) {
+    return days <= 0 ? translated("waypoint.today") : days == 1 ? translated("waypoint.yesterday") : translated("waypoint.daysAgo", days);
+}
+std::string daysLeftText(int daysAgo) { return translated("waypoint.daysLeft", static_cast<int>(common::daysDeletedKept) - daysAgo); }
 void drawFootprintGlyph(MinecraftUIRenderContext& context, float x, float cy, Rgb color, float alpha) {
     fill(context, x, cy - 3, 7, 6, color, .16f * alpha);
     frame(context, x, cy - 3, 7, 6, color, alpha);

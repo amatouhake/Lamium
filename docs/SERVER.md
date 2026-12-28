@@ -15,7 +15,7 @@ players hold included, is L-500 in the backlog.
   server without Lamium connects as before; the client asks nothing until
   the server side has answered its hello.
 - It changes no block, item or entity and opens no container: it reads, and
-  keeps lists of Lamium's own (shared waypoints).
+  keeps lists of Lamium's own (shared waypoints and shapes).
 - The server side decides. The client's words are bounded and checked: the
   player is the one the connection belongs to, and the position, dimension
   and distance are read again on the server.
@@ -51,8 +51,8 @@ key and options can be set anywhere (maintainer 2026-12-23,
   for operators only, or another version. Outside a world and while the server side is still
   asked nothing is said (`ServerSupport.h`).
 - One row of a feature that works without it is marked the same way: the Info
-  HUD's TPS and MSPT, the Waypoints' "Shared ones" and "My own"
-  (`optionServerSide`).
+  HUD's TPS and MSPT, the Waypoints' and Shape rendering's "Shared ones"
+  and "My own" (`optionServerSide`).
 - The toast of such a switch, turned on by its key where it does not work,
   carries the same word, as the paused one does.
 
@@ -86,6 +86,7 @@ the world starts (`src/server/Management.cpp`).
 | `waypoints.see` | `/lamium waypoints see <who>` | everyone | off, operators, everyone |
 | `waypoints.change` | `/lamium waypoints change <who>` | everyone | off, operators, everyone; add, change and delete, also another player's |
 | `waypoints.forget` | `/lamium waypoints forget <who>` | operators | off, operators, everyone; delete for good what was deleted; only who may also change |
+| `shapes.see`, `.change`, `.forget` | `/lamium shapes see <who>`, ... | as for waypoints | the same for shapes |
 | `requestsPerSecond` | `/lamium requests <number>` | 5 | 4 to 20 for each player |
 
 - A setting that says who may do something names one action, and its value
@@ -106,7 +107,8 @@ the world starts (`src/server/Management.cpp`).
   owner may have meant to keep something back.
 
 With the defaults, every player with Lamium can see what is in a closed
-container within reach and the server's TPS and MSPT, and share waypoints.
+container within reach and the server's TPS and MSPT, and share
+waypoints and shapes.
 
 ## Messages
 
@@ -123,6 +125,7 @@ another version then sees an unknown packet, never misread bytes.
 | `lamium:container_reply` | client | Request id, status, slots, the filled slots' numbers and items, a large chest's other half |
 | `lamium:waypoint_request` | server | Request id and up to 64 changes; without any, the entry after which the list is asked for |
 | `lamium:waypoint_reply` | client | Request id (0: what someone changed just now), what came of each change, entries, whether more follow |
+| `lamium:shape_request`, `lamium:shape_reply` | server, client | The same for shapes |
 | `lamium:performance_request` | server | Request id |
 | `lamium:performance_reply` | client | Request id, TPS, the average and the longest tick in milliseconds, all in hundredths |
 
@@ -185,10 +188,10 @@ lagging PC: two Info HUD lines, off at first, and one line in Debug view, "Serve
 - Where the server side does not tell them, the Info HUD lines say
   "Unavailable" and Debug view leaves its line out.
 
-## Shared waypoints
+## Shared waypoints and shapes
 
-One list of waypoints for everyone in the world:
-[SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md).
+One list of each for everyone in the world:
+[SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md), [SHARED-SHAPES.md](SHARED-SHAPES.md).
 
 ## Open
 

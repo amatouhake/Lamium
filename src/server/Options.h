@@ -1,6 +1,7 @@
 #pragma once
 #include "common/Messages.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <string>
@@ -36,18 +37,18 @@ struct PerformanceOptions {
     Access see = Access::everyone;
     bool operator==(PerformanceOptions const&) const = default;
 };
-// Who may not see them may not change them either.
-struct WaypointOptions {
+// Of a kind players share. Who may not see them may not change them either.
+struct SharedOptions {
     Access see = Access::everyone;
     Access change = Access::everyone; // Add, change and delete, also another player's
     Access forget = Access::operators; // Delete for good what was deleted: the one thing nobody can take back
-    bool operator==(WaypointOptions const&) const = default;
+    bool operator==(SharedOptions const&) const = default;
 };
 struct Options {
     int version = 2;
     ContainerOptions containers;
     PerformanceOptions performance;
-    WaypointOptions waypoints;
+    SharedOptions waypoints, shapes;
     double requestsPerSecond = 5; // Per player
     bool operator==(Options const&) const = default;
 };
@@ -66,27 +67,26 @@ inline Options normalized(Options options) {
 // something from the players, so nobody is answered until it is mended.
 inline Options closed() {
     Options options;
-    options.containers.see = options.performance.see = options.waypoints.see = options.waypoints.change = options.waypoints.forget = Access::off;
+    options.containers.see = options.performance.see = Access::off;
+    options.waypoints = options.shapes = {Access::off, Access::off, Access::off};
     return options;
 }
-inline bool seesWaypoints(Options const& options, bool isOperator) { return allows(options.waypoints.see, isOperator); }
-inline bool changesWaypoints(Options const& options, bool isOperator) {
-    return seesWaypoints(options, isOperator) && allows(options.waypoints.change, isOperator);
-}
-inline bool forgetsWaypoints(Options const& options, bool isOperator) {
-    return changesWaypoints(options, isOperator) && allows(options.waypoints.forget, isOperator);
-}
+inline bool sees(SharedOptions const& kind, bool isOperator) { return allows(kind.see, isOperator); }
+inline bool changes(SharedOptions const& kind, bool isOperator) { return sees(kind, isOperator) && allows(kind.change, isOperator); }
+inline bool forgets(SharedOptions const& kind, bool isOperator) { return changes(kind, isOperator) && allows(kind.forget, isOperator); }
 // What the hello tells this player: what they may use, and what only operators may.
 inline std::uint32_t features(Options const& options, bool isOperator) {
     auto const offer = [&](Access access, std::uint32_t feature) {
         if (allows(access, isOperator)) return feature;
         return access == Access::operators ? common::operatorsOnly(feature) : 0u;
     };
+    auto const offerShared = [&](SharedOptions const& kind, std::uint32_t see, std::uint32_t change, std::uint32_t forget) {
+        return offer(kind.see, see) | offer(std::min(kind.see, kind.change), change) | offer(std::min({kind.see, kind.change, kind.forget}), forget);
+    };
     return offer(options.containers.see, common::containerContentsFeature)
         | offer(options.performance.see, common::serverPerformanceFeature)
-        | offer(options.waypoints.see, common::sharedWaypointsFeature)
-        | offer(std::min(options.waypoints.see, options.waypoints.change), common::changeWaypointsFeature)
-        | offer(std::min({options.waypoints.see, options.waypoints.change, options.waypoints.forget}), common::forgetWaypointsFeature);
+        | offerShared(options.waypoints, common::sharedWaypointsFeature, common::changeWaypointsFeature, common::forgetWaypointsFeature)
+        | offerShared(options.shapes, common::sharedShapesFeature, common::changeShapesFeature, common::forgetShapesFeature);
 }
 // A setting with its value and what it may be, as the command shows it.
 inline std::string seeLine(Options const& options) {
@@ -98,21 +98,29 @@ inline std::string reachLine(Options const& options) {
 inline std::string performanceLine(Options const& options) {
     return std::format("performance see: {} (off, operators, everyone)", accessName(options.performance.see));
 }
-inline std::string waypointsSeeLine(Options const& options) {
-    return std::format("waypoints see: {} (off, operators, everyone)", accessName(options.waypoints.see));
-}
-inline std::string waypointsChangeLine(Options const& options) {
-    return std::format("waypoints change: {} (off, operators, everyone)", accessName(options.waypoints.change));
-}
-inline std::string waypointsForgetLine(Options const& options) {
-    return std::format("waypoints forget: {} (off, operators, everyone)", accessName(options.waypoints.forget));
+// The settings of the kinds players share: `waypoints see` and so on.
+struct SharedSetting {
+    std::string_view kind, right;
+    SharedOptions Options::*options;
+    Access SharedOptions::*access;
+};
+inline constexpr auto sharedSettings = std::to_array<SharedSetting>({
+    {"waypoints", "see", &Options::waypoints, &SharedOptions::see},
+    {"waypoints", "change", &Options::waypoints, &SharedOptions::change},
+    {"waypoints", "forget", &Options::waypoints, &SharedOptions::forget},
+    {"shapes", "see", &Options::shapes, &SharedOptions::see},
+    {"shapes", "change", &Options::shapes, &SharedOptions::change},
+    {"shapes", "forget", &Options::shapes, &SharedOptions::forget},
+});
+inline std::string sharedLine(SharedSetting const& setting, Options const& options) {
+    return std::format("{} {}: {} (off, operators, everyone)", setting.kind, setting.right, accessName(options.*setting.options.*setting.access));
 }
 inline std::string requestsLine(Options const& options) {
     return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);
 }
 inline std::string listed(Options const& options) {
-    return seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n"
-        + waypointsSeeLine(options) + "\n" + waypointsChangeLine(options) + "\n" + waypointsForgetLine(options) + "\n"
-        + requestsLine(options);
+    auto out = seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n";
+    for (auto const& setting : sharedSettings) out += sharedLine(setting, options) + "\n";
+    return out + requestsLine(options);
 }
 }

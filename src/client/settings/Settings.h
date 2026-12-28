@@ -312,6 +312,7 @@ struct Settings {
     struct Overlays {
         bool chunkBorders = false;
         bool shapes = true;
+        bool shapesShared = true, shapesMine = true; // The two sides of the list where shapes are shared (L-507).
         bool hitboxes = false;
         bool light = false;
         overlay::LightValue lightValue = overlay::LightValue::Block;

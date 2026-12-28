@@ -96,10 +96,13 @@ void beaconRangeShape(IClientInstance& client) {
     definition.geometry = *spec;
     try {
         // The same beacon at the same level again: no second shape over the first.
-        for (auto const& [id, shape] : overlay::shapes::list()) {
+        auto const sides = overlay::shapes::sides();
+        for (auto const& known : overlay::shapes::list()) {
+            auto const& shape = known.definition;
+            if (!sides.shown(known.id)) continue; // Showing it would show nothing.
             auto const* other = std::get_if<overlay::ShapeSpec>(&shape.geometry);
             if (!other || shape.follow || shape.dimension != definition.dimension || !overlay::beacon::sameBox(*other, *spec)) continue;
-            if (!shape.visible) overlay::shapes::setVisible(id, true);
+            if (!shape.visible) overlay::shapes::setVisible(known.id, true);
             showShapes();
             ui::showMessageToast(ui::translated("beaconRange.exists", levels, away));
             return;

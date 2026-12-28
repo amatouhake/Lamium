@@ -16,6 +16,8 @@ inline constexpr std::uint32_t serverPerformanceFeature = 1u << 1;
 inline constexpr std::uint32_t sharedWaypointsFeature = 1u << 2;   // May see them
 inline constexpr std::uint32_t changeWaypointsFeature = 1u << 3;   // May add, change and delete them
 inline constexpr std::uint32_t forgetWaypointsFeature = 1u << 4;   // May delete them for good
+// The same three for shapes.
+inline constexpr std::uint32_t sharedShapesFeature = 1u << 5, changeShapesFeature = 1u << 6, forgetShapesFeature = 1u << 7;
 // The upper half of a hello's features: served here, but only to operators, and this player is none.
 constexpr std::uint32_t operatorsOnly(std::uint32_t feature) { return feature << 16; }
 // How far from the player's body a container may be read, in blocks, unless

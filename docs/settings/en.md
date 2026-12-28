@@ -386,6 +386,8 @@ Show or hide every shape. Create and edit shapes from Shapes in the sidebar.
 
 | Setting | Default | Description |
 |---|---|---|
+| Shared ones *Server side* | On | Where shapes are shared: shows the shared ones on the maps and in the world. The same switch is in the heading "Shared" of the lists. It changes only your own screen. |
+| My own *Server side* | On | Where shapes are shared: shows your own on the maps and in the world. Where nothing is shared, your own always show. |
 | Open shapes | — | Runs once per press. |
 | Make a beacon's range a shape | — | Runs once per press. |
 

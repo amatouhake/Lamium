@@ -65,7 +65,7 @@ WaypointSet decodeWaypoints(std::string_view text) {
         }
     if (auto found = root.find("hiddenShared"); found != root.end() && found->is_array())
         for (auto const& id : *found)
-            if (id.is_number_unsigned() && common::isSharedId(id.get<std::uint64_t>()) && set.hiddenShared.size() < common::maxSharedWaypoints)
+            if (id.is_number_unsigned() && common::isSharedId(id.get<std::uint64_t>()) && set.hiddenShared.size() < common::SharedWaypoint::most)
                 set.hiddenShared.push_back(id.get<std::uint64_t>());
     if (auto found = root.find("death"); found != root.end() && found->is_object())
         set.death = DeathPoint{integer(found->value("x", Json()), 0), integer(found->value("y", Json()), 0),
