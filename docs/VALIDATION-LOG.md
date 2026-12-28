@@ -12,6 +12,30 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Trial: a file sent in parts through the server side (2026-12-29)
+
+L-506, build `2d5d4c6f` of main with `file_transfer_trial` (DLL SHA-256
+`164a983c2b87a9c64eb224f0e2ac537e78c7d21f79c347fef39f6df9a5e3220a`; Lamium Server
+`268c02a944293a5d5c9ed078de326508f4c430e5d8804d6e5ca1d381296f8a2f`), 1.26.60.05 Dev, the
+maintainer, a hosted world and a dedicated server on the same PC. Parts of 24 KiB, put
+and then got back; every file came back with the same bytes, nothing felt, no disconnect.
+
+| To the server / back, ms | 1 at a time | 4 | 16 |
+|---|---|---|---|
+| Hosted: schematic, 7.4 MB packed to 31 KB | 47 / 48 | 48 / 26 | 39 / 28 |
+| Hosted: 1 MB of noise | 813 / 875 | 240 / 196 | 86 / 55 |
+| Hosted: 4 MB of noise | 3317 / 4691 | 1382 / 1228 | 380 / 321 |
+| Dedicated: the schematic | 96 / 108 | 66 / 65 | 89 / 81 |
+| Dedicated: 1 MB of noise | 1507 / 1216 | 370 / 403 | 169 / 151 |
+| Dedicated: 4 MB of noise | 7027 / 7380 | 2129 / 2715 | 872 / 1028 |
+
+- Frames, median: 9.6 ms quiet and 24 / 21 ms during 4 MB, 4 at a time, hosted; 10.3 and
+  14 / 15 ms dedicated. No rise with the schematic that lasted.
+- Another small message's answer, dedicated: median 33, longest 96 ms quiet; 42 to 49,
+  longest 210 ms during 4 MB, 4 at a time.
+- The server's own work: at most 2.3 ms for one message, 7.5 ms for a whole 4 MB (hosted).
+- Not seen: a slow or distant line, two players at once, anything kept on disk.
+
 ## Shared shapes in single player (2026-12-29)
 
 L-507, build `ba1c7e52` of main (DLL SHA-256
