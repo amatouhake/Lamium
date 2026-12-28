@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waypoint Sharing</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+<style>
+/* A full screen is drawn one above the other, so its text stays readable. */
+.stacked.lk-compare { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>ウェイポイントをみんなと共有する</h1>
+    <p class="lk-lede">ウェイポイントの置き場所が「自分」と「みんな」の 2 つになります。「みんな」はサーバーに 1 つだけあり、そのサーバーの全員に見えます。案の画面は実際に押せます（行・表示の切り替え・共有・コピー・削除・元に戻す）。</p>
+    <p class="lk-meta">L-502 · 2026-12-28 · 決めること: いちばん下の「確認したいこと」</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <div class="lk-box" id="how"><b>使い方の例</b>
+    <ul>
+      <li><b>拠点をみんなに教える</b>: 「自分」のウェイポイントを選び「みんなに共有」。自分の一覧からみんなの方へ移るので、同じ場所に 2 つ並びません。</li>
+      <li><b>最初からみんなに置く</b>: 追加の小窓で置き場所を「みんな」にして追加。次に開いたときは「自分」に戻っています。</li>
+      <li><b>自分の画面でだけ消したい</b>: 「表示する」を切る。ほかの人の画面はそのまま。まとめてなら「すべて｜みんな｜自分」を切り替える。</li>
+      <li><b>自分だけのものに戻したい</b>: 「自分用にコピー」してから「みんなから削除」（2 回押す）。コピーだけなら、みんなの方も残ります。</li>
+      <li><b>間違って消された</b>: 一覧の下の「最近削除したもの」を開き「元に戻す」。30 日残ります。</li>
+    </ul>
+  </div>
+  <div class="lk-box"><b>確認したいこと</b>
+    <ul>
+      <li><b>見分け方</b>: A 白い縁、B 四角、C 目印は同じで一覧に文字だけ。画面「マップとワールド」で 3 つを並べています。上の「見分け方」はほかの画面にも効きます。</li>
+      <li><b>「みんなに共有」は 1 回で共有するか、2 回押すか</b>: この案は 1 回です。押した瞬間に全員に見えますが、消せばすぐ取り下げられます。</li>
+      <li><b>「すべて｜みんな｜自分」を次に遊ぶときも覚えておくか</b>: この案は覚えておきます。「自分」にしたまま忘れると、新しく共有されたものに気づきません。</li>
+    </ul>
+  </div>
+</main>
+<script>
+const T4 = Lamium.text, P = Lamium.pick;
+const WORDS = {
+  all: T4(['All', 'すべて', '全部', '全部']),
+  everyone: T4(['Everyone', 'みんな', '所有人', '所有人']),
+  mine: T4(['Me', '自分', '自己', '自己']),
+  place: T4(['Kept for', '置き場所', '存放位置', '存放位置']),
+  placeEveryone: T4(['Kept for: everyone', '置き場所: みんな', '存放位置: 所有人', '存放位置: 所有人']),
+  placeMine: T4(['Kept for: me', '置き場所: 自分', '存放位置: 自己', '存放位置: 自己']),
+  share: T4(['Share with everyone', 'みんなに共有', '与所有人共享', '與所有人共享']),
+  copy: T4(['Copy to my own', '自分用にコピー', '复制为自己的', '複製為自己的']),
+  remove: T4(['Delete for all', 'みんなから削除', '为所有人删除', '為所有人刪除']),
+  changedBy: T4(['Last changed by: ', '最後の変更: ', '最后更改: ', '最後變更: ']),
+  seenByAll: T4(['Everyone here sees it', '全員に見えます', '所有人可见', '所有人可見']),
+  noTemporary: T4(['only for Me', '自分用だけ', '仅限自己', '僅限自己']),
+  temporaryNote: T4(['A temporary waypoint cannot be shared.', '使い捨ては共有できません。', '临时路径点无法共享。', '臨時路徑點無法共享。']),
+  deleted: T4(['Recently deleted', '最近削除したもの', '最近删除', '最近刪除']),
+  restore: T4(['Put back', '元に戻す', '恢复', '復原']),
+  today: T4(['today', '今日', '今天', '今天']),
+  days: T4(['{} days ago', '{} 日前', '{} 天前', '{} 天前']),
+  left: T4(['Kept {} more days', 'あと {} 日残ります', '再保留 {} 天', '再保留 {} 天']),
+  deletedBy: T4(['Deleted by: ', '削除した人: ', '删除者: ', '刪除者: ']),
+  noneShared: T4(['Nothing is shared yet', 'まだ共有されていません', '尚无共享', '尚無共享']),
+};
+const word = (key, ...args) => { let i = 0; return P(WORDS[key]).replace(/\{\}/g, () => args[i++]); };
+const ME = 'Steve', AT = { x: 0, y: 64, z: 0 };
+const place = (name, color, x, y, z, more = {}) => ({ name: T4(name), color, x, y, z, dimension: 0, visible: true, ...more });
+const distance = (m) => (m.dimension ? 1e6 : Math.hypot(m.x, m.y - 64, m.z));
+const byDistance = (list) => list.sort((a, b) => distance(a) - distance(b));
+const marks = () => byDistance([
+  place(['Base', '拠点', '基地', '基地'], 3, 26, 70, -40, { shared: true, by: 'Alex' }),
+  place(['Village', '村', '村庄', '村莊'], 2, -74, 66, 38),
+  place(['Nether portal', 'ネザーゲート', '下界传送门', '地獄傳送門'], 8, 92, 63, 30, { shared: true, by: ME }),
+  place(['Marker', '仮の目印', '临时标记', '臨時標記'], 1, -110, 71, -62, { temporary: true }),
+  place(['Iron farm', '鉄トラップ', '铁傀儡农场', '鐵巨人農場'], 10, 130, 90, -92, { shared: true, by: 'Sam' }),
+  place(['Diamond cave', 'ダイヤの洞窟', '钻石洞穴', '鑽石洞穴'], 5, -150, -52, 96),
+  place(['Death point 12-28', '死亡地点 12-28', '死亡地点 12-28', '死亡地點 12-28'], 0, 40, 64, 178, { temporary: true, death: true }),
+  place(['Ocean monument', '海底神殿', '海底神殿', '海底神殿'], 6, 196, 40, 120, { shared: true, by: 'Sam', visible: false }),
+  place(['Fortress', 'ネザー要塞', '下界要塞', '地獄要塞'], 9, -30, 70, 12, { shared: true, by: 'Alex', dimension: 1 }),
+]);
+const removed = () => [
+  { ...place(['Old bridge', '古い橋', '旧桥', '舊橋'], 7, 60, 65, 150, { shared: true }), gone: 'Sam', days: 3 },
+  { ...place(['Pasture', '牧場', '牧场', '牧場'], 4, -40, 66, -120, { shared: true }), gone: 'Alex', days: 12 },
+];
+const state = { screen: 'list', look: 'edge', server: true, view: 'all', list: marks(), removed: removed(), selected: null, openRemoved: false,
+  armed: false, prompt: { shared: false, temporary: false, color: 11 } };
+state.selected = state.list[0];
+const todayList = marks().map((m) => ({ ...m, shared: false }));
+const todayState = { selected: todayList[0] };
+const dimensionName = (d) => Lamium.t(d ? 'dimension.nether' : 'dimension.overworld');
+const lookOf = () => (state.look === 'text' ? null : state.look);
+const own = () => (state.look === 'text' ? { heading: WORDS.place, width: 42, value: (m) => (m.shared ? WORDS.everyone : WORDS.mine) } : null);
+// Without Lamium's server side there are no shared ones at all.
+const there = () => state.list.filter((m) => state.server || !m.shared);
+const shownList = () => there().filter((m) => state.view === 'all' || !!m.shared === (state.view === 'everyone'));
+
+function select(m) { state.selected = m; state.armed = false; draw(); }
+function view(v) { state.view = v; state.armed = false; if (!shownList().includes(state.selected) && !state.selected?.gone) state.selected = null; draw(); }
+function tabs() {
+  return [['all'], ['everyone', !state.server], ['mine']].map(([v, disabled]) => ({ text: word(v), on: state.view === v, disabled, press: disabled ? null : () => view(v) }));
+}
+function share(m) { m.shared = true; m.by = ME; if (state.view === 'mine') state.view = 'all'; select(m); }
+function copy(m) {
+  const mine = { ...m, shared: false, by: undefined };
+  state.list.push(mine);
+  byDistance(state.list);
+  if (state.view === 'everyone') state.view = 'all';
+  select(mine);
+}
+function remove(m) {
+  if (!state.armed && !m.temporary) { state.armed = true; draw(); return; }
+  state.list.splice(state.list.indexOf(m), 1);
+  if (m.shared) { state.removed.unshift({ ...m, gone: ME, days: 0 }); state.openRemoved = true; }
+  select(null);
+}
+function restore(r) {
+  state.removed.splice(state.removed.indexOf(r), 1);
+  const back = { ...r, by: ME, gone: undefined };
+  state.list.push(back);
+  byDistance(state.list);
+  if (state.view === 'mine') state.view = 'all';
+  select(back);
+}
+const daysText = (r) => (r.days ? word('days', r.days) : word('today'));
+const removal = (m) => ({ text: state.armed ? Lamium.t('confirm.delete') : m.shared ? word('remove') : Lamium.t('shape.delete'), armed: state.armed, press: () => remove(m) });
+const common = () => ({ at: AT, look: lookOf(), own: own(), tabs: tabs(), hides: state.selected?.shared ? ['temporary'] : [], remove: removal });
+const press = () => ({
+  row: select, add: () => { state.screen = 'prompt'; controls(); draw(); },
+  shown: (m) => { m.visible = !m.visible; draw(); }, temporary: (m) => { m.temporary = !m.temporary; draw(); }, color: (m, c) => { m.color = c; draw(); },
+});
+
+function drawList(stage) {
+  const r = state.selected?.gone ? state.selected : null, tail = [];
+  if (state.server && state.view !== 'mine' && state.removed.length) {
+    tail.push({ heading: word('deleted'), count: state.removed.length, open: state.openRemoved, press: () => { state.openRemoved = !state.openRemoved; if (r) state.selected = null; draw(); } });
+    if (state.openRemoved) for (const m of state.removed) tail.push({ name: P(m.name), aside: `${m.gone} · ${daysText(m)}`, mark: m, selected: m === r, press: () => select(m) });
+  }
+  Lamium.waypointsScreen(stage, {
+    ...common(), list: shownList(), selected: r ? null : state.selected, dimension: 0, dimensionName, press: press(), tail,
+    empty: state.view === 'everyone' ? WORDS.noneShared : undefined,
+    notes: (m) => (m.shared ? [{ text: word('everyone') + ' · ' + word('seenByAll'), color: 'info' }, word('changedBy') + m.by]
+      : m.temporary ? Lamium.wrap(Lamium.t('waypoint.temporaryNote'), 184, 2) : []),
+    placeRow: (m) => (m.shared ? { text: word('placeEveryone'), button: word('copy'), press: () => copy(m) }
+      : { text: word('placeMine'), button: word('share'), disabled: !state.server || m.temporary, press: () => share(m),
+        note: !state.server ? Lamium.t('lookInside.noServer') : m.temporary ? word('temporaryNote') : '' }),
+    footer: r ? `${P(r.name)}: ${word('left', 30 - r.days)}` : undefined,
+    detail: r ? (g, geo) => {
+      geo.head(r, [word('deletedBy') + r.gone + ' (' + daysText(r) + ')', word('left', 30 - r.days)]);
+      Lamium.button(g, geo.dx, geo.actionsY + 2, 96, 12, word('restore'), { kind: 'primary' });
+      Lamium.hot(g, geo.dx, geo.actionsY + 2, 96, 12, () => restore(r));
+    } : null,
+  });
+}
+function drawPrompt(stage, proposal) {
+  const p = state.prompt, shared = proposal && p.shared && state.server;
+  const at = Lamium.waypointPrompt(stage, {
+    name: Lamium.t('waypoint.defaultName', 10), where: `0, 64, 0  ${dimensionName(0)}`, color: p.color, temporary: p.temporary,
+    noTemporary: shared ? word('noTemporary') : null,
+    place: proposal && { label: word('place'), tabs: [
+      { text: word('mine'), on: !shared, press: () => { p.shared = false; draw(); } },
+      { text: word('everyone'), on: shared, disabled: !state.server, press: state.server ? () => { p.shared = true; draw(); } : null }] },
+    press: proposal ? {
+      color: (c) => { p.color = c; draw(); }, temporary: () => { p.temporary = !p.temporary; draw(); },
+      cancel: () => { state.screen = 'list'; controls(); draw(); },
+      add: () => {
+        const m = { ...place(Array(4).fill(Lamium.t('waypoint.defaultName', 10)), p.color, 0, 64, 0), shared, by: ME, temporary: !shared && p.temporary };
+        state.list.unshift(m);
+        state.prompt = { shared: false, temporary: p.temporary, color: (p.color + 1) % 12 };
+        state.view = 'all'; state.screen = 'list'; controls(); select(m);
+      },
+    } : {},
+  });
+  // Without the server side the reason shows when the tab is pointed at.
+  if (proposal && !state.server) Lamium.tip(stage, at.x + 60, at.y + 79, Lamium.t('lookInside.noServer'));
+}
+function drawMap(stage, proposal) {
+  const w = stage.size.width, h = stage.size.height, scale = .75, panel = 160;
+  const list = (proposal ? shownList() : todayList).filter((m) => !m.dimension), selected = proposal ? state.selected : todayState.selected;
+  // The panel covers the right side; the terrain runs under it, centred on the free part.
+  Lamium.worldMapTerrain(stage, 0, 0, w, h, { cx: AT.x + panel / 2 / scale, cz: AT.z, scale });
+  const bar = Lamium.worldMapBar(stage, w, { dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }], terrain: Lamium.t('worldMap.surface') });
+  const shared = proposal ? { ...common(), press: press(),
+    hides: selected?.shared ? ['temporary'] : [],
+    empty: state.view === 'everyone' ? WORDS.noneShared : undefined,
+    info: (m) => (m.shared ? '  ' + word('changedBy') + m.by : ''),
+    wide: (m) => (m.shared ? { text: word('copy'), press: () => copy(m) } : { text: word('share'), disabled: !state.server || m.temporary, press: () => share(m) }),
+  } : { at: AT };
+  Lamium.worldMapWaypoints(stage, { ...shared, list, selected: list.includes(selected) ? selected : null, scale, top: bar.top });
+  Lamium.worldMapBottom(stage, w, h, { where: '0, 0', scale });
+}
+// The minimap beside marks in the world: two of one's own, two shared, and a death point of each.
+function drawMarks(stage, look) {
+  const w = stage.size.width, all = marks().filter((m) => m.visible && !m.dimension);
+  const death = all.find((m) => m.death);
+  const of = (name) => all.find((m) => m.name[0] === name);
+  const spots = [[of('Base'), 40, 62], [of('Village'), 82, 88], [of('Nether portal'), 124, 66], [of('Iron farm'), 60, 124], [death, 100, 132], [{ ...death, shared: true }, 146, 122], [of('Marker'), 24, 104]];
+  Lamium.crosshair(stage, 124, 94);
+  for (const [m, x, y] of spots) {
+    Lamium.waypointMark(stage, x, y, m, { shared: look });
+    const near = Math.abs(x - 124) < 20 && Math.abs(y - 94) < 30, lines = [];
+    if (near) lines.push([P(m.name), 'text']);
+    lines.push([Lamium.t('waypoint.meters', Math.round(distance(m))), 'dim']);
+    lines.forEach(([t, color], i) => { const tw = Lamium.textWidth(t) * .75; Lamium.labelScaled(stage, x - tw / 2, y + 6 + i * 7.5, tw + 2, t, .75, { color }); });
+  }
+  Lamium.minimap(stage, w - 116, 6, { side: 100, blocks: 256, waypoints: all.concat({ ...death, x: 70, z: 100, shared: true }).filter((m) => !m.death), sharedLook: look });
+}
+
+const SCREENS = [['list', 'ウェイポイント画面'], ['prompt', '追加の小窓'], ['map', 'ワールドマップ'], ['marks', 'マップとワールド']];
+const LOOKS = [['edge', 'A 白い縁'], ['square', 'B 四角'], ['text', 'C 一覧に文字だけ']];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '画面', SCREENS, state.screen, (v) => { state.screen = v; state.armed = false; draw(); });
+  Lamium.page.choice(c, '見分け方', LOOKS, state.look, (v) => { state.look = v; draw(); });
+  Lamium.page.choice(c, 'サーバーに Lamium Server が', [[true, 'ある'], [false, 'ない']], state.server, (v) => {
+    state.server = v; state.view = 'all'; state.armed = false;
+    if (!there().includes(state.selected)) state.selected = there()[0] ?? null;
+    draw();
+  });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+const NOTES = {
+  list: '一覧の上の「すべて｜みんな｜自分」は、一覧・ミニマップ・ワールドマップ・ワールドの中の目印にまとめて効きます（キーにも割り当てられます）。みんなのものを選ぶと、最後に変えた人が出て、使い捨ての行がなくなります。右下は「みんなから削除」です。',
+  prompt: '「置き場所」が増えます。いつも「自分」から始まるので、うっかり共有することはありません。「みんな」にすると使い捨ては選べません。',
+  map: '右の一覧の上に同じ「すべて｜みんな｜自分」が付き、地図の上の目印も一緒に切り替わります。使い捨ての行があった分に「みんなに共有」か「自分用にコピー」が入ります。',
+};
+function draw() {
+  const root = document.getElementById('view');
+  root.classList.toggle('stacked', state.screen === 'list' || state.screen === 'map');
+  if (state.screen === 'marks') {
+    const size = { width: 320, height: 160, world: 'bright' };
+    Lamium.page.compare(root, [
+      { kind: 'today', title: '自分のものだけ', ...size, draw: (s) => drawMarks(s, null), note: 'ひし形が普通、中が黒いのが使い捨て、× が死亡地点。左がワールドの中、右がミニマップ。' },
+      { kind: 'proposal', title: 'A 白い縁', ...size, draw: (s) => drawMarks(s, 'edge'), note: '形は今のまま、みんなのものに白い縁が付きます。そのぶん目印が一回り大きくなります。死亡地点の × にも付きます。白いウェイポイントでは縁が分からず、ワールドマップでは選択中を示す白い縁と似ます。' },
+      { kind: 'proposal', title: 'B 四角', ...size, draw: (s) => drawMarks(s, 'square'), note: 'みんなのものは四角。大きさは今と同じで、色に関係なく形で分かります。死亡地点は四角の中に ×。' },
+      { kind: 'proposal', title: 'C 目印は同じ', ...size, draw: (s) => drawMarks(s, null), note: 'マップやワールドの中では区別せず、一覧に「みんな／自分」の文字だけ出します。目印の種類は増えませんが、見分けるには一覧を開くか表示を切り替えます。' },
+    ]);
+    return;
+  }
+  const size = state.screen === 'prompt' ? { width: 320, height: 160 } : { width: 640, height: state.screen === 'map' ? 360 : 380 };
+  const today = { list: (s) => Lamium.waypointsScreen(s, { list: todayList, selected: todayState.selected, at: AT, dimension: 0, dimensionName,
+    press: { row: (m) => { todayState.selected = m; draw(); } } }), prompt: (s) => drawPrompt(s, false), map: (s) => drawMap(s, false) }[state.screen];
+  const proposal = { list: drawList, prompt: (s) => drawPrompt(s, true), map: (s) => drawMap(s, true) }[state.screen];
+  const title = SCREENS.find(([v]) => v === state.screen)[1];
+  Lamium.page.compare(root, [
+    { kind: 'today', title, ...size, draw: today },
+    { kind: 'proposal', title: state.screen === 'prompt' ? title : `${title}（${LOOKS.find(([v]) => v === state.look)[1]}）`, ...size, draw: proposal,
+      note: state.server ? NOTES[state.screen] : 'サーバーに Lamium Server がないときは「みんな」を選べず、理由が出ます。自分のものは今までどおり使えます。' },
+  ]);
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
