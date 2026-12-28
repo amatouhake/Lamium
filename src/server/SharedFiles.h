@@ -33,7 +33,7 @@ private:
     std::mutex lock;
     std::filesystem::path folder;
     bool opened = false;
-    std::map<std::string, Kept> kept;
+    std::map<std::string, Kept> kept; // By the first half of the name, as on disk
     std::map<std::int64_t, Coming> coming;
     std::list<std::pair<std::string, std::string>> read; // The latest first: a receiver asks for part after part
 

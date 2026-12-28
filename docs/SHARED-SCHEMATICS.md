@@ -42,8 +42,8 @@ is sent, is in [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md); this is what differs.
 ## How it is kept and sent
 
 - On the server in the world's folder: `lamium/shared/schematics.json`, and the
-  files in `schematics/` beside it, each named by its content (SHA-256), so the same one is sent and
-  kept once. One nothing stands for goes after a while (`SharedFiles::sweep`). The
+  files in `schematics/` beside it, each named by its content (SHA-256; on disk by its first half,
+  as a world's path is long already), so the same one is sent and kept once. One nothing stands for goes after a while (`SharedFiles::sweep`). The
   server never unpacks them.
 - A file goes in parts of 24 KiB, 4 on their way at a time (`Transfer.h`), with a
   request budget of its own beside `requestsPerSecond`. The placement is added

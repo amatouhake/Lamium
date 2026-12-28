@@ -112,6 +112,19 @@ void files() {
           "one nothing stands for goes after a while");
     files.close();
     std::filesystem::remove_all(folder);
+    // A world's folder as deep as Windows allows for a folder, and past it.
+    for (std::size_t const depth : {225, 330}) {
+        auto deep = std::filesystem::absolute(folder).native();
+        while (deep.size() < depth) deep += L"\\" + std::wstring(std::min<std::size_t>(60, depth - deep.size()), L'w');
+        files.open(deep, now);
+        for (std::uint32_t offset = 0; offset < bytes.size(); offset += step) files.answer(1, part(offset), now);
+        auto const got = files.answer(2, {FileAsk::Get, name, 0, 0, {}}, now);
+        files.close();
+        files.open(deep, now);
+        check(got.status == FileStatus::Part && files.sizeOf(name) == bytes.size() && files.sweep({}, now + 1h) == 1, "a world deep in the folders keeps files too");
+        files.close();
+        std::filesystem::remove_all(L"\\\\?\\" + std::filesystem::absolute(folder).native());
+    }
 }
 void queue() {
     using sharing::FileQueue;

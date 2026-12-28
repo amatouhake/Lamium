@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shared schematics: sharing failed in a deep world folder (2026-12-29)
+
+L-506, build `d034ad1f` of main (DLL SHA-256
+`a963afb7c40f8c67e9dc8b71ede82688e2a5ac99f93c21e8a7e056e5c0977eff`), 1.26.60.05 Dev, the
+maintainer, single player. "Share" ended with "the file could not be sent, the placement
+stays your own"; nothing else could be seen. The log: "Creating a temporary file for a
+shared schematic: The system cannot find the path specified." The world's folder takes 180
+characters and a file's name took 76, so the temporary file passed Windows' 260.
+
 ## Trial: a file sent in parts through the server side (2026-12-29)
 
 L-506, build `2d5d4c6f` of main with `file_transfer_trial` (DLL SHA-256

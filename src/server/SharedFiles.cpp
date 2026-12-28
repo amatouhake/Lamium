@@ -8,21 +8,32 @@
 namespace lamium::server {
 namespace {
 constexpr std::string_view ending = ".lamiumschem";
+// Half of the name, 128 bits, tells files apart as well. A world's folder is
+// deep (180 characters under LeviLauncher), and with the whole name in it
+// Windows' 260 were reached, where other programs could not copy it either.
+constexpr std::size_t keyBytes = common::maxFileName / 2;
+std::string keyOf(std::string const& name) { return name.substr(0, keyBytes); }
+// Names a folder so that Windows takes paths of any length under it.
+std::filesystem::path longPath(std::filesystem::path const& path) {
+    auto const whole = std::filesystem::absolute(path).lexically_normal().make_preferred().native();
+    return whole.starts_with(L"\\\\") ? whole : L"\\\\?\\" + whole;
 }
-std::filesystem::path SharedFiles::pathOf(std::string const& name) const { return folder / (common::hexName(name) + std::string(ending)); }
+}
+std::filesystem::path SharedFiles::pathOf(std::string const& name) const { return folder / (common::hexName(keyOf(name)) + std::string(ending)); }
 void SharedFiles::open(std::filesystem::path at, Clock::time_point now) {
     std::scoped_lock guard(lock);
-    folder = std::move(at);
+    folder = longPath(at);
     kept.clear();
     coming.clear();
     read.clear();
     if (std::filesystem::exists(folder))
         for (auto const& entry : std::filesystem::directory_iterator(folder)) {
             auto const stem = entry.path().stem().string();
-            auto const name = entry.path().extension() == ending ? common::nameFromHex(stem) : std::nullopt;
+            auto const name = entry.path().extension() == ending && stem.size() == 2 * keyBytes
+                ? common::nameFromHex(stem + stem) : std::nullopt;
             if (!name || !entry.is_regular_file()) continue; // Not one of these: left alone
             auto const size = entry.file_size();
-            if (size > 0 && size <= common::maxFile) kept[*name] = {static_cast<std::uint32_t>(size), now};
+            if (size > 0 && size <= common::maxFile) kept[keyOf(*name)] = {static_cast<std::uint32_t>(size), now};
         }
     opened = true;
 }
@@ -35,7 +46,7 @@ void SharedFiles::close() {
 }
 std::uint32_t SharedFiles::sizeOf(std::string const& name) {
     std::scoped_lock guard(lock);
-    auto const found = kept.find(name);
+    auto const found = kept.find(keyOf(name));
     return found == kept.end() ? 0 : found->second.bytes;
 }
 common::FileReply SharedFiles::answer(std::int64_t player, common::FileRequest const& request, Clock::time_point now) {
@@ -46,7 +57,7 @@ common::FileReply SharedFiles::answer(std::int64_t player, common::FileRequest c
 common::FileReply SharedFiles::put(std::int64_t player, common::FileRequest const& request, Clock::time_point now) {
     using enum common::FileStatus;
     common::FileReply reply{request.ask, Whole, request.name, request.total, request.total, {}};
-    if (auto const here = kept.find(request.name); here != kept.end()) {
+    if (auto const here = kept.find(keyOf(request.name)); here != kept.end()) {
         here->second.since = now; // Shared again: its placement is on the way.
         coming.erase(player);
         return reply;
@@ -83,12 +94,12 @@ common::FileReply SharedFiles::put(std::int64_t player, common::FileRequest cons
         throw;
     }
     coming.erase(player);
-    kept[request.name] = {request.total, now};
+    kept[keyOf(request.name)] = {request.total, now};
     return reply;
 }
 common::FileReply SharedFiles::get(common::FileRequest const& request) {
     common::FileReply reply{request.ask, common::FileStatus::Refused, request.name, 0, 0, {}};
-    auto const here = kept.find(request.name);
+    auto const here = kept.find(keyOf(request.name));
     if (here == kept.end() || request.offset >= here->second.bytes) return reply;
     auto at = std::ranges::find(read, request.name, &std::pair<std::string, std::string>::first);
     if (at == read.end()) {
@@ -112,13 +123,15 @@ int SharedFiles::sweep(std::set<std::string> const& used, Clock::time_point now)
     std::scoped_lock guard(lock);
     if (!opened) return 0;
     std::erase_if(coming, [&](auto const& one) { return now - one.second.at > idle; });
+    std::set<std::string> keys;
+    for (auto const& name : used) keys.insert(keyOf(name));
     int gone = 0;
     for (auto it = kept.begin(); it != kept.end();) {
-        if (used.contains(it->first) || now - it->second.since < spared) { ++it; continue; }
+        if (keys.contains(it->first) || now - it->second.since < spared) { ++it; continue; }
         std::error_code failed;
         std::filesystem::remove(pathOf(it->first), failed);
         if (failed) { ++it; continue; }
-        read.remove_if([&](auto const& one) { return one.first == it->first; });
+        read.remove_if([&](auto const& one) { return keyOf(one.first) == it->first; });
         it = kept.erase(it);
         ++gone;
     }
