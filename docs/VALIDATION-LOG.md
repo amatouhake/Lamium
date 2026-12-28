@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Open and Delete on a row each (2026-12-29)
+
+Build `9332d67d` of main (DLL SHA-256
+`b1464b97200bb7c1a3abfa68c8d1062a7e45b4bd7c90ee7c2c7347aaf92e95fa`), 1.26.60.05 Dev, the
+maintainer, single player, Japanese. All OK: on the world map's side panel "Open in" and
+Delete take a full-width row each for waypoints, placements and shapes; the list above
+does not move with the selection and no button is cut.
+
 ## Editor rows and the map panel's buttons (2026-12-29)
 
 Build `349ac137` of main (DLL SHA-256
