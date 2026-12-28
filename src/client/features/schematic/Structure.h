@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <optional>
 #include <span>
@@ -81,6 +82,10 @@ using Inflate = std::optional<std::string> (*)(std::span<std::uint8_t const>, st
 inline constexpr std::size_t maxInflatedBodySize = 256ull * 1024 * 1024;
 
 // Throws std::runtime_error with a reason when the file is not a usable structure.
-Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate = nullptr);
+// `maxMemory` bounds the tags of the file, and those of a packed body again (nbt::read).
+Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate = nullptr,
+                         std::size_t maxMemory = std::numeric_limits<std::size_t>::max());
+// What a structure keeps in memory, about.
+std::size_t memoryOf(Structure const& structure);
 std::string writeStructure(Structure const& structure);
 }

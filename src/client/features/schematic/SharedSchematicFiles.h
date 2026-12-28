@@ -7,12 +7,13 @@
 // The files of shared schematics on this computer (docs/SHARED-SCHEMATICS.md):
 // packed, named by their content, in a folder of their own so the Files tab
 // does not list them. They come from other players: checked against their
-// name, unpacked within a limit. All of this reads and writes the disk, so it
+// name, unpacked and read within limits. All of this reads and writes the disk, so it
 // runs off the frame, one call at a time (SchematicSession.cpp).
 namespace lamium::schematic::shared_files {
 struct Result {
     bool absent = false; // Not here yet, to be asked of the server
     std::shared_ptr<Structure const> structure;
+    std::size_t memory = 0; // What the structure keeps
     std::string error;
 };
 Result read(std::string const& name);
@@ -21,6 +22,7 @@ Result keep(std::string const& name, std::string const& packed);
 struct Packed {
     std::string name, bytes;
     std::shared_ptr<Structure const> structure;
+    std::size_t memory = 0;
     std::string error;
     bool tooLarge = false;
 };

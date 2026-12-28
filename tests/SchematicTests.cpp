@@ -106,6 +106,57 @@ void nbtBasics() {
     check(tooLong, "an array length past the end is rejected before allocating");
 }
 
+bool readsWithin(std::string const& bytes, std::size_t memory) {
+    try { nbt::read(span(bytes), memory); } catch (std::runtime_error const&) { return false; }
+    return true;
+}
+void nbtMemory() {
+    nbt::Root root{"", {}};
+    root.compound.set("name", {std::string{"a chest"}});
+    root.compound.set("cells", {std::vector<std::int32_t>{1, 2, 3}});
+    nbt::Compound item;
+    item.set("Count", {std::int8_t{64}});
+    root.compound.set("Items", {nbt::List{nbt::Type::Compound, {{item}, {nbt::Compound{}}}}});
+    auto const held = nbt::memoryOf(root.compound);
+    auto const bytes = nbt::write(root);
+    check(readsWithin(bytes, held) && !readsWithin(bytes, held - 1), "a limit on memory counts what the tags take");
+
+    // A list of empty compounds: one byte each in the file.
+    nbt::Root small{"", {}};
+    small.compound.set("l", {nbt::List{nbt::Type::Compound, std::vector<nbt::Tag>(100'000, nbt::Tag{nbt::Compound{}})}});
+    auto const packed = nbt::write(small);
+    check(packed.size() < 101'000 && readsWithin(packed, 100'001 * sizeof(nbt::Entry)), "many empty tags read where nothing forbids it");
+    check(!readsWithin(packed, 1'000'000), "tags that take far more than their bytes are refused under a limit");
+}
+void structureMemory() {
+    // As large as the vanilla structure block allows, both layers full, and full chests in it.
+    Structure large;
+    large.size = {64, 384, 64};
+    large.palette = {{"minecraft:chest", {}, 1}, {"minecraft:water", {}, 1}};
+    large.blocks.assign(large.cells(), 0);
+    large.liquids.assign(large.cells(), 1);
+    nbt::List items{nbt::Type::Compound, {}};
+    for (int i = 0; i < 27; ++i) {
+        nbt::Compound item;
+        item.set("Name", {std::string{"minecraft:cobblestone"}});
+        item.set("Count", {std::int8_t{64}});
+        item.set("Slot", {static_cast<std::int8_t>(i)});
+        items.items.push_back({std::move(item)});
+    }
+    nbt::Compound chest;
+    chest.set("Items", {std::move(items)});
+    for (int i = 0; i < 2000; ++i) large.blockEntities[i] = chest;
+    auto const bytes = writeStructure(large);
+    auto const parsed = parseStructure(span(bytes), nullptr, 64 * 1024 * 1024);
+    check(parsed.blocks == large.blocks && parsed.liquids == large.liquids && parsed.blockEntities.size() == 2000,
+          "a large schematic reads far within the limit for shared ones");
+    auto const held = memoryOf(parsed);
+    check(held > 2 * large.cells() * sizeof(std::int32_t) && held < 64 * 1024 * 1024, "a structure's memory counts its layers and what blocks hold");
+    bool refused = false;
+    try { parseStructure(span(bytes), nullptr, 1024 * 1024); } catch (std::runtime_error const&) { refused = true; }
+    check(refused, "a structure over the limit is refused");
+}
+
 void structureRoundTrip() {
     auto original = sample();
     check(original.cell(0, 0, 1) == 1 && original.cell(0, 1, 0) == 4 && original.cell(1, 0, 0) == 12,
@@ -2123,6 +2174,8 @@ void schematicTests() {
     layerRules();
     verifyRules();
     nbtBasics();
+    nbtMemory();
+    structureMemory();
     cauldronExtras();
     structureRoundTrip();
     structurePackedBody();
