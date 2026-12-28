@@ -1566,20 +1566,20 @@
       const at = edgeAt(w.x, w.z, 6 * marker + extra), r = 6 * marker, color = 'map.waypoint' + Math.max(0, Math.min(11, w.color));
       if (!at.inside && extra) pointer(at, r + extra, color);
       const diamond = (radius, fill) => { g.beginPath(); g.moveTo(at.x, at.y - radius); g.lineTo(at.x + radius, at.y); g.lineTo(at.x, at.y + radius); g.lineTo(at.x - radius, at.y); g.closePath(); g.fillStyle = fill; g.fill(); };
-      if (w.shared && o.sharedLook === 'stack') { // proposal, L-502: as waypointMark's `shared`
-        const ax = at.x;
-        at.x += r * .9;
-        diamond(r, ink); g.globalAlpha = .55; diamond(r * .72, L.color(color)); g.globalAlpha = 1;
-        at.x = ax;
-      }
-      if (w.shared && o.sharedLook === 'bar') {
-        const u = r / 3.5;
-        g.fillStyle = ink; g.fillRect(at.x - 3.5 * u, at.y + 4 * u, 7 * u, 3 * u);
-        g.fillStyle = L.color(color); g.fillRect(at.x - 2.5 * u, at.y + 5 * u, 5 * u, u);
+      if (w.shared && o.sharedLook) { // proposal, L-502: as waypointMark's `shared`
+        const u = r / 3.5, ink2 = L.color(color), own = { x: at.x, y: at.y };
+        g.fillStyle = ink2;
+        if (o.sharedLook === 'line') g.fillRect(at.x - 3 * u, at.y + 4.5 * u, 6 * u, .75 * u);
+        if (o.sharedLook === 'halo') { g.globalAlpha = .38; diamond(6.5 * u, ink2); }
+        if (o.sharedLook === 'big') { g.globalAlpha = .45; at.x += 3 * u; at.y -= 2 * u; diamond(5.5 * u, ink2); at.x = own.x; at.y = own.y; }
+        if (o.sharedLook === 'ring') {
+          g.beginPath(); g.moveTo(at.x, at.y - 5.5 * u); g.lineTo(at.x + 5.5 * u, at.y); g.lineTo(at.x, at.y + 5.5 * u); g.lineTo(at.x - 5.5 * u, at.y); g.closePath();
+          g.lineWidth = .9 * u; g.strokeStyle = ink2; g.stroke();
+        }
+        g.globalAlpha = 1;
       }
       diamond(r, ink); diamond(r * .72, L.color(color));
       if (w.temporary) diamond(r * .36, ink);
-      else if (w.shared && o.sharedLook === 'dot') diamond(r * .36, L.color('white'));
       wayPlaced.push({ ...w, at, dist: Math.hypot(w.x - cx, w.z - cz) });
     }
     // The player's arrow (MapImage.h arrowShape), black outline 1.5 mockup pixels.
@@ -2239,8 +2239,9 @@
     e.addEventListener('click', (event) => { event.stopPropagation(); press(); });
   };
   // waypointMark(p, cx, cy, w, {size, edged, alpha, shared}): the diamond (hollow: temporary) or a death's cross.
-  //   shared (a proposal, L-502), for a w.shared mark, today's mark and: 'stack' a second one behind it to the right |
-  //   'bar' a short bar under it in its color | 'dot' a white middle | absent: nothing more.
+  //   shared (a proposal, L-502), for a w.shared mark, today's mark and: 'line' a thin line under it | 'halo' a larger
+  //   faint one behind it, same middle | 'ring' a thin outline around it with a gap | 'big' a larger faint one behind it,
+  //   up and to the right | absent: nothing more. All in the mark's color.
   L.waypointMark = (p, cx, cy, w, { size = 7, edged = true, alpha = 1, shared = null } = {}) => {
     const color = 'map.waypoint' + w.color, look = w.shared ? shared : null, colored = edged ? size - 2 : size;
     const rows = (x, n, c, a) => {
@@ -2248,25 +2249,18 @@
       for (let r = -half; r <= half; r++) { const k = half - Math.abs(r); L.fill(p, x - k - .5, cy - .5 + r, 2 * k + 1, 1, c, a); }
     };
     const cross = (x, n, c, a) => { for (let i = -2; i <= 2; i++) for (const s of [1, -1]) L.fill(p, x + i - n / 2, cy + s * i - n / 2, n, n, c, a); };
-    const mark = (x, back) => {
-      if (w.death) { if (edged || back) cross(x, 3, 'shade', .85 * alpha); cross(x, 1, color, (back ? .55 : 1) * alpha); return; }
-      if (edged) rows(x, size, 'shade', .85 * alpha);
-      else if (back) rows(x, size, 'shade', alpha);
-      rows(x, colored, color, (back ? .55 : 1) * alpha);
-    };
-    if (look === 'stack') {
-      mark(cx + Math.round(size * .45), true);
-      if (!edged && !w.death) rows(cx, size + 2, 'panel', alpha); // on a panel the front one needs its own edge
+    if (look === 'line') L.fill(p, cx - size / 2 + .5, cy + Math.floor(size / 2) + (edged ? 1.5 : 2), size - 1, .75, color, alpha);
+    if (look === 'halo') rows(cx, size + 6, color, .38 * alpha);
+    if (look === 'big') { const x = cx + 3, y = cy; cy -= 2; rows(x, size + 4, color, .45 * alpha); cy = y; }
+    if (look === 'ring') {
+      const half = Math.floor(size / 2) + 2;
+      for (let d = -half; d <= half; d++) for (const side of d === -half || d === half ? [0] : [-1, 1])
+        L.fill(p, cx + side * (half - Math.abs(d)) - .5, cy + d - .5, 1, 1, color, alpha);
     }
-    if (look === 'bar') {
-      const y = cy + Math.floor(size / 2) + 1.5, half = Math.floor(colored / 2) + .5;
-      if (edged) L.fill(p, cx - half - 1, y - .5, 2 * half + 2, 3, 'shade', .85 * alpha);
-      L.fill(p, cx - half, y + (edged ? .5 : 0), 2 * half, 1, color, alpha);
-    }
-    mark(cx, false);
-    if (w.death) { if (look === 'dot') L.fill(p, cx - .5, cy - .5, 1, 1, 'white', alpha); return; }
+    if (w.death) { if (edged) cross(cx, 3, 'shade', .85 * alpha); cross(cx, 1, color, alpha); return; }
+    if (edged) rows(cx, size, 'shade', .85 * alpha);
+    rows(cx, colored, color, alpha);
     if (w.temporary) rows(cx, Math.max(1, Math.floor(colored / 2)) | 1, 'shade', .85 * alpha);
-    else if (look === 'dot') rows(cx, Math.max(1, Math.floor(colored / 2)) | 1, 'white', alpha);
   };
   // drawFootprintGlyph and shapeIcon: a placement's and a shape's symbol in a list.
   L.areaGlyph = (p, x, cy, area, alpha = 1) => {
@@ -2282,7 +2276,8 @@
   //   list: [{name, color, x, y, z, dimension, visible, temporary, death}] in list order; selected: one of them.
   //   Proposals (L-502): look, marks' `shared`; filter: {text, step(d)}, a stepper right of "+ Add here"; groups instead
   //   of list: [{heading, count, open, press, on, toggle, items, aside(m)}], rows under the headings of the world
-  //   map's All list (chevron, name, count), with a switch where `on` is given; aside: no switch, a faint text;
+  //   map's All list (chevron, name, count), with a switch where `on` is given; headStyle 'section': as the settings
+  //   table's group headings (accent text over a line); switches: [{text, on, toggle}] right of "+ Add here"; aside: no switch, a faint text;
   //   notes(w): lines under the distance; hides: field ids left out; action(w): {text, disabled, press}, a button left
   //   of Delete (where Shapes has Duplicate); remove(w): {text, armed, press}; detail(g, geo): draws the pane instead.
   L.waypointsScreen = (stage, o = {}) => {
@@ -2306,6 +2301,17 @@
     const newWidth = 86, theadTop = bodyTop + SL.toolbarHeight, rowsTop = theadTop + SL.theadHeight;
     L.button(g, listLeft + pad, bodyTop + 2, newWidth, 12, L.t('waypoint.addHere'), { kind: 'primary' });
     L.hot(g, listLeft + pad, bodyTop + 2, newWidth, 12, press.add);
+    if (o.switches) {
+      let sx = listLeft + listWidth - pad;
+      for (const t of o.switches.slice().reverse()) {
+        const tw = L.textWidth(t.text);
+        sx -= W.switchWidth;
+        L.switch(g, sx, bodyTop + 4, t.on);
+        L.label(g, sx - 4 - tw, bodyTop + 4, tw + 1, t.text, { color: 'dim' });
+        L.hot(g, sx - 6 - tw, bodyTop + 2, tw + 8 + W.switchWidth, 12, t.toggle);
+        sx -= tw + 12;
+      }
+    }
     if (o.filter) {
       const fx = listLeft + listWidth - pad - 96;
       L.stepper(g, fx, bodyTop + 2, 96, 12, o.filter.text);
@@ -2329,13 +2335,14 @@
     let line = 0;
     for (const k of groups) {
       if (k.heading) {
-        const y = rowsTop + line++ * rowH, off = k.on === false;
-        L.fill(g, listLeft + 1, y, listWidth - 2, rowH, 'white', .05);
+        const y = rowsTop + line++ * rowH, off = k.on === false, section = o.headStyle === 'section';
+        if (section) L.fill(g, listLeft + 1, y + rowH - 1, listWidth - 2, 1, 'accent', .3);
+        else L.fill(g, listLeft + 1, y, listWidth - 2, rowH, 'white', .05);
         L.chevron(g, c.markX + 1, y + 5, k.open, off ? 'faint' : 'dim');
-        L.label(g, c.markX + 10, y + 3, 180, k.heading, { color: off ? 'faint' : 'text' });
+        L.label(g, c.markX + 10, y + 3, 180, k.heading, { color: off ? 'faint' : section ? 'accent' : 'text' });
         L.label(g, c.markX + 14 + L.textWidth(k.heading), y + 3, 30, String(k.count), { color: 'faint' });
         L.hot(g, listLeft + 1, y, c.shownX - listLeft - 3, rowH, k.press);
-        if (k.on !== undefined) {
+        if (k.on !== undefined && !o.switches) {
           L.switch(g, c.shownX, y + (rowH - W.switchHeight) / 2, k.on);
           L.hot(g, c.shownX - 2, y, W.switchWidth + 6, rowH, k.toggle);
         }
@@ -2489,7 +2496,7 @@
         else for (let r = -6; r <= 6; r++) L.fill(g, sx - (6 - Math.abs(r)) - .5, sy + r - .5, 2 * (6 - Math.abs(r)) + 1, 1, 'white');
       }
       L.waypointMark(g, sx, sy, m, { size: 9, alpha, shared: o.look });
-      nameUnder(sx, sy + (m.shared && o.look === 'bar' ? 10 : 8), m);
+      nameUnder(sx, sy + (m.shared && o.look ? { line: 9, halo: 10, ring: 9, big: 8 }[o.look] : 8), m);
     }
     // The panel.
     L.fill(g, x0, top, w, bottom - top, 'panel', S.opacity.floating);
@@ -2559,8 +2566,8 @@
       const shown = m.visible && !off && !k.aside, farX = k.aside ? x0 + rowW - pad - farW : switchX - 3 - farW;
       L.rowBackground(g, x0 + 1, ry, rowW - 1, rowH, m === o.selected, false);
       if (m.kind) L.areaGlyph(g, rowX + 1, ry + rowH / 2, m, shown ? 1 : .4);
-      else L.waypointMark(g, rowX + 4, ry + rowH / 2 - (m.shared && o.look === 'bar' ? 1 : 0), m, { alpha: shown ? 1 : .4, shared: o.look });
-      const nameX = rowX + (o.look === 'stack' && groups.some((q) => q.items.some((i) => i.shared)) ? 14 : 11);
+      else L.waypointMark(g, rowX + 4, ry + rowH / 2, m, { alpha: shown ? 1 : .4, shared: o.look });
+      const nameX = rowX + (o.look && o.look !== 'line' && groups.some((q) => q.items.some((i) => i.shared)) ? 13 : 11);
       L.label(g, nameX, ry + 2, farX - 4 - nameX, L.pick(m.name), { color: shown ? 'text' : 'faint' });
       L.labelScaled(g, farX, ry + 3, farW + 2, far, .75, { color: 'dim' });
       L.hot(g, x0 + 1, ry, switchX - x0 - 3, rowH, press.row && (() => press.row(m)));
