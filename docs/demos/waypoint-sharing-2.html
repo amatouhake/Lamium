@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waypoint Sharing 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+<style>
+/* A full screen is drawn one above the other, so its text stays readable. */
+.stacked.lk-compare { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>共有ウェイポイントの見直し</h1>
+    <p class="lk-lede">左か上が今の Lamium、もう一方が案です。はじめは推奨の組み合わせで、ボタンで切り替えられます。画面は実際に押せます。</p>
+    <p class="lk-meta">L-502 · 2026-12-29 提案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <div class="lk-box"><b>確認したいこと</b>
+    <ol>
+      <li><b>目印のぼかし</b>: 3 段・2 段・4 段のどれがよいか。推奨は 3 段です。</li>
+      <li><b>何を共有するか</b>: 推奨は「はじめから共有、使い捨ても」です。隠したい場所だけ共有を外せます。「すべて共有」なら見出しも共有のボタンもなくなりますが、自分だけの場所は持てません。</li>
+      <li><b>見出し</b>: 白い文字にして、共有が使える間はいつも出すのでよいか。</li>
+      <li><b>共有の操作</b>: 推奨は、追加の小窓と同じスイッチを「表示する」の下に置く形です。オフにすると、全員の一覧から外れて自分だけのものに戻ります。「自分用にコピー」はなくなります。</li>
+    </ol>
+    <p>使い捨てを共有する場合の案: 追加した本人が着いたら全員から消え、ほかの人が着いたときはその人の画面からだけ消えます。</p>
+  </div>
+</main>
+<script>
+const T4 = Lamium.text, P = Lamium.pick;
+const KEY = { everyone: 'waypoint.sideShared', mine: 'waypoint.sideMine', everyoneLong: 'waypoint.sideSharedLong', mineLong: 'waypoint.sideMineLong', share: 'waypoint.share', copy: 'waypoint.copyToMine',
+  confirmAll: 'waypoint.confirmForAll', forever: 'waypoint.deleteForGood', confirmForever: 'waypoint.confirmForGood', changedBy: 'waypoint.changedBy', temporaryNote: 'waypoint.shareTemporary',
+  deleted: 'waypoint.recentlyDeleted', restore: 'waypoint.restore', today: 'waypoint.today', days: 'waypoint.daysAgo', left: 'waypoint.daysLeft', deletedBy: 'waypoint.deletedBy' };
+const word = (key, ...args) => Lamium.t(KEY[key], ...args);
+const ME = 'Steve', AT = { x: 0, y: 64, z: 0 };
+const place = (name, color, x, y, z, more = {}) => ({ name: T4(name), color, x, y, z, dimension: 0, visible: true, ...more });
+const distance = (m) => (m.dimension ? 1e6 : Math.hypot(m.x, m.y - 64, m.z));
+const byDistance = (list) => list.sort((a, b) => distance(a) - distance(b));
+const marks = () => byDistance([
+  place(['Base', '拠点', '基地', '基地'], 3, 26, 70, -40, { shared: true, by: 'Alex' }),
+  place(['Village', '村', '村庄', '村莊'], 2, -74, 66, 38),
+  place(['Nether portal', 'ネザーゲート', '下界传送门', '地獄傳送門'], 8, 92, 63, 30, { shared: true, by: ME }),
+  place(['Marker', '仮の目印', '临时标记', '臨時標記'], 1, -110, 71, -62, { temporary: true }),
+  place(['Iron farm', '鉄トラップ', '铁傀儡农场', '鐵巨人農場'], 10, 130, 90, -92, { shared: true, by: 'Sam' }),
+  place(['Diamond cave', 'ダイヤの洞窟', '钻石洞穴', '鑽石洞穴'], 5, -150, -52, 96),
+  place(['Death point 12-28', '死亡地点 12-28', '死亡地点 12-28', '死亡地點 12-28'], 0, 40, 64, 178, { temporary: true, death: true }),
+  place(['Ocean monument', '海底神殿', '海底神殿', '海底神殿'], 6, 196, 40, 120, { shared: true, by: 'Sam', visible: false }),
+  place(['Fortress', 'ネザー要塞', '下界要塞', '地獄要塞'], 9, -30, 70, 12, { shared: true, by: 'Alex', dimension: 1 }),
+]);
+const removed = () => [
+  { ...place(['Old bridge', '古い橋', '旧桥', '舊橋'], 7, 60, 65, 150, { shared: true }), gone: 'Sam', days: 3 },
+  { ...place(['Pasture', '牧場', '牧场', '牧場'], 4, -40, 66, -120, { shared: true }), gone: 'Alex', days: 12 },
+];
+const areas = () => [
+  { kind: 'schematic', name: T4(['storage_hall', 'storage_hall', 'storage_hall', 'storage_hall']), x0: 40, z0: 60, x1: 90, z1: 92, visible: true },
+  { kind: 'schematic', name: T4(['bridge_small', 'bridge_small', 'bridge_small', 'bridge_small']), x0: -190, z0: -40, x1: -140, z1: -26, visible: true },
+  { kind: 'shape', name: T4(['Mob farm range', 'トラップの範囲', '农场范围', '農場範圍']), x0: 84, z0: -150, x1: 184, z1: -50, visible: true },
+];
+const NOW = { look: 'halo', scope: 'pick', heads: 'some', color: 'section', buttons: 'button' };
+const state = { screen: 'marks', mapList: 'all', server: true, some: true };
+const choice = { look: 'fade', scope: 'first', heads: 'always', color: 'white', buttons: 'switch' };
+// One screen's own waypoints: today's side and the proposal's are pressed apart.
+const side = () => ({ list: marks(), removed: removed(), areas: areas(), selected: null, first: 0, armed: false,
+  on: { everyone: true, mine: true }, open: { everyone: true, mine: true, deleted: false, waypoints: true, schematic: true, shape: true },
+  prompt: { shared: null, temporary: false, color: 11 } });
+let sides, s, look;
+function reset() {
+  sides = { now: side(), next: side() };
+  for (const [name, of] of Object.entries(sides)) {
+    if (!state.some) { of.list = of.list.filter((m) => !m.shared); of.removed = []; }
+    if (name === 'next' && choice.scope !== 'pick' && state.some) for (const m of of.list) if (choice.scope === 'all' || m.name[0] === 'Marker') { if (!m.shared) { m.shared = true; m.by = ME; } }
+    of.selected = of.list.filter((m) => state.server || !m.shared)[0] ?? null;
+  }
+}
+const use = (name) => { s = sides[name]; look = name === 'now' ? NOW : choice; };
+const dimensionName = (d) => Lamium.t(d ? 'dimension.nether' : 'dimension.overworld');
+const ALL = () => look.scope === 'all' && state.server;
+const there = () => s.list.filter((m) => state.server || !m.shared);
+const sideOf = (m) => (m.shared ? 'everyone' : 'mine');
+const headed = () => state.server && !ALL() && (look.heads === 'always' || s.removed.length || s.list.some((m) => m.shared));
+const sideShown = (m) => !headed() || s.on[sideOf(m)];
+// What a press does: on the side it was drawn for, then everything again.
+const act = (f) => { const [of, l] = [s, look]; return (...a) => { s = of; look = l; f(...a); draw(); }; };
+const select = (m) => { s.selected = m; s.armed = false; };
+const reveal = (m) => { s.open[sideOf(m)] = true; select(m); };
+const share = (m) => { m.shared = true; m.by = ME; reveal(m); };
+const unshare = (m) => { m.shared = false; m.by = undefined; reveal(m); };
+const add = (m) => { s.list.push(m); byDistance(s.list); reveal(m); };
+function remove(m) {
+  if (!s.armed && (!m.temporary || m.shared)) { s.armed = true; return; }
+  s.list.splice(s.list.indexOf(m), 1);
+  if (m.shared) { s.removed.unshift({ ...m, gone: ME, days: 0 }); s.open.deleted = true; }
+  select(null);
+}
+function restore(r) { s.removed.splice(s.removed.indexOf(r), 1); add({ ...r, by: ME, gone: undefined }); }
+function forget(r) {
+  if (!s.armed) { s.armed = true; return; }
+  s.removed.splice(s.removed.indexOf(r), 1);
+  select(null);
+}
+const daysText = (r) => (r.days ? word('days', r.days) : word('today'));
+const removal = (m) => ({ text: s.armed ? (m.shared ? word('confirmAll') : Lamium.t('confirm.delete')) : Lamium.t('shape.delete'), armed: s.armed, press: act(() => remove(m)) });
+const refused = (m) => !state.server || (look.scope === 'pick' && m.temporary);
+const action = () => (look.buttons === 'switch' && look.scope !== 'all' || ALL() ? undefined
+  : (m) => (m.shared ? { text: word('copy'), press: act(() => add({ ...m, shared: false, by: undefined })) } : { text: word('share'), disabled: refused(m), press: act(() => share(m)) }));
+const shareRow = () => (look.buttons !== 'switch' || look.scope === 'all' ? undefined
+  : (m) => ({ text: word('share'), on: !!m.shared, disabled: !m.shared && refused(m), press: act(() => (m.shared ? unshare(m) : share(m))) }));
+const hides = (m) => (m?.shared && look.scope === 'pick' ? ['temporary'] : []);
+const press = () => ({
+  row: act(select), add: act(() => { state.screen = 'prompt'; controls(); }),
+  shown: act((m) => { m.visible = !m.visible; }), temporary: act((m) => { m.temporary = !m.temporary; }), color: act((m, c) => { m.color = c; }),
+});
+const fold = (key, heading, items, more = {}) => ({ heading, count: items.length, open: s.open[key], items, press: act(() => { s.open[key] = !s.open[key]; }), ...more });
+function waypointGroups(list, long, run) {
+  if (!headed()) return run(list);
+  return ['everyone', 'mine'].map((key) => fold(key, word(key + (long ? 'Long' : '')), list.filter((m) => sideOf(m) === key),
+    { on: s.on[key], toggle: act(() => { s.on[key] = !s.on[key]; }) }));
+}
+
+function drawList(stage) {
+  const m = s.selected && !s.selected.kind ? s.selected : null, r = m?.gone ? m : null;
+  const groups = waypointGroups(there(), false, (items) => [{ items, open: true }]);
+  if (state.server && (s.removed.length || look.heads === 'always')) groups.push(fold('deleted', word('deleted'), s.removed, { aside: (q) => `${q.gone} · ${daysText(q)}` }));
+  Lamium.waypointsScreen(stage, {
+    groups, selected: m, at: AT, look: look.look, headStyle: look.color,
+    dimension: 0, dimensionName, press: press(), action: action(), shareRow: shareRow(), remove: removal, hides: hides(m),
+    notes: (q) => (q.shared ? [{ text: ALL() ? '' : word('everyone'), color: 'dim' }, word('changedBy', q.by)] : q.temporary ? Lamium.wrap(Lamium.t('waypoint.temporaryNote'), 184, 2) : []),
+    footer: r ? `${P(r.name)}: ${word('left', 30 - r.days)}` : m && !m.shared && !state.server ? `${word('share')}: ${Lamium.t('lookInside.noServer')}`
+      : m && !m.shared && refused(m) ? word('temporaryNote') : undefined,
+    detail: r ? (g, geo) => {
+      geo.head(r, [word('deletedBy', r.gone) + ' (' + daysText(r) + ')', word('left', 30 - r.days)]);
+      Lamium.button(g, geo.dx, geo.actionsY + 2, 96, 12, word('restore'), { kind: 'primary' });
+      Lamium.hot(g, geo.dx, geo.actionsY + 2, 96, 12, act(() => restore(r)));
+      Lamium.button(g, geo.deleteX, geo.actionsY + 2, 96, 12, word(s.armed ? 'confirmForever' : 'forever'), { kind: s.armed ? 'armed' : 'danger' });
+      Lamium.hot(g, geo.deleteX, geo.actionsY + 2, 96, 12, act(() => forget(r)));
+    } : null,
+  });
+}
+function drawPrompt(stage) {
+  const p = s.prompt, shared = state.server && look.scope !== 'all' && (p.shared ?? look.scope === 'first');
+  Lamium.waypointPrompt(stage, {
+    name: Lamium.t('waypoint.defaultName', 10), where: `0, 64, 0  ${dimensionName(0)}`, color: p.color, temporary: p.temporary, noTemporary: shared && look.scope === 'pick',
+    share: ALL() ? undefined : { text: word('share'), on: shared, disabled: !state.server, press: act(() => { p.shared = !shared; }) },
+    hint: !state.server ? Lamium.t('lookInside.noServer') : undefined,
+    press: {
+      color: act((c) => { p.color = c; }), temporary: act(() => { p.temporary = !p.temporary; }),
+      cancel: act(() => { state.screen = 'list'; controls(); }),
+      add: act(() => {
+        add({ ...place(Array(4).fill(Lamium.t('waypoint.defaultName', 10)), p.color, 0, 64, 0), shared: shared || ALL(), by: ME, temporary: !(shared && look.scope === 'pick') && p.temporary });
+        s.prompt = { shared: null, temporary: p.temporary, color: (p.color + 1) % 12 };
+        state.screen = 'list'; controls();
+      }),
+    },
+  });
+}
+function drawMap(stage) {
+  const w = stage.size.width, h = stage.size.height, scale = .75, panel = 160, all = state.mapList === 'all';
+  Lamium.worldMapTerrain(stage, 0, 0, w, h, { cx: AT.x + panel / 2 / scale, cz: AT.z, scale });
+  const bar = Lamium.worldMapBar(stage, w, { dims: [{ text: Lamium.t('worldMap.overworld'), selected: true, player: true }], terrain: Lamium.t('worldMap.surface') });
+  const list = there().filter((m) => !m.dimension);
+  const groups = waypointGroups(list, all, (items) => [all ? fold('waypoints', Lamium.t('nav.waypoints'), items) : { items, open: true }]);
+  if (all) for (const [kind, key] of [['schematic', 'nav.schematics'], ['shape', 'nav.shapes']]) groups.push(fold(kind, Lamium.t(key), s.areas.filter((a) => a.kind === kind)));
+  const selected = s.selected && (s.areas.includes(s.selected) ? all : list.includes(s.selected)) ? s.selected : null;
+  Lamium.worldMapWaypoints(stage, {
+    list, marks: list.filter(sideShown), areas: s.areas, groups, selected, at: AT, scale, top: bar.top, title: all ? Lamium.t('nav.all') : undefined,
+    count: groups.reduce((n, k) => n + k.items.length, 0), scroll: { first: s.first, step: act((n) => { s.first = n; }) },
+    look: look.look, press: press(), remove: removal, hides: hides(selected), wide: action(), shareRow: shareRow(),
+    info: (m) => (m.shared ? '  ' + word('changedBy', m.by) : ''),
+  });
+  Lamium.worldMapBottom(stage, w, h, { where: '0, 0', scale });
+}
+// Marks in the world beside the minimap: one's own, everyone's, and a death point of each.
+function drawMarks(stage, look) {
+  const down6 = { halo: 8, fade: 8, fadeShort: 7, fadeWide: 9 };
+  const w = stage.size.width, all = marks().filter((m) => m.visible && !m.dimension), of = (name) => all.find((m) => m.name[0] === name);
+  const death = all.find((m) => m.death);
+  const spots = [[of('Base'), 40, 62], [of('Village'), 82, 88], [of('Nether portal'), 124, 66], [of('Iron farm'), 60, 124], [death, 100, 132], [{ ...death, shared: true }, 146, 122], [of('Marker'), 24, 104]];
+  Lamium.crosshair(stage, 124, 94);
+  for (const [m, x, y] of spots) {
+    Lamium.waypointMark(stage, x, y, m, { shared: look });
+    const lines = [[Lamium.t('waypoint.meters', Math.round(distance(m))), 'dim']], down = m.shared && look ? down6[look] : 6;
+    if (Math.abs(x - 124) < 20 && Math.abs(y - 94) < 30) lines.unshift([P(m.name), 'text']);
+    lines.forEach(([t, color], i) => { const tw = Lamium.textWidth(t) * .75; Lamium.labelScaled(stage, x - tw / 2, y + down + i * 7.5, tw + 2, t, .75, { color }); });
+  }
+  // The same marks four times as large: a normal one, a hollow one, a death's, a light one on light ground.
+  [[of('Base'), 0], [{ ...of('Marker'), shared: true }, 1], [{ ...death, shared: true }, 2], [{ ...of('Village'), shared: true }, 3]].forEach(([m, i]) => {
+    const big = Lamium.group(stage, 30 + i * 52, 188);
+    big.style.transform = 'scale(3.4)';
+    big.style.transformOrigin = '0 0';
+    Lamium.waypointMark(big, 0, 0, m, { shared: look });
+  });
+  Lamium.minimap(stage, w - 116, 6, { side: 100, blocks: 256, waypoints: all.filter((m) => !m.death), sharedLook: look });
+}
+
+const SCREENS = [['marks', '目印'], ['list', 'ウェイポイント画面'], ['map', 'ワールドマップ'], ['prompt', '追加の小窓']];
+const LOOKS = [['fade', '3 段'], ['fadeShort', '2 段'], ['fadeWide', '4 段'], ['halo', '今のまま']];
+const SCOPES = [['first', 'はじめから共有、使い捨ても'], ['all', 'すべて共有'], ['pick', '今のまま選んで共有']];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  const pick = (label, options, key, again) => Lamium.page.choice(c, label, options, choice[key], (v) => { choice[key] = v; if (again) reset(); draw(); });
+  Lamium.page.choice(c, '画面', SCREENS, state.screen, (v) => { state.screen = v; draw(); });
+  pick('ぼかし', LOOKS, 'look');
+  pick('何を共有するか', SCOPES, 'scope', true);
+  pick('見出しの文字', [['white', '白'], ['section', '今の緑']], 'color');
+  pick('見出しを出すのは', [['always', 'いつも'], ['some', '共有がある間（今）']], 'heads');
+  pick('共有の操作', [['switch', 'スイッチの行'], ['button', '今のボタン']], 'buttons');
+  Lamium.page.choice(c, '共有したものが', [[true, 'ある'], [false, 'まだない']], state.some, (v) => { state.some = v; reset(); draw(); });
+  Lamium.page.choice(c, 'ワールドマップの一覧', [['all', 'すべて'], ['waypoints', 'ウェイポイント']], state.mapList, (v) => { state.mapList = v; sides.now.first = sides.next.first = 0; draw(); });
+  Lamium.page.choice(c, 'サーバーに Lamium Server が', [[true, 'ある'], [false, 'ない']], state.server, (v) => { state.server = v; reset(); draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+const NOTES = {
+  list: { switch: '共有は「表示する」の下のスイッチになり、下のボタンは削除だけになります。', button: '共有のボタンは左下、削除は右下で、今と同じです。' },
+  map: { switch: '「足元へ動かす」の下のボタンがなくなり、スイッチが 3 つ並びます。', button: '共有のボタンは「足元へ動かす」の下で、今と同じです。' },
+  prompt: { first: '共有がオンから始まり、使い捨てと両方選べます。', all: '共有のスイッチはなくなり、追加したものはすべて全員に見えます。', pick: '共有はいつもオフから始まり、オンの間は使い捨てを選べません（今と同じ）。' },
+};
+function draw() {
+  const root = document.getElementById('view');
+  root.classList.toggle('stacked', state.screen === 'list' || state.screen === 'map');
+  if (state.screen === 'marks') {
+    const size = { width: 320, height: 214, world: 'bright' };
+    const of = (kind, title, look, note) => ({ kind, title, ...size, draw: (stage) => drawMarks(stage, look), note });
+    Lamium.page.compare(root, [
+      of('today', '薄い背景', 'halo', '後ろのひし形が同じ薄さで広がります。下の列は拡大で、左から普通・使い捨て・死亡地点・黄系の色です。'),
+      of('proposal', '3 段（推奨）', 'fade', '黒い縁のすぐ外が濃く、外へ 3 段で薄くなります。広さは今と同じです。死亡地点は × の形に沿います。'),
+      of('proposal', '2 段', 'fadeShort', '光る幅が狭く、込み合った所で隣の目印にかかりにくい形です。'),
+      of('proposal', '4 段', 'fadeWide', 'いちばんなめらかで目立ちますが、目印が今より大きくなります。'),
+    ]);
+    return;
+  }
+  const size = state.screen === 'prompt' ? { width: 320, height: 160 } : { width: 640, height: state.screen === 'map' ? 360 : 380 };
+  const paint = { list: drawList, prompt: drawPrompt, map: drawMap }[state.screen], title = SCREENS.find(([v]) => v === state.screen)[1];
+  Lamium.page.compare(root, [
+    { kind: 'today', title, ...size, draw: (stage) => { use('now'); paint(stage); } },
+    { kind: 'proposal', title, ...size, draw: (stage) => { use('next'); paint(stage); },
+      note: !state.server ? 'Lamium Server がなければ見出しは出ず、共有の操作は薄くなって理由が下に出ます。'
+        : state.screen === 'prompt' ? NOTES.prompt[choice.scope] : choice.scope === 'all' ? '見出しと共有の操作がなくなり、残るのは「最近削除したもの」だけです。' : NOTES[state.screen][choice.buttons] },
+  ]);
+}
+reset();
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

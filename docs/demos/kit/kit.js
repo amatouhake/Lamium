@@ -1571,6 +1571,16 @@
         g.fillStyle = ink2;
         if (o.sharedLook === 'line') g.fillRect(at.x - 3 * u, at.y + 4.5 * u, 6 * u, .75 * u);
         if (o.sharedLook === 'halo') { g.globalAlpha = .38; diamond(6.5 * u, ink2); }
+        if (L.sharedFades[o.sharedLook]) { // rings from the black edge outwards, here in fine steps
+          const steps = L.sharedFades[o.sharedLook], fine = 4, n = steps.length * fine;
+          let under = 0;
+          for (let i = n - 1; i >= 0; i--) {
+            const at2 = (i + .5) / fine - .5, k = Math.max(0, Math.floor(at2)), f = Math.max(0, at2 - k);
+            const want = steps[k] + ((steps[k + 1] ?? 0) - steps[k]) * f;
+            g.globalAlpha = Math.max(0, (want - under) / (1 - under)); under = want;
+            diamond((3.5 + (i + 1) / fine) * u, ink2);
+          }
+        }
         if (o.sharedLook === 'big') { g.globalAlpha = .45; at.x += 3 * u; at.y -= 2 * u; diamond(5.5 * u, ink2); at.x = own.x; at.y = own.y; }
         if (o.sharedLook === 'ring') {
           g.beginPath(); g.moveTo(at.x, at.y - 5.5 * u); g.lineTo(at.x + 5.5 * u, at.y); g.lineTo(at.x, at.y + 5.5 * u); g.lineTo(at.x - 5.5 * u, at.y); g.closePath();
@@ -2242,14 +2252,38 @@
   //   shared (a proposal, L-502), for a w.shared mark, today's mark and: 'line' a thin line under it | 'halo' a larger
   //   faint one behind it, same middle | 'ring' a thin outline around it with a gap | 'big' a larger faint one behind it,
   //   up and to the right | absent: nothing more. All in the mark's color.
+  //   'fade', 'fadeShort', 'fadeWide': rings one unit wide around the mark's own outline (a cross too), strong beside the
+  //   black edge and weaker outwards; such a mark always has the edge, or the rings would run into it.
+  L.sharedFades = { fade: [.7, .4, .18], fadeShort: [.75, .35], fadeWide: [.8, .55, .32, .14] };
   L.waypointMark = (p, cx, cy, w, { size = 7, edged = true, alpha = 1, shared = null } = {}) => {
-    const color = 'map.waypoint' + w.color, look = w.shared ? shared : null, colored = edged ? size - 2 : size;
+    const color = 'map.waypoint' + w.color, look = w.shared ? shared : null, fades = L.sharedFades[look];
+    if (fades) edged = true;
+    const colored = edged ? size - 2 : size;
     const rows = (x, n, c, a) => {
       const half = Math.floor(n / 2);
       for (let r = -half; r <= half; r++) { const k = half - Math.abs(r); L.fill(p, x - k - .5, cy - .5 + r, 2 * k + 1, 1, c, a); }
     };
     const cross = (x, n, c, a) => { for (let i = -2; i <= 2; i++) for (const s of [1, -1]) L.fill(p, x + i - n / 2, cy + s * i - n / 2, n, n, c, a); };
     if (look === 'line') L.fill(p, cx - size / 2 + .5, cy + Math.floor(size / 2) + (edged ? 1.5 : 2), size - 1, .75, color, alpha);
+    if (fades) {
+      const cells = new Set(), reach = Math.floor(size / 2), key = (x, y) => x + ',' + y;
+      if (w.death) for (let i = -2; i <= 2; i++) for (const k of [1, -1]) for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) cells.add(key(i + x, k * i + y));
+      else for (let y = -reach; y <= reach; y++) for (let x = Math.abs(y) - reach; x <= reach - Math.abs(y); x++) cells.add(key(x, y));
+      let front = [...cells];
+      for (const a of fades) {
+        const next = [];
+        for (const at of front) {
+          const [x, y] = at.split(',').map(Number);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const to = key(x + dx, y + dy);
+            if (cells.has(to)) continue;
+            cells.add(to); next.push(to);
+            L.fill(p, cx + x + dx - .5, cy + y + dy - .5, 1, 1, color, a * alpha);
+          }
+        }
+        front = next;
+      }
+    }
     if (look === 'halo') rows(cx, size + 6, color, .38 * alpha);
     if (look === 'big') { const x = cx + 3, y = cy; cy -= 2; rows(x, size + 4, color, .45 * alpha); cy = y; }
     if (look === 'ring') {
@@ -2277,7 +2311,8 @@
   //   Proposals (L-502): look, marks' `shared`; filter: {text, step(d)}, a stepper right of "+ Add here"; groups instead
   //   of list: [{heading, count, open, press, on, toggle, items, aside(m)}], rows under the headings of the world
   //   map's All list (chevron, name, count), with a switch where `on` is given; headStyle 'section': as the settings
-  //   table's group headings (accent text over a line); switches: [{text, on, toggle}] right of "+ Add here"; aside: no switch, a faint text;
+  //   table's group headings (accent text over a line), 'white': the same in white; shareRow(m): {text, on, disabled, press},
+  //   a switch row under Show; switches: [{text, on, toggle}] right of "+ Add here"; aside: no switch, a faint text;
   //   notes(w): lines under the distance; hides: field ids left out; action(w): {text, disabled, press}, a button left
   //   of Delete (where Shapes has Duplicate); remove(w): {text, armed, press}; detail(g, geo): draws the pane instead.
   L.waypointsScreen = (stage, o = {}) => {
@@ -2335,8 +2370,8 @@
     let line = 0;
     for (const k of groups) {
       if (k.heading) {
-        const y = rowsTop + line++ * rowH, off = k.on === false, section = o.headStyle === 'section';
-        if (section) L.fill(g, listLeft + 1, y + rowH - 1, listWidth - 2, 1, 'accent', .3);
+        const y = rowsTop + line++ * rowH, off = k.on === false, white = o.headStyle === 'white', section = o.headStyle === 'section';
+        if (section || white) L.fill(g, listLeft + 1, y + rowH - 1, listWidth - 2, 1, white ? 'white' : 'accent', white ? .14 : .3);
         else L.fill(g, listLeft + 1, y, listWidth - 2, rowH, 'white', .05);
         L.chevron(g, c.markX + 1, y + 5, k.open, off ? 'faint' : 'dim');
         L.label(g, c.markX + 10, y + 3, 180, k.heading, { color: off ? 'faint' : section ? 'accent' : 'text' });
@@ -2391,10 +2426,18 @@
     else if (!m) L.wrap(L.t('waypoint.selectHint'), dw, 3).forEach((t, i) => L.label(g, dx, bodyTop + 6 + i * 10, dw, t, { color: 'faint' }));
     else {
       head(m, o.notes ? o.notes(m) : m.temporary ? L.wrap(L.t('waypoint.temporaryNote'), dw - size - 8, 2) : []);
-      const rows = ['x', 'y', 'z', 'move', 'shown', 'temporary', 'color'].filter((id) => !(o.hides || []).includes(id));
+      const shareRow = o.shareRow && o.shareRow(m);
+      const rows = ['x', 'y', 'z', 'move', 'shown', ...(shareRow ? ['share'] : []), 'temporary', 'color'].filter((id) => !(o.hides || []).includes(id));
       rows.forEach((id, i) => {
         const y = fieldsTop + i * rowH, name = { move: 'waypoint.moveHere', shown: 'waypoint.shown', temporary: 'waypoint.temporary', color: 'waypoint.color' }[id];
-        L.label(g, dx, y + 3, stepX - dx - 4, name ? L.t(name) : id.toUpperCase(), { color: 'dim' });
+        L.label(g, dx, y + 3, stepX - dx - 4, id === 'share' ? shareRow.text : name ? L.t(name) : id.toUpperCase(), { color: id === 'share' && shareRow.disabled ? 'faint' : 'dim' });
+        if (id === 'share') {
+          const faded = shareRow.disabled ? L.group(g) : g;
+          if (shareRow.disabled) faded.style.opacity = .45;
+          L.switch(faded, stepX + stepW - W.switchWidth, y + (rowH - W.switchHeight) / 2, shareRow.on);
+          if (!shareRow.disabled) L.hot(g, dx, y, dw, rowH, shareRow.press);
+          return;
+        }
         if (id === 'move') L.button(g, stepX, y + 1, stepW, rowH - 2, L.t(name));
         else if (id === 'shown' || id === 'temporary') {
           L.switch(g, stepX + stepW - W.switchWidth, y + (rowH - W.switchHeight) / 2, id === 'shown' ? m.visible : !!m.temporary);
@@ -2496,7 +2539,7 @@
         else for (let r = -6; r <= 6; r++) L.fill(g, sx - (6 - Math.abs(r)) - .5, sy + r - .5, 2 * (6 - Math.abs(r)) + 1, 1, 'white');
       }
       L.waypointMark(g, sx, sy, m, { size: 9, alpha, shared: o.look });
-      nameUnder(sx, sy + (m.shared && o.look ? { line: 9, halo: 10, ring: 9, big: 8 }[o.look] : 8), m);
+      nameUnder(sx, sy + (m.shared && o.look ? { line: 9, halo: 10, ring: 9, big: 8, fade: 10, fadeShort: 9, fadeWide: 11 }[o.look] : 8), m);
     }
     // The panel.
     L.fill(g, x0, top, w, bottom - top, 'panel', S.opacity.floating);
@@ -2614,8 +2657,18 @@
       if (!wide.disabled) L.hot(g, x, y, inner, 11, wide.press);
       y += 13;
     }
-    for (const id of ['shown', 'temporary']) {
+    const shareRow = o.shareRow && o.shareRow(m);
+    for (const id of ['shown', ...(shareRow ? ['share'] : []), 'temporary']) {
       if ((o.hides || []).includes(id)) continue;
+      if (id === 'share') {
+        const faded = shareRow.disabled ? L.group(g) : g;
+        if (shareRow.disabled) faded.style.opacity = .45;
+        L.label(faded, x, y + 2, inner - 24, shareRow.text, { color: 'dim' });
+        L.switch(faded, x0 + w - pad - W.switchWidth, y + 1, shareRow.on);
+        if (!shareRow.disabled) L.hot(g, x, y, inner, rowH, shareRow.press);
+        y += 12;
+        continue;
+      }
       L.label(g, x, y + 2, inner - 24, L.t('waypoint.' + id), { color: 'dim' });
       L.switch(g, x0 + w - pad - W.switchWidth, y + 1, id === 'shown' ? m.visible : !!m.temporary);
       L.hot(g, x, y, inner, rowH, press[id] && (() => press[id](m)));
