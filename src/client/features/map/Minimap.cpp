@@ -1,6 +1,7 @@
 #include "features/map/Minimap.h"
 #include "app/PlayerEye.h"
 #include "features/map/MinimapLayout.h"
+#include "features/map/MapBlocks.h"
 #include "features/map/MapCave.h"
 #include "features/map/MapColors.h"
 #include "features/map/MapImage.h"
@@ -298,12 +299,14 @@ void forget() {
 // by path, since many states share a texture.
 struct BlockLook {
     std::uint32_t color = 0; // Untinted top texture average; 0: use the map color.
+    std::uint16_t block = 0; // Its number (MapBlocks.h) when `color` is its look; the map keeps it (L-509).
     TintMethod tint = TintMethod::None;
     bool skip = false;    // Not drawn; the map looks through it.
     bool pending = false; // The client's stand-in for blocks not received yet.
     bool cover = false; // Thin but covers its column (snow layers, carpets).
 };
 std::unordered_map<std::uint64_t, BlockLook> blockLooks;
+std::unordered_map<std::uint16_t, std::uint32_t> savedLooks; // Looks of saved blocks, by number.
 std::unordered_map<std::string, std::uint32_t> textureColors;
 // Starts over in another world or dimension, and after the saved map was
 // attached or cleared, so every chunk is scanned (and recorded) again.
@@ -314,6 +317,7 @@ void follow(int dimension) {
     // A new world may bring other resource packs.
     if (generation != state.generation) {
         blockLooks.clear();
+        savedLooks.clear();
         textureColors.clear();
         faces::forget(nullptr);
     }
@@ -324,6 +328,7 @@ void follow(int dimension) {
 
 // Texture images loaded per frame; the first view of a new area loads many.
 constexpr int textureLoadsPerFrame = 6;
+constexpr size_t looksPerFrame = 32;
 int textureLoadsLeft = 0;
 
 std::uint32_t textureAverage(IClientInstance& client, ResourceLocation const& location) {
@@ -446,6 +451,7 @@ BlockLook const* blockLook(IClientInstance& client, Block const& block) {
         look.color = materialColor;
         if (materialTint != TintMethod::None) look.tint = materialTint;
     }
+    if (look.color) look.block = blockStates().intern(block.mSerializationId->toBinaryNbt());
     // Where the first add-on blocks' colors come from.
     if (addOn && ++state.addOnsLogged <= 8)
         state.diagnostics.log(std::format("add-on block {} texture '{}' material instance '{}' -> '{}' ({}) image {} "
@@ -465,11 +471,10 @@ BlockLook const* blockLook(IClientInstance& client, Block const& block) {
 bool tintNotReady = false;
 // The current column used the stand-in map tint.
 bool columnProvisional = false;
-std::uint32_t biomeTint(TintMethod tint, BlockSource& region, BlockPos const& pos, Block const& block,
-                        std::uint32_t color) {
-    if (tint == TintMethod::None || tint == TintMethod::RedStoneWire || tint >= TintMethod::Size) return color;
+Tint biomeTint(TintMethod tint, BlockSource& region, BlockPos const& pos, Block const& block) {
+    if (tint == TintMethod::None || tint == TintMethod::RedStoneWire || tint >= TintMethod::Size) return {};
     auto value = BiomeColorSampling::getTessellationPolicy(tint).get(block, region, pos, nullptr);
-    if (usableTint(value.r, value.g, value.b)) return tinted(color, value.r, value.g, value.b);
+    if (usableTint(value.r, value.g, value.b)) return tintOf(value.r, value.g, value.b);
     // Not ready yet: the cartography map's tint for now (it misses swamp
     // foliage but is never black), and the chunk is scanned again.
     tintNotReady = true;
@@ -482,13 +487,13 @@ std::uint32_t biomeTint(TintMethod tint, BlockSource& region, BlockPos const& po
     case TintMethod::EvergreenFoliage: sample = BiomeColorSampling::getMapEvergreenFoliageColor(biome, pos); break;
     case TintMethod::DryFoliage: sample = BiomeColorSampling::getMapDryFoliageColor(biome, pos); break;
     case TintMethod::Water: sample = BiomeColorSampling::getWaterColor(biome, pos); break;
-    default: return color;
+    default: return {};
     }
     if (++state.tintsLogged <= 4)
         state.diagnostics.log(std::format("renderer tint {} not ready at {} {} {}; map tint used", static_cast<int>(tint),
                                           pos.x, pos.y, pos.z));
-    auto part = [&](int shift) { return ((sample >> shift) & 0xFF) / 255.f; };
-    return tinted(color, part(16), part(8), part(0));
+    auto part = [&](int shift) { return static_cast<std::uint8_t>((sample >> shift) & 0xFF); };
+    return {part(16), part(8), part(0)};
 }
 std::uint32_t mapColor(BlockSource& region, BlockPos const& pos, Block const& block) {
     auto color = block.getBlockType().getMapColor(region, pos, block);
@@ -508,11 +513,38 @@ bool sawPending = false;
 // A cave column used a client stand-in as its floor or wall. It is recorded
 // with a stand-in color, but does not make the chunk retry forever (L-228).
 bool sawStandIn = false;
-std::uint32_t blockColor(BlockLook const& look, BlockSource& region, BlockPos const& pos, Block const& block) {
+SeenBlock blockColor(BlockLook const& look, BlockSource& region, BlockPos const& pos, Block const& block) {
+    if (!look.color) return {mapColor(region, pos, block)};
     tintNotReady = false;
-    auto color = look.color ? biomeTint(look.tint, region, pos, block, look.color) : mapColor(region, pos, block);
-    if (color && tintNotReady) sawPending = columnProvisional = true;
-    return color;
+    auto tint = biomeTint(look.tint, region, pos, block);
+    if (tintNotReady) sawPending = columnProvisional = true;
+    // No number left for the block: its color alone.
+    if (!look.block) return {lookColor(look.color, tint)};
+    return {look.color, look.block, tint};
+}
+// The look of a block the saved map names, in the packs in use. Empty while
+// the frame's texture loads are used up.
+std::optional<std::uint32_t> savedLook(IClientInstance& client, std::uint16_t number) {
+    if (auto found = savedLooks.find(number); found != savedLooks.end()) return found->second;
+    std::uint32_t value = lookNone;
+    if (auto tag = CompoundTag::fromBinaryNbt(blockStates().state(number)))
+        if (auto block = Block::tryGetFromRegistry(*tag)) {
+            auto const* look = blockLook(client, *block);
+            if (!look) return std::nullopt;
+            if (look->color) value = look->color;
+        }
+    return savedLooks[number] = value;
+}
+// The looks the world map's images wait for, a few each frame.
+void readLooks(IClientInstance& client) {
+    auto blocks = store::unreadBlocks(looksPerFrame);
+    if (blocks.empty()) return;
+    textureLoadsLeft = textureLoadsPerFrame;
+    for (auto block : blocks) {
+        auto look = savedLook(client, block);
+        if (!look) return;
+        store::setLook(block, *look);
+    }
 }
 // One surface column, from one above the heightmap position down (see
 // columnBlockWins): a covering block (snow layer, carpet) wins, blocks that
@@ -530,9 +562,8 @@ std::optional<Column> surfaceColumn(IClientInstance& client, BlockSource& region
         if (!look) return std::nullopt;
         if (look->pending) { sawPending = true; return Column{}; }
         if (!columnBlockWins(look->skip, look->cover, y, top.y)) continue;
-        if (auto color = blockColor(*look, region, pos, block)) {
-            return Column{color, static_cast<std::int16_t>(y)};
-        }
+        auto seen = blockColor(*look, region, pos, block);
+        if (auto color = seen.color()) return Column{color, static_cast<std::int16_t>(y), seen.block, seen.tint};
     }
     // Nothing to stand on: the End's void is known and as dark as a drop.
     // Elsewhere a section not received yet reads as air, not as a stand-in;
@@ -558,14 +589,14 @@ std::optional<Column> caveColumnAt(IClientInstance& client, BlockSource& region,
     };
     auto hit = caveFloorFrom(solidAt, top, layer, bottom);
     if (failed) return std::nullopt;
-    std::uint32_t color = 0;
+    SeenBlock floor;
     bool standIn = false;
     if (hit.kind == CaveHit::Kind::Floor) {
         BlockPos pos{x, hit.y, z};
         auto const& block = region.getBlock(pos);
         if (auto const* look = blockLook(client, block); look) {
             if (look->pending) standIn = true;
-            else color = blockColor(*look, region, pos, block);
+            else floor = blockColor(*look, region, pos, block);
         }
     } else if (hit.kind == CaveHit::Kind::Wall) {
         auto pendingAt = [&](int y) {
@@ -581,7 +612,7 @@ std::optional<Column> caveColumnAt(IClientInstance& client, BlockSource& region,
         columnProvisional = true;
         sawStandIn = true;
     }
-    return caveColumn(hit, layer, color);
+    return caveColumn(hit, layer, floor);
 }
 // Where a scanned cache meets the saved world map: chunks it scans are
 // recorded there, and chunks the client has not loaded are filled from it.
@@ -592,7 +623,7 @@ struct Saved {
 Scan scanChunk(IClientInstance& client, BlockSource& region, TileCache& cache, ChunkKey key, bool cave, int layer,
                double time, Saved saved) {
     std::array<Column, 256> columns{};
-    bool loaded = false, stored = false;
+    bool loaded = false, stored = false, fromSaved = false;
     sawPending = false;
     sawStandIn = false;
     short minY = region.getMinHeight(), maxY = region.getMaxHeight();
@@ -623,6 +654,7 @@ Scan scanChunk(IClientInstance& client, BlockSource& region, TileCache& cache, C
         std::array<Column, 256> known{};
         if ((sawPending || sawStandIn) && saved.on && store::cached(saved.layer, key, known)) {
             fillFromSaved(columns, provisional, known);
+            fromSaved = true;
             for (size_t i = 0; i < columns.size(); ++i)
                 if (provisional[i] && savedUsable(known[i])) scanned[i] = false;
             loaded = true;
@@ -632,12 +664,20 @@ Scan scanChunk(IClientInstance& client, BlockSource& region, TileCache& cache, C
         // rejoin feedback). The chunk is retried after the load.
         if ((sawPending || sawStandIn) && saved.on && !store::ensureReady(saved.layer, key)) return Scan::Waiting;
     } else if (saved.on) {
-        stored = loaded = store::cached(saved.layer, key, columns);
+        stored = loaded = fromSaved = store::cached(saved.layer, key, columns);
     }
+    // Saved columns show in today's looks (L-509); what is recorded stays as it was saved.
+    auto drawn = columns;
+    if (fromSaved)
+        for (auto& column : drawn) {
+            if (!column.block) continue;
+            auto look = savedLook(client, column.block);
+            if (!look) return Scan::Waiting;
+            column.color = colorNow(column, *look);
+        }
     auto* existing = cache.find(key);
     bool same = existing && existing->loaded == loaded && existing->layer == layer && existing->partial == sawPending
-        && existing->stored == stored && std::equal(columns.begin(), columns.end(), existing->columns.begin(),
-                      [](Column const& a, Column const& b) { return a.color == b.color && a.height == b.height; });
+        && existing->stored == stored && drawn == existing->columns;
     auto& tile = cache.put(key);
     tile.scannedAt = time;
     if (saved.on && loaded && !stored && (!same || store::needsRevision(saved.layer, key)
@@ -647,7 +687,7 @@ Scan scanChunk(IClientInstance& client, BlockSource& region, TileCache& cache, C
         RECORD_TALLY(Unchanged);
         return Scan::Done;
     }
-    tile.columns = columns;
+    tile.columns = drawn;
     tile.loaded = loaded;
     tile.layer = layer;
     tile.partial = sawPending;
@@ -1306,6 +1346,7 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
                     state.caveGrid.outdated(key);
                 }
         }
+        readLooks(client);
         if (!scanning || !settings.worldMap || (!surfaceWanted && !caveWanted)) return;
         // Recording follows the view distance (L-206): what the client keeps
         // loaded around the followed point, from the old fixed range up to the game's

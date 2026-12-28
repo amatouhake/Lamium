@@ -1,4 +1,5 @@
 #pragma once
+#include "features/map/MapBlocks.h"
 #include "features/map/MapRegion.h"
 #include "features/map/MapSave.h"
 #include <memory>
@@ -9,6 +10,9 @@
 
 namespace lamium::map {
 inline constexpr size_t maxRegionBytes = 8 * 1024 * 1024;
+// Chunks of this column revision and up were recorded with their blocks. In
+// a file without them (an older Lamium saved it) they are due again.
+inline constexpr std::uint16_t blocksRevision = 5;
 inline std::uint32_t regionCrc(std::string_view bytes) {
     static constexpr auto table = [] {
         std::array<std::uint32_t, 256> values{};
@@ -32,7 +36,8 @@ inline std::uint64_t get(std::string_view bytes, size_t at, int count) {
     for (int i = 0; i < count; ++i) value |= std::uint64_t(static_cast<unsigned char>(bytes[at + i])) << (8 * i);
     return value;
 }
-inline bool known(std::string_view tag) { return tag == "CHNK" || tag == "COLR" || tag == "HGHT" || tag == "OLDF"; }
+inline bool known(std::string_view tag) { return tag == "CHNK" || tag == "COLR" || tag == "HGHT" || tag == "OLDF" || tag == "BLCK"; }
+inline constexpr size_t maxBlocksRaw = 4 * 1024 * 1024;
 inline bool rawSize(std::string_view tag, size_t size) {
     return tag == "CHNK" ? size == 2560 : tag == "HGHT" ? size == 131072 : tag == "OLDF" ? size == 20
         : tag == "COLR" ? size >= 65544 && size <= 393220 : true;
@@ -99,7 +104,7 @@ inline Table inspect(std::string_view bytes, size_t fileSize, RegionKey key) {
     Table table;
     size_t total = 18 + count * 18, kept = 0;
     bool damaged = false;
-    std::array<bool, 4> tags{};
+    std::array<bool, 5> tags{};
     for (size_t i = 0; i < count; ++i) {
         size_t at = 18 + i * 18;
         Entry e{bytes.substr(at, 4), static_cast<std::uint8_t>(bytes[at + 4]), static_cast<std::uint8_t>(bytes[at + 5]),
@@ -112,7 +117,7 @@ inline Table inspect(std::string_view bytes, size_t fileSize, RegionKey key) {
             if (e.stored > 1024 * 1024 || kept > 2 * 1024 * 1024) return result(RegionStatus::Refused);
         }
         if (isKnown) {
-            size_t tag = e.tag == "CHNK" ? 0 : e.tag == "COLR" ? 1 : e.tag == "HGHT" ? 2 : 3;
+            size_t tag = e.tag == "CHNK" ? 0 : e.tag == "COLR" ? 1 : e.tag == "HGHT" ? 2 : e.tag == "OLDF" ? 3 : 4;
             damaged = damaged || tags[tag] || !rawSize(e.tag, e.raw);
             tags[tag] = true;
         }
@@ -126,13 +131,42 @@ inline Table inspect(std::string_view bytes, size_t fileSize, RegionKey key) {
     return table;
 }
 }
+// `BLCK`: each entry of COLR's palette (`p`) by its block and multiplier.
+// False leaves the region as it is, colors alone.
+inline bool readBlocks(RegionData& region, std::string_view raw, std::vector<std::uint16_t> const& entries, size_t p) {
+    using namespace regionFormat;
+    if (raw.size() < 6 || get(raw, 0, 4) != p) return false;
+    std::vector<std::uint16_t> ids(static_cast<size_t>(get(raw, 4, 2)) + 1, 0);
+    size_t at = 6;
+    for (size_t i = 1; i < ids.size(); ++i) {
+        if (raw.size() - at < 2) return false;
+        auto length = static_cast<size_t>(get(raw, at, 2));
+        at += 2;
+        if (raw.size() - at < length) return false;
+        ids[i] = blockStates().intern(raw.substr(at, length));
+        at += length;
+    }
+    if (raw.size() - at != 5 * p) return false;
+    auto byte = [&](size_t plane, size_t i) { return static_cast<std::uint8_t>(raw[at + plane * p + i]); };
+    for (size_t i = 0; i < p; ++i) if ((byte(0, i) | byte(1, i) << 8) >= static_cast<int>(ids.size())) return false;
+    for (size_t i = 0; i < regionColumns; ++i) {
+        size_t entry = entries[i];
+        auto id = region.colors[i] ? ids[static_cast<size_t>(byte(0, entry) | byte(1, entry) << 8)] : std::uint16_t(0);
+        if (!id) continue;
+        region.blocks[i] = id;
+        region.tints[i] = {byte(2, entry), byte(3, entry), byte(4, entry)};
+    }
+    return true;
+}
 inline RegionRead decodeRegion2(std::string_view bytes, RegionKey key, RegionCodec& codec) {
     using namespace regionFormat;
     auto table = inspect(bytes, bytes.size(), key);
     if (table.status != RegionStatus::Loaded) return {table.status};
     RegionData region;
     bool chunks = false, colors = false, heights = false;
-    size_t at = 18 + table.entries.size() * 18;
+    size_t at = 18 + table.entries.size() * 18, paletteSize = 0;
+    std::vector<std::uint16_t> entries;
+    std::optional<std::string> blocks;
     for (auto const& e : table.entries) {
         auto body = bytes.substr(at, e.stored);
         at += e.stored;
@@ -142,9 +176,10 @@ inline RegionRead decodeRegion2(std::string_view bytes, RegionKey key, RegionCod
                                                   static_cast<std::uint32_t>(e.raw), e.crc, std::string(body)});
             continue;
         }
-        if (!e.stored) continue;
+        if (!e.stored || (e.tag == "BLCK" && e.raw > maxBlocksRaw)) continue;
         auto decoded = codec.decode(body, e.codec, e.raw);
         if (!decoded) continue;
+        if (e.tag == "BLCK") { blocks = std::move(decoded); continue; }
         std::string_view raw = *decoded;
         if (e.tag == "CHNK") {
             for (size_t i = 0; i < 256; ++i) region.chunks[i] = {get(raw, i * 10, 8), static_cast<std::uint16_t>(get(raw, i * 10 + 8, 2))};
@@ -160,11 +195,14 @@ inline RegionRead decodeRegion2(std::string_view bytes, RegionKey key, RegionCod
                 palette.push_back(c);
             }
             if (!valid) continue;
+            entries.resize(regionColumns);
+            paletteSize = p;
             for (size_t i = 0; i < regionColumns; ++i) {
                 size_t index = static_cast<unsigned char>(raw[4 + 4 * p + i]);
                 if (p > 256) index |= size_t(static_cast<unsigned char>(raw[4 + 4 * p + 65536 + i])) << 8;
                 if (index >= p) { valid = false; break; }
                 region.colors[i] = palette[index];
+                entries[i] = static_cast<std::uint16_t>(index);
             }
             colors = valid;
         } else if (e.tag == "HGHT") {
@@ -180,6 +218,8 @@ inline RegionRead decodeRegion2(std::string_view bytes, RegionKey key, RegionCod
     }
     if (!colors || !heights) return {RegionStatus::Damaged};
     if (!chunks) region.kept.clear();
+    if (!blocks || !readBlocks(region, *blocks, entries, paletteSize))
+        for (auto& stamp : region.chunks) stamp.revision = std::min<std::uint16_t>(stamp.revision, blocksRevision - 1);
     return {RegionStatus::Loaded, std::move(region)};
 }
 inline std::string encodeRegion2(RegionData const& region, RegionKey key, RegionCodec& codec) {
@@ -192,19 +232,30 @@ inline std::string encodeRegion2(RegionData const& region, RegionKey key, Region
     std::vector<RegionSection> sections;
     auto add = [&](std::string tag, std::string raw, bool compressed = true) {
         auto bytes = compressed ? codec.compress(raw) : raw;
-        sections.push_back({tag, static_cast<std::uint8_t>(compressed), static_cast<std::uint8_t>(tag == "OLDF" ? 0 : 1),
+        sections.push_back({tag, static_cast<std::uint8_t>(compressed), static_cast<std::uint8_t>(tag == "OLDF" || tag == "BLCK" ? 0 : 1),
                             static_cast<std::uint32_t>(raw.size()), regionCrc(bytes), std::move(bytes)});
     };
     std::string raw;
     for (auto stamp : region.chunks) { put(raw, stamp.time, 8); put(raw, stamp.revision, 2); }
     add("CHNK", std::move(raw));
-    std::unordered_map<std::uint32_t, std::uint16_t> lookup;
+    // One entry for each color and what it came from: two blocks of one color get two.
+    std::unordered_map<std::uint64_t, std::uint16_t> lookup;
     std::vector<std::uint32_t> palette;
+    std::vector<size_t> samples; // A column of each entry.
     std::vector<std::uint16_t> indices;
-    for (auto color : region.colors) {
+    for (size_t i = 0; i < regionColumns; ++i) {
+        auto color = region.colors[i];
         if (color && color >> 24 != 255) throw RegionSaveError("Invalid map color");
-        auto [it, added] = lookup.try_emplace(color, static_cast<std::uint16_t>(palette.size()));
-        if (added) palette.push_back(color);
+        auto tint = region.tints[i];
+        // 24 bits of color, 24 of multiplier, 16 of block; 0 is a column not recorded.
+        auto key = color ? std::uint64_t(color & 0xFFFFFF) | std::uint64_t(tint.r) << 24 | std::uint64_t(tint.g) << 32
+                               | std::uint64_t(tint.b) << 40 | std::uint64_t(region.blocks[i]) << 48
+                         : 0;
+        auto [it, added] = lookup.try_emplace(key, static_cast<std::uint16_t>(palette.size()));
+        if (added) {
+            palette.push_back(color);
+            samples.push_back(i);
+        }
         indices.push_back(it->second);
     }
     raw.clear();
@@ -227,6 +278,32 @@ inline std::string encodeRegion2(RegionData const& region, RegionKey key, Region
         raw.clear();
         put(raw, region.oldFile->size, 8); put(raw, region.oldFile->time, 8); put(raw, region.oldFile->crc, 4);
         add("OLDF", std::move(raw), false);
+    }
+    bool const seen = std::any_of(region.chunks.begin(), region.chunks.end(), [](auto const& s) { return s.revision >= blocksRevision; })
+        || std::any_of(region.blocks.begin(), region.blocks.end(), [](auto id) { return id != 0; });
+    if (seen && count < 64) {
+        std::unordered_map<std::uint16_t, std::uint16_t> numbers{{0, 0}};
+        std::string states;
+        std::vector<std::uint16_t> ids;
+        for (auto i : samples) {
+            auto id = region.colors[i] ? region.blocks[i] : std::uint16_t(0);
+            auto [it, added] = numbers.try_emplace(id, static_cast<std::uint16_t>(numbers.size()));
+            if (added) {
+                auto state = blockStates().state(id);
+                put(states, state.size(), 2);
+                states += state;
+            }
+            ids.push_back(it->second);
+        }
+        raw.clear();
+        put(raw, samples.size(), 4); put(raw, numbers.size() - 1, 2);
+        raw += states;
+        for (auto id : ids) put(raw, id & 255, 1);
+        for (auto id : ids) put(raw, id >> 8, 1);
+        for (auto i : samples) put(raw, region.tints[i].r, 1);
+        for (auto i : samples) put(raw, region.tints[i].g, 1);
+        for (auto i : samples) put(raw, region.tints[i].b, 1);
+        if (raw.size() <= maxBlocksRaw) add("BLCK", std::move(raw));
     }
     for (auto const& s : region.kept) if (s.flags & 2) sections.push_back(s);
     std::string out = "LMR2";

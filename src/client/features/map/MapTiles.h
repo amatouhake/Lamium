@@ -14,15 +14,30 @@ namespace lamium::map {
 // Owned per-column map data (BACKLOG L-60): the surface color and height of
 // every column the scan has seen, by chunk. No game types; the scan in
 // Minimap.cpp fills it, MapImage composes from it.
+// What a block's look is multiplied by on the map: the biome's tint and, in
+// a cave, the brightness by height. White is no change.
+struct Tint {
+    std::uint8_t r = 255, g = 255, b = 255;
+    bool operator==(Tint const&) const = default;
+};
 struct Column {
     std::uint32_t color = 0; // RGBA bytes, little-endian (r lowest); alpha 0 = unknown.
     std::int16_t height = 0;
+    // The block the color came from (MapBlocks.h, 0 none) and its multiplier
+    // (L-509): color is the block's look times it. White without a block.
+    std::uint16_t block = 0;
+    Tint tint{};
+    bool operator==(Column const&) const = default;
 };
 inline constexpr std::uint32_t packColor(int r, int g, int b, int a = 255) {
     auto c = [](int v) { return std::uint32_t(std::clamp(v, 0, 255)); };
     return c(r) | c(g) << 8 | c(b) << 16 | c(a) << 24;
 }
 inline constexpr int channel(std::uint32_t color, int index) { return int((color >> (8 * index)) & 0xFF); }
+inline constexpr std::uint32_t lookColor(std::uint32_t look, Tint tint) {
+    auto part = [](int value, int by) { return (value * by + 127) / 255; };
+    return packColor(part(channel(look, 0), tint.r), part(channel(look, 1), tint.g), part(channel(look, 2), tint.b));
+}
 
 struct Tile {
     std::array<Column, 256> columns{};

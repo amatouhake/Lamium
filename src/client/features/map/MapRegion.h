@@ -50,9 +50,18 @@ inline size_t chunkOfIndex(size_t i) { return (i / 256 / 16) * 16 + (i % 256 / 1
 struct RegionData {
     std::vector<std::uint32_t> colors = std::vector<std::uint32_t>(regionColumns, 0); // Alpha 0: not recorded.
     std::vector<std::int16_t> heights = std::vector<std::int16_t>(regionColumns, 0);
+    std::vector<std::uint16_t> blocks = std::vector<std::uint16_t>(regionColumns, 0); // MapBlocks.h (L-509).
+    std::vector<Tint> tints = std::vector<Tint>(regionColumns);
     std::array<ChunkStamp, 256> chunks{};
     std::optional<OldFile> oldFile;
     std::vector<RegionSection> kept;
+    Column at(size_t i) const { return {colors[i], heights[i], blocks[i], tints[i]}; }
+    void set(size_t i, Column const& c) {
+        colors[i] = c.color;
+        heights[i] = c.height;
+        blocks[i] = c.block;
+        tints[i] = c.tint;
+    }
     bool empty() const {
         for (auto c : colors) if (c >> 24) return false;
         return true;
@@ -70,9 +79,8 @@ inline bool mergeChunk(RegionData& region, ChunkKey chunk, std::array<Column, 25
             if (!(c.color >> 24)) continue;
             auto i = static_cast<size_t>(regionIndex(chunk.x * 16 + x, chunk.z * 16 + z));
             if (recorded) (*recorded)[i] = true;
-            if (region.colors[i] == c.color && region.heights[i] == c.height) continue;
-            region.colors[i] = c.color;
-            region.heights[i] = c.height;
+            if (region.at(i) == c) continue;
+            region.set(i, c);
             changed = true;
         }
     return changed;
@@ -94,7 +102,7 @@ inline bool copyChunk(RegionData const& region, ChunkKey chunk, std::array<Colum
     for (int z = 0; z < 16; ++z)
         for (int x = 0; x < 16; ++x) {
             auto i = static_cast<size_t>(regionIndex(chunk.x * 16 + x, chunk.z * 16 + z));
-            out[static_cast<size_t>(z * 16 + x)] = {region.colors[i], region.heights[i]};
+            out[static_cast<size_t>(z * 16 + x)] = region.at(i);
             any = any || (region.colors[i] >> 24);
         }
     return any;
@@ -108,10 +116,7 @@ inline void underlay(RegionData& region, std::vector<bool> const& recorded, Regi
         taken[chunkOfIndex(i)] = taken[chunkOfIndex(i)] || (!recorded[i] && disk.colors[i] != 0);
     }
     for (size_t i = 0; i < static_cast<size_t>(regionColumns); ++i)
-        if (!recorded[i]) {
-            region.colors[i] = disk.colors[i];
-            region.heights[i] = disk.heights[i];
-        }
+        if (!recorded[i]) region.set(i, disk.at(i));
     for (size_t i = 0; i < region.chunks.size(); ++i) {
         if (!scanned[i]) region.chunks[i] = disk.chunks[i];
         else if (taken[i]) {
@@ -215,8 +220,10 @@ inline std::optional<RegionData> decodeRegion(std::string_view bytes) {
 // A region's RGBA pixels (one per column) with height shading as on the
 // minimap. Columns on the north and west edge shade against level ground.
 // `focus`: the layer view's selected height; floors farther than the cave
-// focus slack are dimmed so the selected floor reads first.
-inline std::vector<std::uint32_t> shadeRegion(RegionData const& region, std::optional<int> focus = std::nullopt) {
+// focus slack are dimmed so the selected floor reads first. `now`: the
+// columns' colors with today's looks (MapBlocks.h), else the saved ones.
+inline std::vector<std::uint32_t> shadeRegion(RegionData const& region, std::optional<int> focus = std::nullopt,
+                                              std::vector<std::uint32_t> const* now = nullptr) {
     std::vector<std::uint32_t> out(static_cast<size_t>(regionColumns), 0);
     for (int z = 0; z < regionBlocks; ++z)
         for (int x = 0; x < regionBlocks; ++x) {
@@ -226,7 +233,7 @@ inline std::vector<std::uint32_t> shadeRegion(RegionData const& region, std::opt
             int h = region.heights[i];
             auto neighbor = [&](size_t j) { return (region.colors[j] >> 24) ? int(region.heights[j]) : h; };
             int north = z ? neighbor(i - regionBlocks) : h, west = x ? neighbor(i - 1) : h;
-            auto shaded = shade(color, shadeFactor(h, north, west));
+            auto shaded = shade(now ? (*now)[i] : color, shadeFactor(h, north, west));
             if (focus && !caveAtSelectedHeight(h, *focus) && color != caveWall && color != caveDeep)
                 shaded = shade(shaded, .5f);
             out[i] = shaded;

@@ -145,6 +145,11 @@ inline Column caveColumn(CaveHit hit, int playerY, std::uint32_t floorColor) {
     float k = caveBrightness(hit.y, playerY);
     return {tinted(floorColor ? floorColor : caveWall, k, k, k), static_cast<std::int16_t>(hit.y)};
 }
+inline Column caveColumn(CaveHit hit, int playerY, SeenBlock floor) {
+    if (hit.kind != CaveHit::Kind::Floor || !floor.block) return caveColumn(hit, playerY, floor.color());
+    floor.tint = dimmed(floor.tint, caveBrightness(hit.y, playerY));
+    return {floor.color(), static_cast<std::int16_t>(hit.y), floor.block, floor.tint};
+}
 // Whether a saved column names a floor or surface a player can stand over.
 // The artificial wall/drop colors only say why none was found; the End's
 // void uses the drop color on the surface map.

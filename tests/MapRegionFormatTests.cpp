@@ -1,6 +1,7 @@
 #include "features/map/MapRegionFiles.h"
 #include "features/map/MapColors.h"
 #include "features/map/MapCave.h"
+#include "features/map/DataMerge.h"
 #include "features/map/MapSessionFiles.h"
 #include <chrono>
 #include <fstream>
@@ -255,6 +256,80 @@ void revisions() {
     check(grid.find({25, 0})->seen == Seen::Partial && std::find(due.begin(), due.end(), ChunkKey{25, 0}) != due.end(),
           "old revisions become due even beyond the ordinary stale radius");
 }
+void blocks(RegionCodec& codec) {
+    auto grass = blockStates().intern("state grass"), stone = blockStates().intern("state stone");
+    check(grass && stone && grass != stone && blockStates().intern("state grass") == grass && blockStates().state(stone) == "state stone",
+          "a block state keeps one number");
+    check(!blockStates().intern("") && !blockStates().intern(std::string(BlockStates::maxLength + 1, 'x')) && blockStates().state(0).empty(),
+          "an empty or oversized state has no number");
+    Tint green{100, 200, 50};
+    auto const look = packColor(200, 100, 60);
+    RegionData data;
+    std::array<Column, 256> columns{};
+    columns.fill({lookColor(look, green), 64, grass, green});
+    columns[1] = {columns[0].color, 64, stone, {}}; // The same color from another block.
+    columns[2] = {packColor(9, 8, 7), 65};          // No texture: a color alone.
+    columns[3] = {};
+    ColumnMask all{};
+    all.fill(true);
+    recordChunk(data, {0, 0}, columns, all, all, columnRevision, 100);
+    auto bytes = encodeRegion2(data, key, codec);
+    auto back = decodeRegion2(bytes, key, codec);
+    check(back.data && back.data->at(0) == columns[0] && back.data->at(1) == columns[1] && back.data->at(2) == columns[2]
+              && back.data->at(3) == Column{} && back.data->chunks == data.chunks, "blocks and multipliers survive the file");
+    auto parts = sections(bytes);
+    check(parts.back().tag == "BLCK" && parts.back().flags == 0, "an older Lamium may skip the blocks and still save the region");
+    // What an older Lamium leaves: the colors without the section.
+    auto without = parts;
+    without.pop_back();
+    auto old = decodeRegion2(container(without), key, codec);
+    check(old.data && old.data->colors == data.colors && !old.data->blocks[0] && old.data->chunks[0].revision < columnRevision,
+          "a region without its blocks keeps the colors and is due again");
+    auto raw = *codec.decode(parts.back().bytes, parts.back().codec, parts.back().rawSize);
+    for (auto broken : {raw.substr(0, raw.size() - 1), raw + "x", raw.substr(0, 5), std::string("\7\0\0\0", 4) + raw.substr(4),
+                        raw.substr(0, 4) + "\xff\xff" + raw.substr(6)}) {
+        auto damaged = parts;
+        setRaw(damaged.back(), broken, 1, codec);
+        auto read = decodeRegion2(container(damaged), key, codec);
+        check(read.status == RegionStatus::Loaded && read.data->colors == data.colors && !read.data->blocks[0],
+              "a blocks section that does not fit is left out, the colors stay");
+    }
+    RegionData plain;
+    plain.colors[0] = packColor(1, 2, 3);
+    plain.chunks[0] = {5, 4};
+    check(sections(encodeRegion2(plain, key, codec)).size() == 3, "a region recorded before the blocks is written as before");
+
+    std::vector<std::uint16_t> unread;
+    auto now = colorsNow(data, {}, unread);
+    check(now == data.colors && unread.size() == 2, "blocks not read yet show the saved colors and are named once");
+    Looks looks(size_t(std::max(grass, stone)) + 1, lookUnread);
+    looks[grass] = packColor(100, 100, 100);
+    looks[stone] = lookNone;
+    unread.clear();
+    now = colorsNow(data, looks, unread);
+    check(unread.empty() && now[0] == lookColor(looks[grass], green) && now[1] == data.colors[1] && now[2] == data.colors[2] && !now[3],
+          "a block shows in today's look times its multiplier, one the game lacks in its saved color");
+    looks[grass] = look;
+    check(colorsNow(data, looks, unread) == data.colors, "the same packs give the recorded colors exactly");
+    check(shadeRegion(data, std::nullopt, &now)[0] == shade(now[0], 1.f), "images are shaded from the colors of today");
+
+    // A place recorded without blocks gets them on the next scan, its colors being the same.
+    RegionData visited;
+    auto bare = columns;
+    for (auto& c : bare) c = {c.color, c.height};
+    recordChunk(visited, {0, 0}, bare, all, all, blocksRevision - 1, 100);
+    check(recordChunk(visited, {0, 0}, columns, all, all, columnRevision, 200).pixels && visited.blocks[0] == grass
+              && visited.chunks[0].revision == columnRevision, "a scan adds the blocks to a place saved as colors");
+    auto dark = caveColumn({CaveHit::Kind::Floor, 20}, 32, SeenBlock{look, grass, green});
+    check(dark.block == grass && dark.color == lookColor(look, dark.tint) && dark.tint.g < green.g,
+          "a cave floor's brightness is part of its multiplier");
+    check(!caveColumn({CaveHit::Kind::Wall, 32}, 32, SeenBlock{look, grass, green}).block, "a cave wall names no block");
+    auto merged = visited;
+    auto other = decodeRegion2(container(without), key, codec);
+    other.data->chunks[0].time = 900;
+    merge::mergeRegion(merged, *other.data);
+    check(merged.blocks[0] == grass, "merging the same look without blocks does not take them away");
+}
 void migration(RegionCodec& codec) {
     auto folder = std::filesystem::temp_directory_path() / ("lamium-lmr2-" + std::to_string(
         std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -472,6 +547,7 @@ void mapRegionFormatTests() {
     RegionCodec codec;
     roundTrips(codec);
     malformed(codec);
+    blocks(codec);
     revisions();
     migration(codec);
 }

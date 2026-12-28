@@ -6,10 +6,10 @@ How the recorded map is stored: [MAP.md](MAP.md) "Recording and storage".
 ## Region file format LMR2 (L-216, 2026-10-19)
 
 Agreed with the maintainer. `LMR2` is written; `LMR1` (`.lmr`) stays
-readable. Stored: colors seen and heights. Not blocks or biomes, so a pack
-change does not recolor the map and game updates need no block-state
-conversion (optional sections if ever wanted). About 22.7 KB per region
-against 136 KB in `LMR1`; zlib 6 was slightly smaller at ~8x the CPU, hence
+readable. Stored: colors seen, heights and, since L-509, the block and
+multiplier behind each color, so the map is drawn in the looks of today's
+resource packs. Not biomes. About 22.7 KB per region (some 10 % more with
+blocks) against 136 KB in `LMR1`; zlib 6 was slightly smaller at ~8x the CPU, hence
 zstd 3.
 
 ```
@@ -48,6 +48,17 @@ Sections in version 1 (zstd level 3, no setting):
   `u = (z >> 1) ^ (z & 1 ? 0xFFFF : 0)`, `h = int16(uint16(prev) + u)`.
   Lossless over all i16, not limited to a world range. Low-byte plane, then
   high-byte plane. Unrecorded columns have height 0.
+- `BLCK` (optional, not kept; written last of these, once a chunk has revision 5
+  or a column a block): u32 `p`, `COLR`'s palette size again; u16 count of block
+  states; each as u16 length and the game's description of the state (name,
+  states, version) in little-endian binary NBT; then for each palette entry the
+  state's number from 1 (0 none) as a low-byte and a high-byte plane, and the
+  multiplier's r, g and b planes. With it `COLR`'s palette has an entry for each
+  color and what it came from, so one color may stand in it twice. The color shown is
+  `(look * multiplier + 127) / 255` for each channel, the look being the average of
+  the block's top texture. At most 4 MiB raw. One that is missing or does not
+  fit leaves the colors as they are and lowers revisions above 4 to 4, so the
+  chunks are due again: that is what an older Lamium's save leaves.
 - `OLDF` (optional, not kept): raw 20 bytes for the absorbed `.lmr`: u64
   size, u64 modification time (`last_write_time` to the system clock,
   truncated to Unix ms), u32 CRC-32 of the whole file. Written with codec 0;

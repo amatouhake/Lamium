@@ -9,6 +9,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <deque>
+#include <format>
 #include <limits>
 #include <map>
 #include <mutex>
@@ -87,6 +88,9 @@ struct Conversion {
 };
 std::deque<Conversion> conversions;
 std::map<LayerKey, std::set<std::pair<int, int>>> revisionReports;
+Looks looks; // This world's packs, by block (L-509).
+std::set<std::uint16_t> unread;    // Blocks an image was built without.
+std::set<RegionId> builtUnread; // The regions of those images.
 std::set<RegionId> damagedLogged, legacyLogged, saveFailedLogged; // Worker only, reset after joining.
 std::chrono::steady_clock::time_point nextConversion{};
 RegionCodec* workerCodec = nullptr; // Used only by the worker's image builder.
@@ -214,6 +218,28 @@ bool buildable(ImageId const& id) {
         || ((found->second.stale || dirty.contains(id)) && clock - found->second.builtAt >= rebuildDelay);
 }
 void trimImages();
+// The region's pixels in today's looks. Takes the lock for a moment; `rebuild`:
+// its images are built again once the blocks it lacked are read.
+std::vector<std::uint32_t> draw(RegionId const& id, RegionData const& data, int focus, unsigned started, bool rebuild) {
+    auto height = focus == noFocus ? std::nullopt : std::optional<int>(focus);
+    if (std::none_of(data.blocks.begin(), data.blocks.end(), [](auto block) { return block != 0; })) return shadeRegion(data, height);
+    Looks current;
+    {
+        std::lock_guard lock(mutex);
+        if (started == generation) current = looks;
+    }
+    std::vector<std::uint16_t> missing;
+    auto colors = colorsNow(data, current, missing);
+    if (!missing.empty()) {
+        std::lock_guard lock(mutex);
+        if (started == generation) {
+            // Read meanwhile: nobody will ask again, so it is asked for anyway.
+            unread.insert(missing.begin(), missing.end());
+            if (rebuild) builtUnread.insert(id);
+        }
+    }
+    return shadeRegion(data, height, &colors);
+}
 
 // Worker side. Builds without the lock; takes it only to read sources and to
 // publish. Results from an older generation are dropped.
@@ -268,7 +294,7 @@ Pixels build(ImageId const& id, unsigned started) {
             return nullptr;
         }
         return std::make_shared<std::vector<std::uint32_t> const>(
-            shadeRegion(data, id.focus == std::numeric_limits<int>::min() ? std::nullopt : std::optional<int>(id.focus)));
+            draw({id.layer, {id.tile.x, id.tile.z}}, data, id.focus, started, true));
     }
     // Quarters whose child image did not change are kept from the last
     // image, so a change near the player rebuilds one path down, not the
@@ -356,8 +382,8 @@ void stepArea(std::unique_lock<std::mutex>& lock) {
         std::optional<RegionData> read;
         if (!source && path) read = readRegion(*path, region).data;
         if (source || read) {
-            auto focus = job->focus == noFocus ? std::nullopt : std::optional<int>(job->focus);
-            recorded = area_image::blit(job->pixels, job->area.width(), shadeRegion(source ? *source : *read, focus), piece);
+            recorded = area_image::blit(job->pixels, job->area.width(), 
+                                       draw(region, source ? *source : *read, job->focus, started, false), piece);
         }
     } catch (std::exception const& error) {
         failed = true;
@@ -612,6 +638,9 @@ void finish(std::unique_lock<std::mutex>& lock) {
     loads.clear();
     conversions.clear();
     revisionReports.clear();
+    looks.clear();
+    unread.clear();
+    builtUnread.clear();
     damagedLogged.clear(); legacyLogged.clear(); saveFailedLogged.clear();
     removing.reset();
     usageBytes.reset();
@@ -685,6 +714,24 @@ bool needsRevision(MapLayer layer, ChunkKey chunk) {
     std::lock_guard lock(mutex);
     auto found = residents.find({layer, regionOfChunk(chunk)});
     return found != residents.end() && found->second.data->chunks[chunkIndex(chunk)].revision < columnRevision;
+}
+std::vector<std::uint16_t> unreadBlocks(size_t limit) {
+    std::lock_guard lock(mutex);
+    std::vector<std::uint16_t> out;
+    for (auto it = unread.begin(); it != unread.end() && out.size() < limit; ++it) out.push_back(*it);
+    return out;
+}
+void setLook(std::uint16_t block, std::uint32_t look) {
+    std::lock_guard lock(mutex);
+    if (looks.size() <= block) looks.resize(size_t(block) + 1, lookUnread);
+    looks[block] = look;
+    if (!unread.erase(block) || !unread.empty()) return;
+    // All read: one rebuild for each region, not one for each block.
+    for (auto const& id : builtUnread) invalidate(id);
+    if (!builtUnread.empty()) log(std::format("{} regions drawn again with the looks of {} blocks", builtUnread.size(),
+        std::count_if(looks.begin(), looks.end(), [](auto value) { return value != lookUnread; })));
+    builtUnread.clear();
+    wake.notify_one();
 }
 std::vector<ChunkKey> takeRevisionReports(MapLayer layer) {
     std::lock_guard lock(mutex);
@@ -764,6 +811,8 @@ bool clear() {
     loads.clear();
     conversions.clear();
     revisionReports.clear();
+    unread.clear();
+    builtUnread.clear();
     areaJob.reset();
     removing = root;
     usageBytes = 0;

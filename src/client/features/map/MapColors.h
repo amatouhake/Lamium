@@ -9,7 +9,8 @@
 namespace lamium::map {
 // Raise when the column color or height calculation invalidates saved values.
 // 4: L-228 reads a full-height cave column and uses the simpler three-state view.
-inline constexpr std::uint16_t columnRevision = 4;
+// 5: L-509 keeps the block under the color (blocksRevision, MapRegionFormat.h).
+inline constexpr std::uint16_t columnRevision = 5;
 // Block colors for the map (BACKLOG L-60): the average of the block's top
 // texture, times the biome tint the world uses for it. Pure.
 
@@ -65,6 +66,19 @@ inline std::uint32_t tinted(std::uint32_t color, float r, float g, float b) {
     };
     return packColor(mul(channel(color, 0), r), mul(channel(color, 1), g), mul(channel(color, 2), b), channel(color, 3));
 }
+inline Tint tintOf(float r, float g, float b) {
+    auto part = [](float f) { return static_cast<std::uint8_t>(std::lround(std::clamp(std::isfinite(f) ? f : 1.f, 0.f, 1.f) * 255)); };
+    return {part(r), part(g), part(b)};
+}
+inline Tint dimmed(Tint tint, float k) { return tintOf(tint.r / 255.f * k, tint.g / 255.f * k, tint.b / 255.f * k); }
+// A block as a column shows it: its look and multiplier, or only a color
+// where no texture was found (block 0).
+struct SeenBlock {
+    std::uint32_t look = 0;
+    std::uint16_t block = 0;
+    Tint tint{};
+    std::uint32_t color() const { return block ? lookColor(look, tint) : look; }
+};
 // Which block of a surface column the map shows. The scan starts one above
 // the heightmap position, so a covering block (snow layer, carpet) wins
 // whether the heightmap counts it or not; a carpet's own position is what

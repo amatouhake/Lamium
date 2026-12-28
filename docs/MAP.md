@@ -305,16 +305,16 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
   A chunk seen complete makes its incomplete neighbors due. An empty pass waits for the next due chunk. A 30 s
   diagnostics line counts the range by state.
 - Unloaded chunks are filled from saved regions; incomplete chunks keep saved colors; missing sections are
-  requested (L-104).
+  requested (L-104). Saved columns keep their block and multiplier (tint, cave brightness) and show in the look of the packs in use;
+  without a block, or one the game lacks, in the saved color. Places saved before get their blocks when loaded again (L-509).
 - Storage per dimension (`overworld`, `nether/y<N>`, `end`, `overworld/y<Y>`, `dimension<N>[/y<Y>]` with add-on
   names and heights in `dimensions.json`): a local world's `lamium/map/` and `lamium/waypoints.json`; others
   under a key in Lamium's config folder (`map/<key>/`, `waypoints/<key>.json`, ...): a server's address (L-343),
   a Realm's id (`realm_<id>`, L-358), a friend's world's level id (`world_<hex>`), with a data set per world
   behind it (`<key>-w<n>`, L-365 The world behind a server, Realm or friend's world can change). A waypoint file
   that fails to load is never overwritten.
-- Without a map folder, regions spill to `maps/.session/<n>/` in the mod's
-  data folder with the same files, listing, usage, clearing and eviction;
-  removed on world exit, leftovers at startup. Waypoints then stay in memory.
+- Without a map folder, regions spill to `maps/.session/<n>/` in the mod's data folder with the same files, listing, usage,
+  clearing and eviction; removed on world exit, leftovers at startup. Waypoints then stay in memory.
 
 ## Region file format
 
@@ -330,8 +330,8 @@ Under `src/client/features/map/` unless stated; pure parts tested in
   `MapImage.h`, `MapColors.h`, `MapCave.h` (`chooseView`, cave window),
   `MapTiles.h` (`ScanGrid`, `rescanAfter`, `dueOf`), `MapRadar.h`.
 - `MapStore.cpp`: resident regions, image cache, disk worker, idle
-  conversion, `queueSave`. `MapRegion.h` (data, stamps, `fillFromSaved`,
-  `underlay`, LMR1, file names), `MapRegionFormat.h` (LMR2 codec),
+  conversion, `queueSave`; images ask the game's thread for looks (`unreadBlocks`, `Minimap.cpp` `readLooks`) and are
+  built again with them. `MapBlocks.h` (states by number, `colorsNow`), `MapRegion.h` (data, stamps, `fillFromSaved`, `underlay`, LMR1, file names), `MapRegionFormat.h` (LMR2 codec),
   `MapRegionFiles.h` (`readRegion`, migration, guarded save), `MapSave.h`
   (failure classes, backoff), `MapSessionFiles.h`.
 - `WorldMap.cpp`, `WorldMapView.h`: screen, tiles, uploads, zoom. `MapAreaImage.h` (drag, limit, file name, pieces,
@@ -350,8 +350,7 @@ Under `src/client/features/map/` unless stated; pure parts tested in
 - Textures: a CPU-composed `cg::ImageBuffer` (256 px, 512 enlarged) via
   `IClientInstance::getTextureGroup()` / `uploadTexture`, then
   `updateTextureInPlace`.
-- Block color: every block by its look first: the average top texture
-  (`BlockGraphics`, at most 6 new textures a frame, cached by state and path)
+- Block color: every block by its look first: the average top texture (`BlockGraphics`, at most 6 new textures a frame, cached by state and path)
   times the tint (`BiomeColorSampling` grass/foliage, water color). Where
   `BlockGraphics` gives none, the missing texture
   (`textures/blocks/missing_tile`) or an unreadable image, an add-on block

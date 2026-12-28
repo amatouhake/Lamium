@@ -1,5 +1,6 @@
 #pragma once
 #include "features/map/MapAreaImage.h"
+#include "features/map/MapBlocks.h"
 #include "features/map/MapRegion.h"
 #include "features/map/WorldMapView.h"
 #include <cstdint>
@@ -38,6 +39,13 @@ bool cached(MapLayer layer, ChunkKey chunk, std::array<Column, 256>& out);
 // A scan with stand-ins waits for this so it cannot mask saved cave columns.
 bool ensureReady(MapLayer layer, ChunkKey chunk);
 std::optional<Column> column(MapLayer layer, int x, int z);
+
+// Images are drawn in the looks of today's resource packs (L-509). The game's
+// thread reads them: the blocks some image needs, at most `limit` of them, and
+// their looks once read (MapBlocks.h). An image made before its blocks were
+// read shows the saved colors and is built again. Forgotten with the world.
+std::vector<std::uint16_t> unreadBlocks(size_t limit);
+void setLook(std::uint16_t block, std::uint32_t look);
 
 // Built images: pixels null when nothing is recorded there. Version changes
 // when the image is rebuilt.

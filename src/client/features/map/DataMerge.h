@@ -101,9 +101,10 @@ inline int mergeRegion(RegionData& into, RegionData const& from) {
         }
         bool const empty = !(into.colors[i] >> 24);
         if (!newer[c] && !empty) continue;
-        if (into.colors[i] == from.colors[i] && into.heights[i] == from.heights[i]) continue;
-        into.colors[i] = from.colors[i];
-        into.heights[i] = from.heights[i];
+        // The same look without its block does not take the block away (L-509).
+        if (into.colors[i] == from.colors[i] && into.heights[i] == from.heights[i]
+            && (!from.blocks[i] || into.at(i) == from.at(i))) continue;
+        into.set(i, from.at(i));
         changed[c] = true;
     }
     int count = 0;
