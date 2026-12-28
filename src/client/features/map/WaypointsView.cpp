@@ -5,6 +5,7 @@
 #include "ui/Localization.h"
 #include "ui/RowSelection.h"
 #include "ui/ScreenParts.h"
+#include "ui/ScrollDrag.h"
 #include "ui/SearchQuery.h"
 #include "ui/ShapesLayout.h"
 #include "features/map/WaypointSession.h"
@@ -357,6 +358,7 @@ void handleWaypointClick(float x, float y, bool right) {
         return;
     }
     if (!right && screen::pressScrollbar(waypointsDisplayed, waypointListFirst, x, y)) return;
+    if (!right && screen::pressScrollbar(waypointsDisplayed.fieldBar(), x, y, scroll_drag::firstRow(waypointFieldFirst), &waypointFieldFirst)) return;
     if (!waypointsDocked && screen::navClick(x, y)) return;
     if (!(hit.zone == ShapeZone::Action && hit.index == 1)) waypointDeleteArmed = false;
     if (hit.zone != ShapeZone::Bulk) waypointBulk.disarm();
@@ -649,10 +651,11 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
         drawWaypointHead(context, l, *w, notes);
         // Fields. Teleport's row is there only while /tp is (L-484).
         int const fieldCount = fieldCountOf(w);
+        drawEditorFrame(context,l,screen::scrollHeld(&waypointFieldFirst) || l.fieldBar().hit(pointer.x,pointer.y));
         for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < fieldCount; ++i) {
             float y = l.fieldY(i);
             auto field = fieldAt(i, *w);
-            rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,waypointFieldSelected == i,over(ShapeZone::Field,i));
+            rowBackground(context,l.detailLeft+1,y,l.fieldRowWidth(),ShapesLayout::rowHeight,waypointFieldSelected == i,over(ShapeZone::Field,i));
             std::string text;
             switch (field) {
             case map::WaypointField::X: text = "X"; break;

@@ -250,6 +250,8 @@ void drawScrollbar(MinecraftUIRenderContext& context, float x, float top, float 
 void listScrollbar(MinecraftUIRenderContext& context, float x, float top, float track, int count, int visible, int& first, float pointerX,
                    float pointerY, bool& pressed, bool held);
 void drawListScrollbar(MinecraftUIRenderContext& context, ShapesLayout const& l, bool hot = false);
+// Around the editor's rows: the line above them, which parts what scrolls from what stays, and their scrollbar.
+void drawEditorFrame(MinecraftUIRenderContext& context, ShapesLayout const& l, bool hot);
 // The HUD layout editor's Contents popover (L-336), laid out by
 // hud_editor::layoutContents: the panel, then per row a switch and its name
 // (faint while off; a row without a name is skipped) and, for a reorderable list, up and down arrows. `on` and

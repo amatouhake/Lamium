@@ -199,8 +199,8 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, 
   and "Teleporting to x, y, z" shows (L-484).
 - Side panel ("List", remembered): rows move the map; clicking a marker
   selects it; editor with name (typed on the map, as typed; a placement's and a shape's too, L-489), X/Y/Z steppers, Move to feet
-  (two presses) and Teleport on the same gate, one full-width row each, Show, colors, "Open in Waypoints",
-  two-press delete (below it where the two labels do not fit side by side).
+  (two presses) and Teleport on the same gate, one full-width row each, Show, colors, "Open in Waypoints" and
+  two-press delete, filling the width too (one below the other where the labels do not fit side by side).
 - Marks: placements and shapes come from the features that own them (L-139): both select, show/hide, delete and open in their own screen, which returns
   here (L-486). Overlaps take the cursor in order: waypoints, placements, shapes, smallest footprint first. A name shows under the pointer, when
   selected or with its menu open, on a dark plate with its distance below; "Always show names" (`worldMapNames`, off) shows all that do not overlap

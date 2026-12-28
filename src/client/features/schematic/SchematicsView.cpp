@@ -3,6 +3,7 @@
 #include "features/schematic/SchematicsRows.h"
 #include "features/schematic/PlacedStructure.h"
 #include "ui/ScreenParts.h"
+#include "ui/ScrollDrag.h"
 #include "ui/ListViewWidgets.h"
 #include "ui/RowSelection.h"
 #include "settings/Options.h"
@@ -1091,6 +1092,7 @@ void handleSchematicClick(float x, float y, bool right) {
         return;
     }
     if (!right && screen::pressScrollbar(schematicsDisplayed, schematicListFirst, x, y)) return;
+    if (!right && screen::pressScrollbar(schematicsDisplayed.fieldBar(), x, y, scroll_drag::firstRow(schematicFieldFirst), &schematicFieldFirst)) return;
     // The Check pane's item lines have their own bar (L-183).
     if (!right && itemScroll.w > 0 && screen::pressScrollbar(itemScroll.bar, x, y,
             [](float pos) { itemScroll.first = static_cast<int>(std::lround(pos)); }, &itemScroll.first))
@@ -1764,6 +1766,7 @@ void drawSchematicRows(Body& b) {
     if (l.docked) fill(context,l.left,l.detailTop-1,l.width,1,palette::white,.14f);
     else fill(context,l.detailLeft-1,l.toolbarTop,1,l.footerTop-l.toolbarTop,palette::white,.14f);
 }
+bool fieldBarHot(Body const& b) { return screen::scrollHeld(&schematicFieldFirst) || b.l.fieldBar().hit(b.pointer.x, b.pointer.y); }
 // A file's facts in the detail pane: size, blocks, entities and its path. Of a shared one, what is known before it is here.
 void drawFileFacts(Body const& b, std::string const& relative, float y, schematic::SharedInfo const* shared = nullptr) {
     auto& context = b.context;
@@ -1888,11 +1891,12 @@ void drawPlacementDetail(Body& b) {
         }
         if (shared) label(context,dx,noteY,dw,translated("waypoint.changedBy", p->shared->by),palette::faint);
         auto const fields = placementFields();
+        drawEditorFrame(context,l,fieldBarHot(b));
         for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < static_cast<int>(fields.size()); ++i) {
             float y = l.fieldY(i);
             auto const field = fields[static_cast<size_t>(i)];
             bool const held = locked && movesIt(field);
-            rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,schematicFieldSelected == i,!held && over(ShapeZone::Field,i));
+            rowBackground(context,l.detailLeft+1,y,l.fieldRowWidth(),ShapesLayout::rowHeight,schematicFieldSelected == i,!held && over(ShapeZone::Field,i));
             static constexpr std::array<std::string_view, 15> labels{"schematic.lockPosition", "X", "Y", "Z", "schematic.rotation", "schematic.mirror",
                 "schematic.moveHere", "schematic.shown", "schematic.layerAxis", "schematic.layerMode", "schematic.layer",
                 "schematic.keep", "schematic.matchLayer", "schematic.extras", "schematic.showEntities"};
@@ -2553,7 +2557,7 @@ void drawMaterialsDetail(Body& b) {
         if (i < l.fieldFirst || i >= l.fieldFirst + l.fieldVisible) return;
         float y = l.fieldY(i);
         bool const hovered = over(ShapeZone::Field,i);
-        rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,schematicFieldSelected == i,hovered);
+        rowBackground(context,l.detailLeft+1,y,l.fieldRowWidth(),ShapesLayout::rowHeight,schematicFieldSelected == i,hovered);
         std::string name = translated(key);
         float const nameW = l.fieldLabelWidth(isSwitch, switchWidth);
         if (hovered && pointer.x < dx + nameW && textWidth(context, name) > nameW) listTip = {name, pointer.x, pointer.y};
@@ -2583,6 +2587,7 @@ void drawMaterialsDetail(Body& b) {
         label(context,dx,l.previewY+22,dw,translated("schematic.materials.short", shortKinds),shortKinds ? palette::warning : palette::accent);
     }
     label(context,dx,l.previewY+35,dw,layersText(*checked),palette::faint);
+    drawEditorFrame(context,l,fieldBarHot(b));
     stepperRow(0, "schematic.shownLayersOnly", {}, true, materialsShownOnly, "help.schematic.shownLayersOnly");
     stepperRow(1, "schematic.materials.hud", {}, true, Runtime::instance().preferences().schematic.hud, "help.schematic.hudMaterials");
     // What is left goes to the plan of Recipes, which traces it to what to gather (L-359, L-383): this tab keeps
@@ -2680,11 +2685,14 @@ void drawSchematicsBody(MinecraftUIRenderContext& context, ShapesLayout const& l
     drawSchematicFooter(b);
 }
 ShapesLayout fitSchematics(SettingsTable const& t, glm::vec2 size, bool docked) {
+    // A shared one has a sixth line above its rows, who changed it last.
+    auto const* shown = schematicTab == SchematicTab::Placements ? selectedPlacement() : nullptr;
+    float const head = shown && schematic::isShared(*shown) ? 68 : ShapesLayout::previewSize;
     // The tabs fill the toolbar, so docked, the feature switch takes the row below.
     auto l = ShapesLayout::fit(t, size.x, size.y, docked, schematicRowCount(), schematicListFirst, schematicFieldCount(),
         schematicFieldFirst, false, false, true,
         // Placements, and Verify and Materials, which show what is placed; Files are not a world's.
-        schematicTab != SchematicTab::Files ? data_notice::height(data_notice::Kind::Placements) : 0);
+        schematicTab != SchematicTab::Files ? data_notice::height(data_notice::Kind::Placements) : 0, head);
     // The first action never runs into the one at the right edge.
     l.firstActionWidth = std::clamp(l.detailWidth - 2 * ShapesLayout::pad - ShapesLayout::deleteWidth - 4, 40.f, 96.f);
     if (schematicTab == SchematicTab::Placements && placementRows.several()) l.selecting = bulkActions(SelectionList::Placements);

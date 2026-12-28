@@ -2528,28 +2528,26 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     bool const chosenShared = state.selected && isShared(*state.selected);
     auto const confirmText = chosenShared ? ui::translated("waypoint.confirmForAll") : ui::confirmDelete();
     auto small = [&](float sx, float sy, float width, std::string text, Target target, int item, bool danger = false) {
-        // Delete holds both its labels, so arming moves nothing.
-        float bw = std::min(width, danger ? ui::armedWidth(context, text, confirmText, 8) : ui::textWidth(context, text) + 8);
-        bool over = hovering(sx, sy, bw, buttonHeight);
+        bool over = hovering(sx, sy, width, buttonHeight);
         if (danger)
-            ui::drawDangerButton(context, sx, sy, bw, buttonHeight, ui::armedLabel(context, text, confirmText, state.deleteArmed, bw),
+            ui::drawDangerButton(context, sx, sy, width, buttonHeight, ui::armedLabel(context, text, confirmText, state.deleteArmed, width),
                 over, state.deleteArmed);
-        else ui::drawButton(context, sx, sy, bw, buttonHeight, std::move(text), over);
-        state.hits.push_back(world_layout::hit({sx, sy, bw, buttonHeight}, target, item));
-        return bw;
+        else ui::drawButton(context, sx, sy, width, buttonHeight, std::move(text), over);
+        state.hits.push_back(world_layout::hit({sx, sy, width, buttonHeight}, target, item));
     };
     // The mark's own screen, then Delete, on one row where both labels fit and
     // else on two; with no room for two the first label is cut, never Delete (L-486).
+    // Either way they fill the panel's width, as the buttons above them do.
     auto openAndDelete = [&](float sx, float sy, MarkLayer layer) {
         auto open = ui::translated(openScreenKey(layer)), remove = ui::translated("worldMap.delete");
-        float const beside = inner - ui::armedWidth(context, remove, confirmText, 8) - 3;
+        float const removeW = std::min(inner, ui::armedWidth(context, remove, confirmText, 8)), beside = inner - removeW - 3; // Holds both its labels, so arming moves nothing
         if (ui::textWidth(context, open) + 8 > beside && sy + 25 < bottom) {
             small(sx, sy, inner, std::move(open), Target::OpenScreen, 0);
             small(sx, sy + 13, inner, std::move(remove), Target::Delete, 0, true);
             return;
         }
-        float used = small(sx, sy, beside, std::move(open), Target::OpenScreen, 0);
-        small(sx + used + 3, sy, inner - used - 3, std::move(remove), Target::Delete, 0, true);
+        small(sx, sy, beside, std::move(open), Target::OpenScreen, 0);
+        small(sx + beside + 3, sy, removeW, std::move(remove), Target::Delete, 0, true);
     };
     // Move to feet and Teleport: one row each, the panel's full width (L-484).
     // Move to feet arms in place; the width holds both its labels (L-485).

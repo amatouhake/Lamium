@@ -2,6 +2,7 @@
 
 Finished, closed and parked Design items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-506](backlog/done/L-506.md) Share schematic placements through the server side
 - [L-507](backlog/done/L-507.md) Share shapes through the server side
 - [L-505](backlog/done/L-505.md) Show the server's TPS and MSPT
 - [L-476](backlog/done/L-476.md) Settings rows: the sibling dependencies not yet declared

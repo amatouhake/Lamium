@@ -594,4 +594,9 @@ void drawListScrollbar(MinecraftUIRenderContext& context, ShapesLayout const& l,
     auto bar = l.scrollBar();
     drawScrollbar(context,bar.x,bar.top,bar.track,bar.thumbTop(),bar.thumb,hot);
 }
+void drawEditorFrame(MinecraftUIRenderContext& context, ShapesLayout const& l, bool hot) {
+    if (l.fieldCount <= 0) return;
+    if (!l.picking) fill(context,l.detailLeft,l.fieldsTop-2,l.detailWidth,1,palette::white,opacity::rule);
+    if (auto const bar = l.fieldBar(); bar.scrolls()) drawScrollbar(context,bar.x,bar.top,bar.track,bar.thumbTop(),bar.thumb,hot);
+}
 }

@@ -6,6 +6,7 @@
 #include "ui/Localization.h"
 #include "ui/RowSelection.h"
 #include "ui/ScreenParts.h"
+#include "ui/ScrollDrag.h"
 #include "ui/SearchQuery.h"
 #include "ui/ShapeEditor.h"
 #include "ui/ShapesLayout.h"
@@ -427,6 +428,7 @@ void handleShapeClick(float x, float y, bool right) {
         return;
     }
     if (!right && screen::pressScrollbar(shapesDisplayed, shapeListFirst, x, y)) return;
+    if (!right && screen::pressScrollbar(shapesDisplayed.fieldBar(), x, y, scroll_drag::firstRow(shapeFieldFirst), &shapeFieldFirst)) return;
     if (!shapesDocked && screen::navClick(x, y)) return;
     auto hit = shapesDisplayed.hit(x, y);
     if (!(hit.zone == ShapeZone::Action && hit.index == 1 && !shapeDraft)) shapeDeleteArmed = false;
@@ -723,12 +725,13 @@ void drawShapesBody(MinecraftUIRenderContext& context, ShapesLayout const& l, gl
     else fill(context,l.detailLeft-1,l.toolbarTop,1,l.footerTop-l.toolbarTop,palette::white,.14f);
 
     // Editor pane.
+    if (definition || shapePicking) drawEditorFrame(context,l,screen::scrollHeld(&shapeFieldFirst) || l.fieldBar().hit(pointer.x,pointer.y));
     float dx = l.detailLeft + ShapesLayout::pad, dw = l.detailWidth - 2 * ShapesLayout::pad;
     if (shapePicking) {
         label(context,dx,l.nameY+2,dw,translated("shape.group.basic"),palette::accent);
         for (int i = l.fieldFirst; i < l.fieldFirst + l.fieldVisible && i < static_cast<int>(shape::types.size()); ++i) {
             float y = l.fieldY(i);
-            if (over(ShapeZone::Pick, i)) fill(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::pickHeight,palette::white,.07f);
+            if (over(ShapeZone::Pick, i)) fill(context,l.detailLeft+1,y,l.fieldRowWidth(),ShapesLayout::pickHeight,palette::white,.07f);
             drawTypeIcon(context,dx+1,y+6,i,palette::dim);
             label(context,dx+16,y+2,dw-16,translated(shape::types[i].name));
             label(context,dx+16,y+11,dw-16,translated(shape::types[i].description),palette::faint);
@@ -804,7 +807,7 @@ void drawShapesBody(MinecraftUIRenderContext& context, ShapesLayout const& l, gl
                 continue;
             }
             bool const held = row.field == shape::Field::Follow && followHeld();
-            rowBackground(context,l.detailLeft+1,y,l.detailWidth-2,ShapesLayout::rowHeight,shapeFieldSelected == i,!held && over(ShapeZone::Field,i));
+            rowBackground(context,l.detailLeft+1,y,l.fieldRowWidth(),ShapesLayout::rowHeight,shapeFieldSelected == i,!held && over(ShapeZone::Field,i));
             label(context,dx,y+3,l.fieldLabelWidth(row.kind == shape::Row::Kind::Switch, switchWidth),translated(row.label),held ? palette::faint : palette::dim);
             switch (row.kind) {
             case shape::Row::Kind::Switch:

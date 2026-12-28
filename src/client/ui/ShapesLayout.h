@@ -36,9 +36,10 @@ struct ShapesLayout {
 
     // fullToolbar: the toolbar is taken across its width (the Schematics tabs),
     // so a docked draw-all switch gets a row of its own below it.
+    // headHeight: what stands between the name and the rows, the preview or lines of text.
     static ShapesLayout fit(SettingsTable const& table, float screenWidth, float screenHeight, bool docked,
                             int listCount, int listFirst, int fieldCount, int fieldFirst, bool draft, bool picking,
-                            bool fullToolbar = false, float notice = 0) {
+                            bool fullToolbar = false, float notice = 0, float headHeight = previewSize) {
         ShapesLayout l;
         l.docked = docked; l.draft = draft; l.picking = picking;
         l.listCount = std::max(0, listCount); l.fieldCount = std::max(0, fieldCount);
@@ -82,7 +83,7 @@ struct ShapesLayout {
             l.detailTop = detailTop;
             l.nameY = l.detailTop + 4 + (draft ? 12 : 0);
             l.previewY = l.nameY + rowHeight + 4;
-            l.fieldsTop = picking ? l.nameY + rowHeight : l.previewY + previewSize + 4;
+            l.fieldsTop = picking ? l.nameY + rowHeight : l.previewY + headHeight + 4;
             l.fieldVisible = std::max(0, static_cast<int>((l.actionsY - 2 - l.fieldsTop) / pitch));
         };
         if (docked) {
@@ -132,7 +133,14 @@ struct ShapesLayout {
     ScrollBar scrollBar() const {
         return rowScrollBar(listLeft + listWidth - 3, rowsTop, listVisible * rowHeight, listCount, listVisible, listFirst);
     }
-    float fieldY(int index) const { return fieldsTop + (index - fieldFirst) * (picking ? pickHeight : rowHeight); }
+    // The editor's rows scroll too, under a line that parts them from what stays; their bar is at the pane's right
+    // edge, clear of the values, and only a row's background gives way to it.
+    float fieldPitch() const { return picking ? pickHeight : rowHeight; }
+    ScrollBar fieldBar() const {
+        return rowScrollBar(detailLeft + detailWidth - 3, fieldsTop, fieldVisible * fieldPitch(), selecting.empty() ? fieldCount : 0, fieldVisible, fieldFirst);
+    }
+    float fieldRowWidth() const { return detailWidth - 2 - (fieldBar().scrolls() ? barGutter : 0); }
+    float fieldY(int index) const { return fieldsTop + (index - fieldFirst) * fieldPitch(); }
     // Values are right-aligned steppers in the editor.
     float stepperWidth() const { return std::min(118.0f, detailWidth - 2 * pad - 70); }
     float stepperX() const { return detailLeft + detailWidth - pad - stepperWidth(); }
@@ -240,6 +248,7 @@ struct ShapesLayout {
             if (x >= second && x < second + (draft ? actionWidth : deleteW)) return {Zone::Action, 1};
             return {};
         }
+        if (fieldBar().hit(x, y)) return {};
         if (picking) {
             if (y < fieldsTop) return {};
             int offset = static_cast<int>((y - fieldsTop) / pickHeight);

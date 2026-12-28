@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shared schematics seen in single player (2026-12-29)
+
+L-506, build `9e3bd3bf` of main (DLL SHA-256
+`fb614a69acd539ce28546e4893f98f3746da4c1b77f4a8d02eca614c492f8146`), 1.26.60.05 Dev, the
+maintainer, single player, Japanese. All OK: Share moves a placement under "Shared" with
+its ghost in place, also after a rejoin; the position lock stops Alt + wheel with a
+notice and lets it move once off; "Copy to mine", deleting and putting back; the glow on
+both maps, sharing and copying from the world map's list; waypoints and shapes as before.
+Reported (screenshots): the world map's side panel had buttons of two widths; in the
+Placed tab's details it was unclear what scrolls and what stays, and the selected row's
+frame ran over "Last changed by". Not seen: a second player, `/lamium schematics`.
+
 ## Shared schematics: sharing failed in a deep world folder (2026-12-29)
 
 L-506, build `d034ad1f` of main (DLL SHA-256

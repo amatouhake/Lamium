@@ -115,6 +115,19 @@ void shapeEditorTests() {
         check(shortPlain.usable() && shortNoted.usable() && shortNoted.noticeHeight == 0 && shortNoted.rowsTop == shortPlain.rowsTop,
               "docked and too short for both, the editor stays and the notice is left out");
     }
+    for (bool docked : {false, true}) {
+        auto const l = ui::ShapesLayout::fit(table, 640, 360, docked, 8, 0, 30, 4, false, false);
+        auto const bar = l.fieldBar();
+        using Zone = ui::ShapesLayout::Zone;
+        check(l.fieldVisible < 30 && bar.scrolls() && bar.top == l.fieldsTop && bar.top + bar.track <= l.actionsY - 2
+                  && l.stepperX() + l.stepperWidth() <= bar.x - ui::barReach && l.detailLeft + 1 + l.fieldRowWidth() < bar.x,
+              "rows that do not fit the editor have a bar beside them, clear of their values");
+        check(l.hit(bar.x, l.fieldsTop + 4).zone == Zone::None && l.hit(l.stepperX() + 20, l.fieldsTop + 4).zone == Zone::Field, "a press on it is no row's");
+        auto const few = ui::ShapesLayout::fit(table, 640, 360, docked, 8, 0, 2, 0, false, false);
+        check(!few.fieldBar().scrolls() && few.fieldRowWidth() == few.detailWidth - 2, "rows that fit have none");
+        auto const tall = ui::ShapesLayout::fit(table, 640, 360, docked, 8, 0, 30, 0, false, false, false, 0, 68);
+        check(tall.usable() && tall.fieldsTop - tall.previewY == 72, "a taller head moves the rows down");
+    }
     auto many = ui::ShapesLayout::fit(table, 640, 360, false, 80, 0, 16, 0, false, false);
     for (bool docked : {false, true}) {
         auto pane = ui::ShapesLayout::fit(table, 640, 360, docked, 80, 0, 0, 0, false, false);

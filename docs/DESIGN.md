@@ -256,8 +256,8 @@ dark look. No control plays a sound.
   one drag (`ui/ScrollDrag.h`, also beside the anvil and on the world map):
   a press on the thumb keeps its grip,
   on the track the thumb's middle goes to the pointer, and the bar follows
-  the pointer until release. A press takes the bar on its column and 1
-  unit to its left (`barReach`). While a bar shows, rows (background,
+  the pointer until release. A press takes the bar on its column and 1 unit to its left (`barReach`). An editor's rows
+  have one too, under a line that parts them from what stays (`drawEditorFrame`). While a bar shows, rows (background,
   selection, hover) and their columns, the settings table's too, end 4 short
   of the list's edge (`rowBarGutter`), clear of that zone with 2 units seen
   between row and bar (maintainer 2026-11-16: kept tight, a little harder to
