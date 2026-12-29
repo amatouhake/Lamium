@@ -206,7 +206,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 ## Feature work and research
 
-- [L-508](backlog/L-508.md) Share the recorded map through the server side (Design): Open; decided (2026-12-29); the server side is built (2026-12-30), the client side is next
+- [L-508](backlog/L-508.md) Share the recorded map through the server side (Design): Open; decided (2026-12-29); storing, sending and receiving are built (2026-12-30), the screens are next
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves

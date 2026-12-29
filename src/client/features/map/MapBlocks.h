@@ -19,6 +19,14 @@ class BlockStates {
     mutable std::mutex mutex;
     std::unordered_map<std::string_view, std::uint16_t> ids;
     std::deque<std::string> states; // Never moved: `ids` points into it.
+    size_t foreign = 0;             // Of them, first heard of from another player.
+    std::uint16_t add(std::string_view state) {
+        if (states.size() >= maxStates) return 0;
+        states.emplace_back(state);
+        auto id = static_cast<std::uint16_t>(states.size());
+        ids.emplace(states.back(), id);
+        return id;
+    }
 public:
     static constexpr size_t maxLength = 4096, maxStates = 65535;
     // 0 when it cannot be kept; the column then only has its color.
@@ -26,10 +34,22 @@ public:
         if (state.empty() || state.size() > maxLength) return 0;
         std::lock_guard lock(mutex);
         if (auto found = ids.find(state); found != ids.end()) return found->second;
-        if (states.size() >= maxStates) return 0;
-        states.emplace_back(state);
-        auto id = static_cast<std::uint16_t>(states.size());
-        ids.emplace(states.back(), id);
+        return add(state);
+    }
+    // 0 when it is not kept.
+    std::uint16_t find(std::string_view state) const {
+        std::lock_guard lock(mutex);
+        auto found = ids.find(state);
+        return found == ids.end() ? std::uint16_t(0) : found->second;
+    }
+    // One another player sent, while there are fewer than `most` of these.
+    std::uint16_t internForeign(std::string_view state, size_t most) {
+        if (state.empty() || state.size() > maxLength) return 0;
+        std::lock_guard lock(mutex);
+        if (auto found = ids.find(state); found != ids.end()) return found->second;
+        if (foreign >= most) return 0;
+        auto id = add(state);
+        if (id) ++foreign;
         return id;
     }
     std::string state(std::uint16_t id) const {

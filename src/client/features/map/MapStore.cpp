@@ -64,6 +64,7 @@ struct Save {
     std::uint64_t serial;
 };
 
+std::mutex files; // Taken before `mutex`: a snapshot's file is not read while its folder is let go of or deleted.
 std::mutex mutex;
 std::condition_variable wake;
 std::thread worker;
@@ -105,6 +106,8 @@ std::set<ImageId> dirty;
 std::optional<std::filesystem::path> removing;
 std::optional<std::uint64_t> usageBytes;
 bool usageDirty = false;
+bool tracking = false;
+std::set<std::tuple<RegionId, int>> trackedChunks; // Region and chunk index
 unsigned versions = 0;
 double clock = 0;
 std::map<ImageId, std::array<unsigned, 4>> builtFrom; // Worker side: the child versions each coarse image was made from.
@@ -444,7 +447,10 @@ void run() {
             auto folder = *std::exchange(removing, std::nullopt);
             lock.unlock();
             std::error_code error;
-            std::filesystem::remove_all(folder, error);
+            {
+                std::lock_guard reading(files);
+                std::filesystem::remove_all(folder, error);
+            }
             if (error) log("could not delete the saved map: " + error.message());
             lock.lock();
             usageDirty = true;
@@ -646,6 +652,7 @@ void finish(std::unique_lock<std::mutex>& lock) {
     usageBytes.reset();
     usageDirty = false;
     areaJob.reset();
+    trackedChunks.clear();
 }
 void detach() {
     std::unique_lock lock(mutex);
@@ -660,6 +667,8 @@ bool release(std::filesystem::path const& folder) {
     if (!root || *root != folder) return true;
     finish(lock);
     log("let go of " + folder.string());
+    lock.unlock();
+    std::lock_guard reading(files); // Waits for a snapshot that still reads there.
     return true;
 }
 
@@ -707,6 +716,7 @@ void record(MapLayer layer, ChunkKey chunk, std::array<Column, 256> const& colum
     if (!changed.pixels && !changed.metadata) return;
     r.data = std::move(data);
     r.save.changed(clock);
+    if (tracking) trackedChunks.insert({id, static_cast<int>(chunkIndex(chunk))});
     indexOf(layer).add(id.key);
     if (changed.pixels) invalidate(id);
 }
@@ -764,6 +774,55 @@ std::optional<Column> column(MapLayer layer, int x, int z) {
     if (!(data.colors[i] >> 24)) return std::nullopt;
     return Column{data.colors[i], data.heights[i]};
 }
+void trackRecorded(bool on) {
+    std::lock_guard lock(mutex);
+    tracking = on;
+    if (!on) trackedChunks.clear();
+}
+std::vector<std::pair<MapLayer, ChunkKey>> takeRecorded(unsigned world) {
+    std::lock_guard lock(mutex);
+    std::vector<std::pair<MapLayer, ChunkKey>> out;
+    if (attachedWorld != world) return out;
+    for (auto const& [id, index] : trackedChunks) out.push_back({id.layer, {id.key.x * regionSide + index % 16, id.key.z * regionSide + index / 16}});
+    trackedChunks.clear();
+    return out;
+}
+bool follows(unsigned world) {
+    std::lock_guard lock(mutex);
+    return attachedWorld == world && !finishing;
+}
+std::optional<std::vector<std::pair<MapLayer, RegionKey>>> savedRegions(unsigned world) {
+    std::lock_guard lock(mutex);
+    if (attachedWorld != world || indexing || finishing) return std::nullopt;
+    std::vector<std::pair<MapLayer, RegionKey>> out;
+    for (auto const& [key, index] : explored)
+        for (auto region : index.regions()) out.push_back({{std::get<0>(key), std::get<1>(key), std::get<2>(key)}, region});
+    return out;
+}
+Snapshot snapshot(unsigned world, MapLayer layer, RegionKey key, RegionCodec& codec, std::uint64_t since) {
+    std::lock_guard reading(files);
+    std::filesystem::path path;
+    {
+        std::lock_guard lock(mutex);
+        if (attachedWorld != world || finishing || !layerAllowed(layer)) return {};
+        if (auto found = residents.find({layer, key}); found != residents.end()) {
+            if (!found->second.ready) return {nullptr, true};
+            return {found->second.data};
+        }
+        if (!root || removing) return {};
+        path = regionPath(*root, {layer, key});
+    }
+    if (since) {
+        std::error_code error;
+        auto const written = std::filesystem::last_write_time(path, error);
+        // A minute's room: the file system's clock may not be this one.
+        if (!error && std::chrono::clock_cast<std::chrono::system_clock>(written) + std::chrono::minutes(1)
+                          < std::chrono::sys_time<std::chrono::milliseconds>(std::chrono::milliseconds(since)))
+            return {};
+    }
+    auto read = readRegionFiles(path, key, codec);
+    return {read.data ? std::make_shared<RegionData const>(std::move(*read.data)) : nullptr};
+}
 std::optional<Image> image(MapLayer layer, TileKey tile, std::optional<int> focus) {
     std::lock_guard lock(mutex);
     auto found = images.find({layer, tile, focus ? caveFocusKey(*focus) : noFocus});
@@ -814,6 +873,7 @@ bool clear() {
     unread.clear();
     builtUnread.clear();
     areaJob.reset();
+    trackedChunks.clear();
     removing = root;
     usageBytes = 0;
     wake.notify_one();

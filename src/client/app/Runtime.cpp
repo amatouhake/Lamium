@@ -75,6 +75,7 @@
 #include "features/sharing/SharedLink.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/MapStore.h"
+#include "features/map/SharedMapSession.h"
 #include "features/map/WaypointMarkers.h"
 #include "features/interaction/BreakingRestriction.h"
 #include "features/interaction/PlacementRestriction.h"
@@ -193,6 +194,7 @@ Feature const features[] = {
     {"Shared waypoints, shapes and schematics", started<sharing::start>, sharing::stop},
     {"Waypoints", started<map::waypoints::start>, map::waypoints::stop},
     {"World map store", started<map::store::start>, map::store::stop},
+    {"Shared map", started<map::sharedMap::start>, map::sharedMap::stop},
     {"Waypoint markers", started<map::markers::start>, map::markers::stop},
     {"Schematic ghosts", started<schematic::ghosts::start>, schematic::ghosts::stop},
     {"Schematic pick block", started<schematic::ghosts::startPick>, schematic::ghosts::stopPick},

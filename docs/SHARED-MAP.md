@@ -5,8 +5,9 @@ The recorded map everyone on a server puts together through Lamium's server side
 [mockup](demos/map-sharing.html)). What the player sees and presses is decided in
 [L-508](backlog/L-508.md); this says how it is kept and sent.
 
-**Status: the server side is built and tested without a client (2026-12-30). No client asks for it
-yet**, so there is nothing to see in game.
+**Status: storing, sending and receiving are built (2026-12-30) and tested without the game. Nothing
+turns them on yet**: the switch, its questions and the shared part on the maps come next, so
+there is nothing to see in game.
 
 ## What stands where
 
@@ -32,7 +33,15 @@ yet**, so there is nothing to see in game.
   past that, sharing is refused and what is there stays. Proposed, as for schematic files.
 - A chunk is at most 8 KB packed.
 - 40 messages a second for each player, about 1 MB, beside `requestsPerSecond`
-  (`RequestLimits.h`). How fast a client sends old records is the client's to decide.
+  (`RequestLimits.h`). A client sends its own at 8 a second at most, about 220 KB.
+- A client keeps 64 MB of what others shared, as packed, and lets go of what it wanted longest
+  ago. It keeps nothing on its disk: each visit asks again for what is shown.
+- Of the block states only other players know, a client takes 8,192 until the game closes.
+
+Measured on the maintainer's maps (2026-12-30): a chunk is 120 to 160 bytes with colors alone (110,000
+chunks) and 326 with blocks (6,500 chunks of one world), at most 1,665. A region explored in full is then
+about 83 KB, three times its own file, and 256 MB hold some 3,200 of them. At the speed above, 1,600
+such regions take about ten minutes. Packing takes 0.02 ms a chunk, unpacking 0.004.
 
 ## How it is kept and sent
 
@@ -52,9 +61,40 @@ yet**, so there is nothing to see in game.
   `TakeBack` is asked again until the answer is "done".
 - A region with nothing left keeps its file, for the clients that have it, until the world opens again.
 
+## A chunk's bytes
+
+Format 1 (`SharedChunk.h`): one byte 1, then one zstd frame that says its size, at most 64 KiB
+unpacked. In it, little-endian: u8 palette size less one; u16 count of block states, each as u16 length and the
+game's description of it; the palette's planes (recorded, r, g, b, the state's number from 1 as low and high
+byte, the multiplier's r, g, b); 256 palette indices; the heights as in a region's file, 16 to a row, as low and
+high plane. A chunk too large with its blocks goes with its colors alone.
+
+It comes from another player: it is bounded before anything is allocated, and a state this client
+does not know is taken only when it has the shape of the game's own (`soundState`), since the
+game reads it to find the block's look. A dictionary for the states was tried: 25 % less with one of every state in
+that world, 8 % with a short one, so there is none.
+
+## What a client sends
+
+- While "Share" is on: each chunk whose record changes, once it has rested five seconds with its region's others,
+  and the old record behind it.
+- The choice is kept in `sharing.json` in the world's map folder, with the time up to which the
+  server has everything: after a crash or a visit without the server side the rest is found by the chunks' times.
+  An old record that did not go through in one visit starts over; the server keeps what it has.
+- An area takes every chunk it touches, whole.
+- Turning it off drops what still waits. With "remove", taking back is asked for again on the next
+  visit until the server says it is done.
+- Clearing one's own map does not turn sharing off and takes nothing back.
+- One world's record never goes to another: the store hands it out only for the join it was recorded in.
+
 ## Code
 
 - Both ends: `src/common/SharedMap.h` (messages).
 - Server side: `SharedMap.cpp` (rules and files, no game types), `SharedMapKeeper.cpp`
   (the world's one, its thread, telling the others).
-- Tests: `tests/SharedMapTests.cpp`.
+- Client: `features/sharing/MapExchange.h` (messages, what others shared, pure),
+  `features/map/SharedChunk.h` (a chunk's bytes, pure), `features/map/SharePlan.h` (what goes when, pure),
+  `features/map/SharedMapSession.cpp` (the joined world, its thread; `share`, `stopSharing`, `shareArea` and
+  `want` are for the screens), `MapStore.h` (`snapshot`, `takeRecorded`).
+- Tests: `tests/SharedMapTests.cpp`, `tests/MapExchangeTests.cpp` (two clients and the server side, with
+  answers lost).

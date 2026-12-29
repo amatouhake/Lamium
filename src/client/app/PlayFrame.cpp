@@ -4,6 +4,7 @@
 #include "features/map/DimensionSession.h"
 #include "features/map/Minimap.h"
 #include "features/map/SavedData.h"
+#include "features/map/SharedMapSession.h"
 #include "features/map/WaypointSession.h"
 #include "features/map/WorldMap.h"
 #include "features/schematic/GhostRenderer.h"
@@ -33,6 +34,7 @@ void playFrame(IClientInstance& client) {
     schematic::session::sharedFrame();
     if (auto problem = schematic::session::takeSharedProblem()) ui::showMessageToast(ui::translated(*problem));
     map::record(client, runtime.map);
+    map::sharedMap::frame();
     map::world::toastImageResult();
     // Waypoints off is all of it off: no death point, nothing reached (L-319).
     map::waypoints::frame(runtime.map.waypoints && runtime.map.waypointsDeath, runtime.map.waypointsDeathTemporary,

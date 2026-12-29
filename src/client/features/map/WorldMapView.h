@@ -80,6 +80,11 @@ public:
     }
     bool has(TileKey tile) const { return occupied.contains({tile.lod, tile.x, tile.z}); }
     bool empty() const { return !any; }
+    std::vector<RegionKey> regions() const {
+        std::vector<RegionKey> out;
+        for (auto it = occupied.begin(); it != occupied.end() && std::get<0>(*it) == 0; ++it) out.push_back({std::get<1>(*it), std::get<2>(*it)});
+        return out;
+    }
     // Blocks covered by the known regions: x0, z0 inclusive, x1, z1 exclusive.
     struct Bounds { int x0 = 0, z0 = 0, x1 = 0, z1 = 0; };
     std::optional<Bounds> bounds() const {

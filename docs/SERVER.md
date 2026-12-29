@@ -198,7 +198,7 @@ lagging PC: two Info HUD lines, off at first, and one line in Debug view, "Serve
 
 One list of each for everyone in the world:
 [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md), [SHARED-SHAPES.md](SHARED-SHAPES.md),
-[SHARED-SCHEMATICS.md](SHARED-SCHEMATICS.md). The recorded map, whose client side is not
+[SHARED-SCHEMATICS.md](SHARED-SCHEMATICS.md). The recorded map, whose screens are not
 built yet: [SHARED-MAP.md](SHARED-MAP.md).
 
 ## Open

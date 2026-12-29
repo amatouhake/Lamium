@@ -7,8 +7,10 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
+namespace lamium::map { class RegionCodec; }
 namespace lamium::map::store {
 // The world map's saved regions (BACKLOG L-60 world map). Regions near the
 // followed point stay in memory: the scan records into them and the minimap reads
@@ -39,6 +41,23 @@ bool cached(MapLayer layer, ChunkKey chunk, std::array<Column, 256>& out);
 // A scan with stand-ins waits for this so it cannot mask saved cave columns.
 bool ensureReady(MapLayer layer, ChunkKey chunk);
 std::optional<Column> column(MapLayer layer, int x, int z);
+
+// For sharing the map (SharedMapSession.cpp), each for the join `world` counts
+// alone: one world's record must never go to another. While `on`, the chunks whose
+// record changed are kept until they are taken.
+void trackRecorded(bool on);
+std::vector<std::pair<MapLayer, ChunkKey>> takeRecorded(unsigned world);
+bool follows(unsigned world);
+// Every region saved or recorded; none before the saved folder is listed.
+std::optional<std::vector<std::pair<MapLayer, RegionKey>>> savedRegions(unsigned world);
+// A region as it is recorded now, from its file when it is not in memory: for
+// a thread that may wait. `later`: it is being read, ask again.
+struct Snapshot {
+    std::shared_ptr<RegionData const> data;
+    bool later = false;
+};
+// Nothing either for a file last written before `since` (Unix milliseconds).
+Snapshot snapshot(unsigned world, MapLayer layer, RegionKey key, RegionCodec& codec, std::uint64_t since = 0);
 
 // Images are drawn in the looks of today's resource packs (L-509). The game's
 // thread reads them: the blocks some image needs, at most `limit` of them, and

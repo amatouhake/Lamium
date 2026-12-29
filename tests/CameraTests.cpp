@@ -392,6 +392,8 @@ int main() try {
     sharedSchematicTests();
     extern void sharedMapTests();
     sharedMapTests();
+    extern void mapExchangeTests();
+    mapExchangeTests();
     extern void transferTests();
     transferTests();
     lamium::Settings settings;
