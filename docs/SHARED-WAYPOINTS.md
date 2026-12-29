@@ -68,7 +68,8 @@ server that everyone there sees and may change.
 - The client sends one request at a time and repeats it, since the request
   limit drops silently (`SharedList.h`). The player's own change shows at once
   and goes back, with the reason, when it is refused or never answered. One
-  being shared stays among the player's own until the server has it.
+  being shared stays among the player's own until the server has it. When seeing them is turned off
+  meanwhile, the list says what became of it once it is shown again.
 
 ## Code
 

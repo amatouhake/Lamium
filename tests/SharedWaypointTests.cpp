@@ -188,6 +188,29 @@ void list() {
         p.list.reset();
         check(!p.list.complete() && p.list.items(p.now).empty() && !p.list.busyWith(id(3)), "leaving the world forgets everything");
     }
+    {
+        // Seeing is turned off while two are on their way: the server took one, the other was never sent.
+        Pair p;
+        p.settle();
+        p.list.queue({Act::Add, id(5), at("taken")});
+        p.now += 1s;
+        auto const request = p.list.next(p.now);
+        if (request) p.answer(*request);
+        p.list.queue({Act::Add, id(6), at("waiting")});
+        p.list.restart();
+        check(!p.list.busyWith(id(5)) && p.list.takeEnded().empty(), "nobody knows yet what became of them");
+        p.list.restart();
+        p.settle();
+        auto const ended = p.list.takeEnded();
+        auto const endOf = [&](std::uint64_t which) {
+            auto const found = std::ranges::find_if(ended, [&](auto const& one) { return one.op.id == which; });
+            return found == ended.end() ? std::nullopt : std::optional(found->end);
+        };
+        check(ended.size() == 2 && endOf(id(5)) == End::Done && endOf(id(6)) == End::NoAnswer, "the list says it once it is shown again");
+        p.list.restart();
+        p.settle();
+        check(p.list.takeEnded().empty(), "and only once");
+    }
 }
 
 void together() {

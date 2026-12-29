@@ -73,7 +73,7 @@ void SharedLink<Thing>::frame() {
         {
             std::scoped_lock guard(lock);
             if (works != active) {
-                list.reset();
+                list.restart();
                 active = works;
             }
             if (active && now - lastSent >= List::spacing) request = list.next(now);

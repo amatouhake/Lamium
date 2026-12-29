@@ -44,9 +44,22 @@ public:
         waiting.clear();
         ended.clear();
         asked.reset();
+        unsure.clear();
         listed = false;
         cursor = 0;
         ++changes;
+    }
+    // The server stopped showing the list, or shows it again. What was being added may be there or not:
+    // the list says so once it is here, else one's own would stay on its way for good.
+    void restart() {
+        auto adds = std::move(unsure);
+        auto over = std::move(ended);
+        auto const keep = [&](Op& op) { if (op.act == common::SharedAct::Add) adds.push_back(std::move(op)); };
+        if (asked) for (auto& op : asked->ops) keep(op);
+        for (auto& one : waiting) keep(one.op);
+        reset();
+        unsure = std::move(adds);
+        ended = std::move(over);
     }
     // Rises with every change to what `items` returns.
     std::uint64_t revision() const { return changes; }
@@ -121,6 +134,11 @@ public:
         if (request.ops.empty()) {
             if (!reply.entries.empty()) cursor = reply.entries.back().id;
             listed = !reply.more || reply.entries.empty();
+            if (listed)
+                for (auto& op : std::exchange(unsure, {})) {
+                    bool const there = entries.contains(op.id);
+                    ended.push_back({std::move(op), there ? SharedEnd::Done : SharedEnd::NoAnswer});
+                }
             return;
         }
         for (std::size_t i = 0; i < request.ops.size(); ++i)
@@ -146,6 +164,7 @@ private:
     std::map<std::uint64_t, Item> entries;
     struct Waiting { Op op; Clock::time_point at; }; // At: when it last changed
     std::vector<Waiting> waiting;
+    std::vector<Op> unsure; // Adds of before `restart`
     Clock::duration rest;
     std::optional<Request> asked;
     std::vector<Ended> ended;
