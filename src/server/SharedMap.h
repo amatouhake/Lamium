@@ -6,7 +6,6 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -85,7 +84,8 @@ private:
     struct TakingBack {
         std::uint64_t upTo = 0; // What the player shares later stays.
         std::vector<At> left;
-        bool sharedSince = false;
+        std::map<At, unsigned> unwritten; // Freed, with the version whose file no longer has it
+        std::vector<std::uint64_t> asks;  // The numbers it was asked under
     };
     std::uint64_t const most;
     std::mutex writing; // Taken before `lock`: one file is written at a time, without holding up answers.
@@ -96,9 +96,10 @@ private:
     std::map<std::uint64_t, At> byChange;
     std::map<At, Loaded> loaded;
     std::map<std::string, TakingBack> takingBack; // By the player's id
-    std::set<std::string> tookBack;               // Until that player shares again
+    std::map<std::string, std::vector<std::uint64_t>> tookBack; // The last numbers that are done, by the player's id
+    std::string freedFor;                         // The players' requests take turns.
     std::uint64_t total = 0, lastChange = 0, uses = 0;
-    Clock::time_point noWorkBefore{};
+    Clock::time_point noSaveBefore{}, noFreeBefore{};
     int damaged = 0;
 
     std::filesystem::path pathOf(At const& at) const;
@@ -109,7 +110,8 @@ private:
     void changed(At const& at, Loaded& one, Time now);
     common::MapStatus put(MapRegion::Author const& player, common::MapRequest const& request, Time now);
     void get(common::MapRequest const& request, common::MapReply& reply, Time now);
-    common::MapStatus takeBack(std::string const& player);
+    common::MapStatus takeBack(std::string const& player, std::uint64_t ask);
+    void finishTakingBack();
     void list(std::uint64_t after, common::MapReply& reply) const;
     bool freeOne(Time now);
     bool saveOne(Time now, bool any);

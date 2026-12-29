@@ -81,8 +81,14 @@ void plans() {
     check(!s.due(5) && !s.due(0) && s.due(900), "then what came since");
     s.turnOn(false, 1000);
     check(!s.due(999) && !s.due(0) && s.due(1000), "without it only what is recorded from now on");
-    s.turnOff(true);
-    check(!s.sharing && s.takeBack && map::decodeShareState(map::encode(s)) == s, "what is chosen is kept");
+    check(!s.due(999, true) && s.due(1000, true), "never what was recorded before, however it was recorded");
+    s.turnOn(true, 1000);
+    s.sent = 900;
+    check(s.due(5, true) && s.due(0, true), "one recorded anew in the same colors keeps its time and goes once more");
+    s.turnOff(false, 6);
+    check(!s.takeBack, "what is shared may stay");
+    s.turnOff(true, 7);
+    check(!s.sharing && s.takeBack && s.takeBackAsk == 7 && map::decodeShareState(map::encode(s)) == s, "what is chosen is kept");
     check(map::decodeShareState("") == ShareState{} && map::decodeShareState("{\"sharing\": 1}") == ShareState{}, "a damaged file shares nothing");
     SharePlan plan;
     SharePlan::Clock::time_point now{1h};
@@ -178,7 +184,7 @@ void together() {
         server.run({{"Alex", &alex}, {"Sam", &sam}}, lose ? 60s : 3s);
         check(sam.regions().at(a).chunks.at(0).bytes == "new" && !sam.takeChanged().empty(), "a change shows without being asked for");
         alex.put(a, own(256, server.now.unixMilliseconds + 1000), 1);
-        alex.takeBack();
+        alex.takeBack(5);
         server.run({{"Alex", &alex}, {"Sam", &sam}}, lose ? 120s : 5s);
         check(alex.takeTookBack() && !alex.takeTookBack() && !alex.isTakingBack() && alex.waitingPuts() == 0 && sam.regions().at(a).chunks.empty(),
               "what is taken back goes from everyone, and what waited is not sent");
@@ -224,9 +230,58 @@ void limits() {
     MapExchange quiet;
     quiet.put(a, own(1, 5), 1);
     check(!quiet.next(server.now, false) && quiet.next(server.now, true), "who may not share sends nothing");
-    quiet.takeBack();
+    quiet.takeBack(5);
     server.run({{"Quiet", &quiet}}, 10s);
     check(quiet.takeTookBack() && quiet.waitingPuts() == 0, "one lost on its way is not sent again after taking back");
+}
+// What the network does to answers, by hand.
+void late() {
+    MapRegionAt const a{0, MapRegionAt::noBand, 0, 0}, b{0, MapRegionAt::noBand, 1, 0};
+    Server server;
+    MapExchange alex, sam(5000);
+    alex.put(a, own(10, 5), 1);
+    alex.put(b, own(10, 5), 1);
+    sam.watch();
+    sam.want({a});
+    server.run({{"Alex", &alex}, {"Sam", &sam}}, 3s);
+    auto newer = own(1, server.now.unixMilliseconds);
+    newer[0].bytes = "new";
+    alex.put(a, newer, 1);
+    server.run({{"Alex", &alex}}, 1s);
+    auto news = server.map.news(0);
+    news.more = false;
+    sam.accept(news, server.now);
+    auto const pass = [&] { server.now.steady += 50ms; };
+    auto const answer = [&](common::MapRequest const& request) { return server.map.answer({"Sam", "Sam"}, request, true, server.time()); };
+    pass();
+    auto const change = sam.next(server.now, true);
+    check(change && change->region == a && change->after != 0, "only what is new is asked for");
+    if (!change) return;
+    auto const held = answer(*change);
+    sam.want({b});
+    pass();
+    if (auto const other = sam.next(server.now, true)) sam.accept(answer(*other), server.now);
+    check(sam.regions().at(a).chunks.empty(), "meanwhile the region is let go of");
+    sam.accept(held, server.now);
+    check(sam.regions().at(a).chunks.empty() && sam.regions().at(a).have == 0, "then its news alone are not taken for all of it");
+    sam.want({a});
+    server.run({{"Sam", &sam}}, 3s);
+    check(sam.regions().at(a).chunks.size() == 10, "and it comes whole again");
+
+    MapExchange refused;
+    refused.put(a, own(1, 5), 1);
+    if (auto const request = refused.next(server.now, true))
+        refused.accept(server.map.answer({"R", "R"}, *request, false, server.time()), server.now);
+    check(refused.waitingPuts() == 1 && !refused.full(server.now.steady), "refused is not full");
+
+    MapExchange twice;
+    twice.takeBack(1);
+    auto const first = twice.next(server.now, true);
+    twice.takeBack(2);
+    if (first) twice.accept({first->id, common::MapAsk::TakeBack, common::MapStatus::Done, false, {}, {}, 0, {}, {}}, server.now);
+    pass();
+    auto const second = twice.next(server.now, true);
+    check(first && first->after == 1 && twice.isTakingBack() && second && second->after == 2, "an older wish's end is not the newer one's");
 }
 void views() {
     map::RegionData own;
@@ -274,6 +329,7 @@ void mapExchangeTests() {
     plans();
     together();
     limits();
+    late();
     views();
     boxes();
 }

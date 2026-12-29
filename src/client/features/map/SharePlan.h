@@ -25,6 +25,7 @@ inline RegionKey keyOf(common::MapRegionAt const& at) { return {at.x, at.z}; }
 struct ShareState {
     bool sharing = false;
     bool takeBack = false;  // Asked for, and the server has not said yet that it is done
+    std::uint64_t takeBackAsk = 0; // The number that wish goes under
     std::uint64_t from = 0; // Chunks recorded before are not shared
     std::uint64_t sent = 0; // The server has everything recorded before
     bool operator==(ShareState const&) const = default;
@@ -34,16 +35,22 @@ struct ShareState {
         from = before ? 0 : now;
         sent = 0;
     }
-    void turnOff(bool remove) {
+    void turnOff(bool remove, std::uint64_t ask) {
         sharing = false;
-        takeBack = takeBack || remove;
+        if (!remove) return;
+        takeBack = true;
+        takeBackAsk = ask;
     }
     // Whether an old record still has to go. Not known when: only with everything, the first time.
-    bool due(std::uint64_t recorded) const { return recorded ? recorded >= std::max(from, sent) : from == 0 && sent == 0; }
+    // `current`: recorded the way this build does. That may be newer than its time, which stays while the
+    // colors do, so it goes once more; the server keeps what it has when nothing is new.
+    bool due(std::uint64_t recorded, bool current = false) const {
+        return (recorded ? recorded >= from : from == 0) && (current || (recorded ? recorded >= sent : sent == 0));
+    }
 };
 inline constexpr std::string_view shareStateFile = "sharing.json"; // In the world's map folder
 inline std::string encode(ShareState const& state) {
-    return nlohmann::ordered_json{{"version", 1}, {"sharing", state.sharing}, {"takeBack", state.takeBack},
+    return nlohmann::ordered_json{{"version", 1}, {"sharing", state.sharing}, {"takeBack", state.takeBack}, {"takeBackAsk", state.takeBackAsk},
                                   {"from", state.from}, {"sent", state.sent}}.dump(4);
 }
 // Not sharing when it cannot be read: nobody shares without having chosen it.
@@ -53,6 +60,7 @@ inline ShareState decodeShareState(std::string_view text) {
         ShareState state;
         state.sharing = data.at("sharing").get<bool>();
         state.takeBack = data.value("takeBack", false);
+        state.takeBackAsk = data.value("takeBackAsk", std::uint64_t(0));
         state.from = data.at("from").get<std::uint64_t>();
         state.sent = data.value("sent", std::uint64_t(0));
         return state;

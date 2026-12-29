@@ -4,12 +4,14 @@
 #include "common/AtomicFile.h"
 #include "common/Packets.h"
 #include "features/information/ServerLink.h"
+#include "features/map/MapColors.h"
 #include "features/map/MapStore.h"
 #include "features/map/SharedChunk.h"
 #include "features/map/SharePlan.h"
 #include "features/map/SharedView.h"
 #include "features/map/WaypointSession.h"
 #include "features/sharing/MapExchange.h"
+#include "features/sharing/SharedLink.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
 #include <atomic>
@@ -40,7 +42,7 @@ std::optional<SharePlan::Work> packing; // By the worker, now
 MapExchange exchange;
 SharePlan plan;
 ShareState state;
-unsigned world = 0;
+unsigned world = 0, joins = 0;
 std::optional<unsigned> epoch; // The store's, once it follows this world
 unsigned generation = 0; // Work begun before it changed is dropped.
 std::optional<std::filesystem::path> file;
@@ -70,7 +72,7 @@ std::vector<MapExchange::OwnChunk> pack(SharePlan::Work const& work, ShareState 
     std::array<Column, 256> columns{};
     for (int i = 0; i < 256; ++i) {
         auto const& stamp = data.chunks[static_cast<size_t>(i)];
-        if (work.old ? !due.due(stamp.time) : !work.chunks[static_cast<size_t>(i)]) continue;
+        if (work.old ? !due.due(stamp.time, stamp.revision >= columnRevision) : !work.chunks[static_cast<size_t>(i)]) continue;
         if (!copyChunk(data, {region.x * regionSide + i % 16, region.z * regionSide + i / 16}, columns)) continue;
         if (auto bytes = codec.pack(columns)) out.push_back({static_cast<std::uint8_t>(i), stamp.time, stamp.revision, std::move(*bytes)});
     }
@@ -164,10 +166,22 @@ bool follow() {
         return false;
     }
     if (place.world != world) {
+        // Other data merged into this world's: what the player chose stands, and while the map's folder is
+        // away nothing can be read. Its chunks bring their own times, older than `sent`.
+        bool const merged = world && place.joins == joins;
+        if (merged && file.has_value() != place.mapFolder.has_value()) {
+            state.sent = 0;
+            unsaved = true;
+        }
+        auto const chosen = state;
         forget();
         world = place.world;
+        joins = place.joins;
         epoch.reset();
-        if (place.mapFolder) {
+        if (merged) {
+            state = chosen;
+            unsaved = state != ShareState{};
+        } else if (place.mapFolder) {
             std::ifstream in(*place.mapFolder / shareStateFile, std::ios::binary);
             if (in) state = decodeShareState(std::string{std::istreambuf_iterator<char>(in), {}});
         }
@@ -183,6 +197,7 @@ bool follow() {
     } else if (current != *epoch) {
         epoch = current;
         state.sent = 0;
+        unsaved = unsaved || state != ShareState{};
         retell = true;
         ++generation;
         plan.clear();
@@ -277,7 +292,7 @@ void frame() {
                 // What was on its way is looked for again in the record.
                 dropWork();
                 active = works;
-                if (active && state.takeBack) exchange.takeBack();
+                if (active && state.takeBack) exchange.takeBack(state.takeBackAsk);
             }
             auto const at = now(); // Before the chunks are taken: what comes later is newer.
             bool const begins = active && may && state.sharing && !sending;
@@ -346,13 +361,13 @@ void share(bool before) {
 void stopSharing(bool remove) {
     std::scoped_lock guard(mutex);
     if (!world) return;
-    state.turnOff(remove);
+    state.turnOff(remove, sharing::newId());
     // What waits is not sent any more; what is on its way arrives, or goes with the rest.
     ++generation;
     plan.clear();
     relist = false;
     exchange.dropWaiting();
-    if (remove && active) exchange.takeBack();
+    if (remove && active) exchange.takeBack(state.takeBackAsk);
     unsaved = true;
     save();
 }

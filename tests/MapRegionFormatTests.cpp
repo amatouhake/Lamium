@@ -542,6 +542,23 @@ void migration(RegionCodec& codec) {
     check(!unstarted.create(), "without a base folder the world stays in memory");
     sessions.discard();
 }
+void clearing() {
+    auto const folder = std::filesystem::temp_directory_path() / "lamium-clear-map-test";
+    std::filesystem::remove_all(folder);
+    auto const fill = [&] {
+        std::filesystem::create_directories(folder / "overworld");
+        std::ofstream(folder / "overworld" / "r.0.0.lm2") << "x";
+        std::ofstream(folder / "dimensions.json") << "x";
+    };
+    fill();
+    std::ofstream(folder / "sharing.json") << "mine";
+    check(!deleteSavedMap(folder, "sharing.json") && std::filesystem::exists(folder / "sharing.json") && !std::filesystem::exists(folder / "overworld")
+              && !std::filesystem::exists(folder / "dimensions.json"),
+          "clearing the map leaves what was chosen about sharing");
+    std::filesystem::remove(folder / "sharing.json");
+    fill();
+    check(!deleteSavedMap(folder, "sharing.json") && !std::filesystem::exists(folder) && !deleteSavedMap(folder, "sharing.json"), "without it the folder goes whole");
+}
 }
 void mapRegionFormatTests() {
     RegionCodec codec;
@@ -550,4 +567,5 @@ void mapRegionFormatTests() {
     blocks(codec);
     revisions();
     migration(codec);
+    clearing();
 }

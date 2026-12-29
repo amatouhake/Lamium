@@ -42,7 +42,8 @@ inline MapRegionAt takeRegion(WireReader& in) {
 
 // Put: chunks of one region. List: the regions changed after `after`, and from
 // then on news of others. Get: a region's chunks changed after `after`.
-// TakeBack: everything this player shared goes; asked again until it is done.
+// TakeBack: everything this player shared goes; asked again until it is done, always with the number the
+// player's client gave it, so that asking once more is not taken for a new wish.
 enum class MapAsk : std::uint8_t { Put, List, Get, TakeBack, Count };
 struct MapChunk {
     std::uint8_t index = 0;         // z * 16 + x
@@ -55,7 +56,7 @@ struct MapRequest {
     std::uint32_t id = 0; // Never 0
     MapAsk ask = MapAsk::List;
     MapRegionAt region;           // Put and Get
-    std::uint64_t after = 0;      // List and Get
+    std::uint64_t after = 0;      // List and Get; a TakeBack's number
     std::vector<MapChunk> chunks; // Put: by index, at least one
     bool operator==(MapRequest const&) const = default;
 };
@@ -64,7 +65,7 @@ inline std::string encode(MapRequest const& request) {
     out.number(request.id);
     out.number(static_cast<std::uint8_t>(request.ask));
     if (request.ask == MapAsk::Put || request.ask == MapAsk::Get) putRegion(out, request.region);
-    if (request.ask == MapAsk::List || request.ask == MapAsk::Get) out.number(request.after);
+    if (request.ask != MapAsk::Put) out.number(request.after);
     if (request.ask == MapAsk::Put) {
         out.number(static_cast<std::uint16_t>(request.chunks.size()));
         for (auto const& chunk : request.chunks) {
@@ -84,7 +85,7 @@ inline std::optional<MapRequest> decodeMapRequest(std::string_view bytes) {
     if (!in.ok() || request.id == 0 || ask >= static_cast<std::uint8_t>(MapAsk::Count)) return std::nullopt;
     request.ask = static_cast<MapAsk>(ask);
     if (request.ask == MapAsk::Put || request.ask == MapAsk::Get) request.region = takeRegion(in);
-    if (request.ask == MapAsk::List || request.ask == MapAsk::Get) request.after = in.number<std::uint64_t>();
+    if (request.ask != MapAsk::Put) request.after = in.number<std::uint64_t>();
     if (!in.ok() || !sound(request.region)) return std::nullopt;
     if (request.ask == MapAsk::Put) {
         std::size_t const count = in.number<std::uint16_t>();

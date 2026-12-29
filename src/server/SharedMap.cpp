@@ -10,7 +10,7 @@
 namespace lamium::server {
 namespace {
 constexpr std::string_view magic = "LSM1", ending = ".lsm";
-constexpr std::size_t maxAuthorId = 64;
+constexpr std::size_t maxAuthorId = 64, asksRemembered = 16;
 constexpr std::size_t chunkHead = 1 + 8 + 8 + 2 + 2 + 2; // In a file, beside its bytes
 // `0` is a dimension's surface, `0y-4` a cave layer, `-3.12.lsm` a region in it.
 std::string layerName(common::MapRegionAt const& at) {
@@ -166,9 +166,10 @@ void SharedMap::open(std::filesystem::path const& where) {
     loaded.clear();
     takingBack.clear();
     tookBack.clear();
+    freedFor.clear();
     total = sum;
     lastChange = byChange.empty() ? 0 : byChange.rbegin()->first;
-    noWorkBefore = {};
+    noSaveBefore = noFreeBefore = {};
     damaged += bad;
     opened = true;
 }
@@ -269,7 +270,7 @@ common::MapReply SharedMap::answer(MapRegion::Author const& player, common::MapR
     case common::MapAsk::Put: reply.status = mayPut ? put(player, request, now) : common::MapStatus::Refused; break;
     case common::MapAsk::List: list(request.after, reply); break;
     case common::MapAsk::Get: get(request, reply, now); break;
-    case common::MapAsk::TakeBack: reply.status = takeBack(player.id); break; // Also of who may no longer share
+    case common::MapAsk::TakeBack: reply.status = takeBack(player.id, request.after); break; // Also of who may no longer share
     default: reply.status = common::MapStatus::Refused;
     }
     return reply;
@@ -322,8 +323,6 @@ common::MapStatus SharedMap::put(MapRegion::Author const& player, common::MapReq
         region.chunks[chunk->index] = {region.latest = nextChange(now), recorded, chunk->revision,
                                        static_cast<std::uint16_t>(author - region.authors.begin()), chunk->bytes};
     changed(request.region, one, now);
-    tookBack.erase(player.id);
-    if (auto const job = takingBack.find(player.id); job != takingBack.end()) job->second.sharedSince = true;
     return common::MapStatus::Done;
 }
 void SharedMap::get(common::MapRequest const& request, common::MapReply& reply, Time now) {
@@ -364,18 +363,46 @@ void SharedMap::get(common::MapRequest const& request, common::MapReply& reply, 
                                 chunk.revision, static_cast<std::uint8_t>(by), chunk.bytes});
     }
 }
-common::MapStatus SharedMap::takeBack(std::string const& player) {
-    if (takingBack.contains(player)) return common::MapStatus::Working;
-    if (tookBack.contains(player)) return common::MapStatus::Done;
-    TakingBack job{lastChange, {}};
-    for (auto const& [at, entry] : known) job.left.push_back(at);
-    if (job.left.empty()) return common::MapStatus::Done;
-    takingBack.emplace(player, std::move(job));
+common::MapStatus SharedMap::takeBack(std::string const& player, std::uint64_t ask) {
+    auto const remember = [](std::vector<std::uint64_t>& asks, std::uint64_t one) {
+        if (asks.size() >= asksRemembered) asks.erase(asks.begin());
+        asks.push_back(one);
+    };
+    auto const has = [ask](std::vector<std::uint64_t> const& asks) { return std::ranges::find(asks, ask) != asks.end(); };
+    if (auto const done = tookBack.find(player); done != tookBack.end() && has(done->second)) return common::MapStatus::Done;
+    auto job = takingBack.find(player);
+    if (job != takingBack.end() && has(job->second.asks)) return common::MapStatus::Working;
+    if (known.empty()) {
+        remember(tookBack[player], ask);
+        return common::MapStatus::Done;
+    }
+    // Asked anew meanwhile, from another device say: also what was shared until now.
+    if (job == takingBack.end()) job = takingBack.emplace(player, TakingBack{}).first;
+    job->second.upTo = lastChange;
+    job->second.left.clear();
+    for (auto const& [at, entry] : known) job->second.left.push_back(at);
+    remember(job->second.asks, ask);
     return common::MapStatus::Working;
 }
+// Done only once the files say so: after a crash the land would be back, and nobody would ask again.
+void SharedMap::finishTakingBack() {
+    std::erase_if(takingBack, [&](auto& one) {
+        auto& [player, job] = one;
+        if (!job.left.empty() || !job.unwritten.empty()) return false;
+        auto& done = tookBack[player];
+        done.insert(done.end(), job.asks.begin(), job.asks.end());
+        if (done.size() > asksRemembered) done.erase(done.begin(), done.end() - asksRemembered);
+        return true;
+    });
+}
 bool SharedMap::freeOne(Time now) {
-    if (takingBack.empty() || unsaved() >= manyUnsaved) return false;
-    auto const job = takingBack.begin();
+    if (unsaved() >= manyUnsaved) return false;
+    // In turns: a file that cannot be read holds up nobody else's.
+    auto const due = [](auto const& one) { return !one.second.left.empty(); };
+    auto job = std::find_if(takingBack.upper_bound(freedFor), takingBack.end(), due);
+    if (job == takingBack.end()) job = std::find_if(takingBack.begin(), takingBack.end(), due);
+    if (job == takingBack.end()) return false;
+    freedFor = job->first;
     auto const at = job->second.left.back();
     if (known.contains(at)) {
         // One that cannot be read is tried again after the others.
@@ -391,12 +418,11 @@ bool SharedMap::freeOne(Time now) {
             any = true;
         }
         if (any) changed(at, one, now);
+        // Also without any: the file may still have one that somebody else's has replaced here.
+        if (one.unsaved()) job->second.unwritten[at] = one.version;
     }
     job->second.left.pop_back();
-    if (job->second.left.empty()) {
-        if (!job->second.sharedSince) tookBack.insert(job->first);
-        takingBack.erase(job);
-    }
+    finishTakingBack();
     return true;
 }
 bool SharedMap::saveOne(Time now, bool any) {
@@ -407,12 +433,16 @@ bool SharedMap::saveOne(Time now, bool any) {
     {
         std::scoped_lock guard(lock);
         if (!opened) return false;
+        // At once when many wait, when a player's taking back waits for it, or with `any`.
+        bool const all = any || unsaved() >= manyUnsaved;
         auto due = loaded.end();
-        for (auto it = loaded.begin(); it != loaded.end(); ++it)
-            if (it->second.unsaved() && (due == loaded.end() || it->second.changedAt < due->second.changedAt)) due = it;
+        for (auto it = loaded.begin(); it != loaded.end(); ++it) {
+            auto const& one = it->second;
+            if (!one.unsaved() || (due != loaded.end() && one.changedAt >= due->second.changedAt)) continue;
+            if (all || now.steady - one.changedAt >= restBeforeSave
+                || std::ranges::any_of(takingBack, [&](auto const& job) { return job.second.unwritten.contains(it->first); })) due = it;
+        }
         if (due == loaded.end()) return false;
-        // Soon while a player takes back or many wait; `any`: now.
-        if (!any && takingBack.empty() && now.steady - due->second.changedAt < restBeforeSave && unsaved() < manyUnsaved) return false;
         at = due->first;
         path = pathOf(at);
         version = due->second.version;
@@ -424,6 +454,10 @@ bool SharedMap::saveOne(Time now, bool any) {
         auto& one = loaded.at(at);
         if (done) one.saved = version;
         one.changedAt = now.steady;
+        if (!done) return;
+        for (auto& [player, job] : takingBack)
+            if (auto const freed = job.unwritten.find(at); freed != job.unwritten.end() && freed->second <= version) job.unwritten.erase(freed);
+        finishTakingBack();
     };
     try { writeFileReplacing(path, bytes, "the shared map"); }
     catch (...) {
@@ -435,18 +469,33 @@ bool SharedMap::saveOne(Time now, bool any) {
 }
 bool SharedMap::work(Time now) {
     std::scoped_lock whole(writing);
-    try {
-        {
-            std::scoped_lock guard(lock);
-            if (!opened || now.steady < noWorkBefore) return false;
-            if (freeOne(now)) return true;
-        }
-        return saveOne(now, false);
-    } catch (...) {
+    // What fails rests for a while, and does not hold up the other.
+    std::exception_ptr problem;
+    bool saves = false;
+    {
         std::scoped_lock guard(lock);
-        noWorkBefore = now.steady + waitAfterFailure;
-        throw;
+        if (!opened) return false;
+        if (now.steady >= noFreeBefore) {
+            try {
+                if (freeOne(now)) return true;
+            } catch (...) {
+                noFreeBefore = now.steady + waitAfterFailure;
+                problem = std::current_exception();
+            }
+        }
+        saves = now.steady >= noSaveBefore;
     }
+    bool saved = false;
+    if (saves) {
+        try { saved = saveOne(now, false); }
+        catch (...) {
+            std::scoped_lock guard(lock);
+            noSaveBefore = now.steady + waitAfterFailure;
+            throw;
+        }
+    }
+    if (problem) std::rethrow_exception(problem);
+    return saved;
 }
 void SharedMap::saveAll(Time now) {
     std::scoped_lock whole(writing);

@@ -42,7 +42,7 @@ void wire() {
     auto const request = put(cave, {{3, 60, 6, "abc"}, {255, common::unknownAge, 0, std::string(common::maxMapChunk, '\x80')}});
     check(common::decodeMapRequest(common::encode(request)) == request, "map chunks survive the wire, the largest too");
     for (auto const what : {MapAsk::List, MapAsk::Get, MapAsk::TakeBack}) {
-        auto const other = ask(what, what == MapAsk::Get ? nether : MapRegionAt{}, what == MapAsk::TakeBack ? 0 : 77);
+        auto const other = ask(what, what == MapAsk::Get ? nether : MapRegionAt{}, 77);
         check(common::decodeMapRequest(common::encode(other)) == other, "each question survives the wire");
     }
     auto const refused = [](MapRequest const& bad) { return !common::decodeMapRequest(common::encode(bad)); };
@@ -156,7 +156,7 @@ void takingBack() {
     map.answer(sam, put(home, {{3, 10, 6, "c"}}), true, w.now);
     map.answer(alex, put(cave, {{1, 10, 6, "d"}}), true, w.now);
     auto const seen = map.answer(sam, ask(MapAsk::Get, home), true, w.now).latest;
-    check(map.answer(alex, ask(MapAsk::TakeBack), false, w.now).status == MapStatus::Working, "taking back is allowed to who may no longer share");
+    check(map.answer(alex, ask(MapAsk::TakeBack, {}, 1), false, w.now).status == MapStatus::Working, "taking back is allowed to who may no longer share");
     map.answer(alex, put(nether, {{1, 10, 6, "later"}}), true, w.now);
     while (map.work(w.now)) {}
     check(bodies(map.answer(sam, ask(MapAsk::Get, home), true, w.now)) == std::vector<std::string>{"c"}
@@ -164,9 +164,10 @@ void takingBack() {
           "what a player takes back goes everywhere, the others' stays");
     check(bodies(map.answer(sam, ask(MapAsk::Get, home, seen), true, w.now)) == std::vector<std::string>{"", ""}, "who had it is told that it is gone");
     check(bodies(map.answer(sam, ask(MapAsk::Get, nether), true, w.now)) == std::vector<std::string>{"later"}, "what is shared after that stays");
-    check(map.answer(alex, ask(MapAsk::TakeBack), true, w.now).status == MapStatus::Working, "and can be taken back in turn");
+    check(map.answer(alex, ask(MapAsk::TakeBack, {}, 1), true, w.now).status == MapStatus::Done && !map.work(w.now), "also when the same is asked once more");
+    check(map.answer(alex, ask(MapAsk::TakeBack, {}, 2), true, w.now).status == MapStatus::Working, "and can be taken back in turn");
     while (map.work(w.now)) {}
-    check(map.answer(alex, ask(MapAsk::TakeBack), true, w.now).status == MapStatus::Done, "asked again once done, it says so");
+    check(map.answer(alex, ask(MapAsk::TakeBack, {}, 2), true, w.now).status == MapStatus::Done, "asked again once done, it says so");
     map.saveAll(w.now);
     std::ifstream in(w.folder / "0" / "-1.2.lsm", std::ios::binary);
     std::string const bytes{std::istreambuf_iterator<char>(in), {}};
@@ -178,6 +179,73 @@ void takingBack() {
     check(map.answer(sam, put(home, {{1, 5000, 1, "back"}}), true, w.now).status == MapStatus::Done
               && map.answer(sam, ask(MapAsk::Get, home), true, w.now).chunks.size() == 2,
           "an older record may fill the place again");
+}
+void takingBackSafely() {
+    auto const wish = [](std::uint64_t number) { return ask(MapAsk::TakeBack, {}, number); };
+    World w;
+    {
+        SharedMap map;
+        map.open(w.folder);
+        for (int i = 0; i < 3; ++i) map.answer(alex, put({0, MapRegionAt::noBand, i, 0}, {{1, 10, 6, "a"}}), true, w.now);
+        map.answer(sam, put(home, {{1, 10, 6, "s"}}), true, w.now);
+        map.saveAll(w.now);
+        // Somebody else's newer record replaces one that is still in the file.
+        map.answer(sam, put({0, MapRegionAt::noBand, 0, 0}, {{1, 1, 6, "newer"}}), true, w.now);
+        map.answer(alex, wish(1), true, w.now);
+        int steps = 0;
+        while (map.answer(alex, wish(1), true, w.now).status == MapStatus::Working && ++steps < 50) map.work(w.now);
+        check(steps > 3 && steps < 50, "taking back comes to its end");
+        map.close(); // As in a crash: nothing more is written.
+    }
+    {
+        SharedMap map;
+        map.open(w.folder);
+        bool gone = true;
+        for (int i = 0; i < 3; ++i)
+            for (auto const& chunk : map.answer(sam, ask(MapAsk::Get, {0, MapRegionAt::noBand, i, 0}), true, w.now).chunks) gone = gone && chunk.bytes != "a";
+        check(gone, "once it is said to be done, a crash does not bring the land back");
+        // Another device shares, and takes back, while the first one's wish is under way.
+        map.answer(alex, put(cave, {{1, 10, 6, "one"}}), true, w.now);
+        map.answer(alex, wish(2), true, w.now);
+        map.answer(alex, put(nether, {{1, 10, 6, "two"}}), true, w.now);
+        check(map.answer(alex, wish(3), true, w.now).status == MapStatus::Working, "a new wish is no old one");
+        while (map.work(w.now)) {}
+        check(map.answer(alex, wish(2), true, w.now).status == MapStatus::Done && map.answer(alex, wish(3), true, w.now).status == MapStatus::Done
+                  && map.answer(sam, ask(MapAsk::Get, nether), true, w.now).chunks.empty(),
+              "both end, and what was shared before the second goes too");
+    }
+    // A file that cannot be read.
+    World other;
+    SharedMap map;
+    map.open(other.folder);
+    map.answer(alex, put(home, {{1, 10, 6, "a"}}), true, other.now);
+    map.answer(sam, put(cave, {{1, 10, 6, "s"}}), true, other.now);
+    map.saveAll(other.now);
+    map.close();
+    map.open(other.folder);
+    auto const file = other.folder / "0" / "-1.2.lsm";
+    auto const aside = other.folder / "kept";
+    std::filesystem::rename(file, aside);
+    std::filesystem::create_directory(file);
+    map.answer(alex, wish(4), true, other.now);
+    map.answer(sam, wish(5), true, other.now);
+    map.answer(sam, put(nether, {{1, 10, 6, "n"}}), true, other.now);
+    int failures = 0;
+    auto const pass = [&](int seconds) {
+        for (int i = 0; i < seconds; ++i) {
+            other.pass(1s);
+            try { while (map.work(other.now)) {} } catch (std::exception const&) { ++failures; }
+        }
+    };
+    pass(60);
+    check(failures >= 2 && failures <= 8 && std::filesystem::exists(other.folder / "1y3" / "0.0.lsm"), "a file that cannot be read does not hold up the saving");
+    check(map.answer(alex, wish(4), true, other.now).status == MapStatus::Working && map.answer(sam, ask(MapAsk::Get, cave), true, other.now).chunks.empty(),
+          "nor what another player takes back, and is itself not said to be done");
+    std::filesystem::remove(file);
+    std::filesystem::rename(aside, file);
+    pass(30);
+    check(map.answer(alex, wish(4), true, other.now).status == MapStatus::Done && map.answer(sam, wish(5), true, other.now).status == MapStatus::Done,
+          "until it can be read again");
 }
 void bounds() {
     World w;
@@ -220,6 +288,7 @@ void sharedMapTests() {
     pages();
     files();
     takingBack();
+    takingBackSafely();
     bounds();
     unwritable();
 }

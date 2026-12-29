@@ -78,6 +78,7 @@ struct Place {
     // The stores and ender chest counted for the plan, same rules; for a server its own file, never
     // one shared by every server.
     std::optional<std::filesystem::path> placesFile;
+    unsigned joins = 0; // Unlike `world` it stays when other data is merged into this world's.
 };
 Place place();
 }

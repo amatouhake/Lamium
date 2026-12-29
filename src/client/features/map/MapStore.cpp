@@ -5,6 +5,7 @@
 #include "features/map/MapSessionFiles.h"
 #include "features/map/SharedChunk.h"
 #include "features/map/SharedMapSession.h"
+#include "features/map/SharePlan.h"
 #include "app/Runtime.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
@@ -430,7 +431,7 @@ std::uint64_t folderSize(std::filesystem::path const& folder) {
     std::error_code error;
     for (auto it = std::filesystem::recursive_directory_iterator(folder, error);
          !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
-        if (it->is_regular_file(error)) total += it->file_size(error);
+        if (it->is_regular_file(error) && it->path().filename() != shareStateFile) total += it->file_size(error);
     return total;
 }
 void run() {
@@ -461,7 +462,7 @@ void run() {
             std::error_code error;
             {
                 std::lock_guard reading(files);
-                std::filesystem::remove_all(folder, error);
+                error = deleteSavedMap(folder, shareStateFile); // What the player chose about sharing stays.
             }
             if (error) log("could not delete the saved map: " + error.message());
             lock.lock();
@@ -846,14 +847,16 @@ std::optional<std::vector<std::pair<MapLayer, RegionKey>>> savedRegions(unsigned
 Snapshot snapshot(unsigned world, MapLayer layer, RegionKey key, RegionCodec& codec, std::uint64_t since) {
     std::lock_guard reading(files);
     std::filesystem::path path;
+    std::shared_ptr<RegionData const> here;
     {
         std::lock_guard lock(mutex);
         if (attachedWorld != world || finishing || !layerAllowed(layer)) return {};
         if (auto found = residents.find({layer, key}); found != residents.end()) {
             if (!found->second.ready) return {nullptr, true};
-            return {found->second.data};
+            if (!since || !root || found->second.save.dirty) return {found->second.data};
+            here = found->second.data; // As in its file
         }
-        if (!root || removing) return {};
+        if (!here && (!root || removing)) return {};
         path = regionPath(*root, {layer, key});
     }
     if (since) {
@@ -864,6 +867,7 @@ Snapshot snapshot(unsigned world, MapLayer layer, RegionKey key, RegionCodec& co
                           < std::chrono::sys_time<std::chrono::milliseconds>(std::chrono::milliseconds(since)))
             return {};
     }
+    if (here) return {here};
     auto read = readRegionFiles(path, key, codec);
     return {read.data ? std::make_shared<RegionData const>(std::move(*read.data)) : nullptr};
 }

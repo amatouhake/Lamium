@@ -98,6 +98,22 @@ inline void writeRegionFiles(std::filesystem::path const& path, RegionKey key, R
     writeFileReplacing(path, encodeRegion2(data, key, codec), "map region");
     deleteAbsorbedLegacy(path, data.oldFile);
 }
+// Deletes a saved map, but not the file named `keep` in its folder: that is no part of the record.
+inline std::error_code deleteSavedMap(std::filesystem::path const& folder, std::string_view keep) {
+    std::error_code error, first;
+    if (!std::filesystem::exists(folder / keep, error)) {
+        std::filesystem::remove_all(folder, first);
+        return first;
+    }
+    std::vector<std::filesystem::path> gone;
+    for (auto it = std::filesystem::directory_iterator(folder, first); !first && it != std::filesystem::directory_iterator(); it.increment(first))
+        if (it->path().filename() != keep) gone.push_back(it->path());
+    for (auto const& path : gone) {
+        std::filesystem::remove_all(path, error);
+        if (error && !first) first = error;
+    }
+    return first;
+}
 inline bool idleRegionEligible(bool resident, bool hasLegacy, RegionStatus status) {
     return !resident && hasLegacy && status != RegionStatus::Refused;
 }

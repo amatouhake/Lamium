@@ -269,7 +269,9 @@ void attach() {
     pendingDeath.reset();
     deathWatch.reset();
     arrivalWatch.reset();
+    unsigned const joins = joined.joins + 1;
     joined = {joined.world + 1, true, std::nullopt};
+    joined.joins = joins;
     try { joined.mapFolder = resolve(identity, "map", mapFolder, false); }
     catch (std::exception const& error) { log(std::string("no folder for the world map: ") + error.what()); }
     try { joined.schematicFile = resolve(identity, "schematics.json", schematicFolder, true); }

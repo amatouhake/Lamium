@@ -86,10 +86,12 @@ public:
         std::erase_if(puts, [](Batch const& batch) { return !batch.request; });
         for (auto& batch : puts) batch.dropped = true;
     }
-    bool full(Clock::time_point now) const { return now < noPutsBefore && refusedPuts; }
+    bool full(Clock::time_point now) const { return now < noPutsBefore && fullPuts; }
     // Everything this player shared goes; what still waits to be sent is not. `tookBack` says once when it is done.
-    void takeBack() {
+    // `ask`: the wish's own number, the same however often it is asked.
+    void takeBack(std::uint64_t ask) {
         dropWaiting();
+        takeBackAsk = ask;
         takingBack = true;
         askBackAt = {};
     }
@@ -106,7 +108,7 @@ public:
         if (sent.size() >= mostOnTheirWay || now.steady - lastSent < spacing) return {};
         if (takingBack && !asked(common::MapAsk::TakeBack) && now.steady >= askBackAt
             && std::ranges::none_of(puts, [](Batch const& batch) { return batch.request != 0; }))
-            return send({0, common::MapAsk::TakeBack, {}, 0, {}}, now);
+            return send({0, common::MapAsk::TakeBack, {}, takeBackAsk, {}}, now);
         if (watching && !complete && !asked(common::MapAsk::List)) return send({0, common::MapAsk::List, {}, cursor, {}}, now);
         bool const putDue = mayPut && !takingBack && now.steady >= noPutsBefore && now.steady - lastPut >= putSpacing;
         if (putDue && std::ranges::count_if(puts, [](Batch const& batch) { return batch.request != 0; }) < static_cast<std::ptrdiff_t>(mostPuts))
@@ -143,6 +145,7 @@ public:
         }
         auto const found = sent.find(reply.id);
         if (found == sent.end() || found->second.ask != reply.ask || (reply.ask == common::MapAsk::Get && found->second.where != reply.region)) return;
+        auto const request = found->second;
         sent.erase(found);
         switch (reply.ask) {
         case common::MapAsk::List:
@@ -152,20 +155,23 @@ public:
             complete = !reply.more;
             return;
         case common::MapAsk::Get:
-            if (reply.status == common::MapStatus::Done) received(reply, now.steady);
+            // Let go of meanwhile: what came after `after` is not all of it.
+            if (reply.status == common::MapStatus::Done && known[reply.region].have == request.after) received(reply, now.steady);
+            else idle = false;
             return;
         case common::MapAsk::Put: {
             auto const batch = std::ranges::find(puts, reply.id, &Batch::request);
             if (batch == puts.end()) return;
-            refusedPuts = reply.status == common::MapStatus::Full || reply.status == common::MapStatus::Refused;
+            fullPuts = reply.status == common::MapStatus::Full;
             if (reply.status == common::MapStatus::Done) puts.erase(batch);
             else {
                 notTaken(reply.id);
-                noPutsBefore = now.steady + (refusedPuts ? Clock::duration(fullWait) : Clock::duration(busyWait));
+                noPutsBefore = now.steady + (fullPuts || reply.status == common::MapStatus::Refused ? Clock::duration(fullWait) : Clock::duration(busyWait));
             }
             return;
         }
         case common::MapAsk::TakeBack:
+            if (request.after != takeBackAsk) return; // An older wish's
             if (reply.status == common::MapStatus::Done) {
                 takingBack = false;
                 tookBack = true;
@@ -185,6 +191,7 @@ private:
     struct Sent {
         common::MapAsk ask;
         At where;
+        std::uint64_t after;
         Clock::time_point at;
     };
     std::size_t most;
@@ -193,10 +200,10 @@ private:
     std::deque<Batch> puts;
     std::map<std::uint32_t, Sent> sent;
     std::uint32_t nextId = 1;
-    std::uint64_t cursor = 0, uses = 0;
+    std::uint64_t cursor = 0, uses = 0, takeBackAsk = 0;
     std::size_t kept = 0;
     bool idle = false; // Nothing wanted is missing, as of the last look: they can be thousands.
-    bool watching = false, complete = false, takingBack = false, tookBack = false, refusedPuts = false;
+    bool watching = false, complete = false, takingBack = false, tookBack = false, fullPuts = false;
     Clock::time_point lastSent{}, lastPut{}, noPutsBefore{}, askBackAt{};
 
     bool asked(common::MapAsk ask) const {
@@ -211,7 +218,7 @@ private:
     common::MapRequest send(common::MapRequest request, Now now) {
         request.id = nextId;
         if (++nextId == 0) nextId = 1;
-        sent[request.id] = {request.ask, request.region, now.steady};
+        sent[request.id] = {request.ask, request.region, request.after, now.steady};
         lastSent = now.steady;
         return request;
     }

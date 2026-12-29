@@ -21,7 +21,9 @@ The recorded map everyone on a server puts together through Lamium's server side
   of its revision.
 - **Taking back** removes everything one player shared, in every layer, and nobody else's
   part can be removed (maintainer 2026-12-30); the server works
-  through its files and says when it is done. What that player shares meanwhile stays. It
+  through its files and says when it is done, which is once they are written. Each wish has a number of
+  the client's own: asked again under it nothing new goes, so what that player shares meanwhile, from
+  another device say, stays. A file that cannot be read holds up neither the others nor the saving. It
   is allowed also while `map.change` keeps the player from sharing. A place where an
   older record of someone else had given way stays empty until it is shared again.
 - Whoever runs the world removes the whole shared map by deleting `lamium/shared/map`
@@ -98,11 +100,14 @@ that world, 8 % with a short one, so there is none.
   and the old record behind it, the surface before the caves.
 - The choice is kept in `sharing.json` in the world's map folder, with the time up to which the
   server has everything: after a crash or a visit without the server side the rest is found by the chunks' times.
+  A chunk recorded again in the same colors keeps its time, so in a region saved since, all that this build
+  recorded goes once more.
   An old record that did not go through in one visit starts over; the server keeps what it has.
 - An area takes every chunk it touches, whole.
 - Turning it off drops what still waits. With "remove", taking back is asked for again on the next
   visit until the server says it is done.
-- Clearing one's own map does not turn sharing off and takes nothing back.
+- Clearing one's own map does not turn sharing off and takes nothing back: `sharing.json` stays. After it, and
+  after other data was merged into this world's map, the whole record is looked through again.
 - One world's record never goes to another: the store hands it out only for the join it was recorded in.
 
 ## Code
