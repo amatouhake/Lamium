@@ -1466,6 +1466,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"schematic.shareGone", "該放置已被其他人刪除或復原"},
     {"schematic.shareFull", "伺服器的共享藍圖已滿"},
     {"schematic.shareNoRoom", "伺服器沒有空間存放更多藍圖檔案"},
+    {"schematic.shareNoMemory", "共享的藍圖合計佔用記憶體過多，無法共享，該放置仍是你自己的"},
     {"schematic.shareNoAnswer", "伺服器沒有回應，共享的藍圖未變更"},
     {"schematic.shareTooLarge", "檔案過大，無法共享（壓縮後不得超過 4 MB）"},
     {"schematic.shareFileFailed", "無法傳送檔案，該放置仍是你自己的"},

@@ -514,7 +514,7 @@ void share(std::uint64_t id) {
             // The others would find no room for it either. One shared already is counted.
             if (auto const known = sharedFiles.find(packed->name); (known == sharedFiles.end() || !known->second.structure) && !roomFor(packed->memory)) {
                 log("sharing failed: the shared schematics together would take too much memory");
-                return stopSharing(id, "schematic.shareNoRoom");
+                return stopSharing(id, "schematic.shareNoMemory");
             }
             auto& file = sharedFiles[packed->name];
             file.state = SharedFile::State::Here;

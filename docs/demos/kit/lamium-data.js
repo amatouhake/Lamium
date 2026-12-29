@@ -2520,6 +2520,7 @@ window.LAMIUM_DATA = {
  "schematic.shareGone": ["Someone else has deleted or put back that placement","その配置は、ほかの人が削除したか元に戻しました","该放置已被其他人删除或恢复","該放置已被其他人刪除或復原"],
  "schematic.shareFull": ["The server's list of shared schematics is full","サーバーの共有の設計図がいっぱいです","服务器的共享蓝图已满","伺服器的共享藍圖已滿"],
  "schematic.shareNoRoom": ["The server has no room for another schematic file","サーバーに設計図のファイルを置く空きがありません","服务器没有空间存放更多蓝图文件","伺服器沒有空間存放更多藍圖檔案"],
+ "schematic.shareNoMemory": ["Shared schematics would take too much memory together; the placement is still your own","共有の設計図が全部で使うメモリが多くなりすぎるため、共有できません。配置は自分のもののままです","共享的蓝图合计占用内存过多，无法共享，该放置仍是你自己的","共享的藍圖合計佔用記憶體過多，無法共享，該放置仍是你自己的"],
  "schematic.shareNoAnswer": ["The server did not answer; the shared schematics are unchanged","サーバーから返事がないため、共有の設計図は変わっていません","服务器没有响应，共享的蓝图未更改","伺服器沒有回應，共享的藍圖未變更"],
  "schematic.shareTooLarge": ["The file is too large to share (over 4 MB when packed)","ファイルが大きすぎて共有できません（圧縮後 4 MB まで）","文件过大，无法共享（压缩后不得超过 4 MB）","檔案過大，無法共享（壓縮後不得超過 4 MB）"],
  "schematic.shareFileFailed": ["The file could not be sent; the placement is still your own","ファイルを送れませんでした。配置は自分のもののままです","无法发送文件，该放置仍是你自己的","無法傳送檔案，該放置仍是你自己的"],
