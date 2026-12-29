@@ -19,7 +19,8 @@ The recorded map everyone on a server puts together through Lamium's server side
 - No player's clock is trusted: a client says how many seconds ago it was, and the
   server counts back from its own time. A record of unknown age gives way to any other
   of its revision.
-- **Taking back** removes everything one player shared, in every layer; the server works
+- **Taking back** removes everything one player shared, in every layer, and nobody else's
+  part can be removed (maintainer 2026-12-30); the server works
   through its files and says when it is done. What that player shares meanwhile stays. It
   is allowed also while `map.change` keeps the player from sharing. A place where an
   older record of someone else had given way stays empty until it is shared again.
