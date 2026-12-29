@@ -12,6 +12,15 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Bulk delete of shared ones, memory limits for shared schematics (2026-12-30)
+
+Build `24bd79f0` of main (PRs #131 and #132; DLL SHA-256
+`08bc28899f7cb9f948414cf956e67c03b52eef2400846bfe47cf172edd78a5ae`), 1.26.60.05 Dev, the
+maintainer. All OK: with a shared one among several selected rows Delete asks "Confirm
+for all" (waypoints, shapes, placements, the world map's panel); with only one's own it
+asks as before; a larger schematic is shared and shown as before, also after a rejoin.
+Not seen: a file or a share over the memory limits.
+
 ## Open and Delete on a row each (2026-12-29)
 
 Build `9332d67d` of main (DLL SHA-256
