@@ -2,6 +2,7 @@
 #include "common/SharedMap.h"
 #include "features/map/MapRegion.h"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <bitset>
 #include <chrono>
 #include <deque>
@@ -81,7 +82,11 @@ public:
         mark.chunks |= chunks;
         mark.due = std::min(mark.due, now);
     }
-    void record(std::vector<common::MapRegionAt> regions) { old.assign(regions.begin(), regions.end()); }
+    // The surface before the caves: it is what a map shows first, and a large record takes minutes.
+    void record(std::vector<common::MapRegionAt> regions) {
+        std::ranges::stable_partition(regions, [](auto const& at) { return at.band == common::MapRegionAt::noBand; });
+        old.assign(regions.begin(), regions.end());
+    }
     std::optional<Work> next(Clock::time_point now) {
         auto due = marks.end();
         for (auto it = marks.begin(); it != marks.end(); ++it)

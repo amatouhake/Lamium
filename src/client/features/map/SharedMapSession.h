@@ -15,7 +15,7 @@ namespace lamium::map::sharedMap {
 // thread but for replies and the thread that reads and packs one's own regions.
 void start();
 void stop();
-void frame(); // Every play frame, after the map recorded.
+void frame(); // Every play frame, after the map recorded, and under Lamium's screens.
 struct Status {
     information::Support seeing = information::Support::Outside, changing = information::Support::Outside;
     bool sharing = false;

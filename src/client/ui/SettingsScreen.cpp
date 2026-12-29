@@ -53,6 +53,7 @@
 #include "mc/client/renderer/BaseActorRenderContext.h"
 #include "mc/client/renderer/actor/ItemRenderer.h"
 #include "features/map/MapStore.h"
+#include "features/map/SharedMapSession.h"
 #include "features/map/WorldMap.h"
 #include "ui/SearchQuery.h"
 #include "ui/CalculatorView.h"
@@ -1244,6 +1245,7 @@ void render(ll::event::UIRenderEvent& event) {
     map::waypoints::sharedFrame(); // Like the merge below: no play frame runs under a screen.
     overlay::shapes::sharedFrame();
     schematic::session::sharedFrame();
+    map::sharedMap::frame(); // The open world map asks for what it shows.
     auto problem = map::waypoints::takeSharedProblem();
     if (!problem) problem = overlay::shapes::takeSharedProblem();
     if (!problem) problem = schematic::session::takeSharedProblem();

@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Sharing the recorded map, first look (2026-12-30)
+
+L-508, build `8e2388ec` of main (DLL SHA-256
+`00e8266e88993b15ef87f6a216ff50ffc88dc5c3e19061ecaff575d497e60291`), 1.26.60.05 Dev, the
+maintainer, single player.
+
+- Seen: "Share" in the bottom bar with its question, still on after a rejoin; "Share this area"
+  with its notice while "Share" is off; the rest of the map, the minimap and a saved image as before.
+- Failed: after clearing one's own map nothing of the shared one showed, also far away, with "Shared
+  map" on. The world's files had it (61 regions, some with far more land than the map recorded since).
+  Under an open screen no play frame runs, so the open world map never asked for anything, and
+  sending stopped too. The old record also went caves first, the surface last.
+- Not seen: whose it is and how old, hiding it, "Remove what I shared".
+
 ## The world map in the looks of the packs in use (2026-12-30)
 
 L-509, build `24bd79f0` of main (DLL SHA-256

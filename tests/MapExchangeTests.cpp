@@ -94,6 +94,9 @@ void plans() {
     check(first && first->old && first->region == b && !plan.next(now + 4s) && plan.oldest() == 50, "a chunk just recorded rests while the old record goes");
     auto const second = plan.next(now + 5s);
     check(second && !second->old && second->chunks.count() == 2 && second->since == 50 && plan.empty(), "then a region's go together");
+    SharePlan layers;
+    layers.record({b, {0, 3, 0, 0}, a});
+    check(layers.next(now)->region == a && layers.next(now)->region == b, "the surface of the old record goes before its caves");
     plan.again(*second, now);
     plan.chosen(a, map::ChunkMask{}.set(1), now, 70);
     auto const chosen = plan.next(now);

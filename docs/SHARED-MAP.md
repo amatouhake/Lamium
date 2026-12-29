@@ -5,7 +5,8 @@ The recorded map everyone on a server puts together through Lamium's server side
 [mockup](demos/map-sharing.html)). What the player sees and presses is decided in
 [L-508](backlog/L-508.md); this says how it is kept and sent.
 
-**Status: built (2026-12-30) and tested without the game; nothing of it has been seen in game yet.**
+**Status: built (2026-12-30). Sharing works in game; others' land has not been seen on the maps yet**
+([VALIDATION.md](VALIDATION.md)).
 
 ## What stands where
 
@@ -93,7 +94,7 @@ that world, 8 % with a short one, so there is none.
 ## What a client sends
 
 - While "Share" is on: each chunk whose record changes, once it has rested five seconds with its region's others,
-  and the old record behind it.
+  and the old record behind it, the surface before the caves.
 - The choice is kept in `sharing.json` in the world's map folder, with the time up to which the
   server has everything: after a crash or a visit without the server side the rest is found by the chunks' times.
   An old record that did not go through in one visit starts over; the server keeps what it has.
