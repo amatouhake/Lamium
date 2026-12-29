@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The shared map after its review (2026-12-30)
+
+L-508, build `2a38392b` of main (DLL SHA-256
+`288e7607c579d9cb1a3c93eca3290f2205eac96d55b0e42dd80b85fe0e4388bc`), 1.26.60.05 Dev, the
+maintainer, single player. All OK:
+
+- "Share" on with the old record, the saved map cleared, a rejoin: "Share" is still on, and the
+  cleared land shows from the shared map.
+- "Remove what I shared" comes to its end; afterwards no file of the shared map holds land any more.
+- A waypoint and a shape shared: under "Shared", none left among one's own.
+- Not seen, only tested or read in the code: what the review's fixes are for (a full 64 MB copy, other data
+  merged in while sharing, seeing turned off in the middle of sharing, an unreadable file, a crash).
+
 ## The shared map on the world map (2026-12-30)
 
 L-508, build `cbdd34c6` of main (DLL SHA-256
