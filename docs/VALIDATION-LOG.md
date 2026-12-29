@@ -12,6 +12,16 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Sharing a schematic after the fix for one standing twice (2026-12-30)
+
+L-506, build `43063339` of main (DLL SHA-256
+`020607c4194ef676f8568a738b9fe39af8bd6f86a187ed218f77be269f7ec347`), 1.26.60.05 Dev, the
+maintainer, single player. All OK:
+
+- A schematic shared: under "Shared", none left among one's own; after a rejoin there once.
+- Not seen: what the fix is for, seeing turned off while one is being shared (tested in part, the
+  session's side only read).
+
 ## The shared map after its review (2026-12-30)
 
 L-508, build `2a38392b` of main (DLL SHA-256
