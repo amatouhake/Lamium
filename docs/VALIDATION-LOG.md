@@ -20,11 +20,17 @@ maintainer, single player.
 
 - Seen: "Share" in the bottom bar with its question, still on after a rejoin; "Share this area"
   with its notice while "Share" is off; the rest of the map, the minimap and a saved image as before.
-- Failed: after clearing one's own map nothing of the shared one showed, also far away, with "Shared
-  map" on. The world's files had it (61 regions, some with far more land than the map recorded since).
-  Under an open screen no play frame runs, so the open world map never asked for anything, and
-  sending stopped too. The old record also went caves first, the surface last.
-- Not seen: whose it is and how old, hiding it, "Remove what I shared".
+- Looked for and not seen, here and on `cbdd34c6` (DLL SHA-256
+  `6876ff12a74f0d51dacbed9ffa361bac90a3e7ed735181e52cd01ac6a320a359`): the shared map after clearing
+  one's own. The check could not show it: a cleared map is recorded again at once for 33 chunks
+  around the player, and in a copy of the world's files that covered every shared column of the
+  surface. So it says nothing for or against the display.
+- The same copy, run through the server's and the client's pure code outside the game: all 61 regions
+  listed, every chunk of the surface and the Overworld's cave layers received and unpacked. The cave
+  layers have shared land and no own record, so the cave view can show it.
+- `cbdd34c6` lets the open world map ask and send (no play frame runs under a screen) and sends the
+  surface before the caves; both found by reading the code.
+- Not seen: any shared land, whose it is and how old, hiding it, "Remove what I shared".
 
 ## The world map in the looks of the packs in use (2026-12-30)
 
