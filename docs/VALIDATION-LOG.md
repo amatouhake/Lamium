@@ -12,6 +12,21 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The world map in the looks of the packs in use (2026-12-30)
+
+L-509, build `24bd79f0` of main (DLL SHA-256
+`08bc28899f7cb9f948414cf956e67c03b52eef2400846bfe47cf172edd78a5ae`), 1.26.60.05 Dev, the
+maintainer, single player, with a test pack of plain colors for common blocks.
+
+- Seen: the map records and shows as before; with the pack, grass blocks, cobblestone and
+  granite change on the map where expected; places not visited since the change keep
+  their old colors; without the pack the old look is back. Probably no heavier, not measured.
+- The pack missed stone and leaves: they stayed vanilla in the world. The log shows the
+  map reading the vanilla images of leaves, dirt and sand too.
+- The log: joining with the pack at 03:15:05, 12 regions drawn again by 03:15:09;
+  joining without it at 03:19:25, 28 regions by 03:19:28.
+- Not seen: an add-on taken out, caves and the Nether after the change, a large map.
+
 ## Bulk delete of shared ones, memory limits for shared schematics (2026-12-30)
 
 Build `24bd79f0` of main (PRs #131 and #132; DLL SHA-256
