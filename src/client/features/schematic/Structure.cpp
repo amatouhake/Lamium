@@ -64,8 +64,8 @@ std::string PaletteBlock::key() const {
     return out + ']';
 }
 
-Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate) {
-    auto root = nbt::read(bytes).compound;
+Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate, std::size_t maxMemory) {
+    auto root = nbt::read(bytes, maxMemory).compound;
     Structure out;
     if (auto const* version = root.find("format_version")) {
         std::int64_t value;
@@ -97,7 +97,8 @@ Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate) {
                 if (!inflated) fail("the compressed structure body could not be decompressed or is too large");
                 plain = std::move(*inflated);
             } else plain.assign(reinterpret_cast<char const*>(packed->data()), packed->size());
-            unpacked = nbt::read({reinterpret_cast<std::uint8_t const*>(plain.data()), plain.size()});
+            unpacked = nbt::read({reinterpret_cast<std::uint8_t const*>(plain.data()), plain.size()},
+                                 maxMemory - std::min(maxMemory, nbt::memoryOf(root)));
             body = &unpacked->compound;
         }
     }
@@ -160,6 +161,14 @@ Structure parseStructure(std::span<std::uint8_t const> bytes, Inflate inflate) {
             out.entities.push_back(std::move(record));
         }
     }
+    return out;
+}
+
+std::size_t memoryOf(Structure const& structure) {
+    std::size_t out = (structure.blocks.size() + structure.liquids.size()) * sizeof(std::int32_t);
+    for (auto const& block : structure.palette) out += sizeof(PaletteBlock) + block.name.size() + nbt::memoryOf(block.states);
+    for (auto const& [cell, data] : structure.blockEntities) out += sizeof(cell) + sizeof(data) + nbt::memoryOf(data);
+    for (auto const& entity : structure.entities) out += sizeof(EntityRecord) + entity.identifier.size() + nbt::memoryOf(entity.data);
     return out;
 }
 

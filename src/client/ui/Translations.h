@@ -1478,6 +1478,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"schematic.shareGone", "Someone else has deleted or put back that placement", "その配置は、ほかの人が削除したか元に戻しました"},
     {"schematic.shareFull", "The server's list of shared schematics is full", "サーバーの共有の設計図がいっぱいです"},
     {"schematic.shareNoRoom", "The server has no room for another schematic file", "サーバーに設計図のファイルを置く空きがありません"},
+    {"schematic.shareNoMemory", "Shared schematics would take too much memory together; the placement is still your own", "共有の設計図が全部で使うメモリが多くなりすぎるため、共有できません。配置は自分のもののままです"},
     {"schematic.shareNoAnswer", "The server did not answer; the shared schematics are unchanged", "サーバーから返事がないため、共有の設計図は変わっていません"},
     {"schematic.shareTooLarge", "The file is too large to share (over 4 MB when packed)", "ファイルが大きすぎて共有できません（圧縮後 4 MB まで）"},
     {"schematic.shareFileFailed", "The file could not be sent; the placement is still your own", "ファイルを送れませんでした。配置は自分のもののままです"},

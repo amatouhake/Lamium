@@ -13,6 +13,8 @@ namespace lamium::schematic::shared_files {
 namespace {
 namespace zip = ll::utils::compress_utils;
 constexpr std::size_t unpackedMost = 256ull * 1024 * 1024; // A player's own file may be as large.
+// Of a file's tags while it is read. The largest layers take a quarter of it; the rest is for what blocks and entities hold.
+constexpr std::size_t memoryMost = 512ull * 1024 * 1024;
 constexpr std::uintmax_t folderMost = 512ull * 1024 * 1024;
 std::filesystem::path folder() { return Runtime::instance().self().getModDir() / "shared-schematics"; }
 std::filesystem::path pathOf(std::string const& name) { return folder() / (common::hexName(name) + ".lamiumschem"); }
@@ -26,8 +28,8 @@ std::optional<std::string> whole(std::filesystem::path const& path, std::uintmax
     return bytes;
 }
 std::shared_ptr<Structure const> parsed(std::string const& bytes) {
-    std::vector<std::uint8_t> const data(bytes.begin(), bytes.end());
-    return std::make_shared<Structure const>(parseStructure(data, &inflateStructureBody));
+    return std::make_shared<Structure const>(
+        parseStructure({reinterpret_cast<std::uint8_t const*>(bytes.data()), bytes.size()}, &inflateStructureBody, memoryMost));
 }
 std::optional<std::string> unpacked(std::string const& packed) {
     auto bytes = zip::decompress(packed, zip::CompressFormat::Zlib, unpackedMost);
@@ -40,7 +42,10 @@ Result readPacked(std::string const& packed) {
         out.error = "could not unpack the file";
         return out;
     }
-    try { out.structure = parsed(*bytes); } catch (std::exception const& problem) { out.error = problem.what(); }
+    try {
+        out.structure = parsed(*bytes);
+        out.memory = memoryOf(*out.structure);
+    } catch (std::exception const& problem) { out.error = problem.what(); }
     return out;
 }
 std::optional<std::string> checked(std::string const& name) {
@@ -99,7 +104,10 @@ Packed pack(std::filesystem::path const& file) {
         out.error = "could not read the file";
         return out;
     }
-    try { out.structure = parsed(*bytes); }
+    try {
+        out.structure = parsed(*bytes);
+        out.memory = memoryOf(*out.structure);
+    }
     catch (std::exception const& problem) {
         out.error = problem.what();
         return out;

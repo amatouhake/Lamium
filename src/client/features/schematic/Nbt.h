@@ -1,5 +1,7 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <string>
 #include <string_view>
@@ -63,7 +65,11 @@ struct Root {
     Compound compound;
 };
 // Throws std::runtime_error on truncated, malformed or implausibly large input.
-Root read(std::span<std::uint8_t const> bytes);
+// `maxMemory` bounds what the tags take once read, for a file from someone
+// else: an empty compound is one byte in it and a whole Tag here.
+Root read(std::span<std::uint8_t const> bytes, std::size_t maxMemory = std::numeric_limits<std::size_t>::max());
+// What the tags under `compound` take, counted as that limit counts it.
+std::size_t memoryOf(Compound const& compound);
 std::string write(Root const& root);
 // Text for display and comparison, e.g. `1b`, `"north"`, `{a:1,b:"x"}`.
 std::string text(Tag const& tag);

@@ -36,6 +36,12 @@ is sent, is in [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md); this is what differs.
 - The server keeps 64 placements, and up to 100 deleted ones for 30 days.
 - A file is at most 4 MB packed (zlib) and 256 MB unpacked, the client's own
   limit. The server keeps 256 MB of files together.
+- A shared file's tags may take 512 MB of memory while it is read (its bytes and
+  the structure made from them come on top for that moment), and all shared
+  structures 1 GB together: a small file can hold tags that take forty times its
+  bytes once read, and it is read without a player asking for it. One over either
+  limit shows as unreadable; one that found no room is read again when another
+  goes. A share that would go over the 1 GB is refused, and the placement stays one's own.
 - A file holds what the sharer's client knew, container contents too where it
   knew them (Area save, SCHEMATIC.md): sharing passes that on.
 

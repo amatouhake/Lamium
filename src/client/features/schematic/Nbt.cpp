@@ -11,11 +11,17 @@ constexpr int maxDepth = 512;
 
 struct Reader {
     std::span<std::uint8_t const> bytes;
+    size_t memory; // Left of the limit
     size_t at = 0;
     [[noreturn]] void fail(char const* what) const {
         throw std::runtime_error(std::format("NBT: {} at byte {}", what, at));
     }
     void need(size_t count) const { if (count > bytes.size() - at) fail("unexpected end"); }
+    // Asked before the memory is taken.
+    void take(size_t count, size_t each) {
+        if (count > memory / each) fail("the data takes too much memory");
+        memory -= count * each;
+    }
     template <class T> T number() {
         need(sizeof(T));
         T value;
@@ -35,12 +41,14 @@ struct Reader {
     std::string string() {
         auto count = number<std::uint16_t>();
         need(count);
+        take(count, 1);
         std::string value(reinterpret_cast<char const*>(bytes.data() + at), count);
         at += count;
         return value;
     }
     template <class T> std::vector<T> array() {
         auto count = length(sizeof(T));
+        take(count, sizeof(T));
         std::vector<T> values(count);
         for (auto& value : values) value = number<T>();
         return values;
@@ -64,6 +72,7 @@ struct Reader {
             if (list.element > Type::LongArray) fail("unknown list type");
             auto count = length(1);
             if (count && list.element == Type::End) fail("non-empty list of End");
+            take(count, sizeof(Tag));
             list.items.reserve(count);
             for (size_t i = 0; i < count; ++i) list.items.push_back(payload(list.element, depth + 1));
             return {std::move(list)};
@@ -74,6 +83,7 @@ struct Reader {
                 auto child = static_cast<Type>(number<std::uint8_t>());
                 if (child == Type::End) return {std::move(compound)};
                 if (child > Type::LongArray) fail("unknown tag type");
+                take(1, sizeof(Entry));
                 auto name = string();
                 compound.entries.push_back({std::move(name), payload(child, depth + 1)});
             }
@@ -125,6 +135,20 @@ struct Writer {
     }
 };
 
+// What a tag holds beside itself.
+size_t heldBy(Tag const& tag) {
+    return std::visit([](auto const& v) -> size_t {
+        using V = std::decay_t<decltype(v)>;
+        if constexpr (std::is_same_v<V, std::monostate> || std::is_arithmetic_v<V>) return 0;
+        else if constexpr (std::is_same_v<V, List>) {
+            size_t out = v.items.size() * sizeof(Tag);
+            for (auto const& item : v.items) out += heldBy(item);
+            return out;
+        } else if constexpr (std::is_same_v<V, Compound>) return memoryOf(v);
+        else return v.size() * sizeof(typename V::value_type);
+    }, tag.value);
+}
+
 std::string quoted(std::string const& value) {
     std::string out = "\"";
     for (char c : value) {
@@ -135,8 +159,14 @@ std::string quoted(std::string const& value) {
 }
 }
 
-Root read(std::span<std::uint8_t const> bytes) {
-    Reader reader{bytes};
+std::size_t memoryOf(Compound const& compound) {
+    size_t out = 0;
+    for (auto const& entry : compound.entries) out += sizeof(Entry) + entry.name.size() + heldBy(entry.tag);
+    return out;
+}
+
+Root read(std::span<std::uint8_t const> bytes, std::size_t maxMemory) {
+    Reader reader{bytes, maxMemory};
     if (static_cast<Type>(reader.number<std::uint8_t>()) != Type::Compound) reader.fail("root is not a compound");
     Root root;
     root.name = reader.string();

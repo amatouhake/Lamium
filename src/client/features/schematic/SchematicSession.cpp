@@ -57,8 +57,9 @@ std::optional<std::uint64_t> copied;
 Sides sidesLast;
 // The file of a shared placement: read from this computer, or received first.
 struct SharedFile {
-    enum class State { Reading, Coming, Here, Unreadable, Waiting } state = State::Reading;
+    enum class State { Reading, Coming, Here, Unreadable, NoRoom, Waiting } state = State::Reading;
     std::shared_ptr<Structure const> structure{};
+    std::size_t memory = 0; // What the structure keeps
     std::string error{};
     Clock::time_point again{}; // Waiting: when to ask once more
     bool arrived = false;
@@ -71,6 +72,8 @@ std::future<Finish> working;
 
 constexpr size_t maxFiles = 2000;
 constexpr std::uintmax_t maxFileSize = 256ull * 1024 * 1024;
+// All shared structures together: other players share them, and they are here without being asked for.
+constexpr std::size_t sharedMemoryMost = 1024ull * 1024 * 1024;
 
 void log(std::string const& text) {
     try { Runtime::instance().self().getLogger().info("Schematics: {}", text); } catch (...) {}
@@ -221,14 +224,27 @@ Sides sidesNow() {
     auto const settings = Runtime::instance().snapshot();
     return {link.seeing() == information::Support::Works, settings->schematic.shared, settings->schematic.mine};
 }
+bool roomFor(std::size_t memory) {
+    std::size_t kept = 0;
+    for (auto const& [name, file] : sharedFiles) kept += file.memory;
+    return kept + memory <= sharedMemoryMost;
+}
 void take(std::string const& name, shared_files::Result result) {
     auto const at = sharedFiles.find(name);
     if (at == sharedFiles.end()) return; // No longer shared
     auto& file = at->second;
-    file.structure = std::move(result.structure);
+    file.structure.reset();
+    file.memory = 0;
     if (result.absent) { file.state = SharedFile::State::Coming; return; }
-    file.error = std::move(result.error);
-    file.state = file.structure ? SharedFile::State::Here : SharedFile::State::Unreadable;
+    if (result.structure && !roomFor(result.memory)) {
+        file.error = "the shared schematics together take too much memory";
+        file.state = SharedFile::State::NoRoom;
+    } else {
+        file.structure = std::move(result.structure);
+        file.memory = result.memory;
+        file.error = std::move(result.error);
+        file.state = file.structure ? SharedFile::State::Here : SharedFile::State::Unreadable;
+    }
     if (!file.error.empty()) log("a shared file: " + file.error);
     ++revision;
 }
@@ -237,12 +253,20 @@ void stepFiles(Clock::time_point now) {
     std::map<std::string, std::uint32_t> wanted;
     for (auto const& [id, thing] : toldLast) wanted[thing.file] = thing.bytes;
     for (auto const& [id, info] : sent) wanted[info.file] = info.bytes;
-    std::erase_if(sharedFiles, [&](auto const& one) { return !wanted.contains(one.first); });
+    auto const readFile = [](std::string const& name) {
+        jobs.push_back([name]() -> Finish { return [name, result = shared_files::read(name)] { take(name, result); }; });
+    };
+    if (std::erase_if(sharedFiles, [&](auto const& one) { return !wanted.contains(one.first); }))
+        for (auto& [name, file] : sharedFiles)
+            if (file.state == SharedFile::State::NoRoom) { // There may be room now.
+                file.state = SharedFile::State::Reading;
+                readFile(name);
+            }
     std::vector<std::string> coming;
     for (auto const& [name, size] : wanted) {
         auto const [at, isNew] = sharedFiles.try_emplace(name);
         auto& file = at->second;
-        if (isNew) jobs.push_back([name]() -> Finish { return [name, result = shared_files::read(name)] { take(name, result); }; });
+        if (isNew) readFile(name);
         if (file.state == SharedFile::State::Waiting && now >= file.again) file.state = SharedFile::State::Coming;
         if (file.state != SharedFile::State::Coming) continue;
         coming.push_back(name);
@@ -487,9 +511,15 @@ void share(std::uint64_t id) {
                 if (!packed->error.empty()) log("sharing failed: " + packed->error);
                 return stopSharing(id, packed->tooLarge ? "schematic.shareTooLarge" : "schematic.shareFileFailed");
             }
+            // The others would find no room for it either. One shared already is counted.
+            if (auto const known = sharedFiles.find(packed->name); (known == sharedFiles.end() || !known->second.structure) && !roomFor(packed->memory)) {
+                log("sharing failed: the shared schematics together would take too much memory");
+                return stopSharing(id, "schematic.shareNoMemory");
+            }
             auto& file = sharedFiles[packed->name];
             file.state = SharedFile::State::Here;
             file.structure = packed->structure;
+            file.memory = packed->memory;
             file.error.clear();
             sent[id] = {{}, packed->name, title, static_cast<std::uint32_t>(packed->bytes.size()), packed->structure->size};
             carried::put(packed->name, std::move(packed->bytes));
