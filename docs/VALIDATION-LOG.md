@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The shared map on the world map (2026-12-30)
+
+L-508, build `cbdd34c6` of main (DLL SHA-256
+`6876ff12a74f0d51dacbed9ffa361bac90a3e7ed735181e52cd01ac6a320a359`), 1.26.60.05 Dev, the
+maintainer, single player, in the world of the first look below. All OK:
+
+- In the cave view at Y -40, where the own record is empty, the shared map shows.
+- Pointing there names who shared it and when; "Shared map" in the Information panel hides
+  it and brings it back.
+- "Share" on, then off with "Remove what I shared": it goes from the map. In the world's files
+  every shared region is down to 6 KB or less, and the own map is still there.
+- Not seen: shared land on the minimap or in a saved image, land of another player.
+
 ## Sharing the recorded map, first look (2026-12-30)
 
 L-508, build `8e2388ec` of main (DLL SHA-256

@@ -5,7 +5,7 @@ The recorded map everyone on a server puts together through Lamium's server side
 [mockup](demos/map-sharing.html)). What the player sees and presses is decided in
 [L-508](backlog/L-508.md); this says how it is kept and sent.
 
-**Status: built (2026-12-30). Sharing works in game; others' land has not been seen on the maps yet**
+**Status: built (2026-12-30) and seen in game in single player; not yet with two players**
 ([VALIDATION.md](VALIDATION.md)).
 
 ## What stands where
