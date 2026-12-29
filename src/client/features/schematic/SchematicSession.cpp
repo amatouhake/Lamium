@@ -299,14 +299,15 @@ void takeCarried(lamium::sharing::FileQueue::Ended ended, Clock::time_point now)
         return;
     }
     for (auto const& [id, info] : std::map(sent)) {
-        if (info.file != ended.name) continue;
+        if (info.file != ended.name || moves.isAsked(id)) continue;
         int const index = indexOfId(own.placements, id);
         auto const as = moves.sharedId(id);
         if (ended.end != Carried::Done) stopSharing(id, ended.end == Carried::Full ? "schematic.shareNoRoom" : "schematic.shareFileFailed");
-        else if (index < 0 || !as) { // Deleted meanwhile
+        else if (index >= 0 && as && link.queue({Act::Add, *as, sharedForm(own.placements[static_cast<size_t>(index)], info)})) moves.ask(id);
+        else { // Deleted meanwhile, or no longer to be shared
             sent.erase(id);
             moves.drop(id);
-        } else link.queue({Act::Add, *as, sharedForm(own.placements[static_cast<size_t>(index)], info)});
+        }
     }
 }
 // The server has it: it leaves the player's own, and looks to them as it did.
@@ -451,9 +452,9 @@ void sharedFrame() {
     auto const now = Clock::now();
     std::lock_guard lock(mutex);
     followWorld();
-    if (!works && !sent.empty()) {
-        sent.clear();
-        moves.clear();
+    if (!works) {
+        moves.dropUnasked();
+        std::erase_if(sent, [](auto const& one) { return !moves.underWay(one.first); });
     }
     stepJobs();
     for (auto& one : files) takeCarried(std::move(one), now);

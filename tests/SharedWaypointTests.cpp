@@ -211,6 +211,29 @@ void list() {
         p.settle();
         check(p.list.takeEnded().empty(), "and only once");
     }
+    {
+        // The same with a schematic: its file goes first, and only then the list is asked.
+        Pair p;
+        p.settle();
+        sharing::Moves moves;
+        moves.begin(1, id(5));
+        moves.begin(2, id(6));
+        moves.ask(1);
+        p.list.queue({Act::Add, id(5), at("taken")});
+        p.now += 1s;
+        auto const request = p.list.next(p.now);
+        if (request) p.answer(*request);
+        p.list.restart();
+        moves.dropUnasked();
+        check(moves.underWay(1) && !moves.underWay(2), "one whose file was still on its way can be shared anew, the other waits for the list");
+        p.list.restart();
+        p.settle();
+        for (auto const& [op, end] : p.list.takeEnded()) moves.end(op.id, end == End::Done);
+        check(!moves.underWay(1) && moves.to(1) == id(5), "so one the server took leaves the player's own");
+        moves.begin(1, id(7));
+        moves.dropUnasked();
+        check(!moves.underWay(1), "having been asked for once does not count for the next time");
+    }
 }
 
 void together() {

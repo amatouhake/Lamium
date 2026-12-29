@@ -100,9 +100,10 @@ std::vector<typename SharedList<Thing>::Item> SharedLink<Thing>::items() const {
     return list.items(Clock::now());
 }
 template <class Thing>
-void SharedLink<Thing>::queue(common::SharedOp<Thing> op) {
+bool SharedLink<Thing>::queue(common::SharedOp<Thing> op) {
     std::scoped_lock guard(lock);
     if (active) list.queue(std::move(op));
+    return active;
 }
 template <class Thing>
 std::vector<typename SharedList<Thing>::Ended> SharedLink<Thing>::takeEnded() {

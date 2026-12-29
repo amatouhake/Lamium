@@ -4,6 +4,7 @@
 #include <chrono>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -211,15 +212,24 @@ private:
 // id, until the server has it.
 class Moves {
     std::map<std::uint64_t, std::uint64_t> moving, moved; // Own id to shared id
+    std::set<std::uint64_t> asked; // Own ids whose Add the list has: it says what became of them
 public:
     bool underWay(std::uint64_t own) const { return moving.contains(own); }
-    void begin(std::uint64_t own, std::uint64_t shared) { moving[own] = shared; }
+    void begin(std::uint64_t own, std::uint64_t shared) {
+        moving[own] = shared;
+        asked.erase(own);
+    }
+    void ask(std::uint64_t own) { if (underWay(own)) asked.insert(own); }
+    bool isAsked(std::uint64_t own) const { return asked.contains(own); }
+    // Nobody will say what became of these. One asked for may be there: forgotten, it would stand twice.
+    void dropUnasked() { std::erase_if(moving, [&](auto const& m) { return !asked.contains(m.first); }); }
     // The own one an ended Add was for; it has moved when the server took it.
     std::optional<std::uint64_t> end(std::uint64_t shared, bool done) {
         auto const at = std::ranges::find_if(moving, [&](auto const& m) { return m.second == shared; });
         if (at == moving.end()) return std::nullopt;
         auto const own = at->first;
         moving.erase(at);
+        asked.erase(own);
         if (done) moved[own] = shared;
         return own;
     }
@@ -228,7 +238,10 @@ public:
         auto const at = moving.find(own);
         return at == moving.end() ? std::nullopt : std::optional(at->second);
     }
-    void drop(std::uint64_t own) { moving.erase(own); }
+    void drop(std::uint64_t own) {
+        moving.erase(own);
+        asked.erase(own);
+    }
     std::optional<std::uint64_t> to(std::uint64_t own) const {
         auto const at = moved.find(own);
         return at == moved.end() ? std::nullopt : std::optional(at->second);
@@ -236,6 +249,7 @@ public:
     void clear() {
         moving.clear();
         moved.clear();
+        asked.clear();
     }
 };
 inline int daysSince(std::chrono::steady_clock::time_point then, std::chrono::steady_clock::time_point now) {

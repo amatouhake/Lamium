@@ -32,7 +32,7 @@ public:
     bool complete() const;
     std::uint64_t revision() const;
     std::vector<typename List::Item> items() const;
-    void queue(common::SharedOp<Thing> op);
+    bool queue(common::SharedOp<Thing> op); // False: not taken, the server does not show the list
     std::vector<typename List::Ended> takeEnded();
 private:
     std::uint32_t see, change, forgetForGood;

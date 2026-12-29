@@ -53,7 +53,8 @@ is sent, is in [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md); this is what differs.
   server never unpacks them.
 - A file goes in parts of 24 KiB, 4 on their way at a time (`Transfer.h`), with a
   request budget of its own beside `requestsPerSecond`. The placement is added
-  once its file is there.
+  once its file is there. When seeing them is turned off meanwhile, one whose file was still on its way
+  stays the player's own; of one already asked for the list says what became of it once it is shown again.
 - A receiver keeps files in `mods/Lamium/shared-schematics`, up to 512 MB, the
   oldest go first; one still shared is received again. The content is checked
   against the name, and unpacking and reading are bounded and off the frame. A bad
