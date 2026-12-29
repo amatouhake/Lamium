@@ -1864,7 +1864,7 @@ void drawPlacementDetail(Body& b) {
             auto const& m = *marks[i];
             drawFootprintGlyph(context,gx-3,gy,placementRgb(),
                 m.visible && m.dimension == screen::playerDimension() && placementSides.shown(m) ? 1.f : .4f, schematic::isShared(m));
-        },l.selecting,placementBulk,pointer.x,pointer.y,shown,progressColumn);
+        },l.selecting,placementBulk,pointer.x,pointer.y,shown,progressColumn,{},placementRows.any(common::isSharedId));
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
     } else if (auto const* gone = deletedPlacement()) {
         auto const& info = *gone->placement.shared;

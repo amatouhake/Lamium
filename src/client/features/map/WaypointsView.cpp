@@ -626,7 +626,8 @@ void drawWaypointsBody(MinecraftUIRenderContext& context, ShapesLayout const& l,
             auto const& c = *marks[i];
             float opacity = c.visible && c.dimension == screen::playerDimension() ? 1.f : .35f;
             drawMarkGlyph(context, gx, gy, c, opacity);
-        },l.selecting,waypointBulk,pointer.x,pointer.y,shown);
+        },l.selecting,waypointBulk,pointer.x,pointer.y,shown,0,{},
+            waypointRows.any([](map::MarkKey key) { return common::isSharedId(key.id); }));
         fill(context,l.detailLeft,l.actionsY-2,l.detailWidth,1,palette::white,.14f);
     } else if (auto const* gone = selectedDeleted()) {
         drawTextField(context,dx,l.nameY,dw,ShapesLayout::rowHeight-1,false,nullptr,gone->waypoint.name,{},17);

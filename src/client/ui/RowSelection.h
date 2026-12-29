@@ -16,6 +16,9 @@ struct RowSelection {
 
     bool contains(Key const& key) const { return std::find(keys.begin(), keys.end(), key) != keys.end(); }
     bool several() const { return keys.size() > 1; }
+    // Whether a selected row is of a kind, such as one kept on the server for everyone.
+    template <class Is>
+    bool any(Is is) const { return std::any_of(keys.begin(), keys.end(), is); }
     // The row the detail pane shows: the selected one when it is alone.
     std::optional<Key> single() const { return keys.size() == 1 ? std::optional(keys.front()) : std::nullopt; }
     void clear() { keys.clear(); anchor.reset(); }

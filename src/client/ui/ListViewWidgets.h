@@ -110,16 +110,19 @@ float drawTag(MinecraftUIRenderContext& context, float x, float y, std::string t
 // them; "N more" when they do not all fit, and a button per action; Delete
 // is destructive, armed by `arm`. The view draws the rule above the buttons.
 // Without pane.summary there is no summary line; `enabled` (one per action,
-// empty: all) draws a button that would change nothing disabled.
+// empty: all) draws a button that would change nothing disabled. `shared`: a
+// selected row is kept on the server, so Delete armed says it goes for all;
+// where its button is too narrow for that, the summary line says it.
 struct SelectedName { std::string name; bool faded = false; std::string distance, own; };
 void drawSelectionPane(MinecraftUIRenderContext& context, SelectionPaneLayout const& pane, size_t count,
                        std::vector<SelectedName> const& names, std::function<void(size_t, float, float)> const& drawMark,
                        std::vector<BulkAction> const& actions, BulkArm const& arm, float pointerX, float pointerY,
-                       size_t shown, float ownWidth = 0, std::vector<bool> const& enabled = {});
+                       size_t shown, float ownWidth = 0, std::vector<bool> const& enabled = {}, bool shared = false);
 // Bulk Delete's label for `count` selected rows: "Delete", armed
-// "Confirm delete N" (the map panel sizes its button for both with armedWidth;
-// the lists' fixed-width Delete falls back to "Confirm" through armedLabel).
-std::string bulkDeleteLabel(size_t count, bool armed);
+// "Confirm delete N", or "Confirm for all" with a `shared` one among them
+// (the map panel sizes its button for both with armedWidth; the lists'
+// fixed-width Delete falls back to "Confirm" through armedLabel).
+std::string bulkDeleteLabel(size_t count, bool armed, bool shared);
 // What a press-twice button reads (DESIGN "Controls"): `label`, and once armed
 // `confirm`, what a second press does ("Confirm delete", 「削除を確定」); in a
 // button of `width` too narrow for that, just "Confirm" (`confirm.short`).

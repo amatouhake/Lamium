@@ -50,7 +50,11 @@ void rowSelectionTests() {
     check(rows.clearSeveral() && rows.keys.empty() && !rows.anchor, "Esc with several rows lets them all go");
     rows.only(30);
     check(!rows.clearSeveral() && rows.keys == std::vector<int>{30}, "Esc with one row leaves it to close the screen");
+    rows.toggle(40);
+    check(rows.any([](int row) { return row == 40; }) && !rows.any([](int row) { return row == 50; }),
+        "one row of a kind among the selected is enough, one outside them is not");
     rows.clear();
+    check(!rows.any([](int) { return true; }), "nothing selected holds no row of any kind");
     check(!rows.clearSeveral() && rows.keys.empty(), "Esc with nothing selected is left to close the screen");
 
     check(bulkActions(SelectionList::Waypoints) == std::vector{BulkAction::Show, BulkAction::Hide, BulkAction::Delete}

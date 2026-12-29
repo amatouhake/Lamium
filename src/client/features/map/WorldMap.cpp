@@ -2482,7 +2482,8 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         auto const count = state.rows.keys.size();
         float plainW = std::max(ui::textWidth(context, ui::translated("list.showSelected")),
                                 ui::textWidth(context, ui::translated("list.hideSelected"))) + 8;
-        float deleteW = ui::armedWidth(context, ui::bulkDeleteLabel(count, false), ui::bulkDeleteLabel(count, true), 8);
+        bool const shared = state.rows.any([](MarkKey mark) { return isShared(mark); });
+        float deleteW = ui::armedWidth(context, ui::bulkDeleteLabel(count, false, shared), ui::bulkDeleteLabel(count, true, shared), 8);
         auto const pane = ui::compactSelectionPane(x, inner, y + inset - 3, bottom, buttonHeight, static_cast<int>(count), actions,
                                                    plainW, deleteW);
         std::vector<ui::SelectedName> names;
@@ -2514,7 +2515,7 @@ void drawPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
             } else if (auto const* area = areaOf(mark)) {
                 areaIcon(context, gx - 3, gy, *area, area->visible ? 1.f : .4f);
             }
-        }, actions, state.bulk, static_cast<float>(state.pointer.x), static_cast<float>(state.pointer.y), shown);
+        }, actions, state.bulk, static_cast<float>(state.pointer.x), static_cast<float>(state.pointer.y), shown, 0, {}, shared);
         if (!pane.buttonX.empty()) ui::fill(context, x0 + 1, pane.buttonsY - 3, w - 1, 1, ui::palette::white, .14f);
         for (size_t i = 0; i < pane.buttonX.size(); ++i)
             state.hits.push_back(world_layout::hit({pane.buttonX[i], pane.buttonsY, pane.buttonW[i], buttonHeight}, Target::Bulk, static_cast<int>(i)));
