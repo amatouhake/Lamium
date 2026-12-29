@@ -44,11 +44,18 @@ struct SharedOptions {
     Access forget = Access::operators; // Delete for good what was deleted: the one thing nobody can take back
     bool operator==(SharedOptions const&) const = default;
 };
+// The recorded map: nothing to delete for good, since walking there records it again.
+struct MapOptions {
+    Access see = Access::everyone;
+    Access change = Access::everyone; // Share one's own; what one shared can be taken back without it.
+    bool operator==(MapOptions const&) const = default;
+};
 struct Options {
     int version = 2;
     ContainerOptions containers;
     PerformanceOptions performance;
     SharedOptions waypoints, shapes, schematics;
+    MapOptions map;
     double requestsPerSecond = 5; // Per player
     bool operator==(Options const&) const = default;
 };
@@ -69,10 +76,13 @@ inline Options closed() {
     Options options;
     options.containers.see = options.performance.see = Access::off;
     options.waypoints = options.shapes = options.schematics = {Access::off, Access::off, Access::off};
+    options.map = {Access::off, Access::off};
     return options;
 }
 inline bool sees(SharedOptions const& kind, bool isOperator) { return allows(kind.see, isOperator); }
 inline bool changes(SharedOptions const& kind, bool isOperator) { return sees(kind, isOperator) && allows(kind.change, isOperator); }
+inline bool sees(MapOptions const& map, bool isOperator) { return allows(map.see, isOperator); }
+inline bool changes(MapOptions const& map, bool isOperator) { return sees(map, isOperator) && allows(map.change, isOperator); }
 inline bool forgets(SharedOptions const& kind, bool isOperator) { return changes(kind, isOperator) && allows(kind.forget, isOperator); }
 // What the hello tells this player: what they may use, and what only operators may.
 inline std::uint32_t features(Options const& options, bool isOperator) {
@@ -87,7 +97,9 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
         | offer(options.performance.see, common::serverPerformanceFeature)
         | offerShared(options.waypoints, common::sharedWaypointsFeature, common::changeWaypointsFeature, common::forgetWaypointsFeature)
         | offerShared(options.shapes, common::sharedShapesFeature, common::changeShapesFeature, common::forgetShapesFeature)
-        | offerShared(options.schematics, common::sharedSchematicsFeature, common::changeSchematicsFeature, common::forgetSchematicsFeature);
+        | offerShared(options.schematics, common::sharedSchematicsFeature, common::changeSchematicsFeature, common::forgetSchematicsFeature)
+        | offer(options.map.see, common::sharedMapFeature)
+        | offer(std::min(options.map.see, options.map.change), common::changeMapFeature);
 }
 // A setting with its value and what it may be, as the command shows it.
 inline std::string seeLine(Options const& options) {
@@ -102,22 +114,23 @@ inline std::string performanceLine(Options const& options) {
 // The settings of the kinds players share: `waypoints see` and so on.
 struct SharedSetting {
     std::string_view kind, right;
-    SharedOptions Options::*options;
-    Access SharedOptions::*access;
+    Access& (*access)(Options&);
 };
 inline constexpr auto sharedSettings = std::to_array<SharedSetting>({
-    {"waypoints", "see", &Options::waypoints, &SharedOptions::see},
-    {"waypoints", "change", &Options::waypoints, &SharedOptions::change},
-    {"waypoints", "forget", &Options::waypoints, &SharedOptions::forget},
-    {"shapes", "see", &Options::shapes, &SharedOptions::see},
-    {"shapes", "change", &Options::shapes, &SharedOptions::change},
-    {"shapes", "forget", &Options::shapes, &SharedOptions::forget},
-    {"schematics", "see", &Options::schematics, &SharedOptions::see},
-    {"schematics", "change", &Options::schematics, &SharedOptions::change},
-    {"schematics", "forget", &Options::schematics, &SharedOptions::forget},
+    {"waypoints", "see", [](Options& o) -> Access& { return o.waypoints.see; }},
+    {"waypoints", "change", [](Options& o) -> Access& { return o.waypoints.change; }},
+    {"waypoints", "forget", [](Options& o) -> Access& { return o.waypoints.forget; }},
+    {"shapes", "see", [](Options& o) -> Access& { return o.shapes.see; }},
+    {"shapes", "change", [](Options& o) -> Access& { return o.shapes.change; }},
+    {"shapes", "forget", [](Options& o) -> Access& { return o.shapes.forget; }},
+    {"schematics", "see", [](Options& o) -> Access& { return o.schematics.see; }},
+    {"schematics", "change", [](Options& o) -> Access& { return o.schematics.change; }},
+    {"schematics", "forget", [](Options& o) -> Access& { return o.schematics.forget; }},
+    {"map", "see", [](Options& o) -> Access& { return o.map.see; }},
+    {"map", "change", [](Options& o) -> Access& { return o.map.change; }},
 });
-inline std::string sharedLine(SharedSetting const& setting, Options const& options) {
-    return std::format("{} {}: {} (off, operators, everyone)", setting.kind, setting.right, accessName(options.*setting.options.*setting.access));
+inline std::string sharedLine(SharedSetting const& setting, Options options) {
+    return std::format("{} {}: {} (off, operators, everyone)", setting.kind, setting.right, accessName(setting.access(options)));
 }
 inline std::string requestsLine(Options const& options) {
     return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);

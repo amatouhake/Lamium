@@ -2,6 +2,7 @@
 #include "common/AtomicFile.h"
 #include "common/ContentName.h"
 #include "common/SharedSchematics.h"
+#include "server/LongPath.h"
 #include <fstream>
 #include <stdexcept>
 
@@ -13,11 +14,6 @@ constexpr std::string_view ending = ".lamiumschem";
 // Windows' 260 were reached, where other programs could not copy it either.
 constexpr std::size_t keyBytes = common::maxFileName / 2;
 std::string keyOf(std::string const& name) { return name.substr(0, keyBytes); }
-// Names a folder so that Windows takes paths of any length under it.
-std::filesystem::path longPath(std::filesystem::path const& path) {
-    auto const whole = std::filesystem::absolute(path).lexically_normal().make_preferred().native();
-    return whole.starts_with(L"\\\\") ? whole : L"\\\\?\\" + whole;
-}
 }
 std::filesystem::path SharedFiles::pathOf(std::string const& name) const { return folder / (common::hexName(keyOf(name)) + std::string(ending)); }
 void SharedFiles::open(std::filesystem::path at, Clock::time_point now) {

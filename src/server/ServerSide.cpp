@@ -4,6 +4,7 @@
 #include "server/Performance.h"
 #include "server/RequestLimits.h"
 #include "server/SharedKeeper.h"
+#include "server/SharedMapKeeper.h"
 #include "ll/api/mod/NativeMod.h"
 #include "ll/api/service/Bedrock.h"
 #include "mc/network/ServerNetworkHandler.h"
@@ -21,7 +22,19 @@ Options active; // Written by start() before `running`, then only on the server 
 std::unordered_map<std::int64_t, std::uint32_t> told;
 // Asked for by stop(), done on the server thread, which owns the rates and `told`.
 std::atomic<bool> forget{false};
-RequestRate rate, fileRate{filePartBurst};
+RequestRate rate, fileRate{filePartBurst}, mapRate{mapBurst};
+enum class Budget { Requests, FileParts, Map };
+bool within(Budget budget, std::int64_t player) {
+    auto const now = std::chrono::steady_clock::now();
+    switch (budget) {
+    case Budget::FileParts: return fileRate.allow(player, now, filePartsPerSecond);
+    case Budget::Map: return mapRate.allow(player, now, mapMessagesPerSecond);
+    default: return rate.allow(player, now, active.requestsPerSecond);
+    }
+}
+void clearRates() {
+    for (auto* one : {&rate, &fileRate, &mapRate}) one->clear();
+}
 std::atomic<int> problemsLogged{0};
 void logProblem(char const* what) noexcept {
     if (problemsLogged.fetch_add(1) >= 20) return;
@@ -34,19 +47,16 @@ ServerPlayer* sender(NetworkIdentifier const& source, SubClientId subId) {
 }
 // Every request passes here: running, a known player, within its rate.
 template <class Answer>
-void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer, bool filePart = false) noexcept {
+void serve(NetworkIdentifier const& source, SubClientId subId, Answer answer, Budget budget = Budget::Requests) noexcept {
     if (!running) return;
     try {
         if (forget.exchange(false)) {
-            rate.clear();
-            fileRate.clear();
+            clearRates();
             told.clear();
         }
         auto* player = sender(source, subId);
         if (!player) return logProblem("a request came from no known player");
-        auto const id = player->getOrCreateUniqueID().rawID;
-        auto const now = std::chrono::steady_clock::now();
-        if (!(filePart ? fileRate.allow(id, now, filePartsPerSecond) : rate.allow(id, now, active.requestsPerSecond))) return;
+        if (!within(budget, player->getOrCreateUniqueID().rawID)) return;
         answer(*player);
     } catch (std::exception const& error) { logProblem(error.what()); }
     catch (...) { logProblem("a request failed"); }
@@ -58,6 +68,7 @@ std::uint32_t offeredTo(Player& player) {
     if (!shared::ready<common::SharedShape>()) missing |= common::sharedShapesFeature | common::changeShapesFeature | common::forgetShapesFeature;
     if (!shared::ready<common::SharedSchematic>())
         missing |= common::sharedSchematicsFeature | common::changeSchematicsFeature | common::forgetSchematicsFeature;
+    if (!map::ready()) missing |= common::sharedMapFeature | common::changeMapFeature;
     return all & ~(missing | common::operatorsOnly(missing));
 }
 void sayHello(Player& player, std::uint32_t offered) {
@@ -152,7 +163,20 @@ public:
             common::SchematicFileReplyPacket answer{common::encode(may ? shared::file(player, *request)
                 : common::FileReply{request->ask, common::FileStatus::Refused, request->name, 0, 0, {}})};
             if (answer.canSendTo(player)) answer.sendTo(player);
-        }, true);
+        }, Budget::FileParts);
+    }
+};
+class MapHandler : public ll::network::PacketHandlerBase<MapHandler, common::MapRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::MapRequestPacket const& packet) const {
+        serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
+            bool const isOperator = player.isOperator();
+            if (!sees(active.map, isOperator)) return;
+            auto const request = common::decodeMapRequest(packet.bytes);
+            if (!request) return logProblem("a malformed request about the shared map was dropped");
+            map::answer(player, *request, changes(active.map, isOperator));
+        }, Budget::Map);
     }
 };
 }
@@ -162,19 +186,21 @@ void start(bool pausable) {
     running = true;
     performance::start(pausable);
     shared::start();
+    map::start();
 }
 void stop() {
     running = false;
     forget = true;
     performance::stop();
     shared::stop();
+    map::stop();
 }
 void newWorld() {
     active = closed();
     performance::newWorld();
     shared::newWorld();
-    rate.clear();
-    fileRate.clear();
+    map::newWorld();
+    clearRates();
     told.clear();
 }
 Options const& options() { return active; }

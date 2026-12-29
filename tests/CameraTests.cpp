@@ -390,6 +390,8 @@ int main() try {
     sharedShapeTests();
     extern void sharedSchematicTests();
     sharedSchematicTests();
+    extern void sharedMapTests();
+    sharedMapTests();
     extern void transferTests();
     transferTests();
     lamium::Settings settings;

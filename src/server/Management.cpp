@@ -2,6 +2,7 @@
 #include "server/Options.h"
 #include "server/ServerSide.h"
 #include "server/SharedKeeper.h"
+#include "server/SharedMapKeeper.h"
 #include "server/WorldFolder.h"
 #include "common/AtomicFile.h"
 #include "ll/api/command/CommandHandle.h"
@@ -122,7 +123,7 @@ void registerCommand() {
             [&setting](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
                 if (stopped(output)) return;
                 auto changed = options();
-                changed.*setting.options.*setting.access = params.who;
+                setting.access(changed) = params.who;
                 apply(changed, output, std::format("{} {}: {}", setting.kind, setting.right, accessName(params.who)));
             });
     }
@@ -168,6 +169,7 @@ void prepare(Level& level) noexcept {
     try {
         read(level);
         shared::load(level);
+        map::load(level);
         logger().info("Lamium's server side is ready\n{}", listed(options()));
         registerCommand();
     } catch (std::exception const& error) {
@@ -195,6 +197,7 @@ void start(std::filesystem::path own) {
         shared::tick<common::SharedWaypoint>(event.level(), [](Player& other) { return sees(options().waypoints, other.isOperator()); });
         shared::tick<common::SharedShape>(event.level(), [](Player& other) { return sees(options().shapes, other.isOperator()); });
         shared::tick<common::SharedSchematic>(event.level(), [](Player& other) { return sees(options().schematics, other.isOperator()); });
+        map::tick(event.level(), [](Player& other) { return sees(options().map, other.isOperator()); });
         if (tick % 600 == 0) shared::sweepFiles();
     });
 }

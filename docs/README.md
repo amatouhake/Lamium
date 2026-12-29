@@ -53,6 +53,7 @@ how it got there is in git.
 | Waypoints shared through the server side | [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md) |
 | Shapes shared through the server side | [SHARED-SHAPES.md](SHARED-SHAPES.md) |
 | Schematic placements shared through the server side | [SHARED-SCHEMATICS.md](SHARED-SCHEMATICS.md) |
+| The recorded map shared through the server side | [SHARED-MAP.md](SHARED-MAP.md) |
 | The map's region file format (LMR2) | [MAP-FORMAT.md](MAP-FORMAT.md) |
 | Schematics, checking, materials and area save | [SCHEMATIC.md](SCHEMATIC.md) |
 | Schematic controls: move target, repeat, cut-plane layers, menu and keys | [SCHEMATIC-CONTROLS.md](SCHEMATIC-CONTROLS.md) |

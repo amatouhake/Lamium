@@ -15,7 +15,7 @@ players hold included, is L-500 in the backlog.
   server without Lamium connects as before; the client asks nothing until
   the server side has answered its hello.
 - It changes no block, item or entity and opens no container: it reads, and
-  keeps lists of Lamium's own (shared waypoints, shapes and schematics).
+  keeps lists of Lamium's own (shared waypoints, shapes and schematics, the shared map).
 - The server side decides. The client's words are bounded and checked: the
   player is the one the connection belongs to, and the position, dimension
   and distance are read again on the server.
@@ -88,6 +88,8 @@ the world starts (`src/server/Management.cpp`).
 | `waypoints.forget` | `/lamium waypoints forget <who>` | operators | off, operators, everyone; delete for good what was deleted; only who may also change |
 | `shapes.see`, `.change`, `.forget` | `/lamium shapes see <who>`, ... | as for waypoints | the same for shapes |
 | `schematics.see`, `.change`, `.forget` | `/lamium schematics see <who>`, ... | as for waypoints | the same for schematic placements |
+| `map.see` | `/lamium map see <who>` | everyone | off, operators, everyone |
+| `map.change` | `/lamium map change <who>` | everyone | off, operators, everyone; share one's own map; taking back one's own needs only `map.see` |
 | `requestsPerSecond` | `/lamium requests <number>` | 5 | 4 to 20 for each player |
 
 - A setting that says who may do something names one action, and its value
@@ -129,6 +131,7 @@ another version then sees an unknown packet, never misread bytes.
 | `lamium:shape_request`, `lamium:shape_reply` | server, client | The same for shapes |
 | `lamium:schematic_request`, `lamium:schematic_reply` | server, client | The same for schematic placements |
 | `lamium:schematic_file_request`, `lamium:schematic_file_reply` | server, client | One part of a schematic file, put or asked for |
+| `lamium:map_request`, `lamium:map_reply` | server, client | The shared map: chunks put, regions listed, a region's chunks asked for, one's own taken back |
 | `lamium:performance_request` | server | Request id |
 | `lamium:performance_reply` | client | Request id, TPS, the average and the longest tick in milliseconds, all in hundredths |
 
@@ -195,7 +198,8 @@ lagging PC: two Info HUD lines, off at first, and one line in Debug view, "Serve
 
 One list of each for everyone in the world:
 [SHARED-WAYPOINTS.md](SHARED-WAYPOINTS.md), [SHARED-SHAPES.md](SHARED-SHAPES.md),
-[SHARED-SCHEMATICS.md](SHARED-SCHEMATICS.md).
+[SHARED-SCHEMATICS.md](SHARED-SCHEMATICS.md). The recorded map, whose client side is not
+built yet: [SHARED-MAP.md](SHARED-MAP.md).
 
 ## Open
 

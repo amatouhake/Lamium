@@ -17,6 +17,8 @@ inline bool withinReach(double x, double feetY, double z, common::BlockAt const&
 }
 // The parts of a file have a budget of their own, about 2 MB a second at most.
 inline constexpr double filePartBurst = 24, filePartsPerSecond = 80;
+// The shared map's messages as well, about 1 MB a second at most: beside play, a whole map takes minutes.
+inline constexpr double mapBurst = 24, mapMessagesPerSecond = 40;
 // Each player may ask `burst` times at once and then so many a second.
 class RequestRate {
     using Clock = std::chrono::steady_clock;

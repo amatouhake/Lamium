@@ -81,13 +81,14 @@ void serverCompanionTests() {
         check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature
                       | common::sharedWaypointsFeature | common::changeWaypointsFeature | common::operatorsOnly(common::forgetWaypointsFeature)
                       | common::sharedShapesFeature | common::changeShapesFeature | common::operatorsOnly(common::forgetShapesFeature)
-                      | common::sharedSchematicsFeature | common::changeSchematicsFeature | common::operatorsOnly(common::forgetSchematicsFeature))
+                      | common::sharedSchematicsFeature | common::changeSchematicsFeature | common::operatorsOnly(common::forgetSchematicsFeature)
+                      | common::sharedMapFeature | common::changeMapFeature)
                   && (server::features(options, true) & common::forgetWaypointsFeature),
               "the defaults serve everything to everyone, deleting for good only to operators");
         options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
         options.containers.see = options.performance.see = options.waypoints.see = options.shapes.see
-            = options.schematics.see = server::Access::off;
+            = options.schematics.see = options.map.see = server::Access::off;
         auto fixed = server::normalized(options);
         check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
         check(server::features(fixed, false) == 0 && server::features(fixed, true) == 0,
@@ -113,6 +114,10 @@ void serverCompanionTests() {
         fixed.shapes.see = server::Access::off;
         fixed.waypoints.forget = server::Access::everyone;
         check(!server::forgets(fixed.waypoints, false) && server::forgets(fixed.waypoints, true), "who may not change them deletes none for good");
+        fixed.map = {server::Access::everyone, server::Access::operators};
+        check((server::features(fixed, false) & (common::sharedMapFeature | common::changeMapFeature)) == common::sharedMapFeature
+                  && server::changes(fixed.map, true) && !server::changes(fixed.map, false),
+              "a map may be seen by everyone and shared by operators");
         check(server::features(server::closed(), true) == 0, "nothing is offered while the config cannot be read");
         check(!server::allows(server::closed().containers.see, true), "a config that cannot be read answers nobody");
         check(server::reachRange.holds(64) && !server::reachRange.holds(64.5) && !server::reachRange.holds(options.containers.reach),

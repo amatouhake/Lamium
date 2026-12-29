@@ -1,4 +1,5 @@
 #pragma once
+#include "common/SharedMap.h"
 #include "common/SharedSchematics.h"
 #include "common/SharedShapes.h"
 #include "common/SharedWaypoints.h"
@@ -89,6 +90,15 @@ struct SchematicFileRequestPacket : MessagePacket<SchematicFileRequestPacket, ll
 };
 struct SchematicFileReplyPacket : MessagePacket<SchematicFileReplyPacket, ll::network::PacketSide::Client> {
     static constexpr std::string_view CustomPacketId{"lamium:schematic_file_reply"};
+    using MessagePacket::MessagePacket;
+};
+// The recorded map, by regions (SharedMap.h).
+struct MapRequestPacket : MessagePacket<MapRequestPacket, ll::network::PacketSide::Server> {
+    static constexpr std::string_view CustomPacketId{"lamium:map_request"};
+    using MessagePacket::MessagePacket;
+};
+struct MapReplyPacket : MessagePacket<MapReplyPacket, ll::network::PacketSide::Client> {
+    static constexpr std::string_view CustomPacketId{"lamium:map_reply"};
     using MessagePacket::MessagePacket;
 };
 // The packets a kind of shared thing travels in.

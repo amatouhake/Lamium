@@ -20,6 +20,8 @@ inline constexpr std::uint32_t forgetWaypointsFeature = 1u << 4;   // May delete
 inline constexpr std::uint32_t sharedShapesFeature = 1u << 5, changeShapesFeature = 1u << 6, forgetShapesFeature = 1u << 7;
 // And for schematic placements, their files with them.
 inline constexpr std::uint32_t sharedSchematicsFeature = 1u << 8, changeSchematicsFeature = 1u << 9, forgetSchematicsFeature = 1u << 10;
+// The recorded map: see it, and share one's own.
+inline constexpr std::uint32_t sharedMapFeature = 1u << 11, changeMapFeature = 1u << 12;
 // The upper half of a hello's features: served here, but only to operators, and this player is none.
 constexpr std::uint32_t operatorsOnly(std::uint32_t feature) { return feature << 16; }
 // How far from the player's body a container may be read, in blocks, unless

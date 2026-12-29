@@ -48,7 +48,7 @@ with why), **open** (a finding not settled, named in its backlog item).
 | Fake offhand | CustomInput | own | CustomInput |
 | Frame timing | n/a: measures only | n/a: measures only | n/a: measures only |
 | Target icons | own | polled | n/a: draw-only |
-| Server side | n/a: answers per request, keeps only request rates and what each client was told | n/a: checked per request | n/a: reads only |
+| Server side | n/a: answers per request, keeps only request rates and what each client was told; the shared map's thread ends and saves as the world stops | n/a: checked per request | n/a: reads only |
 | Server link | own | n/a: one server for all | n/a: a hello only |
 | Server performance | own | n/a: one server for all | n/a: asks and shows only |
 | Server contents | own | polled (the asked block names its dimension) | CustomInput (held key) |
