@@ -41,6 +41,20 @@ bool cached(MapLayer layer, ChunkKey chunk, std::array<Column, 256>& out);
 // A scan with stand-ins waits for this so it cannot mask saved cave columns.
 bool ensureReady(MapLayer layer, ChunkKey chunk);
 std::optional<Column> column(MapLayer layer, int x, int z);
+// Whether a column is recorded, also far away: with `load` its region is then
+// loaded, and it is Unknown until that is done.
+enum class Own { No, Yes, Unknown };
+Own own(MapLayer layer, int x, int z, bool load);
+
+// What others shared (SharedMapSession.cpp) shows in the images where one's own
+// record has nothing. These regions of theirs came, changed or went (`any`: some
+// of it is here); `whole`: and no others are here.
+struct SharedChange {
+    MapLayer layer;
+    RegionKey key;
+    bool any = false;
+};
+void sharedChanged(unsigned world, std::vector<SharedChange> const& changes, bool whole);
 
 // For sharing the map (SharedMapSession.cpp), each for the join `world` counts
 // alone: one world's record must never go to another. While `on`, the chunks whose

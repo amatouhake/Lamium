@@ -52,6 +52,7 @@ public:
     // The regions to have, the most wanted first; replaces the last ones.
     void want(std::vector<At> regions) {
         wanted = std::move(regions);
+        idle = false;
         ++uses;
         for (auto const& at : wanted) if (auto found = known.find(at); found != known.end()) found->second.used = uses;
     }
@@ -120,12 +121,19 @@ public:
                 due->request = nextId; // As `send` names it
                 return send(std::move(request), now);
             }
+        if (idle) return {};
+        makeRoom();
+        bool waits = false;
         for (auto const& at : wanted) {
             auto const found = known.find(at);
             if (found == known.end() || found->second.latest <= found->second.have) continue;
+            // Full with what is wanted more: a region not begun stays out.
+            if (!found->second.have && kept >= most) continue;
+            waits = true;
             if (std::ranges::any_of(sent, [&](auto const& one) { return one.second.ask == common::MapAsk::Get && one.second.where == at; })) continue;
             return send({0, common::MapAsk::Get, at, found->second.have, {}}, now);
         }
+        idle = !waits;
         return {};
     }
     void accept(common::MapReply const& reply, Now now) {
@@ -187,6 +195,7 @@ private:
     std::uint32_t nextId = 1;
     std::uint64_t cursor = 0, uses = 0;
     std::size_t kept = 0;
+    bool idle = false; // Nothing wanted is missing, as of the last look: they can be thousands.
     bool watching = false, complete = false, takingBack = false, tookBack = false, refusedPuts = false;
     Clock::time_point lastSent{}, lastPut{}, noPutsBefore{}, askBackAt{};
 
@@ -212,6 +221,7 @@ private:
             if (one.latest <= region.latest) continue;
             if (!region.latest) region.used = uses;
             region.latest = one.latest;
+            idle = false;
             changed.push_back(one.region);
         }
     }
@@ -232,15 +242,20 @@ private:
         // Without a word of its last change the server has nothing there any more: not asked again.
         region.have = reply.more ? reply.chunks.back().change : reply.latest ? reply.latest : region.latest;
         if (!reply.chunks.empty()) changed.push_back(reply.region);
-        while (kept > most) {
+        idle = false;
+        makeRoom();
+    }
+    // Lets go of what was wanted longest ago; asked for again when it is wanted. Not a change: what
+    // was drawn from it still stands.
+    void makeRoom() {
+        while (kept >= most) {
             auto oldest = known.end();
             for (auto it = known.begin(); it != known.end(); ++it)
                 if (it->second.bytes && it->second.used < uses && (oldest == known.end() || it->second.used < oldest->second.used)) oldest = it;
             if (oldest == known.end()) return; // All wanted now
             kept -= std::exchange(oldest->second.bytes, 0);
             oldest->second.chunks.clear();
-            oldest->second.have = 0; // Asked for again when it is wanted.
-            changed.push_back(oldest->first);
+            oldest->second.have = 0;
         }
     }
 };

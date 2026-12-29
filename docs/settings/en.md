@@ -527,6 +527,7 @@ A full-screen map of the places you have been, saved per world or server; drag, 
 | Setting | Default | Description |
 |---|---|---|
 | Record | Off | Records the terrain around you for the world map, also while the minimap is hidden. Off only stops recording: the map still opens and keeps what it has. |
+| Shared map *Server side* | On | Where the map is shared: shows what others recorded where your own map has nothing, on the world map and the minimap. The same switch is under "Information" on the world map. It changes only your own screen. |
 | Always show names | Off | On: the world map always shows the names of waypoints, placed schematics and shapes. Off: a name shows while the pointer is over its mark, and for the selected one. |
 | Seed map link and seed copy | On | Adds to the world map's right-click menu: open an outside seed map at that place (chosen below), or copy the seed. Some servers may treat using the seed as unfair. |
 | Seed map | ChunkBase | The outside seed map the menu opens. ChunkBase keeps the seed and the place in your browser. WKD World Explorer shows block terrain and a 3D view, and sends the seed and the place to its site. |

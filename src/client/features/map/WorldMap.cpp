@@ -2,6 +2,8 @@
 #include "features/map/MapImage.h"
 #include "features/map/MapRadar.h"
 #include "features/map/MapStore.h"
+#include "features/map/SharedMapSession.h"
+#include "features/map/SharedView.h"
 #include "features/map/RadarFaces.h"
 #include "features/map/Minimap.h"
 #include "features/map/MinimapLayout.h"
@@ -179,7 +181,13 @@ struct State {
     Rect otherButton;
     std::vector<int> otherTabs;
     std::vector<std::pair<Rect, int>> otherRows;
-    std::array<Rect, 3> infoRows{};
+    std::vector<std::pair<Rect, Target>> infoRows;
+    // What the Share switch asks (L-508).
+    enum class Ask { None, Start, Stop } ask = Ask::None;
+    bool shareBefore = true; // Its switch: what was recorded before too
+    // The region under the pointer and since when: one's own is loaded only once it rests there.
+    std::optional<std::pair<MapLayer, RegionKey>> overRegion;
+    double overSince = 0;
     struct SimCache {
         bool built = false;
         int dimension = 0, range = 0;
@@ -346,6 +354,14 @@ MapLayer shownLayer() {
 std::optional<int> focusHeight() {
     return state.cave && !state.broad ? std::optional<int>(state.height) : std::nullopt;
 }
+// Whether Lamium's server side shares the map here (L-508): where it does not, nothing of it is drawn.
+bool mapShared(sharedMap::Status const& status) { return status.seeing == information::Support::Works; }
+// The land shown at a place: one's own, or what someone shared where one has none.
+std::optional<Column> landAt(MapLayer layer, int x, int z) {
+    if (auto own = store::column(layer, x, z)) return own;
+    if (auto shared = sharedMap::land(layer, x, z); shared && store::own(layer, x, z, false) == store::Own::No) return shared->column;
+    return std::nullopt;
+}
 std::string stateText() {
     if (!state.cave) return ui::translated("worldMap.surface");
     auto detail = ui::translated(state.broad ? "worldMap.broadShort" : "worldMap.layerShort");
@@ -441,6 +457,7 @@ namespace {
 
 void toggleInfo(Target target);
 void toggleRecording();
+void pressShare();
 void endName();
 void act(Target target) {
     switch (target) {
@@ -464,6 +481,7 @@ void act(Target target) {
         break;
     case Target::InfoSlime:
     case Target::InfoRadar:
+    case Target::InfoShared:
     case Target::InfoSimulated: toggleInfo(target); break;
     case Target::CaveToggle: toggleCave(); break;
     case Target::BroadToggle:
@@ -480,6 +498,8 @@ void act(Target target) {
     case Target::MatchHeight: matchHeight(); break;
     case Target::Center: returnToPlayer(); break;
     case Target::Recording: toggleRecording(); break;
+    case Target::ShareMap: pressShare(); break;
+    case Target::AskBefore: state.shareBefore = !state.shareBefore; break;
     default: break;
     }
 }
@@ -517,6 +537,7 @@ std::optional<int> simulatedRange() {
 std::optional<std::string_view> infoBlocked(Target target) {
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
+    if (target == Target::InfoShared) return std::nullopt;
     if (target == Target::InfoSimulated) {
         if (!onWorldMap(map.simulatedShownOn)) return "worldMap.blockedMinimap";
         if (!simulatedRange()) return "worldMap.blockedRangeUnknown";
@@ -530,7 +551,7 @@ std::optional<std::string_view> infoBlocked(Target target) {
 void toggleInfo(Target target) {
     if (infoBlocked(target)) return;
     auto value = Runtime::instance().preferences();
-    bool& on = target == Target::InfoSlime ? value.map.worldMapSlime
+    bool& on = target == Target::InfoShared ? value.map.sharedMap : target == Target::InfoSlime ? value.map.worldMapSlime
         : target == Target::InfoSimulated ? value.map.mapSimulated : value.map.radar;
     on = !on;
     if (!Runtime::instance().save(value)) log("could not save the information switches");
@@ -541,6 +562,26 @@ void toggleRecording() {
     auto value = Runtime::instance().preferences();
     value.map.worldMap = !value.map.worldMap;
     if (!Runtime::instance().save(value)) log("could not save the recording switch");
+}
+// ---- Sharing one's own record (L-508) ----
+void pressShare() {
+    auto const status = sharedMap::status();
+    bool const asking = state.ask != State::Ask::None;
+    state.cavePanel = state.infoPanel = state.otherPanel = state.kindMenu = false;
+    state.ask = State::Ask::None;
+    if (asking || !mapShared(status)) return;
+    if (auto const reason = information::unusableReason(status.changing); !status.sharing && !reason.empty()) {
+        say(ui::translated(reason));
+        return;
+    }
+    state.ask = status.sharing ? State::Ask::Stop : State::Ask::Start;
+    state.shareBefore = true;
+}
+// The box's buttons, from the left.
+void answerAsk(int button) {
+    auto const asked = std::exchange(state.ask, State::Ask::None);
+    if (asked == State::Ask::Start && button == 0) sharedMap::share(state.shareBefore);
+    if (asked == State::Ask::Stop && button < 2) sharedMap::stopSharing(button == 1);
 }
 // Shows or hides one side of a kind; like the heading, it is there only where the kind is shared.
 void toggleSide(int kind, bool shared) {
@@ -903,7 +944,7 @@ std::optional<MenuCoordinates> menuCoordinates(Menu const& menu, WaypointSet con
     if (!area) return std::nullopt;
     int const x = areaCenter(area->area.x0, area->area.x1), z = areaCenter(area->area.z0, area->area.z1);
     auto const layer = state.dimension == 1 ? shownLayer() : surfaceLayer(state.dimension);
-    if (auto column = store::column(layer, x, z); column && columnHasFloor(*column)) return {{x, column->height + 1, z, true}};
+    if (auto column = landAt(layer, x, z); column && columnHasFloor(*column)) return {{x, column->height + 1, z, true}};
     if (auto spot = playerSpot()) return {{x, blockFloor(spot->y), z, false}};
     return std::nullopt;
 }
@@ -943,6 +984,15 @@ void saveArea() {
     if (!image_export::begin(shownLayer(), focusHeight(), state.area->blocks(), state.dimension, waypoints::imageWorldName()))
         say(ui::translated("worldMap.imageFailed"), true);
     else state.notice.clear(); // The last saved notice would hide the progress.
+}
+void shareChosenArea() {
+    if (!state.area || !area_image::fits(state.area->blocks())) return;
+    if (auto const reason = information::unusableReason(sharedMap::status().changing); !reason.empty()) {
+        say(ui::translated(reason));
+        return;
+    }
+    sharedMap::shareArea(shownLayer(), state.area->blocks());
+    say(ui::translated("worldMap.areaShared"));
 }
 // The marks drawn inside the area join the side list's selection (L-190).
 void takeAreaMarks() {
@@ -1075,7 +1125,7 @@ void openMenu(float x, float y) {
     Menu menu{MenuKind::Ground, x, y};
     menu.worldX = wx;
     menu.worldZ = wz;
-    if (auto column = store::column(shownLayer(), wx, wz); column && columnHasFloor(*column)) {
+    if (auto column = landAt(shownLayer(), wx, wz); column && columnHasFloor(*column)) {
         menu.worldY = column->height + 1;
         menu.known = true;
     } else if (auto spot = playerSpot()) menu.worldY = blockFloor(spot->y);
@@ -1760,21 +1810,50 @@ void allLayersSymbol(MinecraftUIRenderContext& context, float x, float cy, float
 }
 std::optional<Target> infoRowAt(float x, float y) {
     if (!state.infoPanel) return std::nullopt;
-    constexpr std::array<Target, 3> rows{Target::InfoSlime, Target::InfoRadar, Target::InfoSimulated};
-    for (size_t i = 0; i < rows.size(); ++i) {
-        auto const& r = state.infoRows[i];
-        if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return rows[i];
-    }
+    for (auto const& [r, target] : state.infoRows)
+        if (world_layout::contains(r, x, y)) return target;
     return std::nullopt;
+}
+std::string_view infoName(Target target) {
+    switch (target) {
+    case Target::InfoShared: return "worldMap.sharedMap";
+    case Target::InfoSlime: return "feature.slimeChunks";
+    case Target::InfoSimulated: return "feature.simulatedChunks";
+    default: return "feature.radar";
+    }
+}
+bool infoOn(Settings::Map const& map, Target target) {
+    switch (target) {
+    case Target::InfoShared: return map.sharedMap;
+    case Target::InfoSlime: return map.worldMapSlime;
+    case Target::InfoSimulated: return map.mapSimulated;
+    default: return map.radar;
+    }
+}
+// A map with another behind it.
+void sharedMapSymbol(MinecraftUIRenderContext& context, float x, float cy, float alpha) {
+    ui::fill(context, x + 2, cy - 3, 5, 1, ui::palette::text, alpha);
+    ui::fill(context, x + 6, cy - 2, 1, 4, ui::palette::text, alpha);
+    ui::fill(context, x, cy - 1, 5, 4, ui::palette::text, alpha);
+}
+// What sharing does now, for the pointer over its switch.
+std::string shareText(sharedMap::Status const& status) {
+    if (status.takingBack) return ui::translated("worldMap.shareRemoving");
+    if (!status.sharing) {
+        auto const reason = information::unusableReason(status.changing);
+        return ui::translated(reason.empty() ? "worldMap.shareAskOn" : reason);
+    }
+    if (status.full) return ui::translated("worldMap.shareFull");
+    if (status.regionsLeft) return ui::translated("worldMap.shareSending", status.regionsLeft);
+    return ui::translated("worldMap.sharing");
 }
 std::string infoRowText(Target target) {
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
     bool slime = target == Target::InfoSlime;
-    bool sim = target == Target::InfoSimulated;
-    auto name = ui::translated(slime ? "feature.slimeChunks" : sim ? "feature.simulatedChunks" : "feature.radar");
+    auto name = ui::translated(infoName(target));
     if (auto why = infoBlocked(target)) return ui::translated(*why, name);
-    bool on = slime ? map.worldMapSlime : sim ? map.mapSimulated : map.radar;
+    bool on = infoOn(map, target);
     auto text = ui::translated("worldMap.layerShown", name, ui::translated(on ? "on" : "off"));
     if (slime && on && !slimeDrawable()) text += "  " + ui::translated("worldMap.slimeZoomIn");
     return text;
@@ -1980,6 +2059,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     ui::fill(context, 0, top, size.x, bottomHeight, ui::palette::panel, ui::opacity::floating);
     ui::fill(context, 0, top, size.x, 1, ui::palette::white, .14f);
     float textY = top + 1 + inset;
+    auto const sharing = sharedMap::status();
     std::string where;
     if (auto row = infoRowAt(state.pointer.x, state.pointer.y)) {
         where = infoRowText(*row);
@@ -1989,7 +2069,22 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         where = identifier.empty() ? dimensions::label(*id, true) : dimensions::label(*id, true) + "  " + identifier;
     } else if (state.pointer.y > state.top && state.pointer.y < top) {
         int wx = blockFloor(state.view.worldX(state.pointer.x)), wz = blockFloor(state.view.worldZ(state.pointer.y));
-        auto column = store::column(shownLayer(), wx, wz);
+        auto const layer = shownLayer();
+        auto column = store::column(layer, wx, wz);
+        // Whose it is where one's own record has nothing (L-508).
+        std::string whose;
+        if (auto const land = column ? std::nullopt : sharedMap::land(layer, wx, wz)) {
+            std::pair const region{layer, regionOfBlock(wx, wz)};
+            if (state.overRegion != region) {
+                state.overRegion = region;
+                state.overSince = now();
+            }
+            auto const own = store::own(layer, wx, wz, now() - state.overSince > .2);
+            if (own == store::Own::No) {
+                column = land->column;
+                whose = land->daysAgo ? ui::translated("worldMap.sharedBy", land->by, ui::daysAgoText(*land->daysAgo)) : land->by;
+            }
+        }
         where = column ? std::format("X {}  Y {}  Z {}", wx, column->height, wz) : std::format("X {}  Z {}", wx, wz);
         std::string biome;
         if (spot && spot->dimension == state.dimension)
@@ -2001,13 +2096,13 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
         if (!biome.empty()) where += "  " + biome;
         else if (!column) where += "  " + ui::translated("worldMap.unrecorded");
         if (slimeShown() && slimeCache(blockFloor(wx / 16.0), blockFloor(wz / 16.0))) where += "  " + ui::translated("debugSlimeChunk");
+        if (!whose.empty()) where += "  " + whose;
     } else if (overSwitch) {
         auto const& name = switchTexts[*overSwitch];
         where = blocked == Blocked::HeadingOff ? ui::translated("worldMap.blockedHeading", name)
             : blocked == Blocked::MinimapOnly ? ui::translated("worldMap.blockedMinimap", name)
                                               : ui::translated("worldMap.layerShown", name, ui::translated(switchOn[*overSwitch] ? "on" : "off"));
     }
-    float whereW = where.empty() ? 0 : ui::textWidth(context, where);
     int blocks = scaleBarBlocks(state.view.scale(), 30);
     auto scaleText = ui::translated("worldMap.blocks", blocks);
     float barW = static_cast<float>(blocks * state.view.scale());
@@ -2032,8 +2127,22 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
     ui::label(context, recordX, textY, recordTextW + 2, recordText, recording ? ui::palette::dim : ui::palette::warning);
     ui::toggleSwitch(context, recordX + recordTextW + 4, top + 1 + (bottomHeight - 1 - ui::switchHeight) / 2, recording);
     state.hits.push_back(world_layout::hit(world_layout::recordingHit(recordX, top, recordW, bottomHeight), Target::Recording));
-    ui::label(context, 4, textY, std::clamp(whereW + 2, 1.f, std::max(1.f, recordX - 12)), where, ui::palette::dim);
-    float end = recordX - 10, start = 4 + whereW + 10;
+    // Sharing it stands beside it, only where the server side takes it (L-508).
+    float leftX = recordX;
+    if (mapShared(sharing)) {
+        auto const text = ui::translated("worldMap.share");
+        float const textW = ui::textWidth(context, text), width = textW + 4 + ui::switchWidth;
+        leftX = recordX - 10 - width;
+        bool const live = sharing.sharing || sharing.changing == information::Support::Works;
+        ui::label(context, leftX, textY, textW + 2, text, live ? ui::palette::dim : ui::palette::faint);
+        ui::toggleSwitch(context, leftX + textW + 4, top + 1 + (bottomHeight - 1 - ui::switchHeight) / 2, sharing.sharing, 1, live);
+        auto const hit = world_layout::recordingHit(leftX, top, width, bottomHeight);
+        state.hits.push_back(world_layout::hit(hit, Target::ShareMap));
+        if (hovering(hit.x, hit.y, hit.w, hit.h)) where = shareText(sharing);
+    }
+    float whereW = where.empty() ? 0 : ui::textWidth(context, where);
+    ui::label(context, 4, textY, std::clamp(whereW + 2, 1.f, std::max(1.f, leftX - 12)), where, ui::palette::dim);
+    float end = leftX - 10, start = 4 + whereW + 10;
     auto hint = ui::translated(state.area ? "worldMap.areaHint" : "worldMap.hint");
     float hintW = ui::textWidthScaled(context, hint, .75f);
     if (end - hintW >= start) {
@@ -2054,6 +2163,7 @@ void drawBars(MinecraftUIRenderContext& context, glm::vec2 size, size_t pending,
 // player is in, never an empty map (L-445).
 std::vector<int> otherDimensions() {
     std::vector<int> ids = store::customDimensions();
+    for (int id : sharedMap::customDimensions()) ids.push_back(id);
     if (auto spot = playerSpot(); spot && dimensions::custom(spot->dimension)) ids.push_back(spot->dimension);
     if (dimensions::custom(state.dimension)) ids.push_back(state.dimension);
     std::sort(ids.begin(), ids.end());
@@ -2095,10 +2205,11 @@ void drawOtherPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     }
 }
 void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
-    state.infoRows = {};
+    state.infoRows.clear();
     if (!state.infoPanel) return;
     constexpr float rowH = 16;
-    constexpr std::array<Target, 3> rows{Target::InfoSlime, Target::InfoRadar, Target::InfoSimulated};
+    std::vector<Target> rows{Target::InfoSlime, Target::InfoRadar, Target::InfoSimulated};
+    if (mapShared(sharedMap::status())) rows.insert(rows.begin(), Target::InfoShared);
     auto const published = Runtime::instance().snapshot();
     auto const& map = published->map;
     struct RowInfo {
@@ -2108,7 +2219,7 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         std::string hint;
         float rightW = 0;
     };
-    std::array<RowInfo, 3> items{};
+    std::vector<RowInfo> items(rows.size());
     float w = 160.f;
     for (size_t i = 0; i < rows.size(); ++i) {
         auto target = rows[i];
@@ -2116,7 +2227,7 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         bool sim = target == Target::InfoSimulated;
         auto& item = items[i];
         item.target = target;
-        item.label = ui::translated(slime ? "feature.slimeChunks" : sim ? "feature.simulatedChunks" : "feature.radar");
+        item.label = ui::translated(infoName(target));
         item.why = infoBlocked(target);
         if (item.why) {
             auto hintKey = !onWorldMap(slime ? map.slimeShownOn : sim ? map.simulatedShownOn : map.radarShownOn)
@@ -2146,7 +2257,8 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         float y = rowRect.y, x = left + 5, cy = y + rowH / 2;
         if (!item.why && hovering(left + 1, y, w - 2, rowH)) ui::fill(context, left + 1, y, w - 2, rowH, ui::palette::white, .07f);
         float alpha = item.why ? .35f : 1.f;
-        if (slime) layerSymbol(context, 3, x, cy, alpha);
+        if (item.target == Target::InfoShared) sharedMapSymbol(context, x, cy, alpha);
+        else if (slime) layerSymbol(context, 3, x, cy, alpha);
         else if (sim) simulatedSymbol(context, x, cy, alpha);
         else radarSymbol(context, x, cy, alpha);
         float const labelW = std::max(0.f, w - 5.f - 12.f - 8.f - item.rightW - 5.f);
@@ -2154,11 +2266,48 @@ void drawInfoPanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         if (item.why) {
             ui::label(context, left + w - 5 - item.rightW, y + 3 + inset, item.rightW + 2, item.hint, ui::palette::faint);
         } else {
-            ui::toggleSwitch(context, left + w - 5 - ui::switchWidth, cy - ui::switchHeight / 2,
-                             slime ? map.worldMapSlime : sim ? map.mapSimulated : map.radar);
+            ui::toggleSwitch(context, left + w - 5 - ui::switchWidth, cy - ui::switchHeight / 2, infoOn(map, item.target));
         }
         state.hits.push_back(world_layout::hit(rowRect, item.target));
-        state.infoRows[i] = rowRect;
+        state.infoRows.push_back({rowRect, item.target});
+    }
+}
+// What turning Share on or off asks (docs/demos/map-sharing.html).
+void drawAsk(MinecraftUIRenderContext& context, glm::vec2 size) {
+    if (state.ask == State::Ask::None) return;
+    if (!mapShared(sharedMap::status())) { state.ask = State::Ask::None; return; }
+    bool const start = state.ask == State::Ask::Start;
+    std::array const lines{ui::translated(start ? "worldMap.shareAskOn" : "worldMap.shareAskOff"),
+                           ui::translated(start ? "worldMap.shareAskOnNote" : "worldMap.shareAskOffNote")};
+    std::vector<std::string> buttons;
+    if (start) buttons = {ui::translated("worldMap.shareStart"), ui::translated("worldMap.shareCancel")};
+    else buttons = {ui::translated("worldMap.shareKeep"), ui::translated("worldMap.shareRemove"), ui::translated("worldMap.shareGoOn")};
+    auto const before = ui::translated("worldMap.shareBefore");
+    // The measured width falls short of the drawn text (seen 2026-12-09).
+    std::vector<float> lineW, buttonW;
+    for (auto const& line : lines) lineW.push_back(ui::textWidth(context, line) + 3);
+    for (auto const& text : buttons) buttonW.push_back(ui::textWidth(context, text) + 10);
+    auto const l = world_layout::askBox(3, size.x - state.panelWidth - 4, size.y - bottomHeight - 3, lineW,
+        start ? std::optional(ui::textWidth(context, before) + 3 + 8 + ui::switchWidth) : std::nullopt, buttonW);
+    float const inset = ui::boxTextInset();
+    ui::fill(context, l.box.x, l.box.y, l.box.w, l.box.h, ui::palette::panel, ui::opacity::floating);
+    ui::frame(context, l.box.x, l.box.y, l.box.w, l.box.h, ui::palette::keyEdge);
+    state.hits.push_back(world_layout::hit(l.box, Target::AskBox));
+    for (size_t i = 0; i < lines.size(); ++i)
+        ui::label(context, l.textX, l.textY + static_cast<float>(i) * world_layout::askLine + inset, lineW[i], lines[i], i ? ui::palette::dim : ui::palette::text);
+    if (l.check) {
+        auto const& row = *l.check;
+        ui::label(context, row.x, row.y + 2 + inset, row.w - ui::switchWidth - 4, before);
+        ui::toggleSwitch(context, row.x + row.w - ui::switchWidth, row.y + (row.h - ui::switchHeight) / 2, state.shareBefore);
+        state.hits.push_back(world_layout::hit(row, Target::AskBefore));
+    }
+    for (size_t i = 0; i < l.buttons.size(); ++i) {
+        auto const& b = l.buttons[i];
+        bool const over = hovering(b.x, b.y, b.w, b.h);
+        // The box is the question already: no second press.
+        if (!start && i == 1) ui::drawDangerButton(context, b.x, b.y, b.w, b.h, buttons[i], over, true);
+        else ui::drawButton(context, b.x, b.y, b.w, b.h, buttons[i], over, start && i == 0 ? ui::ButtonKind::Primary : ui::ButtonKind::Plain);
+        state.hits.push_back(world_layout::hit(b, Target::AskButton, static_cast<int>(i)));
     }
 }
 void drawCavePanel(MinecraftUIRenderContext& context, glm::vec2 size) {
@@ -2686,23 +2835,34 @@ void drawArea(MinecraftUIRenderContext& context, glm::vec2 size) {
     auto const refusal = areaRefusal();
     constexpr float pad = ui::tipPad, rowHeight = 15, lineHeight = 10, buttonHeight = 11;
     // The measured width falls short of the drawn text (seen 2026-12-09).
-    float const textW = ui::textWidth(context, sizeText) + 3, bw = ui::textWidth(context, saveText) + 8;
-    float pw = pad + textW + 6 + bw + 2;
+    float const textW = ui::textWidth(context, sizeText) + 3;
+    auto const sharing = sharedMap::status();
+    auto const shareText = ui::translated("worldMap.shareArea");
+    std::vector<float> buttonW{ui::textWidth(context, saveText) + 8};
+    if (mapShared(sharing)) buttonW.push_back(ui::textWidth(context, shareText) + 8);
+    auto const row = world_layout::areaRow(textW, buttonW, size.x - state.panelWidth - 4, pad, rowHeight, buttonHeight);
+    float pw = row.width;
     if (refusal) pw = std::max(pw, ui::textWidth(context, *refusal) + 3 + 2 * pad);
-    float const ph = refusal ? rowHeight - 1 + lineHeight + pad : rowHeight;
+    float const ph = refusal ? row.height - 1 + lineHeight + pad : row.height;
     Rect const plate = world_layout::areaPlate(x0, y0, h, pw, ph, size.x, size.y, state.panelWidth, state.top, bottomHeight);
     float const px = plate.x, py = plate.y;
     ui::plateBox(context, px, py, pw, ph);
     if (!fits) ui::frame(context, px, py, pw, ph, ui::palette::warning);
     state.hits.push_back(world_layout::hit(plate, Target::AreaPlate));
     ui::label(context, px + pad, py + 2 + ui::boxTextInset(), textW, sizeText, ui::palette::text);
-    float const bx = px + pw - bw - 2, by = py + 2;
-    bool const enabled = !dragging && !refusal;
-    ui::drawButton(context, bx, by, bw, buttonHeight, saveText, enabled && hovering(bx, by, bw, buttonHeight),
-                   ui::ButtonKind::Plain, enabled);
-    if (enabled) state.hits.push_back(world_layout::hit({bx, by, bw, buttonHeight}, Target::AreaSave));
+    auto button = [&](size_t i, std::string const& text, bool enabled, bool pressed, Target target) {
+        auto b = row.buttons[i];
+        b.x += px;
+        b.y += py;
+        ui::drawButton(context, b.x, b.y, b.w, b.h, text, enabled && hovering(b.x, b.y, b.w, b.h), ui::ButtonKind::Plain, enabled);
+        if (pressed) state.hits.push_back(world_layout::hit(b, target));
+    };
+    button(0, saveText, !dragging && !refusal, !dragging && !refusal, Target::AreaSave);
+    // Dim where this player may not share; a press then says why.
+    if (row.buttons.size() > 1)
+        button(1, shareText, !dragging && fits && sharing.changing == information::Support::Works, !dragging && fits, Target::AreaShare);
     if (refusal)
-        ui::label(context, px + pad, py + rowHeight - 1 + ui::boxTextInset(), pw - 2 * pad, *refusal,
+        ui::label(context, px + pad, py + row.height - 1 + ui::boxTextInset(), pw - 2 * pad, *refusal,
                   fits ? ui::palette::faint : ui::palette::warning);
 }
 void drawKindMenu(MinecraftUIRenderContext& context) {
@@ -2803,6 +2963,7 @@ void open(IClientInstance& client, bool resume) {
     state.cavePanel = false;
     state.infoPanel = false;
     state.otherPanel = false;
+    state.ask = State::Ask::None;
     state.openedAt = now();
     dropList(); // Until the panel is drawn again.
     ui::data_notice::hide();
@@ -2856,7 +3017,7 @@ void close() {
 }
 bool infoPanelTarget(Target target) {
     return target == Target::InfoButton || target == Target::InfoPanel || target == Target::InfoSlime
-        || target == Target::InfoRadar || target == Target::InfoSimulated;
+        || target == Target::InfoRadar || target == Target::InfoSimulated || target == Target::InfoShared;
 }
 bool cavePanelTarget(Target target) {
     switch (target) {
@@ -2891,6 +3052,14 @@ Request press(float x, float y, bool right) {
     bool const sameSideField = hit && ((hit->target == Target::Name && state.editingName)
         || (hit->target == Target::Coordinate && hit->item == state.editingAxis));
     if ((state.editingHeight || state.editingName || state.editingAxis >= 0) && !heightField && !sameSideField) commitName();
+    // The question of the Share switch and the switch itself; a press elsewhere is no answer and closes it.
+    if (hit && (hit->target == Target::ShareMap || hit->target == Target::AskBox || hit->target == Target::AskBefore || hit->target == Target::AskButton)) {
+        if (right) return request;
+        if (hit->target == Target::AskButton) answerAsk(hit->item);
+        else act(hit->target);
+        return request;
+    }
+    if (std::exchange(state.ask, State::Ask::None) != State::Ask::None && (!hit || hit->target == Target::None)) return request;
     // A custom dimension's tab or row, and the "+N" button and its panel, consume the press.
     if (hit && (hit->target == Target::OtherDimension)) {
         if (!right) showDimension(hit->item);
@@ -2969,6 +3138,7 @@ Request press(float x, float y, bool right) {
         case Target::Close: request.kind = Request::Kind::Close; return request;
         case Target::AreaPlate: return request;
         case Target::AreaSave: saveArea(); return request;
+        case Target::AreaShare: shareChosenArea(); return request;
         case Target::NoticeFolder:
             if (!image_export::openFolder()) say(ui::translated("worldMap.openFolderError"), true);
             return request;
@@ -3071,7 +3241,8 @@ Request key(int key, bool openKey) {
         return request;
     }
     if (key == 0x1b) {
-        if (state.cavePanel || state.infoPanel || state.otherPanel) state.cavePanel = state.infoPanel = state.otherPanel = false;
+        if (state.ask != State::Ask::None) state.ask = State::Ask::None;
+        else if (state.cavePanel || state.infoPanel || state.otherPanel) state.cavePanel = state.infoPanel = state.otherPanel = false;
         else if (state.menu) state.menu.reset();
         else if (state.area) state.area.reset();
         else if (panelOpen() && state.rows.clearSeveral()) { state.selected.reset(); state.bulk.disarm(); }
@@ -3101,7 +3272,7 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     view.width = size.x;
     view.height = size.y;
     auto layer = shownLayer();
-    if (auto explored = store::exploredBounds(layer))
+    if (auto explored = together(store::exploredBounds(layer), sharedMap::reach(layer)))
         view.farthest = farthestScaleFor(explored->x1 - explored->x0, explored->z1 - explored->z0,
                                          size.x - state.panelWidth, size.y - state.top - bottomHeight);
     else view.farthest = alwaysFarthestScale;
@@ -3123,6 +3294,9 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     state.pixelsPerUnit = pixelsPerUnit;
     state.hits.clear();
     ui::fill(context, 0, 0, size.x, size.y, ground);
+    sharedMap::show(sharedMap::Viewer::WorldMap, layer, {blockFloor(view.worldX(0)), blockFloor(view.worldZ(0)), blockFloor(view.worldX(size.x)) + 1, blockFloor(view.worldZ(size.y)) + 1});
+    // An area to be saved as an image may reach past what is in view.
+    if (state.area && area_image::fits(state.area->blocks())) sharedMap::show(sharedMap::Viewer::Area, layer, state.area->blocks());
     int empty = 0, shown = 0;
     drawTiles(context, size, pixelsPerUnit, layer, empty, shown);
     size_t pending = store::pending();
@@ -3145,6 +3319,7 @@ void render(MinecraftUIRenderContext& context, glm::vec2 size, glm::vec2 pointer
     context.flushText(0, std::nullopt);
     drawInfoPanel(context, size);
     drawOtherPanel(context, size);
+    drawAsk(context, size);
     context.flushText(0, std::nullopt);
     drawKindMenu(context);
     context.flushText(0, std::nullopt);

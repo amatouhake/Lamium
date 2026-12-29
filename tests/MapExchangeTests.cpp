@@ -1,5 +1,7 @@
 #include "features/map/SharePlan.h"
 #include "features/map/SharedChunk.h"
+#include "features/map/SharedView.h"
+#include "features/map/WorldMapLayout.h"
 #include "features/sharing/MapExchange.h"
 #include "server/SharedMap.h"
 #include <string>
@@ -204,12 +206,63 @@ void limits() {
     sam.want({a});
     server.run({{"Sam", &sam}}, 3s);
     check(sam.regions().at(a).chunks.size() == 10, "and gets it again");
+    // More wanted than fits: what came stays, the rest is not asked for again and again.
+    MapExchange small(2000);
+    small.watch();
+    small.want({a, b});
+    server.run({{"Small", &small}}, 3s);
+    auto const before = server.asked;
+    small.want({a, b});
+    server.run({{"Small", &small}}, 3s);
+    check(small.regions().at(a).chunks.size() == 10 && small.regions().at(b).chunks.empty() && server.asked == before, "full with what is wanted more, it asks no further");
+    small.want({b});
+    server.run({{"Small", &small}}, 3s);
+    check(small.regions().at(b).chunks.size() == 10, "until that is not wanted any more");
     MapExchange quiet;
     quiet.put(a, own(1, 5), 1);
     check(!quiet.next(server.now, false) && quiet.next(server.now, true), "who may not share sends nothing");
     quiet.takeBack();
     server.run({{"Quiet", &quiet}}, 10s);
     check(quiet.takeTookBack() && quiet.waitingPuts() == 0, "one lost on its way is not sent again after taking back");
+}
+void views() {
+    map::RegionData own;
+    own.set(static_cast<size_t>(map::regionIndex(16, 16)), {map::packColor(1, 2, 3), 80});
+    auto const shared = ground(0);
+    check(map::fillUnder(own, {1, 1}, shared) && own.at(static_cast<size_t>(map::regionIndex(16, 16))).height == 80
+              && own.at(static_cast<size_t>(map::regionIndex(17, 16))) == shared[1] && !(own.colors[static_cast<size_t>(map::regionIndex(0, 0))] >> 24),
+          "others' land shows only where one's own record has nothing");
+    check(!map::fillUnder(own, {1, 1}, shared), "and says when none of it does");
+    map::SharedRegions all;
+    std::int16_t const surface = MapRegionAt::noBand;
+    for (int x = -3; x <= 3; ++x) for (int z = -3; z <= 3; ++z) all[{0, surface, x, z}] = {};
+    all[{0, 2, 0, 0}] = {};
+    all[{5, surface, 9, 9}] = {};
+    auto const in = map::sharedIn(all, map::surfaceLayer(0), {-256, -10, 300, 200});
+    check(in.size() == 6 && in.front() == MapRegionAt{0, surface, 0, 0} && std::ranges::all_of(in, [](auto const& at) { return at.x >= -1 && at.x <= 1 && at.z >= -1 && at.z <= 0; }),
+          "a view asks for the regions it touches, from its middle out");
+    check(map::sharedIn(all, map::caveLayer(0, 40), {0, 0, 10, 10}).size() == 1 && map::sharedIn(all, map::surfaceLayer(1), {0, 0, 10, 10}).empty()
+              && map::sharedIn(all, map::surfaceLayer(0), {5, 5, 5, 5}).empty(),
+          "of its own layer");
+    auto const reach = map::sharedReach(all);
+    check(reach.size() == 3 && reach.at({0, surface}).x0 == -768 && reach.at({0, surface}).z1 == 1024, "a layer reaches as far as anyone shared it");
+    auto const both = map::together(map::ExploredIndex::Bounds{0, 0, 256, 2000}, reach.at({0, surface}));
+    check(both && both->x0 == -768 && both->z1 == 2000 && !map::together({}, {}), "with one's own");
+}
+void boxes() {
+    namespace layout = map::world_layout;
+    auto const ask = layout::askBox(3, 420, 200, {170, 120}, 150.f, {40, 40});
+    check(ask.box.x + ask.box.w == 420 && ask.box.y + ask.box.h == 200 && ask.check && ask.buttons.size() == 2
+              && ask.buttons[0].y == ask.buttons[1].y && ask.buttons[0].y >= ask.check->y + ask.check->h
+              && ask.buttons[0].y + ask.buttons[0].h + layout::askPad == 200,
+          "the box stands on the bottom bar with its buttons in a row");
+    auto const narrow = layout::askBox(3, 200, 200, {170, 120}, {}, {90, 90, 60});
+    check(narrow.box.x >= 3 && narrow.box.x + narrow.box.w <= 200 && narrow.buttons[1].y > narrow.buttons[0].y && narrow.buttons[2].y + narrow.buttons[2].h + layout::askPad == 200,
+          "on a narrow screen they stand under each other");
+    auto const row = layout::areaRow(100, {60, 50}, 300, 4, 15, 11);
+    check(row.height == 15 && row.buttons[1].x + row.buttons[1].w + 2 == row.width && row.buttons[0].x >= 104, "an area's buttons stand after its size");
+    auto const two = layout::areaRow(100, {60, 50}, 200, 4, 15, 11);
+    check(two.width <= 200 && two.buttons[0].y >= 15 && two.buttons[0].y + 11 <= two.height, "or under it where they do not fit");
 }
 }
 void mapExchangeTests() {
@@ -218,4 +271,6 @@ void mapExchangeTests() {
     plans();
     together();
     limits();
+    views();
+    boxes();
 }

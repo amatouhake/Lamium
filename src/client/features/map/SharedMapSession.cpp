@@ -7,6 +7,7 @@
 #include "features/map/MapStore.h"
 #include "features/map/SharedChunk.h"
 #include "features/map/SharePlan.h"
+#include "features/map/SharedView.h"
 #include "features/map/WaypointSession.h"
 #include "features/sharing/MapExchange.h"
 #include "ll/api/event/EventBus.h"
@@ -25,6 +26,8 @@ using sharing::MapExchange;
 using Clock = std::chrono::steady_clock;
 constexpr std::size_t batchesReady = 4; // Packed ahead of what is sent
 constexpr auto saveEvery = std::chrono::seconds(60);
+constexpr auto lookEvery = std::chrono::milliseconds(250); // At what the views show
+constexpr auto viewKept = std::chrono::seconds(1);         // Without a new call it is closed
 
 std::atomic<bool> running{false};
 ll::event::ListenerPtr exitListener;
@@ -47,6 +50,13 @@ bool sending = false;  // The player's record goes there, as of the last frame.
 bool unsaved = false;
 std::uint64_t lastFrame = 0; // Unix milliseconds: chunks taken in this one were recorded since
 Clock::time_point savedAt{};
+bool shown = true;     // "Shared map", as of the last frame
+bool retell = false;   // The store has to hear of every region, not only of those that change.
+struct View { MapLayer layer; area_image::Area blocks; Clock::time_point at; };
+std::array<std::optional<View>, 3> views; // By Viewer
+Clock::time_point lookedAt{};
+std::map<std::pair<int, int>, ExploredIndex::Bounds> reaches;
+std::unique_ptr<SharedChunkCodec> reader; // For the client's thread
 
 std::uint64_t unixNow() {
     return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -128,6 +138,8 @@ void dropWork() {
     plan.clear();
     exchange.reset();
     relist = state.sharing;
+    reaches.clear();
+    retell = true;
 }
 void forget() {
     save();
@@ -137,6 +149,7 @@ void forget() {
     world = 0;
     active = unsaved = sending = false;
     lastFrame = 0;
+    views = {};
 }
 void leave() {
     endWorker();
@@ -164,15 +177,65 @@ bool follow() {
     file = place.mapFolder ? std::optional(*place.mapFolder / shareStateFile) : std::nullopt;
     if (!store::follows(world)) return true;
     // The own map was cleared, or other data merged into it: old chunks may be new here.
-    if (auto const current = store::epoch(); !epoch) epoch = current;
-    else if (current != *epoch) {
+    if (auto const current = store::epoch(); !epoch) {
+        epoch = current;
+        retell = true;
+    } else if (current != *epoch) {
         epoch = current;
         state.sent = 0;
+        retell = true;
         ++generation;
         plan.clear();
         relist = state.sharing;
     }
     return true;
+}
+// Asks for what the views show and tells the store what came.
+void look(Clock::time_point at) {
+    bool const wanted = Runtime::instance().snapshot()->map.sharedMap;
+    if (shown != wanted) {
+        shown = wanted;
+        retell = true;
+        lookedAt = {};
+    }
+    if (active && at - lookedAt >= lookEvery) {
+        lookedAt = at;
+        std::vector<common::MapRegionAt> regions;
+        for (auto& view : views) {
+            if (view && at - view->at > viewKept) view.reset();
+            if (!view || !shown) continue;
+            exchange.watch();
+            for (auto const& one : sharedIn(exchange.regions(), view->layer, view->blocks)) regions.push_back(one);
+        }
+        exchange.want(std::move(regions));
+        reaches = sharedReach(exchange.regions());
+    }
+    auto const changed = exchange.takeChanged();
+    if (!store::follows(world)) {
+        retell = true;
+        return;
+    }
+    std::vector<store::SharedChange> changes;
+    auto const tell = [&](common::MapRegionAt const& region, MapExchange::Region const& is) {
+        changes.push_back({layerOf(region), keyOf(region), !is.chunks.empty()});
+    };
+    if (retell && shown) {
+        for (auto const& [region, is] : exchange.regions()) if (!is.chunks.empty()) tell(region, is);
+    } else if (shown) {
+        for (auto const& region : changed)
+            if (auto const found = exchange.regions().find(region); found != exchange.regions().end()) tell(region, found->second);
+    }
+    if (retell || !changes.empty()) store::sharedChanged(world, changes, retell);
+    retell = false;
+}
+MapExchange::Region const* regionOf(MapLayer layer, RegionKey key) {
+    if (!shown || !active) return nullptr;
+    auto const found = exchange.regions().find(sharedAt(layer, key));
+    return found == exchange.regions().end() || found->second.chunks.empty() ? nullptr : &found->second;
+}
+std::optional<std::array<Column, 256>> read(std::string_view bytes) {
+    if (!reader) reader = std::make_unique<SharedChunkCodec>();
+    return reader->unpack(bytes);
 }
 class MapHandler : public ll::network::PacketHandlerBase<MapHandler, common::MapReplyPacket> {
 public:
@@ -252,6 +315,7 @@ void frame() {
                 unsaved = true;
                 save();
             }
+            look(at.steady);
             if (active) request = exchange.next(at, may);
             needsWorker = active && !plan.empty();
         }
@@ -298,12 +362,66 @@ void shareArea(MapLayer layer, area_image::Area area) {
     if (!active) return;
     for (auto const& [region, chunks] : chunksOf(layer, area.x0, area.z0, area.x1 - 1, area.z1 - 1)) plan.chosen(region, chunks, Clock::now(), unixNow());
 }
-void want(MapLayer layer, std::vector<RegionKey> const& regions) {
-    std::vector<common::MapRegionAt> wanted;
-    for (auto const& key : regions) wanted.push_back(sharedAt(layer, key));
+void show(Viewer viewer, MapLayer layer, area_image::Area blocks) {
     std::scoped_lock guard(mutex);
-    if (!active) return;
-    exchange.watch();
-    exchange.want(std::move(wanted));
+    auto& view = views[static_cast<size_t>(viewer)];
+    if (!view || view->layer != layer) lookedAt = {}; // Another layer does not wait for the next look.
+    view = View{layer, blocks, Clock::now()};
+}
+std::optional<ExploredIndex::Bounds> reach(MapLayer layer) {
+    std::scoped_lock guard(mutex);
+    if (!shown || !active) return std::nullopt;
+    auto const at = sharedAt(layer, {});
+    auto const found = reaches.find({at.dimension, at.band});
+    return found == reaches.end() ? std::nullopt : std::optional(found->second);
+}
+std::vector<int> customDimensions() {
+    std::scoped_lock guard(mutex);
+    std::vector<int> out;
+    if (!shown || !active) return out;
+    for (auto const& [layer, bounds] : reaches)
+        if (layer.first >= 3 && (out.empty() || out.back() != layer.first)) out.push_back(layer.first);
+    return out;
+}
+bool chunk(MapLayer layer, ChunkKey key, std::array<Column, 256>& out) {
+    std::scoped_lock guard(mutex);
+    auto const* region = regionOf(layer, regionOfChunk(key));
+    if (!region) return false;
+    auto const found = region->chunks.find(static_cast<std::uint8_t>(chunkIndex(key)));
+    if (found == region->chunks.end()) return false;
+    auto const columns = read(found->second.bytes);
+    if (columns) out = *columns;
+    return columns.has_value();
+}
+std::optional<Land> land(MapLayer layer, int x, int z) {
+    std::scoped_lock guard(mutex);
+    auto const* region = regionOf(layer, regionOfBlock(x, z));
+    if (!region) return std::nullopt;
+    auto const found = region->chunks.find(static_cast<std::uint8_t>(chunkIndex({floorDiv(x, 16), floorDiv(z, 16)})));
+    if (found == region->chunks.end()) return std::nullopt;
+    auto const columns = read(found->second.bytes);
+    if (!columns) return std::nullopt;
+    auto const& column = (*columns)[static_cast<size_t>(columnIndex(x, z))];
+    if (!(column.color >> 24)) return std::nullopt;
+    Land out{column, found->second.by, std::nullopt};
+    if (found->second.age != common::unknownAge) {
+        auto const since = std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - found->second.came).count();
+        out.daysAgo = static_cast<int>((std::int64_t(found->second.age) + since) / (24 * 60 * 60));
+    }
+    return out;
+}
+bool fillUnder(unsigned at, MapLayer layer, RegionKey key, SharedChunkCodec& codec, RegionData& own) {
+    std::vector<std::pair<std::uint8_t, std::string>> chunks; // Unpacked without the lock
+    {
+        std::scoped_lock guard(mutex);
+        auto const* region = at == world ? regionOf(layer, key) : nullptr;
+        if (!region) return false;
+        for (auto const& [index, kept] : region->chunks) chunks.emplace_back(index, kept.bytes);
+    }
+    bool any = false;
+    for (auto const& [index, bytes] : chunks)
+        if (auto const columns = codec.unpack(bytes))
+            any = map::fillUnder(own, {key.x * regionSide + index % 16, key.z * regionSide + index / 16}, *columns) || any;
+    return any;
 }
 }

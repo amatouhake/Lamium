@@ -19,7 +19,7 @@ biome; the two from #80 off; enlarge key, layout link); "Radar" (switch, kinds, 
 (switch, Show in the world, its held flip key, Light beam, Distance, Show up to, arrival distance,
 cross-dimension scale, Record the death point, Temporary death point, add
 key, open-screen key); "World map" (switch = Record, open
-key `M`, seed link, saved map size with a two-press clear); "Map marks",
+key `M`, "Shared map" ([SHARED-MAP.md](SHARED-MAP.md)), seed link, saved map size with a two-press clear); "Map marks",
 "Slime chunks" and "Simulated chunks" (`map.mapSimulated`, off; `Shown on`
 World map, L-490) headings choose which maps show each layer (L-297).
 Remembered on the map without a row: `worldMapPanel`, `worldMapList`, the

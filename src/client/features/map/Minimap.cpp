@@ -8,6 +8,7 @@
 #include "features/map/MapRadar.h"
 #include "features/map/MapRegion.h"
 #include "features/map/MapStore.h"
+#include "features/map/SharedMapSession.h"
 #include "features/map/MapImageExport.h"
 #include "features/map/RadarFaces.h"
 #include "features/map/MapLayers.h"
@@ -664,7 +665,12 @@ Scan scanChunk(IClientInstance& client, BlockSource& region, TileCache& cache, C
         // rejoin feedback). The chunk is retried after the load.
         if ((sawPending || sawStandIn) && saved.on && !store::ensureReady(saved.layer, key)) return Scan::Waiting;
     } else if (saved.on) {
-        stored = loaded = fromSaved = store::cached(saved.layer, key, columns);
+        store::cached(saved.layer, key, columns);
+        // Others' land where one's own has none; `stored` keeps it from being recorded.
+        if (std::array<Column, 256> shared{}; sharedMap::chunk(saved.layer, key, shared))
+            for (size_t i = 0; i < columns.size(); ++i)
+                if (!(columns[i].color >> 24)) columns[i] = shared[i];
+        stored = loaded = fromSaved = std::ranges::any_of(columns, [](Column const& c) { return c.color >> 24 != 0; });
     }
     // Saved columns show in today's looks (L-509); what is recorded stays as it was saved.
     auto drawn = columns;
@@ -972,6 +978,10 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         bool saveable = cave ? caveHeightAllowed(view->dimension, layer) : view->dimension != 1;
         Saved saved{settings.worldMap && saveable && (cave ? underground : true),
                     mapLayer(view->dimension, layer, cave)};
+        if (saved.on) {
+            int const x = blockFloor(view->x), z = blockFloor(view->z), reach = (chunkRadius(static_cast<int>(blocks), settings.rotate) + 1) * 16;
+            sharedMap::show(sharedMap::Viewer::Minimap, saved.layer, {x - reach, z - reach, x + reach, z + reach});
+        }
         if (auto* player = client.getLocalPlayer())
             scan(client, *player, cache, cave ? state.caveGrid : state.surfaceGrid, view->x, view->z, cave, layer, blocks,
                  settings.rotate, time, saved);

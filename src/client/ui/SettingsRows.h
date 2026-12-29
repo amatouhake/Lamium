@@ -23,6 +23,7 @@ struct FeatureInfo {
 // The same for one row of a feature that works without it.
 inline constexpr std::uint32_t optionServerSide(std::string_view option) {
     if (option == "map.waypointsShared" || option == "map.waypointsMine") return common::sharedWaypointsFeature;
+    if (option == "map.sharedMap") return common::sharedMapFeature;
     if (option == "overlays.shapesShared" || option == "overlays.shapesMine") return common::sharedShapesFeature;
     if (option == "schematic.shared" || option == "schematic.mine") return common::sharedSchematicsFeature;
     return option == "information.tps" || option == "information.mspt" ? common::serverPerformanceFeature : 0;

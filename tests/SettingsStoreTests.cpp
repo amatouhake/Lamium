@@ -531,6 +531,7 @@ void settingsStoreTests() {
           "Always is on, the other two values are off, a switch stays as saved and nonsense keeps the default");
     check(!old.map.worldMapNames && decodeSettings(R"({"map":{"worldMapNames":true}})").map.worldMapNames,
           "world map names show on hover until Always is saved on");
+    check(old.map.sharedMap && !decodeSettings(R"({"map":{"sharedMap":false}})").map.sharedMap, "what others shared shows until it is hidden (L-508)");
     check(old.map.worldMapWaypoints && old.map.worldMapSchematics && old.map.worldMapShapes
               && !decodeSettings(R"({"map":{"worldMapShapes":false}})").map.worldMapShapes
               && decodeSettings(R"({"map":{"worldMapShapes":false}})").map.worldMapSchematics,

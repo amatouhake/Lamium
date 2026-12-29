@@ -263,6 +263,7 @@ struct Settings {
         bool worldMapNetherAuto = true; // Kept for settings compatibility; the map now opens at the player's height.
         bool seedLink = true; // World map menu: open an external seed map here, copy the seed.
         int seedSite = 0; // L-460: the seed map it opens, 0 ChunkBase, 1 WKD World Explorer.
+        bool sharedMap = true; // What others shared, where one's own record has nothing (L-508).
         bool worldMapNames = false; // Every mark's name; off: under the pointer, selected or with a menu.
         bool worldMapPanel = true; // The world map's waypoint side panel is open; changed on the map.
         // Map marks (L-297): the heading's switch, each mark's switch (the

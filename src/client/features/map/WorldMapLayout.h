@@ -28,9 +28,10 @@ enum class Target {
     CaveButton, CavePanel, CaveToggle, BroadToggle, HeightDown, HeightUp, HeightField, MatchHeight,
     Center, Recording, Settings, Waypoints, Close, Menu,
     LayerWaypoints, LayerSchematics, LayerShapes, // The layer switches (L-146).
-    InfoButton, InfoPanel, InfoSlime, InfoRadar, InfoSimulated, // The Information button and its panel (L-297, L-490).
+    InfoButton, InfoPanel, InfoSlime, InfoRadar, InfoSimulated, InfoShared, // The Information button and its panel (L-297, L-490, L-508).
+    ShareMap, AskBox, AskBefore, AskButton, // The Share switch in the bottom bar and the box it opens (L-508).
     NoticeFolder, // The saved image notice's Open folder (L-462).
-    AreaPlate, AreaSave, // The chosen area's size plate and its Save as image button (L-462).
+    AreaPlate, AreaSave, AreaShare, // The chosen area's size plate and its buttons (L-462, L-508).
     // The side panel: its background, header buttons, list and editor.
     Panel, PanelAdd, PanelClose, Row, RowVisible, Name, Step, Coordinate, MoveHere, Teleport, Temporary, Swatch, Delete, OpenScreen,
     PanelKind, PanelKindItem, // The list's layer menu (L-204) and its items.
@@ -230,6 +231,68 @@ inline Rect areaPlate(float areaX, float areaY, float areaH, float plateW, float
     }
     x = std::clamp(x, 2.f, std::max(2.f, screenW - panelWidth - plateW - 2));
     return {x, y, plateW, plateH};
+}
+
+// The chosen area's plate: its size, then its buttons in the same row, or in a second one where they do
+// not fit within `room`. From the plate's own corner.
+struct AreaRow {
+    float width = 0, height = 0;
+    std::vector<Rect> buttons;
+};
+inline AreaRow areaRow(float textW, std::vector<float> const& buttonW, float room, float pad, float rowH, float buttonH) {
+    constexpr float gap = 3;
+    float buttons = -gap;
+    for (float w : buttonW) buttons += w + gap;
+    AreaRow out;
+    out.width = pad + textW + 6 + buttons + 2;
+    bool const second = out.width > room;
+    if (second) out.width = std::max(textW, buttons) + 2 * pad;
+    out.height = second ? 2 * rowH - 2 : rowH;
+    float x = second ? pad : out.width - buttons - 2;
+    for (float w : buttonW) {
+        out.buttons.push_back({x, second ? rowH : 2.f, w, buttonH});
+        x += w + gap;
+    }
+    return out;
+}
+// The box above the bottom bar that asks when sharing the map is turned on or off (L-508): lines of text,
+// a row with a switch, and its buttons, one under the other where they do not fit beside each other.
+struct AskLayout {
+    Rect box;
+    float textX = 0, textY = 0;
+    std::optional<Rect> check;
+    std::vector<Rect> buttons;
+};
+inline constexpr float askPad = 6, askLine = 11, askCheck = 16, askButton = 12;
+inline AskLayout askBox(float left, float right, float bottom, std::vector<float> const& lineW, std::optional<float> checkW,
+                        std::vector<float> const& buttonW) {
+    constexpr float gap = 3;
+    float inner = checkW.value_or(0), row = -gap;
+    for (float w : lineW) inner = std::max(inner, w);
+    for (float w : buttonW) row += w + gap;
+    bool const stacked = row + 2 * askPad > right - left;
+    for (float w : buttonW) inner = std::max(inner, stacked ? w : row);
+    float const n = static_cast<float>(buttonW.size());
+    float const h = 2 * askPad + static_cast<float>(lineW.size()) * askLine + (checkW ? askCheck : 0) + gap
+        + (stacked ? n * askButton + (n - 1) * gap : askButton);
+    AskLayout out;
+    float const w = inner + 2 * askPad;
+    out.box = {std::max(left, right - w), bottom - h, w, h};
+    out.textX = out.box.x + askPad;
+    out.textY = out.box.y + askPad;
+    float y = out.textY + static_cast<float>(lineW.size()) * askLine;
+    if (checkW) {
+        out.check = Rect{out.textX, y, inner, 14};
+        y += askCheck;
+    }
+    float x = out.textX;
+    y += gap;
+    for (float each : buttonW) {
+        out.buttons.push_back({x, y, each, askButton});
+        if (stacked) y += askButton + gap;
+        else x += each + gap;
+    }
+    return out;
 }
 
 // A popup menu snapped to whole screen pixels. `lineBefore` is one entry per

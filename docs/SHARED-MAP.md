@@ -5,9 +5,7 @@ The recorded map everyone on a server puts together through Lamium's server side
 [mockup](demos/map-sharing.html)). What the player sees and presses is decided in
 [L-508](backlog/L-508.md); this says how it is kept and sent.
 
-**Status: storing, sending and receiving are built (2026-12-30) and tested without the game. Nothing
-turns them on yet**: the switch, its questions and the shared part on the maps come next, so
-there is nothing to see in game.
+**Status: built (2026-12-30) and tested without the game; nothing of it has been seen in game yet.**
 
 ## What stands where
 
@@ -74,6 +72,24 @@ does not know is taken only when it has the shape of the game's own (`soundState
 game reads it to find the block's look. A dictionary for the states was tried: 25 % less with one of every state in
 that world, 8 % with a short one, so there is none.
 
+## What shows
+
+- Others' land lies under one's own record, column by column, in the looks of the viewer's own packs: on the
+  world map, on the minimap where the client has nothing loaded (as with one's own, only while "Record" is
+  on), and in an area saved as an image as far as it has come. It is never written into one's own files
+  and never shared on.
+- "Shared map" (`map.sharedMap`, on; Settings > Map > World map, and first in the Information panel) hides it on
+  both maps; then nothing is asked from the server.
+- Asked for is what a map shows now, the nearest to its middle first; when 64 MB are full, regions not begun
+  stay out. The world map can be zoomed out to all that anyone shared.
+- The bottom bar says whose it is and how many days old where one's own record has nothing. A region of one's
+  own far away is read first, once the pointer has rested there a moment.
+- "Share" and what belongs to it are drawn only where the server side shares the map. Where this player may not
+  share, the switch and "Share this area" are dim, and a press says why. The pointer over the switch says what
+  is going on: how much of the old record is left, removing, the server's map full.
+- "Share this area" takes the layer shown, not every layer.
+- The old record is read once the map's store runs: with "Record" off, when the world map is opened.
+
 ## What a client sends
 
 - While "Share" is on: each chunk whose record changes, once it has rested five seconds with its region's others,
@@ -94,7 +110,8 @@ that world, 8 % with a short one, so there is none.
   (the world's one, its thread, telling the others).
 - Client: `features/sharing/MapExchange.h` (messages, what others shared, pure),
   `features/map/SharedChunk.h` (a chunk's bytes, pure), `features/map/SharePlan.h` (what goes when, pure),
-  `features/map/SharedMapSession.cpp` (the joined world, its thread; `share`, `stopSharing`, `shareArea` and
-  `want` are for the screens), `MapStore.h` (`snapshot`, `takeRecorded`).
+  `features/map/SharedView.h` (what the maps show, pure), `features/map/SharedMapSession.cpp` (the joined world, its
+  thread), `MapStore.h` (`snapshot`, `takeRecorded`, `sharedChanged`; its images lay the shared land under),
+  `WorldMap.cpp` (the switch, its box, the area's button).
 - Tests: `tests/SharedMapTests.cpp`, `tests/MapExchangeTests.cpp` (two clients and the server side, with
   answers lost).

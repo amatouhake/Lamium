@@ -3,6 +3,8 @@
 #include "features/map/MapRegionFiles.h"
 #include "features/map/MapColors.h"
 #include "features/map/MapSessionFiles.h"
+#include "features/map/SharedChunk.h"
+#include "features/map/SharedMapSession.h"
 #include "app/Runtime.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
@@ -95,10 +97,12 @@ std::set<RegionId> builtUnread; // The regions of those images.
 std::set<RegionId> damagedLogged, legacyLogged, saveFailedLogged; // Worker only, reset after joining.
 std::chrono::steady_clock::time_point nextConversion{};
 RegionCodec* workerCodec = nullptr; // Used only by the worker's image builder.
+SharedChunkCodec* sharedCodec = nullptr; // The same
 std::vector<ImageId> wanted;
 // Saved and recorded regions per layer (dimension, band). Images wait for
 // the saved folder's listing so they never miss a region.
 std::map<LayerKey, ExploredIndex> explored;
+std::map<LayerKey, ExploredIndex> sharedLand; // What others shared, as the images show it.
 bool indexing = false;
 // Coarse images whose regions changed since they were built, cached or
 // not: a rebuild keeps the other quarters from the previous image.
@@ -192,9 +196,37 @@ void invalidate(RegionId const& id) {
         if (matches(image)) dirty.insert(image);
 }
 ExploredIndex& indexOf(MapLayer layer) { return explored[keyOf(layer)]; }
-bool known(ImageId const& id) {
-    auto found = explored.find(keyOf(id.layer));
-    return found != explored.end() && found->second.has(id.tile);
+bool in(std::map<LayerKey, ExploredIndex> const& land, ImageId const& id) {
+    auto found = land.find(keyOf(id.layer));
+    return found != land.end() && found->second.has(id.tile);
+}
+bool known(ImageId const& id) { return in(explored, id) || in(sharedLand, id); }
+// What an image of the region is drawn from. Caller holds the lock.
+struct Sources {
+    std::shared_ptr<RegionData const> resident;
+    std::optional<std::filesystem::path> path;
+    std::optional<unsigned> sharedIn; // The world whose shared land lies under it
+};
+Sources sourcesOf(RegionId const& id) {
+    Sources out;
+    ImageId const image{id.layer, {0, id.key.x, id.key.z}};
+    if (in(explored, image)) {
+        auto found = residents.find(id);
+        if (found != residents.end() && found->second.ready) out.resident = found->second.data;
+        else if (root) out.path = regionPath(*root, id);
+    }
+    if (in(sharedLand, image)) out.sharedIn = attachedWorld;
+    return out;
+}
+// Worker side, without the lock: one's own record over what others shared.
+// Null when there is neither.
+std::shared_ptr<RegionData const> gather(RegionId const& id, Sources const& from) {
+    auto data = from.resident;
+    if (!data && from.path)
+        if (auto read = readRegion(*from.path, id).data) data = std::make_shared<RegionData const>(std::move(*read));
+    if (!from.sharedIn) return data;
+    auto both = data ? std::make_shared<RegionData>(*data) : std::make_shared<RegionData>();
+    return sharedMap::fillUnder(*from.sharedIn, id.layer, id.key, *sharedCodec, *both) ? both : data;
 }
 // Caller holds the lock.
 Resident& resident(RegionId const& id) {
@@ -271,33 +303,21 @@ std::pair<Pixels, unsigned> child(ImageId const& id, unsigned started) {
 }
 Pixels build(ImageId const& id, unsigned started) {
     if (id.tile.lod == 0) {
-        std::shared_ptr<RegionData const> source;
-        std::optional<std::filesystem::path> path;
+        RegionId const region{id.layer, {id.tile.x, id.tile.z}};
+        Sources from;
         {
             std::lock_guard lock(mutex);
             if (started != generation || !known(id)) return nullptr;
             dirty.erase(id);
-            RegionId region{id.layer, {id.tile.x, id.tile.z}};
-            auto found = residents.find(region);
-            if (found != residents.end() && found->second.ready) source = found->second.data;
-            else if (root) path = regionPath(*root, region);
-            if (!source && found != residents.end()) trace(id, "region still loading, read from its file");
+            from = sourcesOf(region);
+            if (from.path && residents.contains(region)) trace(id, "region still loading, read from its file");
         }
-        std::optional<RegionData> read;
-        if (!source && path) {
-            read = readRegion(*path, {id.layer, {id.tile.x, id.tile.z}}).data;
-            if (!read) {
-                trace(id, "no region file to read");
-                return nullptr;
-            }
-        }
-        auto const& data = source ? *source : *read;
-        if (data.empty()) {
-            trace(id, source ? "resident region is empty" : "region file is empty");
+        auto const data = gather(region, from);
+        if (!data || data->empty()) {
+            if (from.resident || from.path) trace(id, !data ? "no region file to read" : from.resident ? "resident region is empty" : "region file is empty");
             return nullptr;
         }
-        return std::make_shared<std::vector<std::uint32_t> const>(
-            draw({id.layer, {id.tile.x, id.tile.z}}, data, id.focus, started, true));
+        return std::make_shared<std::vector<std::uint32_t> const>(draw(region, *data, id.focus, started, true));
     }
     // Quarters whose child image did not change are kept from the last
     // image, so a change near the player rebuilds one path down, not the
@@ -371,23 +391,13 @@ void stepArea(std::unique_lock<std::mutex>& lock) {
     auto piece = job->pieces[job->next];
     bool const first = job->next == 0;
     RegionId region{job->layer, piece.region};
-    std::shared_ptr<RegionData const> source;
-    std::optional<std::filesystem::path> path;
-    if (known({job->layer, {0, piece.region.x, piece.region.z}, job->focus})) {
-        auto found = residents.find(region);
-        if (found != residents.end() && found->second.ready) source = found->second.data;
-        else if (root) path = regionPath(*root, region);
-    }
+    auto const from = sourcesOf(region);
     lock.unlock();
     bool recorded = false, failed = false;
     try {
         if (first) job->pixels.assign(static_cast<size_t>(job->area.pixels()), 0);
-        std::optional<RegionData> read;
-        if (!source && path) read = readRegion(*path, region).data;
-        if (source || read) {
-            recorded = area_image::blit(job->pixels, job->area.width(), 
-                                       draw(region, source ? *source : *read, job->focus, started, false), piece);
-        }
+        if (auto const data = gather(region, from))
+            recorded = area_image::blit(job->pixels, job->area.width(), draw(region, *data, job->focus, started, false), piece);
     } catch (std::exception const& error) {
         failed = true;
         log(std::string("could not compose the area image: ") + error.what());
@@ -426,6 +436,8 @@ std::uint64_t folderSize(std::filesystem::path const& folder) {
 void run() {
     RegionCodec codec;
     workerCodec = &codec;
+    SharedChunkCodec shared;
+    sharedCodec = &shared;
     std::chrono::steady_clock::time_point nextUsage{};
     std::unique_lock lock(mutex);
     for (;;) {
@@ -612,6 +624,7 @@ void run() {
         }
     }
     workerCodec = nullptr;
+    sharedCodec = nullptr;
     lock.unlock();
     if (auto error = sessionFiles.discard()) log("could not delete the session map: " + error.message());
 }
@@ -638,6 +651,7 @@ void finish(std::unique_lock<std::mutex>& lock) {
     building.clear();
     builtFrom.clear();
     explored.clear();
+    sharedLand.clear();
     dirty.clear();
     indexing = false;
     saves.clear();
@@ -773,6 +787,36 @@ std::optional<Column> column(MapLayer layer, int x, int z) {
     auto const& data = *found->second.data;
     if (!(data.colors[i] >> 24)) return std::nullopt;
     return Column{data.colors[i], data.heights[i]};
+}
+Own own(MapLayer layer, int x, int z, bool load) {
+    std::lock_guard lock(mutex);
+    if (!attachedWorld || finishing || !layerAllowed(layer)) return Own::No;
+    if (indexing) return Own::Unknown;
+    RegionId const id{layer, regionOfBlock(x, z)};
+    if (!in(explored, {layer, {0, id.key.x, id.key.z}})) return Own::No;
+    if (!load && !residents.contains(id)) return Own::Unknown;
+    auto const& r = resident(id);
+    if (!r.ready) return Own::Unknown;
+    return r.data->colors[static_cast<size_t>(regionIndex(x, z))] >> 24 ? Own::Yes : Own::No;
+}
+void sharedChanged(unsigned world, std::vector<SharedChange> const& changes, bool whole) {
+    std::lock_guard lock(mutex);
+    if (attachedWorld != world || finishing) return;
+    if (whole) {
+        for (auto const& [key, land] : std::exchange(sharedLand, {}))
+            for (auto region : land.regions()) invalidate({{std::get<0>(key), std::get<1>(key), std::get<2>(key)}, region});
+    }
+    for (auto const& change : changes) {
+        auto& land = sharedLand[keyOf(change.layer)];
+        if (change.any) land.add(change.key);
+        else if (land.has({0, change.key.x, change.key.z})) {
+            ExploredIndex left;
+            for (auto region : land.regions()) if (region != change.key) left.add(region);
+            land = std::move(left);
+        }
+        invalidate({change.layer, change.key});
+    }
+    wake.notify_one();
 }
 void trackRecorded(bool on) {
     std::lock_guard lock(mutex);

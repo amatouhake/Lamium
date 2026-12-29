@@ -792,6 +792,7 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::map, &Settings::Map::waypointsDeath>("map.waypointsDeath", "waypoints", "mapWaypointsDeath"),
     toggle<&Settings::map, &Settings::Map::waypointsDeathTemporary>("map.waypointsDeathTemporary", "waypoints", "mapWaypointsDeathTemporary"),
     toggle<&Settings::map, &Settings::Map::worldMap>("map.worldMap", "worldMap", "worldMap"),
+    toggle<&Settings::map, &Settings::Map::sharedMap>("map.sharedMap", "worldMap", "mapSharedMap"),
     toggle<&Settings::map, &Settings::Map::worldMapNames>("map.worldMapNames", "worldMap", "worldMapNames"),
     toggle<&Settings::map, &Settings::Map::seedLink>("map.seedLink", "worldMap", "mapSeedLink"),
     choice<&Settings::map, &Settings::Map::seedSite, seedSiteLabels>("map.seedSite", "worldMap", "mapSeedSite"),
