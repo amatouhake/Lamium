@@ -3,7 +3,7 @@
 The recorded map everyone on a server puts together through Lamium's server side
 ([SERVER.md](SERVER.md); maintainer 2026-12-29, L-508,
 [mockup](demos/map-sharing.html)). What the player sees and presses is decided in
-[L-508](backlog/L-508.md); this says how it is kept and sent.
+[L-508](backlog/done/L-508.md); this says how it is kept and sent.
 
 **Status: built (2026-12-30) and seen in game in single player; not yet with two players**
 ([VALIDATION.md](VALIDATION.md)).
@@ -29,7 +29,7 @@ The recorded map everyone on a server puts together through Lamium's server side
 ## Limits
 
 - 256 MB of files together, each counted as 4 KB at least (`SharedMap::mostBytes`);
-  past that, sharing is refused and what is there stays. Proposed, as for schematic files.
+  past that, sharing is refused and what is there stays, as for schematic files.
 - A chunk is at most 8 KB packed.
 - 40 messages a second for each player, about 1 MB, beside `requestsPerSecond`
   (`RequestLimits.h`). A client sends its own at 8 a second at most, about 220 KB.
