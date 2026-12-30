@@ -25,6 +25,8 @@ struct CornerItem {
     Corner at;
 };
 void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> corners);
+// Screen pixels per GUI unit, for overBar.
+double pixelsPerUnit(MinecraftUIRenderContext& context);
 // The bar over an icon of `size` units at (x, y); nothing for an empty box.
 void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, Contents const& inside);
 // The game's slots that draw a shulker box, recorded while their screen draws, by their collection and index. Their

@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker box full by full stacks, larger item (2026-12-31)
+
+L-514, build `9b76e32a` of main (DLL SHA-256
+`5841ae6b56d6d8bc46f53fa864bc5c9cfb818546deb8d776e37ef9ba002555b8`), 1.26.60.05 Dev, the
+maintainer:
+
+- All OK: green to the right end only with every stack at its limit, also with items that stack to
+  16 or not at all; one item less shows lime and shorter; the larger item is clear of the bar on the
+  hotbar, a chest's screen and the Inventory HUD. No errors in the log.
+- Raised: a pickaxe on the box looks slightly off, as if its pixels were shifted. Asked for: two
+  pixels up, side by side with one.
+
 ## Shulker box bar in durability's colors (2026-12-31)
 
 L-514, build `df07d95b` of main (DLL SHA-256

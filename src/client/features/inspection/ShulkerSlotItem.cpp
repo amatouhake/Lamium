@@ -10,6 +10,7 @@
 #include "ui/Widgets.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/client/game/IClientInstance.h"
+#include "mc/client/gui/GuiData.h"
 #include "mc/client/gui/controls/UIControl.h"
 #include "mc/client/gui/screens/ScreenController.h"
 #include "mc/client/gui/screens/ScreenView.h"
@@ -30,6 +31,7 @@
 #include "mc/world/item/ItemStackBase.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -208,6 +210,10 @@ Contents contentsOf(ItemStackBase const& box) {
     }
     return {found->second.isNull() ? nullptr : &found->second, used, full};
 }
+double pixelsPerUnit(MinecraftUIRenderContext& context) {
+    double const inverse = context.mClient.getGuiData()->mInvGuiScale;
+    return std::isfinite(inverse) && inverse > 0 ? 1 / inverse : 1;
+}
 void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> corners) {
     if (corners.empty()) return;
     std::vector<render::IconAt> icons;
@@ -246,6 +252,7 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
     if (!versionSensitiveAllowed(capabilities::Id::ShulkerSlotItem)) return;
     auto const settings = Runtime::instance().snapshot();
     bool const item = settings->inspection.shulkerSlotItem, bar = settings->inspection.shulkerFullness;
+    double const pixels = pixelsPerUnit(context);
     std::vector<CornerItem> corners;
     std::vector<std::pair<Recorded const*, Contents>> bars;
     corners.reserve(slots.size());
@@ -258,7 +265,7 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
             // changed since, shows nothing rather than another box's item.
             if (real && !real->isNull() && real->mItem.get() == slot.item) inside = contentsOf(*real);
         } catch (...) {}
-        if (item && inside.only) corners.push_back({inside.only, bar ? overBar(slot.x, slot.y, slot.w, slot.h) : corner(slot.x, slot.y, slot.w, slot.h)});
+        if (item && inside.only) corners.push_back({inside.only, bar ? overBar(slot.x, slot.y, slot.w, slot.h, pixels) : corner(slot.x, slot.y, slot.w, slot.h)});
         if (bar && inside.used) bars.push_back({&slot, inside});
     }
     drawCorners(context, corners);

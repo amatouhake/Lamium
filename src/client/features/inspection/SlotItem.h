@@ -1,4 +1,5 @@
 #pragma once
+#include "features/inspection/render/PreviewLayout.h"
 #include <algorithm>
 #include <cmath>
 #include <span>
@@ -57,19 +58,24 @@ inline Corner corner(float x, float y, float width, float height) {
     float const size = cornerSize(width, height);
     return {x + width - size, y + height - size, size};
 }
-// With the bar on, which would cross the corner: the middle of the icon, one of its 16 units up. Ten units wide, the
-// largest that ends above the bar there.
-inline Corner overBar(float x, float y, float width, float height) {
-    float const size = std::max(1.f, std::floor(std::min(width, height) * 10 / 16));
-    return {x + (width - size) / 2, y + (height - size) / 2 - height / 16, size};
+// With the bar on, which would cross the corner: the middle of the icon, `overBarRise` of its 16 units up. A flat
+// item's picture is 16 pixels wide, so at a size that is not a multiple of 16 screen pixels some of its columns come
+// out thinner than others: the largest such multiple that ends above the bar, unless that is under half the icon.
+inline constexpr float overBarRise = 1;
+inline Corner overBar(float x, float y, float width, float height, double pixelsPerUnit, float rise = overBarRise) {
+    float const icon = std::min(width, height);
+    float size = std::max(1.f, icon * 10 / 16);
+    if (std::isfinite(pixelsPerUnit) && pixelsPerUnit > 0) {
+        // A thousandth of a pixel for the scale's rounding: the game keeps its inverse in a float.
+        double const crisp = std::floor((icon * 11 / 16 * pixelsPerUnit + 0.001) / 16) * 16 / pixelsPerUnit;
+        if (crisp + 0.001 >= icon / 2) size = static_cast<float>(crisp);
+    }
+    return {render::onPixel(x + (width - size) / 2, pixelsPerUnit),
+            render::onPixel(y + (height - size) / 2 - height / 16 * rise, pixelsPerUnit), size};
 }
 // The Inventory HUD draws layered icons on whole GUI units; fractional layer positions showed seams.
 inline Corner wholeCorner(float x, float y, float width, float height) {
     float const size = cornerSize(width, height);
     return {std::round(x + width) - size, std::round(y + height) - size, size};
-}
-inline Corner wholeOverBar(float x, float y, float width, float height) {
-    auto const at = overBar(x, y, width, height);
-    return {std::round(at.x), std::floor(at.y), at.size};
 }
 }

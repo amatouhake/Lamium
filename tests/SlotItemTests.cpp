@@ -41,12 +41,18 @@ void slotItemTests() {
     check(fullnessRatio(1, false) == 0 && fullnessRatio(27, false) == almostFull && fullnessRatio(27, true) == 1.f
               && fullnessRatio(14, false) > fullnessRatio(9, false),
           "the bar's color climbs durability's ramp and reaches its end only when the box is full");
-    auto over = overBar(100, 50.5f, 16, 16);
-    check(over.x == 103 && over.y == 52.5f && over.size == 10, "with the bar on, the item is larger, in the middle, one unit up");
-    for (float size : {12.f, 16.f, 20.f, 24.f, 32.f}) {
-        auto at = wholeOverBar(100, 50, size, size);
-        check(at.x == std::round(at.x) && at.y == std::round(at.y) && at.x >= 100 && at.y >= 50
-                  && at.y + at.size <= 50 + size * 12.5f / 16,
-              "the Inventory HUD's stays on whole units, inside the icon and clear of the bar");
-    }
+    auto over = overBar(100, 50, 16, 16, 3);
+    check(std::round(over.size * 3) == 32 && std::round(over.x * 3) == 308 && std::round(over.y * 3) == 155,
+          "with the bar on, the item is in the middle, one unit up, two screen pixels to each of its own at GUI scale 3");
+    check(overBar(100, 50, 16, 16, 1).size == 10, "where no whole multiple is large enough it keeps ten units");
+    for (int scale = 2; scale <= 8; ++scale)
+        for (float size : {16.f, 24.f, 32.f}) {
+            auto at = overBar(100, 50, size, size, 1 / static_cast<double>(1.f / static_cast<float>(scale)));
+            float const pixels = at.size * scale;
+            check(std::abs(pixels - std::round(pixels / 16) * 16) < 0.01f && at.size >= size / 2 - 0.01f,
+                  "a flat item's pixels are all the same size at every GUI scale");
+            check(std::abs(at.x * scale - std::round(at.x * scale)) < 0.01f && at.x >= 100 && at.y >= 50
+                      && at.y + at.size <= 50 + size * 12.5f / 16 + 0.51f / scale,
+                  "it starts on a screen pixel, inside the icon and clear of the bar");
+        }
 }

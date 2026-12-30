@@ -1443,7 +1443,7 @@ std::optional<ui::hud_editor::Box> drawInventoryGrid(MinecraftUIRenderContext& c
         for (auto [stack, icon] : drawn) {
             auto const inside = inspection::slot_item::contentsOf(*stack);
             if (snapshot->inspection.shulkerSlotItem && inside.only)
-                corners.push_back({inside.only, bar ? inspection::slot_item::wholeOverBar(icon.x, icon.y, icon.w, icon.h)
+                corners.push_back({inside.only, bar ? inspection::slot_item::overBar(icon.x, icon.y, icon.w, icon.h, inspection::slot_item::pixelsPerUnit(context))
                                                     : inspection::slot_item::wholeCorner(icon.x, icon.y, icon.w, icon.h)});
             if (bar) inspection::slot_item::drawFullness(context, icon.x, icon.y, icon.w, inside);
         }
