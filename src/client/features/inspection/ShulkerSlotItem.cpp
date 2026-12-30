@@ -5,7 +5,9 @@
 #include "app/Versions.h"
 #include "features/inspection/SlotItem.h"
 #include "features/inspection/preview/ShulkerPreviewProvider.h"
+#include "features/inspection/render/DurabilityBar.h"
 #include "features/inspection/render/ItemIcon.h"
+#include "ui/Widgets.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/gui/controls/UIControl.h"
@@ -26,10 +28,12 @@
 #include "mc/world/item/Item.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/item/ItemStackBase.h"
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace lamium::inspection::slot_item {
@@ -46,7 +50,7 @@ struct Recorded {
     std::string collection;
     int index = -1;
     Item const* item = nullptr; // The drawn item's kind, compared only, within the same frame
-    Corner at;
+    float x = 0, y = 0, w = 0, h = 0; // Its icon
 };
 std::vector<Recorded> recorded;
 constexpr size_t recordedLimit = 128;
@@ -92,7 +96,8 @@ bool wanted() {
     auto& runtime = Runtime::instance();
     if (!runtime.enabled()) return false;
     auto const settings = runtime.snapshot();
-    return settings->inspection.containerPreviews && settings->inspection.shulkerSlotItem;
+    return settings->inspection.containerPreviews
+        && (settings->inspection.shulkerSlotItem || settings->inspection.shulkerFullness);
 }
 // A slot's item is drawn in its renderer's control, whose cached box is where the game places it this frame.
 // Asked by the hook before it reads the renderer's item: on an unverified game nothing of it is read.
@@ -108,7 +113,7 @@ void record(ItemStack const& drawn, UIControl& owner) {
     if (!(size.x > 0 && size.y > 0)) return;
     auto [collection, index] = slotOf(owner);
     if (index < 0) return;
-    recorded.push_back({std::move(collection), index, drawn.mItem.get(), corner(at.x, at.y, size.x, size.y)});
+    recorded.push_back({std::move(collection), index, drawn.mItem.get(), at.x, at.y, size.x, size.y});
 }
 // The real stack in a recorded slot: the screen's container manager knows its collections (the inventory, the
 // hotbar, a container's); without one (the HUD's hotbar) only the hotbar is read, from the player's inventory.
@@ -132,20 +137,20 @@ LL_TYPE_INSTANCE_HOOK(ShulkerSlotCorner, ll::memory::HookPriority::Normal, Inven
     if (pass != 0) return;
     try { if (recording()) record(*this->mItemInstance, owner); } catch (...) {}
 }
-ItemStack const* shownFor(ItemStackBase const& box) {
-    if (box.isNull() || !box.mItem || !box.mUserData) return nullptr;
+Contents contentsOf(ItemStackBase const& box) {
+    if (box.isNull() || !box.mItem || !box.mUserData) return {};
     auto const& tags = box.mUserData->mTags;
     auto const items = tags.find("Items");
-    if (items == tags.end() || !items->second.is_array()) return nullptr;
+    if (items == tags.end() || !items->second.is_array()) return {};
     static preview::ShulkerPreviewProvider const shulker;
-    if (!shulker.supports(box)) return nullptr;
+    if (!shulker.supports(box)) return {};
     auto const& list = items->second.get<ListTag>();
-    if (list.empty() || list.size() > storedLimit) return nullptr;
+    if (list.empty() || list.size() > storedLimit) return {};
     std::array<Stored, storedLimit> stored{};
     size_t count = 0;
     CompoundTag const* first = nullptr;
     for (auto const& entryPointer : list) {
-        if (!entryPointer || entryPointer->getId() != Tag::Type::Compound) return nullptr;
+        if (!entryPointer || entryPointer->getId() != Tag::Type::Compound) return {};
         auto const& entry = entryPointer->as<CompoundTag>();
         Stored& one = stored[count++];
         if (auto name = entry.mTags.find("Name"); name != entry.mTags.end() && name->second.is_string())
@@ -154,7 +159,9 @@ ItemStack const* shownFor(ItemStackBase const& box) {
             one.damage = static_cast<int>(damage->second);
         if (!first) first = &entry;
     }
-    if (!first || !oneKind(std::span<Stored const>{stored.data(), count})) return nullptr;
+    std::span<Stored const> const entries{stored.data(), count};
+    int const used = usedSlots(entries);
+    if (!first || !oneKind(entries)) return {nullptr, used};
     // The decoded stack draws with its own data too (a dyed tunic's color, a banner's patterns), so the kept stack is
     // keyed by that as well; which box shows is still decided by id and data value alone.
     std::string key{stored[0].name};
@@ -166,7 +173,7 @@ ItemStack const* shownFor(ItemStackBase const& box) {
     }
     auto found = kinds.find(key);
     if (found == kinds.end()) {
-        if (kinds.size() >= kindLimit) return nullptr;
+        if (kinds.size() >= kindLimit) return {nullptr, used};
         ItemStack stack;
         // fromTag resolves the name through the item registry; an unknown one gives a null stack, kept as such.
         try { stack = ItemStack::fromTag(*first); } catch (...) { stack = ItemStack{}; }
@@ -175,7 +182,17 @@ ItemStack const* shownFor(ItemStackBase const& box) {
         stack.mWasPickedUp = false;
         found = kinds.emplace(std::move(key), std::move(stack)).first;
     }
-    return found->second.isNull() ? nullptr : &found->second;
+    return {found->second.isNull() ? nullptr : &found->second, used};
+}
+void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, int used) {
+    int const units = fullnessUnits(used);
+    if (!units) return;
+    float const unit = size / 16;
+    auto const back = render::durabilityBackground({0, 0, 16, 16});
+    ui::fill(context, x + back.x0 * unit, y + back.y0 * unit, back.width() * unit, back.height() * unit, ui::palette::shade);
+    // One color, so it does not read as wear; another when there is no free slot left.
+    ui::fill(context, x + back.x0 * unit, y + back.y0 * unit, static_cast<float>(units) * unit,
+             render::kDurabilityBarForegroundHeight * unit, units == barUnits ? ui::palette::warning : ui::palette::info);
 }
 bool pending() { return !recorded.empty(); }
 void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
@@ -183,19 +200,28 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
     auto slots = std::move(recorded);
     recorded.clear();
     if (!versionSensitiveAllowed(capabilities::Id::ShulkerSlotItem)) return;
+    auto const settings = Runtime::instance().snapshot();
+    bool const item = settings->inspection.shulkerSlotItem, bar = settings->inspection.shulkerFullness;
     std::vector<render::IconAt> icons;
+    std::vector<std::pair<Recorded const*, int>> bars;
     icons.reserve(slots.size());
+    bars.reserve(slots.size());
     for (auto const& slot : slots) {
-        ItemStack const* inside = nullptr;
+        Contents inside;
         try {
             auto const* real = realStack(screen, context, slot);
             // The stack read must be the kind of box drawn there: a slot found under the wrong collection or index, or
             // changed since, shows nothing rather than another box's item.
-            if (real && !real->isNull() && real->mItem.get() == slot.item) inside = shownFor(*real);
+            if (real && !real->isNull() && real->mItem.get() == slot.item) inside = contentsOf(*real);
         } catch (...) {}
-        if (inside) icons.push_back({inside, slot.at.x, slot.at.y, slot.at.size / 16});
+        if (item && inside.only) {
+            auto const at = corner(slot.x, slot.y, slot.w, slot.h, bar);
+            icons.push_back({inside.only, at.x, at.y, at.size / 16});
+        }
+        if (bar && inside.used) bars.push_back({&slot, inside.used});
     }
     if (!icons.empty()) render::drawItemIcons(context, icons, 17);
+    for (auto const& [slot, used] : bars) drawFullness(context, slot->x, slot->y, std::min(slot->w, slot->h), used);
 }
 void forget() {
     recorded.clear();
@@ -211,7 +237,7 @@ void start() {
     }
     capabilities::hooks(capabilities::Id::ShulkerSlotItem, hookInstalled);
     if (!hookInstalled)
-        Runtime::instance().self().getLogger().warn("A shulker box's item cannot be shown in the game's slots; the Inventory HUD still shows it");
+        Runtime::instance().self().getLogger().warn("A shulker box's item and how full it is cannot be shown in the game's slots; the Inventory HUD still shows them");
 }
 void stop() {
     capabilities::stop(capabilities::Id::ShulkerSlotItem);

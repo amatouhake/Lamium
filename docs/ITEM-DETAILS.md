@@ -171,7 +171,7 @@ long as the button is).
   come before Lamium's detail lines.
 - A shulker box's only item in its slot (L-494), Container previews' too:
   `inspection.shulkerSlotItem`, on by default, under the main switch.
-  `slot_item::shownFor` (`ShulkerSlotItem.cpp`) reads the box's `Items`
+  `slot_item::contentsOf` (`ShulkerSlotItem.cpp`) reads the box's `Items`
   tags: one kind is one id and data value, so one icon
   (`slot_item::oneKind`, `SlotItem.h`, tested in `tests/SlotItemTests.cpp`);
   names, enchantments and counts are not looked at. The first stack is
@@ -187,6 +187,16 @@ long as the button is).
   reads the real stack there (the container manager, or for the HUD's
   hotbar the player's inventory) and draws the corners before a held
   tooltip is replayed; the tooltip is held back while any wait.
+- How full a shulker box is (L-514): `inspection.shulkerFullness`, on by
+  default, a bar with the durability bar's geometry (`render/DurabilityBar.h`)
+  on the same slots, found and drawn the same way. It counts the entries of
+  the box's `Items` tags out of 27, not their amounts
+  (`slot_item::fullnessUnits`: 12 whole units, all of them only when no slot
+  is free). `palette::info`, and `palette::warning` when full: one color
+  rather than durability's green to red, so a box does not look worn. An
+  empty box shows no bar, as an undamaged tool. While it is on, the corner
+  item is lifted to end where the bar starts (`slot_item::corner`,
+  `aboveBar`). Bundles are left out.
 
 ## Known
 

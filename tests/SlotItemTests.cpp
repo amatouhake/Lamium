@@ -20,4 +20,13 @@ void slotItemTests() {
     auto scaled = wholeCorner(10.4f, 20.4f, 24, 24);
     check(scaled.size == 12 && scaled.x + scaled.size == 34 && scaled.y + scaled.size == 44,
           "the Inventory HUD's corner ends at its rounded bottom-right edge");
+    check(usedSlots(List{}) == 0 && usedSlots(List{{"minecraft:stone", 0}, {"minecraft:dirt", 0}, {"", 0}}) == 2,
+          "L-514: slots in use are counted whatever is in them; an entry with no id is none");
+    check(fullnessUnits(0) == 0 && fullnessUnits(1) == 1 && fullnessUnits(26) == barUnits - 1 && fullnessUnits(27) == barUnits,
+          "L-514: an empty box has no bar, one slot shows, and only a full box fills it");
+    check(fullnessUnits(14) == 6 && fullnessUnits(9) == 4 && fullnessUnits(40) == barUnits, "the bar grows with the slots in use");
+    auto above = corner(100, 50, 16, 16, true);
+    check(above.x == 108 && above.y + above.size == 62.5f, "with the bar on, the corner item ends where the bar starts");
+    auto wholeAbove = wholeCorner(100, 50, 16, 16, true);
+    check(wholeAbove.y == 54 && wholeAbove.size == 8, "the Inventory HUD's corner item clears the bar on whole units");
 }

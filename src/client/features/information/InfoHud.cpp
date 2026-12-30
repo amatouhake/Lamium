@@ -1435,15 +1435,19 @@ std::optional<ui::hud_editor::Box> drawInventoryGrid(MinecraftUIRenderContext& c
         }
     inspection::render::drawItemIcons(context, icons, 17);
     for (auto [stack, icon] : drawn) slotDecorations(context, *stack, icon, z);
-    // A shulker box's only kind of item in its corner, as in the game's slots (L-494).
+    // How full a shulker box is and its only kind of item, as in the game's slots (L-514, L-494).
     auto const snapshot = Runtime::instance().snapshot();
-    if (snapshot->inspection.containerPreviews && snapshot->inspection.shulkerSlotItem) {
+    if (snapshot->inspection.containerPreviews && (snapshot->inspection.shulkerSlotItem || snapshot->inspection.shulkerFullness)) {
+        bool const bar = snapshot->inspection.shulkerFullness;
         std::vector<inspection::render::IconAt> corners;
-        for (auto [stack, icon] : drawn)
-            if (auto const* inside = inspection::slot_item::shownFor(*stack)) {
-                auto const at = inspection::slot_item::wholeCorner(icon.x, icon.y, icon.w, icon.h);
-                corners.push_back({inside, at.x, at.y, at.size / 16});
+        for (auto [stack, icon] : drawn) {
+            auto const inside = inspection::slot_item::contentsOf(*stack);
+            if (snapshot->inspection.shulkerSlotItem && inside.only) {
+                auto const at = inspection::slot_item::wholeCorner(icon.x, icon.y, icon.w, icon.h, bar);
+                corners.push_back({inside.only, at.x, at.y, at.size / 16});
             }
+            if (bar) inspection::slot_item::drawFullness(context, icon.x, icon.y, icon.w, inside.used);
+        }
         if (!corners.empty()) inspection::render::drawItemIcons(context, corners, 17);
     }
     context.flushText(0, std::nullopt);

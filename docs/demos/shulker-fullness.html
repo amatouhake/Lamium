@@ -14,21 +14,19 @@
   <div>
     <h1>シュルカーボックスの中身の量（L-514）</h1>
     <p class="lk-lede">カーソルを重ねなくても、空・少し・満杯が分かるようにする案です。どの図も同じ箱を同じ順に並べています。<b>箱を押すと</b>、図の下に中身が出ます。上の「図」で拡大できます。寸法は今のコードと同じですが、アイテムの絵は仮の絵で、ゲームの絵ではありません。</p>
-    <p class="lk-meta">L-514 · 2026-12-31 · 決めること: 見た目、満杯の数え方、空の箱、色、設定</p>
+    <p class="lk-meta">L-514 · 2026-12-31 · 案 1b に決定</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
   <h2>設定の行</h2>
   <div id="settings"></div>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項（2026-12-31）</b>
     <ul>
-      <li>見た目を 案 1a / 1b / 2 / 3 のどれにするか。角のアイテム（中身が 1 種類の箱に出る小さな絵）は右下の半分を使うので、下端のバーはそのままだと重なります。</li>
-      <li>満杯の数え方。「使っているマス」は 27 マスのうち何マス使っているか、「入っている個数」は各マスをスタックの上限まで詰めたときに対する割合です。27 マスに 1 個ずつ入った箱は、前者では満杯、後者ではほとんど空に見えます。</li>
-      <li>空の箱に、空のバー（印）を出すか、何も出さないか。出さない場合、中身を読めなかった箱と見分けがつきません。</li>
-      <li>色を 1 色にするか、満杯だけ別の色にするか。耐久値のような緑から赤への変化は、傷んだ道具と紛らわしいので入れていません。</li>
-      <li>「収納アイテムのプレビュー」の下に専用のスイッチを足し、最初からオンにしてよいか。</li>
-      <li>バンドルは対象外のままでよいか（この案ではシュルカーボックスだけです）。</li>
+      <li>案 1b。下端の横バーにし、角のアイテムはバーの上まで上げる。</li>
+      <li>使っているマスで数える。満杯になったらバーの色を変える。</li>
+      <li>空の箱には何も出さない（傷んでいない道具にバーが出ないのと同じ）。</li>
+      <li>「収納アイテムのプレビュー」の下に専用のスイッチ、最初からオン。バンドルは対象外。</li>
     </ul>
   </section>
 </main>
@@ -56,7 +54,7 @@ const BOXES = [
   { box: WHITE, used: 27, items: 1, name: ['Full, several kinds', '何種類かで満杯', '多种，已满', '多種，已滿'] },
   { box: DARK, used: 27, items: 1 / 64, only: GEM, name: ['One diamond in every slot', 'ダイヤモンドを 27 マスに 1 個ずつ', '每格一颗钻石', '每格一顆鑽石'] },
 ];
-const state = { view: 'all', measure: 'slots', empty: 'bar', tone: 'one', chosen: 1 };
+const state = { view: 'all', measure: 'slots', empty: 'none', tone: 'full', chosen: 1 };
 const ratioOf = (b) => (state.measure === 'slots' ? b.used / 27 : b.items);
 const toneOf = (r) => (state.tone === 'full' && r >= 1 ? 'warning' : 'info');
 // Whole units, but a box with anything in it shows one and only a full one shows all.
@@ -136,21 +134,13 @@ const CASES = [
   ['proposal', 'mark', '案 3: 空と満杯だけの印', '左上に、空は枠だけの四角、満杯は塗った四角。途中の量は出ません。いちばん控えめですが、「少し」と「半分」は見分けられません。'],
 ];
 function settingsCases() {
+  // The row is built now: today is the real rows without it.
   const rows = Lamium.rows('section.items');
-  const added = {
-    kind: 'option', id: 'inspection.shulkerFullness', child: true,
-    name: Lamium.text(['How full a shulker box is, in its slot', 'シュルカーボックスの中身の量をスロットに表示', '在槽位中显示潜影盒的装满程度', '在格子中顯示界伏蚌盒的裝滿程度']),
-    help: Lamium.text(['Show how full a shulker box is on its slot: in the hotbar, the game\'s inventory and container screens, and the Inventory HUD.',
-      'シュルカーボックスにどれだけ入っているかを、スロットに表示します。ホットバー、ゲームのインベントリやコンテナの画面、インベントリ HUD に出ます。',
-      '在槽位上显示潜影盒装了多少。显示于快捷栏、游戏的背包和容器界面，以及背包 HUD。',
-      '在格子上顯示界伏蚌盒裝了多少。顯示於快捷欄、遊戲的物品欄和容器介面，以及物品欄 HUD。']),
-    control: { type: 'switch', on: true },
-  };
-  const old = Lamium.rows.find(rows, 'inspection.shulkerSlotItem');
-  added.last = old.last; old.last = false;
-  Lamium.rows.insertAfter(rows, 'inspection.shulkerSlotItem', added);
+  Lamium.rows.change(rows, 'inspection.shulkerFullness', {});
+  const before = Lamium.rows('section.items');
+  Lamium.rows.remove(before, 'inspection.shulkerFullness');
   return [
-    { kind: 'today', title: Lamium.t('section.items'), draw: (s) => Lamium.settings(s, { nav: 'section.items', open: ['previews'], selected: 'inspection.shulkerSlotItem' }) },
+    { kind: 'today', title: Lamium.t('section.items'), draw: (s) => Lamium.settings(s, { nav: 'section.items', rows: before, open: ['previews'], selected: 'inspection.shulkerSlotItem' }) },
     { kind: 'proposal', title: '角のアイテムの行の下に足す', note: 'どの案でも同じ行です。最初からオンにする想定です。',
       draw: (s) => Lamium.settings(s, { nav: 'section.items', rows, open: ['previews'], selected: 'inspection.shulkerFullness' }) },
   ];
