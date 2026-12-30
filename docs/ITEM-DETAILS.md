@@ -189,8 +189,8 @@ long as the button is).
   reads the real stack there (the container manager, or for the HUD's
   hotbar the player's inventory) and draws the corners before a held
   tooltip is replayed; the tooltip is held back while any wait.
-- How full a shulker box is (L-514): `inspection.shulkerFullness`, on by
-  default, a bar with the durability bar's geometry (`render/DurabilityBar.h`)
+- How full a shulker box is (L-514): `inspection.shulkerFullness`, off by
+  default (it leaves vanilla's look), a bar with the durability bar's geometry (`render/DurabilityBar.h`)
   on the same slots, found and drawn the same way. It counts the entries of
   the box's `Items` tags out of 27, not their amounts
   (`slot_item::fullnessUnits`: 12 whole units, all of them only when no slot
