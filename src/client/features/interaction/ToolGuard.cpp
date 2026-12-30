@@ -181,9 +181,11 @@ mining::Gate startGate(Player& actor, bool newPress) {
             case GuardMining::Stop:
                 trace("start-stop"); stopToast(); return mining::Gate::End;
             case GuardMining::Wait:
-                // A fresh press after a pause can swap at once; right after a
-                // break it waits for the tick (press again then).
-                if (!quiet(lastHeldChange) || !swapHeld(*player)) { trace("start-wait"); return mining::Gate::End; }
+                // A fresh press can swap at once. A hold that begins each block
+                // with a start (instant breaks) is still too close to its last
+                // break: it waits as in continueGate, since a refused start is
+                // never tried again for the held button (L-510).
+                if (!quiet(lastHeldChange) || !swapHeld(*player)) { trace("start-wait"); return mining::Gate::Pause; }
                 break;
             case GuardMining::Continue: break;
             }
