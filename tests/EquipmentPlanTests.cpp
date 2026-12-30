@@ -30,18 +30,17 @@ void equipmentPlanTests() {
 
     ElytraSwapState state;
     ElytraInput in;
-    in.enabled = true; in.wearingElytra = true; in.landingTicks = 2; in.chestplateAvailable = true;
+    in.enabled = true; in.wearingElytra = true; in.landingTicks = 2;
     in.onGround = true;
     check(elytraStep(state,in) == ElytraStep::None && !state.active, "an elytra worn by hand on the ground is not followed");
     in.onGround = false; in.gliding = true;
-    check(elytraStep(state,in) == ElytraStep::None && state.active, "an elytra worn by hand is followed once it glides");
+    check(elytraStep(state,in) == ElytraStep::None && !state.active && !followsElytra(state,in),
+          "L-515: an elytra worn by hand is not followed when it glides either");
     in.gliding = false; in.onGround = true;
-    check(elytraStep(state,in) == ElytraStep::None && elytraStep(state,in) == ElytraStep::WearChestplate,
-          "after landing, a hand-worn elytra gives way to the best chestplate");
     state = {true,20,false,false,0};
     check(elytraStep(state,in) == ElytraStep::None && elytraStep(state,in) == ElytraStep::None,
           "an elytra put on by key on the ground waits for the key");
-    state = {true,20,true,false,0}; in.returnSlotHoldsChest = true;
+    state = {true,20,true,false,0};
     check(elytraStep(state,in) == ElytraStep::None && elytraStep(state,in) == ElytraStep::TakeOff,
           "after a firework jump or glide, the remembered chest item returns");
     state = {true,20,true,false,0}; in.landingTicks = 60;
@@ -56,21 +55,20 @@ void equipmentPlanTests() {
     state = {true,20,true,true,50}; in.gliding = true; in.onGround = false;
     check(elytraStep(state,in) == ElytraStep::None && state.ticks == 0 && !state.landed, "a new glide restarts the delay");
     in.gliding = false; in.onGround = true; in.landingTicks = 2;
-    state = {true,20,true,false,0}; in.returnSlotHoldsChest = false;
-    elytraStep(state,in);
-    check(!state.returnSlot && elytraStep(state,in) == ElytraStep::WearChestplate,
-          "a changed return slot falls back to the best chestplate");
-    state = {true,std::nullopt,true,false,0}; in.chestplateAvailable = false;
+    state = {true,std::nullopt,true,false,0};
     check(elytraStep(state,in) == ElytraStep::None && elytraStep(state,in) == ElytraStep::Forget,
-          "without any chestplate the elytra stays on");
+          "L-515: an elytra put on over an empty chest stays on");
+    auto at = [](int there) { return [there](int slot) { return slot == there; }; };
+    check(findReplaced(20,[](int slot) { return slot == 20 || slot == 3; }) == 20 && findReplaced(20,at(3)) == 3
+              && findReplaced(20,at(35)) == 35 && !findReplaced(20,at(-1)) && !findReplaced(std::nullopt,at(3)),
+          "L-515: what the elytra replaced is found where it went or was moved, and nothing else is");
     state = {true,20,true,false,0}; in.wearingElytra = false;
     check(elytraStep(state,in) == ElytraStep::Forget, "taking the elytra off by hand forgets it");
     state = {true,20,true,false,0}; in.wearingElytra = true; in.enabled = false;
     check(elytraStep(state,in) == ElytraStep::Forget, "disabling the feature leaves the equipment as it is");
     // L-280: a Riptide launch waits for a frame the player can actually fly.
     in = {};
-    in.enabled = true; in.landingTicks = 2; in.chestplateAvailable = true;
-    in.returnSlotHoldsChest = true;
+    in.enabled = true; in.landingTicks = 2;
     state = {};
     in.riptideLaunch = true; in.inWater = true; in.spinning = true;
     check(elytraStep(state,in) == ElytraStep::None && state.riptideWait,
@@ -122,8 +120,7 @@ void equipmentPlanTests() {
     }
     // L-281: landing in water starts the same delay as landing on ground.
     in = {};
-    in.enabled = true; in.wearingElytra = true; in.landingTicks = 2; in.chestplateAvailable = true;
-    in.returnSlotHoldsChest = true;
+    in.enabled = true; in.wearingElytra = true; in.landingTicks = 2;
     state = {true,20,true,false,0};
     in.inWater = true;
     check(elytraStep(state,in) == ElytraStep::None && state.landed, "landing in water starts the delay");

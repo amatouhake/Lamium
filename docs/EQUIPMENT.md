@@ -107,11 +107,16 @@ would, and marks it sent (see Known).
   set time after the first landing on ground or in water (maintainer
   2026-10-30); later hops do not restart it, only a new glide does, and the
   swap happens on a touch of the ground. A glide that restarts within the
-  delay keeps the elytra. The remembered chest item goes back on, else the
-  chestplate with the highest protection (armor, toughness, enchantment
-  levels, durability); the elytra takes its slot. With no chestplate the
-  elytra stays on. An elytra worn by hand is followed once it glides. A key
-  press on the ground waits for the key.
+  delay keeps the elytra. An elytra put on by the key on the ground, with no
+  flight after, waits for the key.
+- What goes back on (maintainer 2026-12-31, L-515): only the item the elytra
+  replaced, from wherever it is in the inventory by then; the elytra takes
+  its slot. A chestplate there by chance (a drop, a batch being crafted) is
+  never put on, so an elytra worn by hand, one over an empty chest, or one
+  whose chest item is gone stays on. It stays remembered through a portal,
+  not when leaving the world or with the feature switched off. The key still
+  takes the chestplate with the highest protection (armor, toughness,
+  enchantment levels, durability) when nothing is remembered.
 - Only the jump flag is read every tick; the held item is checked on a jump.
 
 ## Code
@@ -129,7 +134,7 @@ would, and marks it sent (see Known).
 - Weapon switch hooks GameMode and SurvivalMode `attack`. Tool protection
   also runs a client tick listener.
 - Tests: `tests/EquipmentPlanTests.cpp` (incl. hand-worn elytra, key on the
-  ground, sprint-jump delay, empty chest), `tests/WeaponChoiceTests.cpp`.
+  ground, sprint-jump delay, empty chest, what goes back on), `tests/WeaponChoiceTests.cpp`.
 
 ## Known
 

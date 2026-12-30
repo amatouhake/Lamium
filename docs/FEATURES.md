@@ -709,8 +709,8 @@ or mining stops.
 
 A key, a firework jump or a Riptide trident launch puts an elytra on; a
 Riptide launch waits until you are in the air out of the water. The chestplate
-returns a few seconds after landing, and landing in water counts. The jump
-counts firework rockets in Fake offhand's target slot too, while that feature
+it replaced returns a few seconds after landing, and landing in water counts;
+an elytra you put on yourself stays on. The jump counts firework rockets in Fake offhand's target slot too, while that feature
 is on.
 
 ## General

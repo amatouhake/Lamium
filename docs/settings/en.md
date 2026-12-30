@@ -1021,13 +1021,13 @@ At 1 durability, swap in the same item from the inventory; without one, stop min
 
 State: Off
 
-Press its key, or jump holding fireworks, to put on an elytra from the inventory; a chestplate goes back on a few seconds after landing.
+Press its key, or jump holding fireworks, to put on an elytra from the inventory; the chestplate it replaced goes back on a few seconds after landing. An elytra you put on yourself stays on.
 
 | Setting | Default | Description |
 |---|---|---|
 | Jump with fireworks | On | Put the elytra on when you jump holding firework rockets; with Fake offhand on, rockets in its slot count too. Off: only its key does. |
 | Riptide launch | On | Put the elytra on when a Riptide trident launches you, once you are in the air out of the water. Jump in the air to glide; it comes off the set time after landing. |
-| Chestplate back after landing | 3 s | Seconds after landing (hops and water included) before a chestplate goes back on. 0 swaps on landing. Range: 0 to 10 |
+| Chestplate back after landing | 3 s | Seconds after landing (hops and water included) before the chestplate it replaced goes back on. 0 swaps on landing. Range: 0 to 10 |
 | Put on / take off the elytra | — | Runs once per press. |
 
 ## General

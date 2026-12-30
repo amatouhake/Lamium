@@ -32,7 +32,7 @@ bool installed = false;
 ll::event::ListenerPtr tickListener, exitListener;
 ElytraSwapState state;
 ItemStack worn;      // What the chest held before the elytra went on.
-int dimension = -1;
+int dimension = -1;  // Where a Riptide launch waits.
 bool jumpWasDown = false, keyPressed = false, wasSpinning = false;
 void trace(char const* stage, int value = 0) noexcept {
 #ifdef LAMIUM_RESTOCK_TRACE
@@ -68,12 +68,13 @@ std::optional<int> elytraSlot(LocalPlayer& player) {
     if (auto slot = chooseReplacement(main)) return slot;
     return chooseReplacement(hotbar);
 }
-bool returnSlotHoldsChest(LocalPlayer& player) {
-    auto const& there = player.getInventory().getItem(*state.returnSlot);
-    return !empty(there) && there.matchesItem(worn);
+std::optional<int> replacedSlot(LocalPlayer& player) {
+    return findReplaced(state.returnSlot, [&](int slot) {
+        auto const& there = player.getInventory().getItem(slot);
+        return !empty(there) && there.matchesItem(worn);
+    });
 }
-// The best chestplate in the inventory, for an elytra whose previous chest
-// item is unknown (worn by hand) or gone.
+// The best chestplate in the inventory, for the key when nothing is remembered.
 std::optional<int> chestplateSlot(LocalPlayer& player) {
     std::vector<ChestplateCandidate> candidates;
     for (int slot = 0; slot < 36; ++slot) {
@@ -99,14 +100,14 @@ void putOn(LocalPlayer& player, bool flying) {
     if (!game::movePair(player,{game::Place::Armor,1},elytra,{game::Place::Inventory,*slot},before)) { trace("put-on-busy"); return; }
     state = {true,empty(before) ? std::nullopt : std::optional<int>{*slot},flying,false,0};
     worn = before;
-    dimension = static_cast<int>(player.getDimensionId());
     // Gliding is not started here: tryStartGliding never succeeded after a
     // swap (5728561, 05648bf). A second jump press glides as in vanilla.
 }
-// Back to the remembered chest item, else the best chestplate; the elytra
-// takes that item's slot. Without either the elytra stays on.
-void takeOff(LocalPlayer& player) {
-    auto slot = state.returnSlot && returnSlotHoldsChest(player) ? state.returnSlot : chestplateSlot(player);
+// Back to what the elytra replaced; the elytra takes that item's slot. By the
+// key, else the best chestplate (L-515). Without either the elytra stays on.
+void takeOff(LocalPlayer& player, bool byKey) {
+    auto slot = replacedSlot(player);
+    if (!slot && byKey) slot = chestplateSlot(player);
     if (!slot) { trace("keep-elytra"); state = {}; return; }
     ItemStack elytra = chest(player), back = player.getInventory().getItem(*slot);
     if (game::movePair(player,{game::Place::Armor,1},back,{game::Place::Inventory,*slot},elytra)) {
@@ -140,6 +141,7 @@ bool jumpFireworks(LocalPlayer& player, Settings const& settings) {
 void tick() noexcept {
     try {
         bool key = std::exchange(keyPressed,false);
+        if (!enabled()) state = {}; // What happened to the equipment meanwhile is not known.
         auto* player = localPlayer();
         if (!player || !enabled() || player->isCreative()) { jumpWasDown = wasSpinning = state.riptideWait = false; return; }
         bool down = jumpDown(*player);
@@ -148,15 +150,17 @@ void tick() noexcept {
         bool spin = spinning(*player);
         bool launched = spin && !wasSpinning;
         wasSpinning = spin;
-        if ((state.active || state.riptideWait) && static_cast<int>(player->getDimensionId()) != dimension) {
-            state = {}; trace("forget-dimension");
+        // What the elytra replaced stays remembered through a portal: it is found by item, and nothing else
+        // would go back on.
+        if (state.riptideWait && static_cast<int>(player->getDimensionId()) != dimension) {
+            state.riptideWait = false; trace("forget-dimension");
         }
         auto const preferences = Runtime::instance().snapshot();
         auto const& settings = preferences->interaction;
         bool riptideLaunch = false;
         if (key) {
             // The key toggles: any worn elytra comes off, otherwise one goes on.
-            if (isElytra(chest(*player))) takeOff(*player);
+            if (isElytra(chest(*player))) takeOff(*player,true);
             else putOn(*player,false);
         } else if (settings.elytraFireworkJump && jumped && jumpFireworks(*player, *preferences)
             && !player->getVehicle() && !player->isInWater()) {
@@ -169,7 +173,7 @@ void tick() noexcept {
             // The swap itself waits until the player can fly (L-280).
             trace("riptide-launch");
             riptideLaunch = true;
-            if (!state.active) dimension = static_cast<int>(player->getDimensionId());
+            dimension = static_cast<int>(player->getDimensionId());
         }
         ElytraInput in;
         in.enabled = true;
@@ -181,16 +185,10 @@ void tick() noexcept {
         in.rising = player->getVelocity().y > 0;
         in.riptideLaunch = riptideLaunch;
         if (!followsElytra(state,in)) return;
-        if (!state.active && in.wearingElytra && in.gliding) {
-            worn = {}; dimension = static_cast<int>(player->getDimensionId()); trace("follow-worn");
-        }
-        in.returnSlotHoldsChest = state.returnSlot && returnSlotHoldsChest(*player);
-        in.chestplateAvailable = true; // Looked up only when it is time (takeOff).
         in.landingTicks = static_cast<int>(settings.elytraReturnSeconds * 20);
         switch (elytraStep(state,in)) {
         case ElytraStep::PutOn: putOn(*player,true); break;
-        case ElytraStep::TakeOff:
-        case ElytraStep::WearChestplate: takeOff(*player); break;
+        case ElytraStep::TakeOff: takeOff(*player,false); break;
         case ElytraStep::Forget: trace("forget"); state = {}; break;
         default: break;
         }

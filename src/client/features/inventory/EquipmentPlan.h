@@ -57,11 +57,11 @@ inline GuardMining guardMining(bool breaking, bool replacement, bool overridden)
     return replacement ? GuardMining::Wait : GuardMining::Stop;
 }
 
-// L-70: put on an elytra by key or a firework jump; after the flight, wear a
-// chestplate again.
+// L-70: put on an elytra by key, firework jump or Riptide launch; after the
+// flight, wear what it replaced again.
 struct ElytraSwapState {
-    bool active = false;           // An elytra is worn and followed.
-    std::optional<int> returnSlot; // Inventory slot holding what the elytra replaced.
+    bool active = false;           // An elytra this feature put on is worn and followed.
+    std::optional<int> returnSlot; // Where what the elytra replaced went; none over an empty chest.
     bool flown = false;            // Gliding (or a firework jump) since it went on.
     bool landed = false;           // Touched the ground or water after the flight.
     int ticks = 0;                 // Ticks since that landing.
@@ -72,14 +72,12 @@ struct ElytraSwapState {
 // Client level ticks, 20 per second.
 inline constexpr int riptideStallTicks = 10; // No spin and no lift: swimming or standing.
 inline constexpr int riptideCoastTicks = 40; // Swimming up lifts too, so a lift alone ends here.
-enum class ElytraStep { None, PutOn, TakeOff, WearChestplate, Forget };
+enum class ElytraStep { None, PutOn, TakeOff, Forget };
 struct ElytraInput {
     bool enabled = false;
     bool gliding = false;
     bool onGround = false;
     bool wearingElytra = false;
-    bool returnSlotHoldsChest = false; // The remembered slot still holds what was worn.
-    bool chestplateAvailable = false;  // A chestplate somewhere in the inventory.
     int landingTicks = 60;             // Time after landing before the chestplate returns.
     bool inWater = false;              // In water: no glide is possible there.
     bool spinning = false;             // The Riptide spin the launch started is still running.
@@ -90,9 +88,9 @@ struct ElytraInput {
 // (sprint jumping kept resetting a grounded-time count); only a new glide
 // restarts it. A landing in water counts too: without it an elytra glided into
 // the sea stayed on until the player reached ground, because the delay never
-// started. The swap waits for a moment on the ground. An elytra worn by hand
-// is followed once it glides. What goes back on: the remembered chest item,
-// else the best chestplate in the inventory, else the elytra stays.
+// started. The swap waits for a moment on the ground. Only what the elytra
+// replaced goes back on (L-515): one worn by hand or over an empty chest
+// stays, since a chestplate in the inventory may be there by chance.
 inline ElytraStep elytraStep(ElytraSwapState& state, ElytraInput const& in) {
     // L-280: a Riptide launch does not swap on the spot. It waits for the first
     // tick the player can actually fly (airborne and out of the water), and
@@ -109,12 +107,8 @@ inline ElytraStep elytraStep(ElytraSwapState& state, ElytraInput const& in) {
         else if (in.rising) state.riptideStall = 0;
         else if (++state.riptideStall >= riptideStallTicks) state.riptideWait = false;
     }
-    if (!state.active) {
-        if (!in.enabled || !in.wearingElytra || !in.gliding) return ElytraStep::None;
-        state = {true,std::nullopt,true,false,0};
-    }
+    if (!state.active) return ElytraStep::None;
     if (!in.enabled || !in.wearingElytra) return ElytraStep::Forget;
-    if (state.returnSlot && !in.returnSlotHoldsChest) state.returnSlot.reset();
     // A Riptide spin flies like a glide: a launch out of the water restarts the delay.
     if (in.gliding || in.spinning) { state.flown = true; state.landed = false; state.ticks = 0; return ElytraStep::None; }
     if (!state.flown) return ElytraStep::None; // Put on by key on the ground: wait for the key.
@@ -124,14 +118,22 @@ inline ElytraStep elytraStep(ElytraSwapState& state, ElytraInput const& in) {
     }
     // At least two ticks, so touching down for one tick is not yet landing.
     if (++state.ticks < std::max(in.landingTicks,2) || (!in.onGround && !in.inWater)) return ElytraStep::None;
-    if (state.returnSlot) return ElytraStep::TakeOff;
-    return in.chestplateAvailable ? ElytraStep::WearChestplate : ElytraStep::Forget;
+    return state.returnSlot ? ElytraStep::TakeOff : ElytraStep::Forget;
 }
-// Whether this tick has anything to do at all: an elytra is followed, a
-// Riptide launch waits for its flyable tick, or one is worn by hand and
-// gliding. The launch tick itself counts, since nothing is followed yet then.
+// Whether this tick has anything to do at all: an elytra is followed or a
+// Riptide launch waits for its flyable tick. The launch tick itself counts,
+// since nothing is followed yet then.
 inline bool followsElytra(ElytraSwapState const& state, ElytraInput const& in) {
-    return state.active || state.riptideWait || in.riptideLaunch || (in.wearingElytra && in.gliding);
+    return state.active || state.riptideWait || in.riptideLaunch;
+}
+// The slot of what the elytra replaced: where it went, else wherever it was
+// moved since. `holds`: whether an inventory slot holds that very item.
+template <class Holds>
+std::optional<int> findReplaced(std::optional<int> returnSlot, Holds&& holds) {
+    if (!returnSlot) return std::nullopt;
+    if (holds(*returnSlot)) return returnSlot;
+    for (int slot = 0; slot < 36; ++slot) if (holds(slot)) return slot;
+    return std::nullopt;
 }
 struct ChestplateCandidate {
     int slot = -1;
