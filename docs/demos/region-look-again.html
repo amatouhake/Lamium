@@ -13,7 +13,7 @@
 <main class="lk-page">
   <div>
     <h1>破壊・設置制限の範囲の見せ方、再検討（L-520）</h1>
-    <p class="lk-lede">今の枠と線は、押している間に次のブロックがすぐ置かれるのでちらつき、高さも分かりません。3 つの方向を同じ場面で比べます。灰色が置いたブロック、右奥が元からある柱です。景色は略図で、ゲームの絵ではありません。「今」の線の長さ、太さ、濃さは今のコードと同じです。</p>
+    <p class="lk-lede">今の枠と線は、押している間に次のブロックがすぐ置かれるのでちらつき、高さも分かりません。その前の白い面には、端を薄くして範囲が先まで続くと伝える、狙いを少し動かしても面が跳ねない、という良さがありました。それを残して主張を抑えた案（A〜C）と、先に出した 3 案を同じ場面で比べます。灰色が置いたブロック、右奥が元からある柱です。景色は略図で、ゲームの絵ではありません。「今」と「前の表示」の広さと濃さはコードと同じです。</p>
     <p class="lk-meta">L-520 · 2026-12-31 · 提案</p>
   </div>
   <div class="lk-controls" id="controls"></div>
@@ -21,15 +21,14 @@
   <section class="lk-box">
     <b>確認したいこと</b>
     <ul>
-      <li>どの案にするか。案 2 と案 3 は一緒にもできます（普段は文字だけ、外れたら枠）。</li>
-      <li>案 1 なら、枠を押している間ずっと出すか、今と同じく 1.2 秒ほどで消すか。</li>
-      <li>案 1 なら、枠の外まで進んだとき、その場所に枠を出し直すか。</li>
+      <li>どの案にするか。案 A〜C なら濃さも。</li>
+      <li>案 A〜C なら、前と同じく 1.2 秒ほどで消すか、押している間ずっと出すか。</li>
     </ul>
   </section>
 </main>
 <script>
 const W = 300, H = 180, PX = 3;
-const state = { shape: 'Layer', height: 1, later: false, out: false };
+const state = { shape: 'Layer', height: 0, later: true, out: false, set: 'softer', strength: .13 };
 const color = (name, a = 1) => Lamium.color(name, a);
 // ---- The scene: x right, y up, z away; the ground's top is y = 1, a block is named by its low corner ----
 const EYE = [-1.9, 4.1, -1.2], FOCAL = 135; // Standing a block and a half up, to see past the first rows
@@ -77,7 +76,7 @@ function cube(g, [x, y, z], tint) {
   if (EYE[1] > y + 1) face([[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], .02);
 }
 // ---- Lines, cut into short pieces so blocks in front hide them ----
-let pieces;
+let pieces, faces;
 function line(a, b, name, alpha, end = alpha, width = 1.1) {
   const n = Math.max(1, Math.ceil(Math.hypot(...a.map((v, k) => v - b[k])) / .2));
   const at = (t) => a.map((v, k) => v + (b[k] - v) * t);
@@ -117,7 +116,47 @@ function outline(around, name, alpha, reach) {
   if (state.shape === 'Line') { low[2] = around[2] - (name === 'white' ? 0 : reach); high[2] = around[2] + reach + 4; }
   box(low, high, name, alpha, { Layer: -1, Wall: 1, Line: 2 }[state.shape]);
 }
+// ---- The white faces before that (cellSurface, edgeFade): whole within 2.5 blocks of where one aims, none from 5.5 ----
+const center = () => (state.out ? nearest(PILLAR[2]) : state.later ? next() : WORK[state.shape].anchor);
+const edgeFade = (p) => {
+  const c = center().map((v) => v + .5), t = Math.min(1, Math.max(0, (5.5 - Math.hypot(...p.map((v, k) => v - c[k]))) / 3));
+  return t * t * (3 - 2 * t);
+};
+// A square of the region's surface, faded at each quarter so its edge is soft
+function tile(axis, plane, u, v, face, grid) {
+  const i = (axis + 1) % 3, j = (axis + 2) % 3, at = (a, b) => { const p = []; p[axis] = plane; p[i] = a; p[j] = b; return p; };
+  if (face) for (const a of [0, .5]) for (const b of [0, .5]) {
+    const f = edgeFade(at(u + a + .25, v + b + .25));
+    if (f > .01) faces.push({ points: [at(u + a, v + b), at(u + a + .5, v + b), at(u + a + .5, v + b + .5), at(u + a, v + b + .5)], middle: at(u + .5, v + .5), style: color('shapeWhite', face * f) });
+  }
+  if (grid) for (const [p, q] of [[at(u, v), at(u + 1, v)], [at(u, v), at(u, v + 1)]]) line(p, q, 'shapeWhite', grid * edgeFade(p), grid * edgeFade(q), .7);
+}
+// both: also the far side's faces, as the old mesh had them. left: only where a block can still go.
+function surface(face, grid, { both = false, left = false } = {}) {
+  const l = limits(), c = center(), done = new Set(placed().map(String));
+  for (let axis = 0; axis < 3; axis++) {
+    if (!l[axis]) continue;
+    const sides = [EYE[axis] < l[axis][0] ? 0 : null, EYE[axis] > l[axis][1] ? 1 : null].filter((v) => v !== null);
+    const i = (axis + 1) % 3, j = (axis + 2) % 3;
+    const cells = (k) => (l[k] ? range(l[k][0], l[k][1] - 1) : range(c[k] - 5, c[k] + 5));
+    for (const side of both ? [0, 1] : sides) for (const u of cells(i)) for (const v of cells(j)) {
+      if ((i === 1 && u < 1) || (j === 1 && v < 1)) continue; // Under the ground
+      const row = range(l[axis][0], l[axis][1] - 1).map((w) => { const cell = []; cell[axis] = w; cell[i] = u; cell[j] = v; return String(cell); });
+      if (left && row.every((cell) => done.has(cell))) continue;
+      tile(axis, l[axis][side], u, v, face, grid);
+    }
+  }
+}
+// The first block's own rows (or depth), outlined: how high the region is
+function post() {
+  const l = limits(), a = WORK[state.shape].anchor;
+  box(a.map((v, k) => (l[k] ? l[k][0] : v)), a.map((v, k) => (l[k] ? l[k][1] : v + 1)), 'white', .7);
+}
 const LOOKS = {
+  before: () => surface(.28, .16, { both: true }),
+  film: () => surface(state.strength, 0),
+  left: () => surface(state.strength, 0, { left: true }),
+  post: () => { surface(state.strength, 0, { left: true }); if (state.height) post(); },
   today,
   frame: () => outline(WORK[state.shape].anchor, 'white', .85, 2),
   words: () => {},
@@ -146,11 +185,12 @@ function scene(p, look) {
   for (let z = 60; z >= -3; z--) for (let x = -40; x <= 60; x++) {
     poly(g, [[x, 1, z], [x + 1, 1, z], [x + 1, 1, z + 1], [x, 1, z + 1]], color('accentDeep', (x + z) & 1 ? 1 : .88));
   }
-  pieces = [];
+  pieces = []; faces = [];
   LOOKS[look]();
   const blocks = [...placed().map((cell) => ({ cell, tint: 'dim' })), ...PILLAR.map((cell) => ({ cell, tint: 'faint' }))];
   const things = [
     ...blocks.map((b) => ({ far: distance(b.cell.map((v) => v + .5)), draw: () => cube(g, b.cell, b.tint) })),
+    ...faces.map((s) => ({ far: distance(s.middle) - .3, draw: () => poly(g, s.points, s.style) })),
     ...pieces.map((s) => ({ far: distance(s.a.map((v, k) => (v + s.b[k]) / 2)) - .4, draw: () => {
       const a = project(s.a), b = project(s.b);
       if (!a || !b) return;
@@ -161,8 +201,14 @@ function scene(p, look) {
   g.fillStyle = color('white', .9); g.fillRect(W / 2 - 4, H / 2 - .5, 9, 1); g.fillRect(W / 2, H / 2 - 4.5, 1, 9);
   if (look === 'words') words(p);
 }
-const CASES = [
-  { kind: 'today', look: 'today', title: '次に置く場所の枠と、続く向きの線', note: '置くたびに枠と線が次の場所へ動くので、続けて置くとちらつきます。高さを足しても見た目は変わりません。' },
+const BUILT = { kind: 'today', look: 'today', title: '次に置く場所の枠と、続く向きの線', note: '置くたびに枠と線が次の場所へ動くので、続けて置くとちらつきます。高さを足しても見た目は変わりません。' };
+const BEFORE = { kind: 'today', look: 'before', title: '前の表示（白い面とマス目）', note: '端へ行くほど薄くなり、範囲が先まで続くことが伝わります。一方で、置き終えたブロックの上も白くなり、奥側の面とマス目も重なるので、白が濃く見えます。' };
+const SOFTER = [
+  { kind: 'proposal', look: 'film', title: '案 A: 薄い面だけ', note: '前の表示から、マス目と奥側の面をなくし、濃さを 28% から下げます（上のボタンで 8〜20%）。端が薄くなるのも、面が跳ねない動き方も同じです。' },
+  { kind: 'proposal', look: 'left', title: '案 B: 薄い面を、まだの所だけ', note: '案 A から、置き終えた所の面も消します。進むほど白が減り、自分が置いたブロックは普通に見えます。破壊では逆に、まだ掘っていない所だけに出します。' },
+  { kind: 'proposal', look: 'post', title: '案 C: 案 B と、高さを示す枠', note: '案 B に、最初のブロックの所だけ高さ（壁なら奥行き）の枠を足します。枠は動かないので、ちらつきません。高さを足していないときは出さず、案 B と同じです。' },
+];
+const OTHERS = [
   { kind: 'proposal', look: 'frame', title: '案 1: 動かない外枠', note: '最初のブロックを囲む枠を出し、離すまで動かしません。高さや奥行きの分だけ枠が厚くなります。範囲そのものは枠の先にも続きます（直線の奥と壁の上は薄く消えます）。置いたブロックに隠れた辺は見えなくなり、遠くまで進むと枠から離れます。' },
   { kind: 'proposal', look: 'words', title: '案 2: 文字だけ', note: '世界には何も描かず、押している間だけ照準の下に形と高さを出します。右上の Status に出ている内容と同じで、見る場所が近くなります。どの段が基準かは見えません。' },
   { kind: 'proposal', look: 'outside', title: '案 3: 外れたときだけ', note: '範囲の中では何も出しません。範囲の外のブロックを狙うと、そのブロックを赤、近くの範囲の端を黄色で示します。設置は外を狙っても範囲の中の近い場所に置かれるので、主に破壊で役立ちます。' },
@@ -170,14 +216,16 @@ const CASES = [
 function controls() {
   const c = document.getElementById('controls');
   c.replaceChildren();
+  Lamium.page.choice(c, '並べる案', [['softer', '前の表示を抑えた案'], ['others', '先に出した 3 案']], state.set, (v) => { state.set = v; draw(); });
   const pick = (name, options, key) => Lamium.page.choice(c, name, options, state[key], (v) => { state[key] = v; draw(); });
   pick('範囲の形', [['Layer', Lamium.t('mode.layer')], ['Wall', Lamium.t('mode.wall')], ['Line', Lamium.t('mode.line')]], 'shape');
   pick('高さ（壁は奥行き）', [[0, '基準だけ'], [1, '+1'], [2, '+2']], 'height');
   pick('進み具合', [[false, '押した直後'], [true, 'しばらく置いた後']], 'later');
   pick('狙っている所', [[false, '範囲の中'], [true, '範囲の外（柱）']], 'out');
+  pick('案 A〜C の濃さ', [[.08, '8%'], [.13, '13%'], [.2, '20%']], 'strength');
 }
 function draw() {
-  Lamium.page.compare(document.getElementById('view'), CASES.map(({ kind, look, title, note }) =>
+  Lamium.page.compare(document.getElementById('view'), [BUILT, ...(state.set === 'softer' ? [BEFORE, ...SOFTER] : OTHERS)].map(({ kind, look, title, note }) =>
     ({ kind, title, note, width: W, height: H, draw: (stage) => scene(stage, look) })));
 }
 Lamium.setLang('ja_JP');
