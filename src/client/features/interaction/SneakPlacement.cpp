@@ -154,7 +154,7 @@ public:
     AsSent& operator=(AsSent const&) = delete;
 };
 #ifdef LAMIUM_SNEAK_TRACE
-// Research builds (L-410): what a use call saw of sneaking, and whether it changed the block it aimed at.
+// Research builds (L-410, L-512): what a use call saw of sneaking, and whether it changed the block it aimed at.
 int traced = 0;
 std::string sneakSeen(Player& actor) {
     std::string out = std::format("flag {} sent {} edited {} method {} wanted {}", actor.isSneaking(), serverSneak, edited,
@@ -175,7 +175,7 @@ std::array<Block const*, 3> column(Player& actor, BlockPos const& pos) {
     return {&region.getBlock({pos.x, pos.y - 1, pos.z}), &region.getBlock(pos), &region.getBlock({pos.x, pos.y + 1, pos.z})};
 }
 void trace(std::string const& text) {
-    if (++traced > 120) return;
+    if (++traced > 400) return;
     try { Runtime::instance().self().getLogger().info("Sneak placement trace: {}", text); } catch (...) {}
 }
 #endif
@@ -261,6 +261,10 @@ void replay() {
                     if (slot != previous && inventory.mSelected == slot) inventory.selectSlot(previous, ContainerID::Inventory);
                 }
             } restore{*inventory, at->slot, selected};
+#ifdef LAMIUM_SNEAK_TRACE
+            trace(std::format("replay ({},{},{}) slot {}, use button held {}; {}", at->pos.x, at->pos.y, at->pos.z, at->slot,
+                              periodic::useButton().held, sneakSeen(*player)));
+#endif
             if (periodic::sendUseEdge(*client, true)) periodic::sendUseEdge(*client, false);
         } catch (...) {}
     });
