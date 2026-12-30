@@ -1517,7 +1517,7 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
                                   known ? std::optional(server.values.ticksPerSecond / 100.) : std::nullopt,
                                   known ? std::optional(server.values.average / 100.) : std::nullopt);
     }
-    float const statusGap = 3 * zoom;
+    float const statusGap = 5 * zoom; // As far under the rule as the rows end above it
     float contentWidth = std::max({grid.columns * colWidth + (grid.columns - 1) * columnGap, measure(header), measure(status)});
     float boxWidth = contentWidth + 2 * padX;
     float boxHeight = (1 + firstColumnRows + (more ? 1 : 0)) * rowHeight + (status.empty() ? 0 : statusGap + rowHeight) + 2 * padY;

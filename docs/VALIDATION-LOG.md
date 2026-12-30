@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Region frame and lines, ping in the player list (2026-12-31)
+
+L-520 and L-521, build `ffaa4e47` of main (DLL SHA-256
+`be2d6203a14c055c1806a72e7d658d31dd190bc5ef530e30c9ba2f2a272389d6`), 1.26.60.05 Dev, the
+maintainer:
+
+- L-520 OK: the frame and lines while placing, the lines alone while breaking, their strength.
+  Raised: the next block goes in at once, so the frame may only flicker; Height is hard to tell
+  from the marks; the whole display is to be thought over again.
+- L-521 OK: in one's own world the line with TPS and MSPT, no steps; on a local dedicated server
+  with Lamium Server of the same code (it answered features 0x3fff), one's own steps and ping.
+  Raised: the line stands too near the rule above it.
+- Not seen: a second player's steps, `/lamium ping see` turned off.
+
 ## Shulker box item two pixels up everywhere (2026-12-31)
 
 L-514, build `b51a55fc` of main (DLL SHA-256
