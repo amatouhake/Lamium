@@ -184,6 +184,26 @@ Contents contentsOf(ItemStackBase const& box) {
     }
     return {found->second.isNull() ? nullptr : &found->second, used};
 }
+void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> corners) {
+    if (corners.empty()) return;
+    std::vector<render::IconAt> icons;
+    icons.reserve(corners.size());
+    // One stack per kind is kept, but a stack drawn several times in a frame loses its glint, and the others' with it
+    // (docs/ENCHANT-ORDER.md Known): a glinting one is copied for each box.
+    std::vector<ItemStack> copies;
+    copies.reserve(corners.size());
+    for (auto const& [item, at] : corners) {
+        auto const* drawn = item;
+        if (item->mItem && item->mItem->isGlint(*item)) {
+            auto& copy = copies.emplace_back(*item);
+            copy.mShowPickUp = false;
+            copy.mWasPickedUp = false;
+            drawn = &copy;
+        }
+        icons.push_back({drawn, at.x, at.y, at.size / 16, 0, 1.f, true});
+    }
+    render::drawItemIcons(context, icons, 17);
+}
 void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, int used) {
     int const units = fullnessUnits(used);
     if (!units) return;
@@ -202,9 +222,9 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
     if (!versionSensitiveAllowed(capabilities::Id::ShulkerSlotItem)) return;
     auto const settings = Runtime::instance().snapshot();
     bool const item = settings->inspection.shulkerSlotItem, bar = settings->inspection.shulkerFullness;
-    std::vector<render::IconAt> icons;
+    std::vector<CornerItem> corners;
     std::vector<std::pair<Recorded const*, int>> bars;
-    icons.reserve(slots.size());
+    corners.reserve(slots.size());
     bars.reserve(slots.size());
     for (auto const& slot : slots) {
         Contents inside;
@@ -214,13 +234,10 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
             // changed since, shows nothing rather than another box's item.
             if (real && !real->isNull() && real->mItem.get() == slot.item) inside = contentsOf(*real);
         } catch (...) {}
-        if (item && inside.only) {
-            auto const at = corner(slot.x, slot.y, slot.w, slot.h, bar);
-            icons.push_back({inside.only, at.x, at.y, at.size / 16});
-        }
+        if (item && inside.only) corners.push_back({inside.only, corner(slot.x, slot.y, slot.w, slot.h, bar)});
         if (bar && inside.used) bars.push_back({&slot, inside.used});
     }
-    if (!icons.empty()) render::drawItemIcons(context, icons, 17);
+    drawCorners(context, corners);
     for (auto const& [slot, used] : bars) drawFullness(context, slot->x, slot->y, std::min(slot->w, slot->h), used);
 }
 void forget() {

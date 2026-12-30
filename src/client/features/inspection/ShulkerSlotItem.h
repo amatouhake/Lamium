@@ -1,4 +1,6 @@
 #pragma once
+#include "features/inspection/SlotItem.h"
+#include <span>
 class ItemStack;
 class ItemStackBase;
 class MinecraftUIRenderContext;
@@ -16,6 +18,12 @@ struct Contents {
     int used = 0;
 };
 Contents contentsOf(ItemStackBase const& box);
+// The boxes' only items at their corners, with the glint of enchanted ones.
+struct CornerItem {
+    ItemStack const* item;
+    Corner at;
+};
+void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> corners);
 // The bar over an icon of `size` units at (x, y); nothing for an empty box.
 void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, int used);
 // The game's slots that draw a shulker box, recorded while their screen draws, by their collection and index. Their

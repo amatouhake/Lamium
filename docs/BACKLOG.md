@@ -205,6 +205,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
+- [L-519](backlog/L-519.md) A shulker box's enchanted item shows without its glint on the slot (Bug): Built (2026-12-31), not checked in game
 - [L-516](backlog/L-516.md) Lamium's tooltip lines disturb a server's own screens (Bug / Research): Fixed, seen in game on `25e89853` (2026-12-31); waits for the reporting player
 
 ## Feature work and research

@@ -176,7 +176,9 @@ long as the button is).
   (`slot_item::oneKind`, `SlotItem.h`, tested in `tests/SlotItemTests.cpp`);
   names, enchantments and counts are not looked at. The first stack is
   decoded and kept until the world is left, keyed by its id, data value and
-  `tag` hash, so a dyed tunic shows its own color. The icon is half the slot icon, in
+  `tag` hash, so a dyed tunic shows its own color. An enchanted one shows
+  its glint, drawn from a copy for each box (`drawCorners`: a stack drawn
+  several times in a frame loses it). The icon is half the slot icon, in
   its bottom-right corner (`slot_item::corner`). The Inventory HUD draws
   them after its own slots. The game's slots: the renderer's
   `mItemInstance` carries no user data (seen in game 2026-12-19), so
