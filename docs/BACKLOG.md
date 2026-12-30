@@ -156,7 +156,7 @@ from the file); never restate them here.
    of 2026-12-18 added L-493 fastest breaking, L-494 a shulker box's item in
    its slot corner, L-495 weapon switch for boats and minecarts (done) and a vote
    for L-59 held placement. Discord on 2026-12-29 and 30 added L-513 the Nether's
-   surface on the maps, L-511 Impaling in Weapon switch (done), L-514 how full a
+   surface on the maps (done), L-511 Impaling in Weapon switch (done), L-514 how full a
    shulker box is and L-517 placement restriction from the first press.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
@@ -211,7 +211,6 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Feature work and research
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
-- [L-513](backlog/L-513.md) The Nether's surface on both maps (Design): Built (2026-12-31), not checked in game
 - [L-514](backlog/L-514.md) Tell how full a shulker box is from its slot (Design): Open, not started; needs a mockup
 - [L-517](backlog/L-517.md) Placement restriction from the first press, without a face to aim at (Design): Open, not started; a player request
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started

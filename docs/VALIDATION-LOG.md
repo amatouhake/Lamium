@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## The Nether's surface on both maps (2026-12-31)
+
+L-513, build `0f2ad7bf` of main (DLL SHA-256
+`d2371dab6145c48688e1c71c095e839a31a742a5b5385698542f77fb6b4ceb12`), 1.26.60.05 Dev, a local
+world, the maintainer:
+
+- OK: on the Nether's bedrock roof, with Cave view on Automatic and Nether view on Same as others, the
+  minimap and the world map show the surface; below the roof both show caves as before.
+- OK: from below, the world map's terrain panel switches the caves off and shows the roof walked on.
+- OK: with Nether view on Surface the world map opens on the surface below the roof too.
+- The log has no errors, and the regions are saved in `nether`. Not seen: a server, a shared map, a
+  house on the roof, FreeCamera.
+
 ## Swift mining breaks slow blocks on a server; tooltip width (2026-12-31)
 
 L-518, L-516, build `25e89853` of main with `mining_timing_trace` (DLL SHA-256
