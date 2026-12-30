@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Swift mining on a server traced; tooltip width in Chinese (2026-12-31)
+
+L-518, L-516, build `44769c8d` of main with `mining_timing_trace` (DLL SHA-256
+`beb44d9de78c65aaaf8f94b6846f643c7e9c826eeca3e13ce839e4da8948bf1f`), 1.26.60.05 Dev, the
+maintainer:
+
+- Not OK: on a server with Haste II, an ender chest does not break with Swift mining on; with it off it
+  does. The trace: broken on the client after 450 ms, released 50 ms later, back 100 ms after that,
+  over and over. With the button kept down it was gone about 300 ms after the client's break.
+- In a local world, obsidian, an ender chest and ancient debris broke the first time.
+- Not OK: in Chinese the tooltip's frame is still too wide on the right. OK in Japanese.
+
 ## Tooltip width and Sneak placement's double placement (2026-12-30)
 
 L-516, L-512, build `f112db65` of main with `sneak_trace` (DLL SHA-256
