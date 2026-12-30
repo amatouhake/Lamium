@@ -208,7 +208,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 - [L-512](backlog/L-512.md) Sneak placement places two blocks when the player sneaks (Bug / Research): Open; reported on 0.12.0 and `8e2388ec` (2026-12-30), the cause not found by reading
 - [L-510](backlog/L-510.md) Tool protection's swap ends held mining (Research): Built (2026-12-30), not checked in game; a player report
 - [L-515](backlog/L-515.md) Auto elytra puts on a chestplate the player only carries (Design): Open; the maintainer chooses the rule
-- [L-516](backlog/L-516.md) "Show ID" disturbs an event server's screen (Bug / Research): Open; the report's picture is needed
+- [L-516](backlog/L-516.md) "Show ID" disturbs an event server's screen (Bug / Research): Open; cause seen in the report's picture, the way to fix it waits for the maintainer
 
 ## Feature work and research
 
