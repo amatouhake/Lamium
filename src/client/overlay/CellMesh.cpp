@@ -41,10 +41,7 @@ void buildCellMesh(ScreenContext& screen, CellMesh& mesh, std::span<CellFace con
         batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(corners.size()), false);
         float const alpha = material.alpha * style.opacity;
         batch.color(style.r, style.g, style.b, alpha);
-        for (auto p : corners) {
-            if (style.fadeCenter) batch.color(style.r, style.g, style.b, alpha * edgeFade(p, *style.fadeCenter, style.fadeInner, style.fadeOuter));
-            relative(batch, p);
-        }
+        for (auto p : corners) relative(batch, p);
         mesh.faces.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium cell faces", SupplementaryFieldAutoGenerationMode{}));
         mesh.faceVertices = static_cast<std::uint32_t>(corners.size());
     }
@@ -54,11 +51,7 @@ void buildCellMesh(ScreenContext& screen, CellMesh& mesh, std::span<CellFace con
         // Written for the vertex-colored material and as the fallback of the shader-colored one.
         float const alpha = outlineAlpha(style.faces, material.strongLines) * style.opacity * style.lineOpacity;
         batch.color(style.r, style.g, style.b, alpha);
-        auto end = [&](Point p) {
-            if (style.fadeCenter) batch.color(style.r, style.g, style.b, alpha * edgeFade(p, *style.fadeCenter, style.fadeInner, style.fadeOuter));
-            relative(batch, p);
-        };
-        for (auto const& line : lines) { end(line.from); end(line.to); }
+        for (auto const& line : lines) { relative(batch, line.from); relative(batch, line.to); }
         mesh.lines.emplace(batch.end(Tessellator::UploadMode::Buffered, "Lamium cell lines", SupplementaryFieldAutoGenerationMode{}));
         mesh.lineVertices = static_cast<std::uint32_t>(lines.size() * 2);
     }

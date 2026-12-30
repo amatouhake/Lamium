@@ -394,6 +394,17 @@ void reset() {
     facesTimer.reset();
 }
 std::optional<RestrictionRegion> region() { return current(); }
+std::optional<overlay::Cell> next(Player& player) {
+    try {
+        if (!restricted(player, HandSlot::Mainhand)) return std::nullopt;
+        auto const region = current();
+        auto const target = region ? targetIn(player, *region) : std::nullopt;
+        return target ? std::optional(target->cell) : std::nullopt;
+    } catch (...) {
+        traceLog(caughtBudget, 20, "Placement restriction next cell threw");
+        return std::nullopt;
+    }
+}
 std::optional<std::pair<RestrictionRegion, float>> faces() {
     auto button = periodic::useButton();
     std::lock_guard lock(mutex);

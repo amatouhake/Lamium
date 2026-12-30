@@ -5,7 +5,7 @@ Current contract, rewritten 2026-11-14; earlier records: `git show 10d58d01:docs
 World-space overlays drawn by Lamium: Shapes (block-grid building guides with
 their own view and per-world file), Chunk borders, Hitboxes, and the shared
 face/line drawing that the light overlay ([LIGHT-OVERLAY.md](LIGHT-OVERLAY.md)),
-the breaking restriction ([RESTRICTIONS.md](RESTRICTIONS.md)) and Schematics
+the restrictions' region ([RESTRICTIONS.md](RESTRICTIONS.md)) and Schematics
 ([SCHEMATIC.md](SCHEMATIC.md)) also use.
 
 Settings and keys:
@@ -30,8 +30,8 @@ Settings and keys:
 - (Decided 2026-10-12) Against the vanilla block selection outline (the black
   frame on the targeted block): position markers win, building guides yield.
   Chunk borders, Hitboxes and the schematic corners and save area draw over
-  it; Shapes and the light overlay let it show over them; the breaking
-  restriction leaves the targeted block out. `Depth.h` holds the pulls that
+  it, and so does the restrictions' mark; Shapes and the light overlay let it
+  show over them. `Depth.h` holds the pulls that
   set this order.
 - (Decided 2026-10-07) World-space overlays (Chunk borders, Hitboxes, light
   levels, Shapes, schematic ghosts) stay visible with vanilla Hide HUD (F1).

@@ -9,7 +9,7 @@
 #include <vector>
 
 // The faces and outline of a set of cells (BACKLOG L-138): one builder for
-// the overlays that mark cells (Shapes, the breaking restriction, the
+// the overlays that mark cells (Shapes, recipe stores, the
 // schematic save area). Faces lie on the cells' own planes, never inset into
 // a cell that may be solid (Depth.h rule 1); the glue (CellMesh) pulls the
 // whole mesh toward the eye (rule 2). Not for schematic ghost blocks, whose
@@ -21,16 +21,6 @@ struct CellSurface {
 };
 // The exposed faces of `cells` and the unit grid on them.
 inline CellSurface cellSurface(std::set<Cell> const& cells) { return {boundaryFaces(cells), gridSurfaceLines(cells)}; }
-// The share of a mark's alpha at `p` around `center`: whole within `inner`,
-// none from `outer`, smooth between. A mark drawn around the aim fades at its
-// edge, so a region it shows reads as going on past it (L-15).
-inline float edgeFade(Point p, Point center, double inner, double outer) {
-    double const dx = p.x - center.x, dy = p.y - center.y, dz = p.z - center.z;
-    double const d = std::sqrt(dx * dx + dy * dy + dz * dz);
-    if (!(outer > inner)) return d <= inner ? 1.f : 0.f;
-    double const t = std::clamp((outer - d) / (outer - inner), 0.0, 1.0);
-    return static_cast<float>(t * t * (3 - 2 * t));
-}
 // The faces of one cell that `eye` sees (it lies past their planes), as bits
 // in Face order; every face when the eye is inside the cell.
 inline int facesSeen(Cell cell, Point eye) {

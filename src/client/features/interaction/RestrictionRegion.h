@@ -64,8 +64,7 @@ struct RestrictionRegion {
             return anchor.y == other.anchor.y && (alongX ? anchor.z == other.anchor.z : anchor.x == other.anchor.x);
         return (height == 0 || sign == other.sign) && (alongX ? anchor.x == other.anchor.x : anchor.z == other.anchor.z);
     }
-    // The region's cell nearest `cell`, which the faces are drawn around: the
-    // region never ends where the player aims away from it.
+    // The region's cell nearest `cell`: what is drawn stays with the aim.
     overlay::Cell nearest(overlay::Cell cell) const {
         auto clampTo = [](int value, int from, int64_t extent) {
             int64_t const low = std::min<int64_t>(from, from + extent), high = std::max<int64_t>(from, from + extent);
@@ -85,37 +84,7 @@ struct RestrictionRegion {
         }
         return cell;
     }
-    // Bounded preview only. The actual restriction is not range-limited.
-    // Both consumers use contains(), so the displayed cells match enforcement.
-    std::set<overlay::Cell> preview(int radius) const { return preview(anchor, radius); }
-    std::set<overlay::Cell> preview(overlay::Cell center, int radius) const {
-        if (radius < 0 || radius > 16) throw std::invalid_argument("Restriction preview radius must be 0..16");
-        std::set<overlay::Cell> result;
-        for (int dx=-radius;dx<=radius;++dx) for (int dy=-radius;dy<=radius;++dy) for (int dz=-radius;dz<=radius;++dz) {
-            auto x = int64_t(center.x)+dx, y = int64_t(center.y)+dy, z = int64_t(center.z)+dz;
-            constexpr auto low = int64_t(std::numeric_limits<int>::min())+1;
-            constexpr auto high = int64_t(std::numeric_limits<int>::max())-1;
-            if (x < low || x > high || y < low || y > high || z < low || z > high) continue;
-            overlay::Cell cell{static_cast<int>(x),static_cast<int>(y),static_cast<int>(z)};
-            if (contains(cell)) result.insert(cell);
-        }
-        return result;
-    }
 };
-// Where the faces are drawn around: the cell aimed at, moved into the region.
-// It stays while the aim is within `slack` cells and then follows only as far
-// as needed, and stays when nothing within reach is aimed at, so sweeping the
-// view does not make the faces jump (L-15).
-inline overlay::Cell facesCenter(RestrictionRegion const& region, std::optional<overlay::Cell> before,
-                                 std::optional<overlay::Cell> aimed, int slack = 2) {
-    if (!aimed) return region.nearest(before.value_or(region.anchor));
-    auto const to = region.nearest(*aimed);
-    if (!before) return to;
-    auto follow = [slack](int from, int target) {
-        return static_cast<int>(std::clamp<int64_t>(from, int64_t(target) - slack, int64_t(target) + slack));
-    };
-    return region.nearest({follow(before->x, to.x), follow(before->y, to.y), follow(before->z, to.z)});
-}
 // L-15: the region lives for one press of the attack button. The first block
 // mined in a press anchors it; a release or a new press ends it.
 class PressAnchor {
@@ -146,8 +115,8 @@ private:
     std::optional<RestrictionRegion> anchored;
     unsigned anchorPress = 0, anchorCount = 0;
 };
-// L-15: the region's faces fade in from the anchoring press over a moment,
-// so a short press does not flash (no delay, maintainer 2026-12-21), show for
+// L-15: what is drawn of the region (RegionMark.h, "faces" by its first look) fades in from the anchoring press over a moment,
+// so a short press does not flash (no delay, maintainer 2026-12-21), shows for
 // 1.2 seconds, fading out over the last half second, and over a quarter
 // second once the press is released. Stepped so a fading mesh is rebuilt a
 // few times, not every frame. Returns the opacity, 0 while hidden.

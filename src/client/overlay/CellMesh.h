@@ -1,8 +1,8 @@
 #pragma once
 // Uploading and drawing a cell overlay (BACKLOG L-138): the faces and
 // outline from CellSurface.h with the overlay face material, colored and
-// pulled toward the eye by the depth rules (Depth.h). Shapes, the breaking
-// restriction and the schematic save area draw through it; each keeps its
+// pulled toward the eye by the depth rules (Depth.h). Shapes, recipe
+// stores and the schematic save area draw through it; each keeps its
 // own colors and decides when it is shown.
 #include "overlay/CellSurface.h"
 #include "overlay/Depth.h"
@@ -26,10 +26,6 @@ struct CellStyle {
     LineColoring lines = LineColoring::Vertex;
     float opacity = 1; // scales the faces' and vertex-colored lines' alpha
     float lineOpacity = 1; // scales the vertex-colored lines' alpha further
-    // set: the alpha fades with distance from it, whole within fadeInner and
-    // gone at fadeOuter (edgeFade, CellSurface.h)
-    std::optional<Point> fadeCenter;
-    double fadeInner = 0, fadeOuter = 0;
     bool operator==(CellStyle const&) const = default;
 };
 // A cell overlay uploaded once, relative to `origin`, and reused while the

@@ -19,6 +19,7 @@
 #include "features/recipes/RecipeState.h"
 #include "features/interaction/BreakingRestriction.h"
 #include "features/interaction/PlacementRestriction.h"
+#include "features/interaction/RegionMark.h"
 #include "features/visuals/BlockHighlightHooks.h"
 #include "app/Capabilities.h"
 #include "app/Versions.h"
@@ -127,9 +128,6 @@ namespace {
 // Uploaded shape meshes (CellMesh), owned by the render thread: only a
 // revision change rebuilds one. World exit asks the next frame to release them.
 std::map<ShapeId, CellMesh> shapeMeshes;
-// The breaking or placement region of the press in progress (L-15): white faces with a
-// faint grid, like a face-style shape.
-CellMesh restrictionMesh;
 CellMesh storeMesh; // the stores of Recipes' plan, outlined (L-369)
 struct EyeTrack { OffsetInterpolator offset; uint64_t seenFrame = 0; };
 struct PartTrack { std::array<PartInterpolator, 8> parts; uint64_t seenFrame = 0; };
@@ -212,6 +210,33 @@ void drawLines(BaseActorRenderContext& context, std::span<LineBatch const> batch
                 static_cast<uint>(count * 2), OffscreenCaptureDescription{}, nullptr);
         }, group.a);
     }
+}
+// Show region (RegionMark.h). White on every material: the additive ones need
+// no fainter share, the strips are too thin to add up.
+void drawRegionMark(BaseActorRenderContext& context, IClientInstance& client, std::span<interaction::MarkStrip const> strips, float opacity) {
+    if (strips.empty() || !(opacity > 0)) return;
+    auto const material = faceMaterial(client);
+    auto const [r, g, b] = shapeColor(ShapeColor::White, false);
+    if (!material.material.mRenderMaterialInfoPtr) return;
+    Vec3 const camera = context.mImpl->mCameraPosition;
+    ScreenContext& screen = context.mScreenContext;
+    size_t const corners = strips.size() * (material.twoSided ? 8 : 4);
+    drawPulled(screen, glm::vec3{0.f}, depth::worldLinePull, [&] {
+        Tessellator batch(screen.tessellator.mBufferResourceService);
+        batch.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(corners), false);
+        for (auto const& strip : strips) {
+            auto corner = [&](size_t i) {
+                auto const& p = strip.corners[i];
+                batch.color(r, g, b, strip.alpha[i] * opacity);
+                batch.vertex(static_cast<float>(p.x - camera.x), static_cast<float>(p.y - camera.y), static_cast<float>(p.z - camera.z));
+            };
+            for (size_t i = 0; i < 4; ++i) corner(i);
+            if (material.twoSided) for (size_t i = 4; i-- > 0;) corner(i);
+        }
+        auto mesh = batch.end(Tessellator::UploadMode::Buffered, "Lamium region mark", SupplementaryFieldAutoGenerationMode{});
+        mesh.renderMesh(screen, material.material, gsl::span<mce::ClientTexture const*>{}, 0, static_cast<uint>(corners),
+                        OffscreenCaptureDescription{}, nullptr);
+    });
 }
 // L-30: the Ender Dragon's eight damage boxes in world space, head first.
 // Empty for any other actor, when a part is missing, or when the class layout
@@ -932,7 +957,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
     auto const settings = runtime.snapshot();
     auto const& preferences = settings->overlays;
     bool restricting = settings->interaction.restrictionFaces && (settings->interaction.breaking || settings->interaction.placement);
-    if (shapes::takeReload()) { shapeMeshes.clear(); restrictionMesh.release(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); releaseSimulated(); clearHitboxTracks(); }
+    if (shapes::takeReload()) { shapeMeshes.clear(); storeMesh.release(); releaseLight(); releaseRedstone(); releaseGlow(); releaseSimulated(); clearHitboxTracks(); }
     if (!preferences.hitboxes) clearHitboxTracks();
     if (!preferences.light && !lightChunks.empty()) releaseLight();
     if (!preferences.redstone && !redstoneChunks.empty()) releaseRedstone();
@@ -969,52 +994,33 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
             if (shapeMeshes.size() > shapes::count()) std::erase_if(shapeMeshes, [](auto const& entry) { return !shapes::held(entry.first); });
         }
         if (restricting) {
-            // Faint faces over the allowed cells around where the player aims,
-            // fading toward their edge so the region reads as going on, for a
-            // moment after a press anchors (L-15); the targeted block is left
-            // out so the vanilla outline stays visible.
+            // The next block's cell framed, with lines along the ways the region goes on, for a moment after a
+            // press anchors (L-15, L-520). Follows the aim, so built each frame.
             std::optional<std::pair<interaction::RestrictionRegion, float>> shown;
+            bool placing = false;
             if (settings->interaction.breaking) shown = interaction::breaking::faces();
-            if (!shown && settings->interaction.placement) shown = interaction::placement::faces();
-            if (shown) {
+            if (!shown && settings->interaction.placement) {
+                shown = interaction::placement::faces();
+                placing = shown.has_value();
+            }
+            if (shown && context.mImpl) {
                 auto const& region = shown->first;
-                std::optional<Cell> target;
+                // Past the player's reach nothing is aimed at: the mark stays.
+                std::optional<Cell> aimed;
                 auto const& hit = client.getLatestHitResult();
-                if (hit.mType == HitResultType::Tile) target = Cell{hit.mBlock.x, hit.mBlock.y, hit.mBlock.z};
-                thread_local std::optional<interaction::RestrictionRegion> cachedRegion;
-                thread_local std::optional<Cell> cachedTarget;
-                thread_local CellSurface restriction;
-                thread_local Cell restrictionCenter{};
-                thread_local uint64_t restrictionRevision = 0;
-                if (cachedRegion != region || cachedTarget != target || !restrictionRevision) {
-                    // Past the player's reach nothing is aimed at: the center stays (L-15).
-                    std::optional<Cell> aimed;
-                    if (target) {
-                        double const dx = hit.mPos.x - hit.mStartPos.x, dy = hit.mPos.y - hit.mStartPos.y, dz = hit.mPos.z - hit.mStartPos.z;
-                        double const reach = player->getPickRange();
-                        if (dx * dx + dy * dy + dz * dz <= reach * reach) aimed = target;
-                    }
-                    restrictionCenter = interaction::facesCenter(
-                        region, cachedRegion && cachedRegion->sameCells(region) ? std::optional(restrictionCenter) : std::nullopt, aimed);
-                    auto cells = region.preview(restrictionCenter, 5);
-                    if (target) cells.erase(*target);
-                    restriction = cellSurface(cells);
-                    ++restrictionRevision;
-                    cachedRegion = region;
-                    cachedTarget = target;
+                if (hit.mType == HitResultType::Tile) {
+                    double const dx = hit.mPos.x - hit.mStartPos.x, dy = hit.mPos.y - hit.mStartPos.y, dz = hit.mPos.z - hit.mStartPos.z;
+                    double const reach = player->getPickRange();
+                    if (dx * dx + dy * dy + dz * dz <= reach * reach) aimed = Cell{hit.mBlock.x, hit.mBlock.y, hit.mBlock.z};
                 }
-                auto const material = faceMaterial(client);
-                auto [r, g, b] = shapeColor(ShapeColor::White, false);
-                CellStyle style{r, g, b, true};
-                style.opacity = shown->second * settings->interaction.restrictionFacesOpacity / 100;
-                style.lineOpacity = .35f; // the grid outweighed the faces (maintainer 2026-12-21)
-                style.fadeCenter = Point{restrictionCenter.x + .5, restrictionCenter.y + .5, restrictionCenter.z + .5};
-                style.fadeInner = 2.5;
-                style.fadeOuter = 5.5;
-                if (restrictionMesh.stale(restrictionRevision, style, material))
-                    buildCellMesh(context.mScreenContext, restrictionMesh, restriction.faces, restriction.lines, style, material,
-                                  restrictionRevision);
-                if (context.mImpl) drawCellMesh(context.mScreenContext, context.mImpl->mCameraPosition, restrictionMesh, material);
+                thread_local std::optional<std::pair<interaction::RestrictionRegion, Cell>> last;
+                auto const next = placing ? interaction::placement::next(*player) : std::nullopt;
+                Cell const cell = interaction::markCell(region, next, aimed,
+                    last && last->first.sameCells(region) ? std::optional(last->second) : std::nullopt);
+                last = {region, cell};
+                Vec3 const camera = context.mImpl->mCameraPosition;
+                drawRegionMark(context, client, interaction::regionMark(region, cell, next.has_value(), {camera.x, camera.y, camera.z}),
+                               shown->second * settings->interaction.restrictionFacesOpacity / 100);
             }
         }
         if (storesShown && context.mImpl) {

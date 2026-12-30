@@ -72,27 +72,25 @@ work, not the allowed region. No Minecraft pointers are stored.
 - Toggling, changing the shape or the height (and, for placement, Keep to
   the first face), world exit and dimension change clear the anchor. The next
   block mined or placed in the same press anchors a new one.
-- With Show region on, the world overlay draws faint faces like a White
-  shape, at the set opacity, over the allowed cells around where the player
-  aims (the region's cell nearest the aimed block, `RestrictionRegion::nearest`,
-  within five blocks). The center stays while the aim is within two blocks,
-  then follows only as far as needed, and stays when nothing within reach is
-  aimed at (`facesCenter`), so sweeping the view does not make them jump. They
-  are drawn fading out from two and a half blocks to five and a
-  half (`edgeFade`) so the region reads as going on past what is drawn
-  (maintainer 2026-12-21: around the anchor it looked finite). They fade in
+- With Show region on, the world overlay draws a mark (`RegionMark.h`) at the
+  set opacity: thin white strips from the cell aimed at, moved into the region
+  (`RestrictionRegion::nearest`), along the ways the region goes on, fading
+  out three blocks away: four for a Layer, four over the near side of a Wall,
+  two for a Line. For placement the cell the next block goes into is framed
+  and the strips start there; it is the cell the held call itself would choose
+  (`placement::next`), and nowhere to place means no frame. For breaking the
+  game's own outline marks the block. White faces over every allowed cell
+  hid the view while building (maintainer 2026-12-31). Rows beyond the
+  first are not drawn; the Status element says the height.
+- They fade in
   over 0.15 s from the anchoring press, with no wait, so a tap shows them
   faintly instead of flashing (maintainer 2026-12-21: waiting 0.3 s made
   them hard to follow), show for 1.2 seconds, fading over the last half
   second in eight steps; a release fades them over a quarter second
   (`facesOpacity`, `FacesTimer`). A new press over the same cells while they
   still show carries them on instead of fading in anew (`sameCells`,
-  maintainer 2026-12-21). The targeted block is left out so the
-  vanilla outline stays visible; a rejected block draws nothing. Under
-  Vibrant Visuals the outline is shader-colored and does not fade with the
-  faces.
-- The grid lines are drawn at about a third of a shape's strength (maintainer
-  2026-12-21: they outweighed the faces at any opacity).
+  maintainer 2026-12-21). With nothing within reach aimed at, the mark stays
+  where it was.
 - The Status element names the restrictions that are on (breaking,
   placement, the kept face) and shows the shape and the height (and the axis
   while anchored) whenever one is on, and
@@ -263,24 +261,23 @@ not gate other placements. Rules any further placement gate must meet:
 ## Code
 
 - `features/interaction/RestrictionRegion.h` (pure: shapes, `viewAxis`,
-  `nearest`, preview, `PressAnchor`, `facesOpacity`, `lookDirection`,
+  `nearest`, `PressAnchor`, `facesOpacity`, `lookDirection`,
   `upperHalf`, `atHalf`, `landing`, `placementTarget`, `ShapeKey`), `RestrictionMode.h`
   (saved names, labels, `heightWords`, the old modes' mapping),
-  `overlay/CellSurface.h` (`edgeFade`), `BreakingRestriction.*` (gates, the timed faces,
+  `RegionMark.h` (pure: what Show region draws), `BreakingRestriction.*` (gates, the mark's timing,
   the shape key and its wheel listener), `HeldBlock.*` (how
   a held block goes into its own kind, shared with Swift placement),
   `PlacementRestriction.*` (the
-  anchoring and held-call hooks, the timed faces).
+  anchoring and held-call hooks, the mark's timing and next cell).
 - `features/interaction/MiningSession.*`, `MiningSessionHooks.h`.
 - `features/interaction/EdgeGuard.*`, `EdgeGuardPlan.h` and the other
   `EdgeGuard*` plan headers (pure); capability notes in
   [GAME-UPDATES.md](GAME-UPDATES.md).
-- Region faces drawn in `overlay/WorldOverlay.cpp` through the shared cell
-  mesh ([OVERLAYS.md](OVERLAYS.md)).
-- Tests cover both view axes and directions, negative coordinates, preview
-  membership and work limits, unbounded predicate behavior, signed heights
+- The mark is drawn in `overlay/WorldOverlay.cpp` (`drawRegionMark`).
+- Tests cover both view axes and directions, negative coordinates,
+  unbounded predicate behavior, signed heights
   and a wall's thickness, the old modes' loading, integer edges, the press
-  anchor, the faces' timing (fade in, release fade), center and edge fade,
+  anchor, the mark's timing (fade in, release fade), cell and strips,
   the placement target (the game's target, the fallback nearest the aimed
   point, reach, the clicked face, the kept face, the first block's half,
   where a click may land),

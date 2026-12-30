@@ -3,7 +3,7 @@
 #include <cmath>
 
 // How world-space overlays stay in front of terrain (BACKLOG L-110). Every
-// overlay that draws faces (Shapes, the breaking restriction, the light
+// overlay that draws faces (Shapes, the restrictions' mark, the light
 // overlay, schematic ghosts) follows these rules:
 //
 // 1. Never move a face along its normal into a cell that may be solid. Along
@@ -23,8 +23,8 @@ inline constexpr float ghostPull = .998f;
 // Schematic entity ghosts over the block ghosts they touch (rule 3): in one
 // plane with a glass ghost's face they fought as the camera moved (L-186).
 inline constexpr float entityGhostPull = .9975f;
-inline constexpr float facePull = .997f;   // Shapes, restriction faces, light tints
-// Chunk Borders and Hitboxes: over shape faces (L-157) and over the vanilla
+inline constexpr float facePull = .997f;   // Shapes, light tints
+// Chunk Borders, Hitboxes and the restrictions' mark: over shape faces (L-157) and over the vanilla
 // block selection outline, which beats .996 but not .995 (decided 2026-10-12).
 inline constexpr float worldLinePull = .994f;
 inline constexpr float digitPull = .995f;  // Light digits over their tint

@@ -1,5 +1,6 @@
 #include "features/interaction/RestrictionRegion.h"
 #include "features/interaction/MiningSession.h"
+#include "features/interaction/RegionMark.h"
 #include "overlay/CellSurface.h"
 void check(bool,char const*);
 void restrictionRegionTests() {
@@ -14,16 +15,12 @@ void restrictionRegionTests() {
     for (auto axis : {Axis::X,Axis::Z}) {
         RestrictionRegion line{RestrictionMode::Line,anchor,axis}, wall{RestrictionMode::Wall,anchor,axis};
         check(line.contains(anchor) && wall.contains(anchor), "anchor is in every restriction");
-        auto lineCells = line.preview(2), wallCells = wall.preview(2);
-        check(lineCells.size() == 5 && wallCells.size() == 25, "line and wall preview dimensions");
-        for (auto cell : lineCells) check(line.contains(cell), "overlay never advertises disallowed line cells");
-        for (auto cell : wallCells) check(wall.contains(cell), "overlay never advertises disallowed wall cells");
         Cell along = anchor, across = anchor, up = anchor;
         (axis == Axis::X ? along.x : along.z) += 100;
         (axis == Axis::X ? across.z : across.x) += 100;
         up.y += 100;
         check(line.contains(along) && !line.contains(across) && !line.contains(up),
-              "a line runs along the view and is not preview-radius limited");
+              "a line runs along the view without end");
         check(!wall.contains(along) && wall.contains(across) && wall.contains(up), "a wall stands across the view");
         check(line.effectiveAxis() == axis && wall.effectiveAxis() == axis, "line and wall report the view's axis");
     }
@@ -34,18 +31,10 @@ void restrictionRegionTests() {
     check(layer.effectiveAxis() == Axis::Y, "layer reports Y rather than the view's axis");
     check(layer.contains({500,64,-500}) && !layer.contains({-17,65,31}) && !layer.contains({-17,63,31}),
           "a one-row layer fixes world Y independently of the view");
-    check(layer.preview(0) == std::set<Cell>{anchor}, "zero-radius preview is the anchor");
-    bool rejected = false;
-    try { (void)layer.preview(17); } catch (std::invalid_argument const&) { rejected = true; }
-    check(rejected, "preview rejects excessive work rather than silently truncating");
-    RestrictionRegion edge{RestrictionMode::Layer,{std::numeric_limits<int>::max()-1,0,0},Axis::Y};
-    check(edge.preview(1).size() == 6, "preview avoids integer overflow and retains face headroom");
 
     RestrictionRegion rows{RestrictionMode::Layer,{3,64,3},Axis::X,1};
     check(rows.contains({900,64,-900}) && rows.contains({0,65,0}) && !rows.contains({0,66,0})
           && !rows.contains({0,63,0}), "a layer of two rows is the first block's row and the row above it");
-    rows.height = 2;
-    check(rows.preview(1).size() == 18, "a layer's preview stays inside its rows");
     RestrictionRegion below{RestrictionMode::Layer,{3,64,3},Axis::X,-2};
     check(below.contains({0,62,0}) && below.contains({0,64,0}) && !below.contains({0,65,0}) && !below.contains({0,61,0}),
           "a negative height reaches down from the first block's row");
@@ -162,19 +151,15 @@ void restrictionRegionTests() {
     {
         RestrictionRegion layer{RestrictionMode::Layer,{0,64,0},Axis::Z,1};
         check(layer.nearest({40,70,-9}) == Cell{40,65,-9} && layer.nearest({40,64,-9}) == Cell{40,64,-9},
-              "the faces center on the aim, moved into the layer's rows");
+              "the mark goes to the aim, moved into the layer's rows");
         RestrictionRegion line{RestrictionMode::Line,{0,64,0},Axis::X};
-        check(line.nearest({30,60,5}) == Cell{30,64,0}, "a line's center keeps its row and its fixed side");
+        check(line.nearest({30,60,5}) == Cell{30,64,0}, "a line's mark keeps its row and its fixed side");
         RestrictionRegion wall{RestrictionMode::Wall,{0,64,0},Axis::Z,2,1};
-        check(wall.nearest({7,90,9}) == Cell{7,90,2} && wall.nearest({7,90,-4}) == Cell{7,90,0}, "a wall's center stays in its depth");
-        check(facesCenter(layer, std::nullopt, Cell{9,70,9}) == Cell{9,65,9} && facesCenter(layer, std::nullopt, std::nullopt) == Cell{0,64,0},
-              "the faces start around the aim, or the anchor with no aim");
-        check(facesCenter(layer, Cell{5,64,5}, Cell{7,64,3}) == Cell{5,64,5}, "a small move of the aim leaves the faces in place");
-        check(facesCenter(layer, Cell{5,64,5}, Cell{9,64,5}) == Cell{7,64,5}, "past the slack the faces follow only as far as needed");
-        check(facesCenter(layer, Cell{5,64,5}, std::nullopt) == Cell{5,64,5}, "with nothing aimed at the faces stay");
-        check(facesCenter(line, Cell{5,64,0}, Cell{40,70,9}) == Cell{38,64,0}, "the followed center stays in the region");
-        auto around = layer.preview({40,64,40}, 1);
-        check(around.size() == 18 && around.contains({41,65,39}) && !around.contains({0,64,0}), "the preview lies around its center");
+        check(wall.nearest({7,90,9}) == Cell{7,90,2} && wall.nearest({7,90,-4}) == Cell{7,90,0}, "a wall's mark stays in its depth");
+        check(markCell(layer, Cell{5,64,5}, Cell{9,70,9}, std::nullopt) == Cell{5,64,5}, "the mark is where the next block goes");
+        check(markCell(layer, std::nullopt, Cell{9,70,9}, Cell{1,64,1}) == Cell{9,65,9}, "else at the aim");
+        check(markCell(layer, std::nullopt, std::nullopt, Cell{5,64,5}) == Cell{5,64,5}
+              && markCell(layer, std::nullopt, std::nullopt, std::nullopt) == Cell{0,64,0}, "with nothing aimed at it stays, from the anchor on");
     }
     {
         Cell clicked{0,64,0}, onFace{0,65,0};
@@ -213,12 +198,44 @@ void restrictionRegionTests() {
           && heightWords(RestrictionMode::Wall, 0).words == "restrictionDepth.zero",
           "a height reads by direction, a wall's as its depth");
     {
-        using lamium::overlay::Point;
-        using lamium::overlay::edgeFade;
-        Point center{.5, 64.5, .5};
-        check(edgeFade({.5, 64.5, 2.5}, center, 2.5, 5.5) == 1 && edgeFade({.5, 64.5, 6.5}, center, 2.5, 5.5) == 0
-              && edgeFade({.5, 64.5, 4.5}, center, 2.5, 5.5) > 0 && edgeFade({.5, 64.5, 4.5}, center, 2.5, 5.5) < 1,
-              "a mark is whole near its center and fades out toward its edge");
+        // Seen from above, south-west of the cell.
+        lamium::overlay::Point const eye{-3.5, 67, 4.5};
+        Cell const at{0,64,0};
+        auto spans = [](MarkStrip const& s, auto axis) {
+            double low = s.corners[0].*axis, high = low;
+            for (auto const& p : s.corners) low = std::min(low, p.*axis), high = std::max(high, p.*axis);
+            return std::pair{low, high};
+        };
+        using P = lamium::overlay::Point;
+        RestrictionRegion layer{RestrictionMode::Layer,at,Axis::Z};
+        auto mark = regionMark(layer, at, false, eye);
+        check(mark.size() == 4, "a layer goes on four ways");
+        double low = 0, high = 0;
+        bool onTop = true, fades = true;
+        for (auto const& s : mark) {
+            low = std::min(low, spans(s, &P::x).first);
+            high = std::max(high, spans(s, &P::z).second);
+            onTop = onTop && spans(s, &P::y) == std::pair{65., 65.};
+            fades = fades && s.alpha == std::array<float,4>{wayAlpha, 0, 0, wayAlpha};
+        }
+        check(low == -markReach && high == 1 + markReach && onTop && fades,
+              "its lines leave the cell on the side toward the eye and fade out three blocks away");
+        check(spans(regionMark(layer, at, false, {.5, 60, .5})[0], &P::y).first == 64, "from below they run along the underside");
+        RestrictionRegion line{RestrictionMode::Line,at,Axis::X}, wall{RestrictionMode::Wall,at,Axis::X};
+        mark = regionMark(line, at, false, eye);
+        check(mark.size() == 2 && spans(mark[0], &P::x).first == -markReach && spans(mark[0], &P::z).second < .6,
+              "a line goes on two ways, along the view");
+        mark = regionMark(wall, at, false, eye);
+        bool front = mark.size() == 4;
+        for (auto const& s : mark) front = front && spans(s, &P::x) == std::pair{0., 0.};
+        check(front, "a wall goes on sideways, up and down over its near side");
+        mark = regionMark(line, at, true, eye);
+        check(mark.size() == 3 * 4 + 2, "the next block's cell is framed on the three sides seen");
+        bool inside = true;
+        for (size_t i = 0; i < 12; ++i)
+            for (auto const& p : mark[i].corners)
+                inside = inside && p.x >= 0 && p.x <= 1 && p.y >= 64 && p.y <= 65 && p.z >= 0 && p.z <= 1;
+        check(inside, "and the frame stays on the cell");
     }
 
     ShapeKey key;
