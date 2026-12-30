@@ -10,6 +10,7 @@
 #include <unordered_set>
 #include <chrono>
 #include <fstream>
+#include <sstream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -346,7 +347,7 @@ void settingsStoreTests() {
     {
         // L-15: the shape and its height; a file from before has the breaking mode and band.
         auto decoded = decodeSettings(R"({"interaction":{"restrictionShape":"layer","restrictionHeight":-3,
-            "restrictionFaces":false,"restrictionFacesOpacity":40,"placementFace":true}})");
+            "restrictionFaces":false,"restrictionOpacity":40,"placementFace":true}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Layer && decoded.interaction.restrictionHeight == -3
                   && !decoded.interaction.restrictionFaces && decoded.interaction.restrictionFacesOpacity == 40
                   && decoded.interaction.placementFace,
@@ -361,7 +362,7 @@ void settingsStoreTests() {
         check(fresh.interaction.restrictionShape == interaction::RestrictionMode::Layer && fresh.interaction.restrictionHeight == 0
                   && !fresh.interaction.placement && !fresh.interaction.placementFace && fresh.interaction.restrictionFaces
                   && fresh.interaction.restrictionFacesOpacity == 50,
-              "Layer, one row, faces at full opacity, placement restriction and the kept face off by default");
+              "Layer, one row, faces at the usual opacity, placement restriction and the kept face off by default");
         decoded = decodeSettings(R"({"interaction":{"restrictionShape":"wall","placement":true}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall && decoded.interaction.placement,
               "Wall and the placement restriction switch load");
@@ -390,9 +391,27 @@ void settingsStoreTests() {
         check(decoded.interaction.restrictionHeight == -2, "a saved height wins over a test build's rows");
         decoded = decodeSettings(R"({"interaction":{"breakingMode":"heightBand","breakingBand":99}})");
         check(decoded.interaction.restrictionHeight == 15, "a migrated height is clamped");
-        decoded = decodeSettings(R"({"interaction":{"restrictionHeight":-40,"restrictionFacesOpacity":3}})");
+        decoded = decodeSettings(R"({"interaction":{"restrictionHeight":-40,"restrictionOpacity":3}})");
         check(decoded.interaction.restrictionHeight == -15 && decoded.interaction.restrictionFacesOpacity == 10,
               "the height and opacity are clamped");
+        auto opacity = [](char const* text) { return decodeSettings(text).interaction.restrictionFacesOpacity; };
+        check(opacity(R"({"interaction":{"restrictionFacesOpacity":100}})") == 50, "the old default opacity loads as today's");
+        check(opacity(R"({"interaction":{"restrictionFacesOpacity":30}})") == 30 && opacity(R"({"interaction":{"restrictionFacesOpacity":95}})") == 95,
+              "a chosen old opacity keeps its number");
+        check(opacity(R"({"interaction":{"restrictionOpacity":100,"restrictionFacesOpacity":100}})") == 100
+                  && opacity(R"({"interaction":{}})") == 50, "a new opacity of 100 stays");
+        auto const path = std::filesystem::temp_directory_path()
+            / ("lamium-region-opacity-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
+        { std::ofstream old(path, std::ios::trunc); old << R"({"interaction":{"restrictionFacesOpacity":100}})"; }
+        auto once = readSettings(path);
+        once.interaction.restrictionFacesOpacity = 100;
+        writeSettings(path, once);
+        auto const again = readSettings(path);
+        std::stringstream saved;
+        { std::ifstream in(path); saved << in.rdbuf(); }
+        std::filesystem::remove(path);
+        check(again.interaction.restrictionFacesOpacity == 100 && saved.str().find("restrictionFacesOpacity") == std::string::npos,
+              "100 chosen after that survives a save, which drops the old key");
     }
     {
         Settings value;

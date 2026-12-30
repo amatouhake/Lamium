@@ -153,7 +153,8 @@ Json encode(Settings const& settings) {
                          {"restrictionShape", interaction::restrictionNames[static_cast<size_t>(settings.interaction.restrictionShape)]},
                          {"restrictionHeight", settings.interaction.restrictionHeight},
                          {"restrictionFaces", settings.interaction.restrictionFaces},
-                         {"restrictionFacesOpacity", settings.interaction.restrictionFacesOpacity},
+                         {"restrictionOpacity", settings.interaction.restrictionFacesOpacity},
+                         {"restrictionFacesOpacity", nullptr}, // L-520: read once as restrictionOpacity, removed by the merge
                          {"layerRows", nullptr}, // L-15 test builds: read as the height, removed by the merge
                          // L-15: the shape and rows above replace them; removed by the merge.
                          {"breakingMode", nullptr}, {"breakingBand", nullptr},
@@ -498,8 +499,13 @@ Settings decodeSettings(std::string_view text) {
         } else if (heightBand)
             value.interaction.restrictionHeight = settingsValue(options, "breakingBand", 2.f) - 1;
         value.interaction.restrictionFaces = settingsValue(options, "restrictionFaces", value.interaction.restrictionFaces);
-        value.interaction.restrictionFacesOpacity =
-            settingsValue(options, "restrictionFacesOpacity", value.interaction.restrictionFacesOpacity);
+        // Until 0.12.0 the faces were stronger and 100, their default, was always saved: it is the default of
+        // now, 50. Any other value was chosen and keeps its number (maintainer 2026-12-31).
+        if (options.contains("restrictionOpacity"))
+            value.interaction.restrictionFacesOpacity =
+                settingsValue(options, "restrictionOpacity", value.interaction.restrictionFacesOpacity);
+        else if (auto const old = settingsValue(options, "restrictionFacesOpacity", 100.f); old < 100)
+            value.interaction.restrictionFacesOpacity = old;
     }
     if (data.contains("information") && data.at("information").is_object()) {
         auto const& info = data.at("information");

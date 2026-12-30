@@ -76,7 +76,10 @@ work, not the allowed region. No Minecraft pointers are stored.
   (`RegionMark.h`) over the region's surface around where the player aims, at
   13% in Fancy graphics, without a grid. That is the opacity setting's 50%, its
   default; 100% is twice as strong (maintainer 2026-12-31, so that who lowered
-  the stronger faces before still sees them). They are whole
+  the stronger faces before still sees them). A file from 0.12.0 or before has
+  `restrictionFacesOpacity`, where 100 was the default and always saved: it
+  loads once as 50, any other value with its number; saving writes
+  `restrictionOpacity` and drops the old key. They are whole
   within two and a half blocks and gone at five and a half, along the ways the
   region goes on, so it reads as going on past what is drawn (maintainer
   2026-12-21, kept 2026-12-31).
