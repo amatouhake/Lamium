@@ -12,6 +12,8 @@
 #include "mc/client/gui/CaretMeasureData.h"
 #include "mc/client/gui/TextAlignment.h"
 #include "mc/client/gui/TextMeasureData.h"
+#include "mc/client/gui/controls/MeasureResult.h"
+#include "mc/client/gui/controls/UIMeasureStrategy.h"
 #include "mc/deps/core/math/Color.h"
 #include "mc/deps/core/string/HashedString.h"
 #include "mc/deps/input/RectangleArea.h"
@@ -390,6 +392,13 @@ void gameText(MinecraftUIRenderContext& context, float x, float y, float width, 
 }
 float gameTextWidth(MinecraftUIRenderContext& context, std::string_view text) {
     return measured(defaultFont(context), text, 1.f); // the font skips the codes; zero-wide characters counted in
+}
+float engineTextWidth(MinecraftUIRenderContext& context, std::string const& text) {
+    auto const& handle = context.mClient.getMinecraftGame_DEPRECATED().getFontRepository()->getFontFromFontType("default");
+    Bedrock::NotNullNonOwnerPtr<FontHandle const> const font{Bedrock::NonOwnerPointer<FontHandle const>{handle}};
+    TextMeasureData const data{1.f, 0.f, true, false, false, ::ui::TextAlignment::Left}; // color codes apply, not shown
+    float const width = context.getMeasureStrategy().measureText(font, text, 1000, 1000, data, CaretMeasureData{-1, false}).mSize->x;
+    return width > 0 && std::isfinite(width) ? width : gameTextWidth(context, text);
 }
 void paragraph(MinecraftUIRenderContext& context, float x, float y, float width, std::string_view text, size_t maxLines,
                Rgb value) {

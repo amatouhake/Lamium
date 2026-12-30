@@ -155,6 +155,9 @@ extern bool labelTraceMarks;
 void gameText(MinecraftUIRenderContext&, float x, float y, float width, std::string_view text, Rgb color = palette::text);
 // The width the game's font gives such text.
 float gameTextWidth(MinecraftUIRenderContext&, std::string_view text);
+// The width of a line the game itself draws in one call, by its own measure. gameTextWidth counts each character up
+// to a whole unit: in Chinese an item's ID came out about 13 units too wide (L-516).
+float engineTextWidth(MinecraftUIRenderContext&, std::string const& text);
 // Japanese glyphs fill more of the line; text framed by a border starts this
 // much lower than its box top so it clears the bottom edge in every locale.
 float boxTextInset();

@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Tooltip width and Sneak placement's double placement (2026-12-30)
+
+L-516, L-512, build `f112db65` of main with `sneak_trace` (DLL SHA-256
+`65201c354ea5431a078ac3c8a3511d3f018c612d9ff7fe332c4d420763e281ec`), 1.26.60.05 Dev, the
+maintainer:
+
+- OK: text, food icons and a shulker box's grid inside the tooltip's frame. Right in Japanese and
+  English; in `zh_CN` and `zh_TW` the frame is at times too wide.
+- OK: with Sneak placement one click places one block, a hopper on a chest, a hopper on a hopper, a
+  chest on a chest; held use places them at the usual pace.
+- Seen besides: on a server, Swift mining on with a beacon's Haste II does not break slow blocks (a
+  beacon, an ender chest, ancient debris). Recorded as L-518.
+
 ## Tooltip lines drawn with the tooltip; a correction on Sneak placement (2026-12-30)
 
 L-516, build `fc10d39f` of main (DLL SHA-256

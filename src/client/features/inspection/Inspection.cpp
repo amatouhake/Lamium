@@ -448,7 +448,7 @@ public:
         for (size_t start = 0; start <= full.size();) {
             auto const stop = std::min(full.find('\n', start), full.size());
             auto const line = full.substr(start, stop - start);
-            if (own.find('\n' + line + '\n') == std::string::npos) added = std::max(added, ui::gameTextWidth(context, line));
+            if (own.find('\n' + line + '\n') == std::string::npos) added = std::max(added, ui::engineTextWidth(context, line));
             start = stop + 1;
         }
         auto const breaks = [](std::string const& text) { return static_cast<int>(std::ranges::count(text, '\n')); };

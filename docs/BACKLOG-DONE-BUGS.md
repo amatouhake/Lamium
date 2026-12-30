@@ -2,6 +2,7 @@
 
 Finished, closed and parked Bugs items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-512](backlog/done/L-512.md) Sneak placement places two blocks when the player sneaks
 - [L-510](backlog/done/L-510.md) Tool protection's swap ends held mining
 - [L-504](backlog/done/L-504.md) Schematic ghosts: faces missing from rails, water under glass and torches
 - [L-503](backlog/done/L-503.md) Placement assist: repeaters used by a sneaking placement, dust refused underfoot, ghosts refused while sneaking
