@@ -210,9 +210,9 @@ void drawFullness(MinecraftUIRenderContext& context, float x, float y, float siz
     float const unit = size / 16;
     auto const back = render::durabilityBackground({0, 0, 16, 16});
     ui::fill(context, x + back.x0 * unit, y + back.y0 * unit, back.width() * unit, back.height() * unit, ui::palette::shade);
-    // One color, so it does not read as wear; another when there is no free slot left.
+    auto const color = render::durabilityColor(fullnessRatio(used));
     ui::fill(context, x + back.x0 * unit, y + back.y0 * unit, static_cast<float>(units) * unit,
-             render::kDurabilityBarForegroundHeight * unit, units == barUnits ? ui::palette::warning : ui::palette::info);
+             render::kDurabilityBarForegroundHeight * unit, ui::Rgb{color.r, color.g, color.b});
 }
 bool pending() { return !recorded.empty(); }
 void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
@@ -234,7 +234,7 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
             // changed since, shows nothing rather than another box's item.
             if (real && !real->isNull() && real->mItem.get() == slot.item) inside = contentsOf(*real);
         } catch (...) {}
-        if (item && inside.only) corners.push_back({inside.only, corner(slot.x, slot.y, slot.w, slot.h, bar)});
+        if (item && inside.only) corners.push_back({inside.only, bar ? overBar(slot.x, slot.y, slot.w, slot.h) : corner(slot.x, slot.y, slot.w, slot.h)});
         if (bar && inside.used) bars.push_back({&slot, inside.used});
     }
     drawCorners(context, corners);

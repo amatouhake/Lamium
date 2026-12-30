@@ -26,12 +26,19 @@ inline int usedSlots(std::span<Stored const> stored) {
 }
 inline constexpr int boxSlots = 27;
 // The bar's fill in whole units of durability's 12: none for an empty box, which shows no bar at all, at least one
-// for anything in it, and all twelve only when every slot is in use.
-inline constexpr int barUnits = 12;
+// for anything in it, and only when every slot is in use the whole strip, one unit more than durability ever fills.
+inline constexpr int barUnits = 12, fullUnits = 13;
 inline int fullnessUnits(int used) {
     if (used <= 0) return 0;
-    if (used >= boxSlots) return barUnits;
+    if (used >= boxSlots) return fullUnits;
     return std::clamp((used * barUnits * 2 + boxSlots) / (boxSlots * 2), 1, barUnits - 1);
+}
+// Where the bar's color is on durability's ramp (render/DurabilityBar.h): red with one slot in use to lime with one
+// free. Green, the ramp's end, is only for a full box, so the last free slot shows in the color too.
+inline constexpr float almostFull = 0.625f;
+inline float fullnessRatio(int used) {
+    if (used >= boxSlots) return 1.f;
+    return std::max(0, used - 1) * almostFull / (boxSlots - 2);
 }
 struct Corner {
     float x, y, size;
@@ -39,15 +46,22 @@ struct Corner {
 inline float cornerSize(float width, float height) { return std::max(1.f, std::round(std::min(width, height) / 2)); }
 // Half the slot icon's box, in its bottom-right corner, where a stack's count goes (a box never stacks). The game's
 // hotbar can sit on a half-unit position, so a game slot keeps its exact edge.
-// `aboveBar`: the bar takes the icon's lowest 3.5 units (render/DurabilityBar.h), so the item ends where it starts.
-inline constexpr float barClearance = 3.5f / 16;
-inline Corner corner(float x, float y, float width, float height, bool aboveBar = false) {
+inline Corner corner(float x, float y, float width, float height) {
     float const size = cornerSize(width, height);
-    return {x + width - size, y + height - size - (aboveBar ? height * barClearance : 0), size};
+    return {x + width - size, y + height - size, size};
+}
+// With the bar on, which would cross the corner: the middle of the icon, one of its 16 units up to clear the bar.
+inline Corner overBar(float x, float y, float width, float height) {
+    float const size = cornerSize(width, height);
+    return {x + (width - size) / 2, y + (height - size) / 2 - height / 16, size};
 }
 // The Inventory HUD draws layered icons on whole GUI units; fractional layer positions showed seams.
-inline Corner wholeCorner(float x, float y, float width, float height, bool aboveBar = false) {
+inline Corner wholeCorner(float x, float y, float width, float height) {
     float const size = cornerSize(width, height);
-    return {std::round(x + width) - size, std::round(y + height) - size - (aboveBar ? std::ceil(height * barClearance) : 0), size};
+    return {std::round(x + width) - size, std::round(y + height) - size, size};
+}
+inline Corner wholeOverBar(float x, float y, float width, float height) {
+    auto const at = overBar(x, y, width, height);
+    return {std::round(at.x), std::floor(at.y), at.size};
 }
 }

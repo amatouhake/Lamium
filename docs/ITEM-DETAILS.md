@@ -190,15 +190,15 @@ long as the button is).
   hotbar the player's inventory) and draws the corners before a held
   tooltip is replayed; the tooltip is held back while any wait.
 - How full a shulker box is (L-514): `inspection.shulkerFullness`, off by
-  default (it leaves vanilla's look), a bar with the durability bar's geometry (`render/DurabilityBar.h`)
-  on the same slots, found and drawn the same way. It counts the entries of
+  default (it leaves vanilla's look), a bar with the durability bar's
+  geometry (`render/DurabilityBar.h`) on the same slots, found and drawn the same way. It counts the entries of
   the box's `Items` tags out of 27, not their amounts
-  (`slot_item::fullnessUnits`: 12 whole units, all of them only when no slot
-  is free). `palette::info`, and `palette::warning` when full: one color
-  rather than durability's green to red, so a box does not look worn. An
-  empty box shows no bar, as an undamaged tool. While it is on, the corner
-  item is lifted to end where the bar starts (`slot_item::corner`,
-  `aboveBar`). Bundles are left out.
+  (`slot_item::fullnessUnits`). Its color is durability's ramp by how much is
+  in it, red to lime; the ramp's green and the strip's whole width are only
+  for a full box (`fullnessRatio`). An empty box shows no bar, as an
+  undamaged tool. While it is on, the box's only item is in the middle of
+  the icon, one unit up (`slot_item::overBar`), clear of the bar. Bundles
+  are left out.
 
 ## Known
 

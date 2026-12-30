@@ -22,11 +22,14 @@ void slotItemTests() {
           "the Inventory HUD's corner ends at its rounded bottom-right edge");
     check(usedSlots(List{}) == 0 && usedSlots(List{{"minecraft:stone", 0}, {"minecraft:dirt", 0}, {"", 0}}) == 2,
           "L-514: slots in use are counted whatever is in them; an entry with no id is none");
-    check(fullnessUnits(0) == 0 && fullnessUnits(1) == 1 && fullnessUnits(26) == barUnits - 1 && fullnessUnits(27) == barUnits,
+    check(fullnessUnits(0) == 0 && fullnessUnits(1) == 1 && fullnessUnits(26) == barUnits - 1 && fullnessUnits(27) == fullUnits,
           "L-514: an empty box has no bar, one slot shows, and only a full box fills it");
-    check(fullnessUnits(14) == 6 && fullnessUnits(9) == 4 && fullnessUnits(40) == barUnits, "the bar grows with the slots in use");
-    auto above = corner(100, 50, 16, 16, true);
-    check(above.x == 108 && above.y + above.size == 62.5f, "with the bar on, the corner item ends where the bar starts");
-    auto wholeAbove = wholeCorner(100, 50, 16, 16, true);
-    check(wholeAbove.y == 54 && wholeAbove.size == 8, "the Inventory HUD's corner item clears the bar on whole units");
+    check(fullnessUnits(14) == 6 && fullnessUnits(9) == 4 && fullnessUnits(40) == fullUnits, "the bar grows with the slots in use");
+    check(fullnessRatio(1) == 0 && fullnessRatio(26) == almostFull && fullnessRatio(27) == 1.f && fullnessRatio(14) > fullnessRatio(9),
+          "the bar's color climbs durability's ramp and reaches its end only when the box is full");
+    auto over = overBar(100, 50.5f, 16, 16);
+    check(over.x == 104 && over.y == 53.5f && over.size == 8, "with the bar on, the item is in the middle, one unit up");
+    auto wholeOver = wholeOverBar(100, 50, 24, 24);
+    check(wholeOver.x == 106 && wholeOver.y == 54 && wholeOver.y + wholeOver.size <= 50 + 24 * 12.5f / 16,
+          "the Inventory HUD's stays on whole units and clear of the bar");
 }

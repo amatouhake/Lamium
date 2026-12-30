@@ -427,8 +427,9 @@ ones" for both, a Shulker Box's only item in its slot, and how full it is.
   more, shows nothing there. On a game version Lamium has not checked, only the
   Inventory HUD shows it.
 - Off by default: in the same places, a bar at the bottom of a Shulker Box's slot shows how many of its
-  27 slots are in use. An empty box has no bar; the bar turns from blue to orange when
-  no slot is free. The small item sits just above the bar.
+  27 slots are in use. An empty box has no bar; the bar goes from red to lime as
+  the box fills, and is green and full length only when no slot is free. The small item
+  is in the middle of the box while the bar is on.
 - A Bundle: one box in the place of the game's bundle panel, as it looks (name line,
   cells, fullness bar and the chosen item's name above), with every stack, newest first.
   The wheel still chooses the stack the next right click takes out, among the stacks the
