@@ -26,6 +26,7 @@ inline constexpr std::uint32_t optionServerSide(std::string_view option) {
     if (option == "map.sharedMap") return common::sharedMapFeature;
     if (option == "overlays.shapesShared" || option == "overlays.shapesMine") return common::sharedShapesFeature;
     if (option == "schematic.shared" || option == "schematic.mine") return common::sharedSchematicsFeature;
+    if (option == "information.playerListPing") return common::playerPingsFeature;
     return option == "information.tps" || option == "information.mspt" ? common::serverPerformanceFeature : 0;
 }
 // Two levels (L-340): the sidebar's categories, seeing first, then doing,

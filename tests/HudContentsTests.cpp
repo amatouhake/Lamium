@@ -18,7 +18,7 @@ void hudContentsTests() {
     }
     for (auto id : {HudElementId::Status, HudElementId::Chat, HudElementId::Toast})
         check(contentsOf(id, order).entries.empty(), "an element without content switches lists the link to its settings alone");
-    check(contentsOf(HudElementId::PlayerList, order).entries.size() == 4 && contentsOf(HudElementId::Schematic, order).entries.size() == 2,
+    check(contentsOf(HudElementId::PlayerList, order).entries.size() == 6 && contentsOf(HudElementId::Schematic, order).entries.size() == 2,
           "the player list and the schematic HUD list their own switches (L-487)");
     auto minimap = contentsOf(HudElementId::Minimap, order);
     check(minimap.entries.size() == 5 && minimap.entries.front().option == "map.compass" && minimap.entries.back().option == "map.biome"

@@ -34,4 +34,10 @@ void playerListTests() {
               && permissionTexture(std::nullopt, true).empty(),
           "members are marked only when asked; unknown levels never");
     check(distanceText(12.4) == "12 m" && distanceText(12.6) == "13 m" && distanceText(-1) == "-", "distance in whole meters");
+    check(pingLit(0) == 5 && pingLit(79) == 5 && pingLit(80) == 4 && pingLit(150) == 3 && pingLit(250) == 2 && pingLit(400) == 1
+          && pingLit(60000) == 1, "a longer ping lights fewer steps, never none");
+    check(pingStep(0).y + pingStep(0).height == pingStep(4).y + pingStep(4).height && pingStep(4).y == 0
+          && pingStep(4).x + 1 == pingWidth, "the steps stand on one line and rise to the right");
+    check(statusLine("Ping 24 ms", 20., 12.34) == "Ping 24 ms   20.0 TPS   12.3 MSPT" && statusLine("", 20., 6.1) == "20.0 TPS   6.1 MSPT"
+          && statusLine("Ping 24 ms", {}, {}) == "Ping 24 ms" && statusLine("", {}, {}).empty(), "the line leaves out what is not known");
 }

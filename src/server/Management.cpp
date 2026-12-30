@@ -115,6 +115,9 @@ void registerCommand() {
     command.overload().text("performance").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
         if (!stopped(output)) output.success("{}", performanceLine(options()));
     });
+    command.overload().text("ping").text("see").execute([](CommandOrigin const&, CommandOutput& output) {
+        if (!stopped(output)) output.success("{}", pingLine(options()));
+    });
     for (auto const& setting : sharedSettings) {
         command.overload().text(setting.kind).text(setting.right).execute([&setting](CommandOrigin const&, CommandOutput& output) {
             if (!stopped(output)) output.success("{}", sharedLine(setting, options()));
@@ -143,6 +146,13 @@ void registerCommand() {
             auto changed = options();
             changed.performance.see = params.who;
             apply(changed, output, std::format("performance see: {}", accessName(params.who)));
+        });
+    command.overload<SeeParams>().text("ping").text("see").required("who").execute(
+        [](CommandOrigin const&, CommandOutput& output, SeeParams const& params) {
+            if (stopped(output)) return;
+            auto changed = options();
+            changed.ping.see = params.who;
+            apply(changed, output, std::format("ping see: {}", accessName(params.who)));
         });
     command.overload<NumberParams>().text("containers").text("reach").required("number").execute(
         [](CommandOrigin const&, CommandOutput& output, NumberParams const& params) {

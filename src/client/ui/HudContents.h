@@ -43,7 +43,8 @@ inline Contents contentsOf(HudElementId id, std::vector<std::string> const& line
     case HudElementId::Minimap: add({"map.compass", "map.coordinates", "map.scaledCoordinates", "map.chunk", "map.biome"}); break;
     case HudElementId::UsedSlots: add({"information.usedSlotsHotbar"}); break;
     case HudElementId::PlayerList:
-        add({"information.playerListPlatform", "information.playerListDimension", "information.playerListDistance", "information.playerListMembers"});
+        add({"information.playerListPlatform", "information.playerListDimension", "information.playerListDistance", "information.playerListMembers",
+             "information.playerListPing", "information.playerListStatus"});
         break;
     case HudElementId::Schematic: add({"schematic.hudVerify", "schematic.hudMaterials"}); break;
     default: break;

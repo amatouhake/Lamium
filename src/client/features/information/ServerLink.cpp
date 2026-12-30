@@ -35,6 +35,7 @@ bool sameVersion(std::uint32_t feature) {
     if (feature & (common::sharedSchematicsFeature | common::changeSchematicsFeature | common::forgetSchematicsFeature))
         return common::SchematicRequestPacket::canSendToServer() && common::SchematicFileRequestPacket::canSendToServer();
     if (feature & (common::sharedMapFeature | common::changeMapFeature)) return common::MapRequestPacket::canSendToServer();
+    if (feature == common::playerPingsFeature) return common::PingsRequestPacket::canSendToServer();
     return feature == common::serverPerformanceFeature ? common::PerformanceRequestPacket::canSendToServer()
                                                        : common::ContainerRequestPacket::canSendToServer();
 }

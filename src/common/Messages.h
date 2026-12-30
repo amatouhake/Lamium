@@ -22,6 +22,7 @@ inline constexpr std::uint32_t sharedShapesFeature = 1u << 5, changeShapesFeatur
 inline constexpr std::uint32_t sharedSchematicsFeature = 1u << 8, changeSchematicsFeature = 1u << 9, forgetSchematicsFeature = 1u << 10;
 // The recorded map: see it, and share one's own.
 inline constexpr std::uint32_t sharedMapFeature = 1u << 11, changeMapFeature = 1u << 12;
+inline constexpr std::uint32_t playerPingsFeature = 1u << 13; // Every player's ping
 // The upper half of a hello's features: served here, but only to operators, and this player is none.
 constexpr std::uint32_t operatorsOnly(std::uint32_t feature) { return feature << 16; }
 // How far from the player's body a container may be read, in blocks, unless
@@ -177,6 +178,59 @@ inline std::optional<PerformanceRequest> decodePerformanceRequest(std::string_vi
     return request;
 }
 // In hundredths, so no float crosses the wire: 1998 is 19.98.
+// Asks for every player's ping (L-521).
+struct PingsRequest {
+    std::uint32_t id = 0;
+    bool operator==(PingsRequest const&) const = default;
+};
+inline std::string encode(PingsRequest const& request) {
+    WireWriter out;
+    out.number(request.id);
+    return out.take();
+}
+inline std::optional<PingsRequest> decodePingsRequest(std::string_view bytes) {
+    WireReader in(bytes);
+    PingsRequest const request{in.number<std::uint32_t>()};
+    if (!in.finished()) return std::nullopt;
+    return request;
+}
+struct PlayerPing {
+    std::int64_t player = 0; // The id the game's own player list has
+    std::uint16_t milliseconds = 0;
+    bool operator==(PlayerPing const&) const = default;
+};
+inline constexpr std::size_t maxPings = 1000;
+struct PingsReply {
+    std::uint32_t id = 0;
+    std::vector<PlayerPing> pings; // Without those whose ping is not measured
+    bool operator==(PingsReply const&) const = default;
+};
+inline std::string encode(PingsReply const& reply) {
+    WireWriter out;
+    out.number(reply.id);
+    auto const count = std::min(reply.pings.size(), maxPings);
+    out.number(static_cast<std::uint16_t>(count));
+    for (std::size_t i = 0; i < count; ++i) {
+        out.number(reply.pings[i].player);
+        out.number(reply.pings[i].milliseconds);
+    }
+    return out.take();
+}
+inline std::optional<PingsReply> decodePingsReply(std::string_view bytes) {
+    WireReader in(bytes);
+    PingsReply reply;
+    reply.id = in.number<std::uint32_t>();
+    std::size_t const count = in.number<std::uint16_t>();
+    if (!in.ok() || count > maxPings) return std::nullopt;
+    for (std::size_t i = 0; i < count && in.ok(); ++i) {
+        PlayerPing ping;
+        ping.player = in.number<std::int64_t>();
+        ping.milliseconds = in.number<std::uint16_t>();
+        reply.pings.push_back(ping);
+    }
+    if (!in.finished()) return std::nullopt;
+    return reply;
+}
 struct PerformanceReply {
     std::uint32_t id = 0;
     std::uint32_t ticksPerSecond = 0;

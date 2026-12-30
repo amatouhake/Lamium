@@ -78,7 +78,7 @@ void serverCompanionTests() {
     }
     {
         server::Options options;
-        check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature
+        check(server::normalized(options) == options && server::features(options, false) == (common::containerContentsFeature | common::serverPerformanceFeature | common::playerPingsFeature
                       | common::sharedWaypointsFeature | common::changeWaypointsFeature | common::operatorsOnly(common::forgetWaypointsFeature)
                       | common::sharedShapesFeature | common::changeShapesFeature | common::operatorsOnly(common::forgetShapesFeature)
                       | common::sharedSchematicsFeature | common::changeSchematicsFeature | common::operatorsOnly(common::forgetSchematicsFeature)
@@ -87,7 +87,7 @@ void serverCompanionTests() {
               "the defaults serve everything to everyone, deleting for good only to operators");
         options.containers.reach = 1e9;
         options.requestsPerSecond = -1;
-        options.containers.see = options.performance.see = options.waypoints.see = options.shapes.see
+        options.containers.see = options.performance.see = options.ping.see = options.waypoints.see = options.shapes.see
             = options.schematics.see = options.map.see = server::Access::off;
         auto fixed = server::normalized(options);
         check(fixed.containers.reach == 64 && fixed.requestsPerSecond == 4, "a config out of range is moved into it");
@@ -129,7 +129,7 @@ void serverCompanionTests() {
         for (auto const& setting : server::sharedSettings) shared += server::sharedLine(setting, server::closed()) + "\n";
         check(shared.starts_with("waypoints see: off ") && shared.find("\nshapes forget: off ") != std::string::npos, "each shared kind has its three settings");
         check(list == server::seeLine(server::closed()) + "\n" + server::reachLine(server::closed()) + "\n"
-                          + server::performanceLine(server::closed()) + "\n" + shared + server::requestsLine(server::closed())
+                          + server::performanceLine(server::closed()) + "\n" + server::pingLine(server::closed()) + "\n" + shared + server::requestsLine(server::closed())
                   && server::requestsLine(options).starts_with("requests: "),
               "a setting asked for alone reads as in the list");
     }
@@ -236,6 +236,23 @@ void serverCompanionTests() {
         for (std::size_t n = 0; n < bytes.size(); ++n)
             check(!common::decodePerformanceReply(std::string_view(bytes).substr(0, n)), "a cut one is refused");
         check(!common::decodePerformanceReply(bytes + "x") && !common::decodePerformanceRequest(""), "and one of another length");
+    }
+    {
+        common::PingsReply const reply{9, {{-4294967295, 24}, {7, 0}, {8, 65535}}};
+        auto const bytes = common::encode(reply);
+        check(common::decodePingsReply(bytes) == reply && common::decodePingsRequest(common::encode(common::PingsRequest{3})) == common::PingsRequest{3},
+              "pings survive the wire, a negative id too");
+        for (std::size_t n = 0; n < bytes.size(); ++n)
+            check(!common::decodePingsReply(std::string_view(bytes).substr(0, n)), "cut pings are refused");
+        check(!common::decodePingsReply(bytes + "x"), "and longer ones");
+        common::PingsReply const many{1, std::vector<common::PlayerPing>(common::maxPings + 5)};
+        auto const whole = common::encode(many);
+        check(whole.size() <= common::maxMessage && common::decodePingsReply(whole)->pings.size() == common::maxPings, "a crowd is cut to one message");
+        server::Options options;
+        options.ping.see = server::Access::operators;
+        check(!(server::features(options, false) & common::playerPingsFeature)
+                  && (server::features(options, false) & common::operatorsOnly(common::playerPingsFeature))
+                  && (server::features(options, true) & common::playerPingsFeature), "pings have a permission of their own");
     }
     {
         auto const near = [](std::optional<double> value, double expected) { return value && std::abs(*value - expected) < .05; };

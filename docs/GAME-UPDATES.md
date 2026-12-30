@@ -735,7 +735,9 @@ its command registrar and config files. A hosted world's settings are in the
 folder `LevelStorage::getFullPath` names.
 TPS counts LeviLamina's `ServerLevelTickEvent`; MSPT reads the last 20 samples of
 `ServerPerformanceData::mServerLevelTickTime` (nanoseconds) from
-`ServerInstance::mServerPerformanceData` (`Performance.cpp`).
+`ServerInstance::mServerPerformanceData`; a player's ping is
+`Player::getNetworkStatus`'s `mCurrentPing` in milliseconds, negative when not
+measured (`Performance.cpp`).
 The client's `ContainerLook.cpp` reads its own chest's `mLargeChestPaired` and
 `mLargeChestPairedPosition`, to tell a large chest from a container behind it.
 Meaning: barrels and shulker boxes are `ChestBlockActor`s; one half of a

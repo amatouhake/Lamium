@@ -401,7 +401,7 @@ std::optional<ui::hud_editor::Box> drawSchematicHud(MinecraftUIRenderContext& co
     auto text = [&](float tx, float ty, float w, std::string value, ui::Rgb color, float scale, ui::Align align = ui::Align::Left) {
         ui::labelScaled(context, tx, ty, w, std::move(value), scale, color, align, element.shadow);
     };
-    auto rule = [&](float ry) { ui::fill(context, x, ry, contentW, 1, ui::palette::white, .14f); };
+    auto rule = [&](float ry) { ui::fill(context, x, ry, contentW, 1, ui::palette::white, ui::opacity::rule); };
 
     float layersW = layers.empty() ? 0 : widthOf(layers, small) + 2 * tz;
     text(x, y, contentW - layersW - (layers.empty() ? 0 : gap), name, ui::palette::text, tz);
@@ -1468,7 +1468,7 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
                                                   ui::HudElement const& element, Settings::Information const& settings,
                                                   float rowUnits) {
     namespace list = playerList;
-    auto rows = list::collect(context.mClient);
+    auto rows = list::collect(context.mClient, settings.playerListPing);
     if (rows.empty()) return std::nullopt;
     float zoom = elementZoom(element);
     // Names and numbers keep the standard size or follow the scale (L-357); faces and marks follow the scale.
@@ -1487,11 +1487,13 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
             distanceWidth = std::max(distanceWidth, measure("-"));
     }
     if (settings.playerListDistance) distanceWidth = std::max(distanceWidth, measure("-"));
+    bool const pings = std::ranges::any_of(rows, [](auto const& row) { return row.ping.has_value(); });
     auto columnWidth = [&](float nameWidth) {
         float w = icon + gap + nameWidth + gap + icon;
         if (settings.playerListPlatform) w += gap + platformWidth;
         if (settings.playerListDimension) w += gap + icon;
         if (settings.playerListDistance) w += gap + distanceWidth;
+        if (pings) w += gap + list::pingWidth * zoom;
         return w;
     };
     // Names stop at about 16 characters; 10 when even one column does not fit.
@@ -1506,9 +1508,19 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
     int firstColumnRows = std::min(grid.shown, grid.perColumn);
     bool more = grid.shown < static_cast<int>(rows.size());
     auto header = ui::translated("playerList.count", static_cast<int>(rows.size()));
-    float contentWidth = std::max(grid.columns * colWidth + (grid.columns - 1) * columnGap, measure(header));
+    std::string status; // Left out with nothing to say
+    if (settings.playerListStatus) {
+        auto const ping = connectionPing(context.mClient);
+        auto const server = serverPerformance::read();
+        bool const known = server.state == serverPerformance::State::Values;
+        status = list::statusLine(ping ? ui::translated("playerList.ping", *ping) : std::string(),
+                                  known ? std::optional(server.values.ticksPerSecond / 100.) : std::nullopt,
+                                  known ? std::optional(server.values.average / 100.) : std::nullopt);
+    }
+    float const statusGap = 3 * zoom;
+    float contentWidth = std::max({grid.columns * colWidth + (grid.columns - 1) * columnGap, measure(header), measure(status)});
     float boxWidth = contentWidth + 2 * padX;
-    float boxHeight = (1 + firstColumnRows + (more ? 1 : 0)) * rowHeight + 2 * padY;
+    float boxHeight = (1 + firstColumnRows + (more ? 1 : 0)) * rowHeight + (status.empty() ? 0 : statusGap + rowHeight) + 2 * padY;
     auto at = ui::placeElement(width, height, boxWidth, boxHeight, element);
     if (measureOnly) return ui::hud_editor::Box{at.x, at.y, boxWidth, boxHeight};
     if (card) ui::card(context, at.x, at.y, boxWidth, boxHeight, cardOpacity);
@@ -1566,6 +1578,17 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
                 ui::labelScaled(context, x, textTop(y), distanceWidth, text, tz,
                                 row.distance ? ui::palette::dim : ui::palette::faint, ui::Align::Right, element.shadow);
         }
+        if (row.ping) {
+            int const lit = list::pingLit(*row.ping);
+            auto const color = lit >= 4 ? ui::palette::accent : lit >= 2 ? ui::palette::warning : ui::palette::dangerEdge;
+            float const end = left + (i / grid.perColumn) * (colWidth + columnGap) + colWidth - list::pingWidth * zoom;
+            for (int step = 0; step < list::pingSteps; ++step) {
+                auto const bar = list::pingStep(step);
+                bool const on = step < lit;
+                ui::fill(context, end + bar.x * zoom, iconTop + bar.y * zoom, zoom, bar.height * zoom, on ? color : ui::palette::faint,
+                         on ? 1.f : .45f);
+            }
+        }
     }
     if (more) {
         auto rest = ui::translated("playerList.more", static_cast<int>(rows.size()) - grid.shown);
@@ -1573,6 +1596,13 @@ std::optional<ui::hud_editor::Box> drawPlayerList(MinecraftUIRenderContext& cont
         bandAt(left, y, measure(rest));
         ui::labelScaled(context, left, textTop(y), measure(rest) + 2, rest, tz, ui::palette::dim, ui::Align::Left,
                         element.shadow);
+    }
+    if (!status.empty()) {
+        float const line = top + (1 + firstColumnRows + (more ? 1 : 0)) * rowHeight, y = line + statusGap;
+        float const w = measure(status), x = left + (contentWidth - w) / 2;
+        if (card) ui::fill(context, left, line + zoom, contentWidth, zoom, ui::palette::white, ui::opacity::rule);
+        bandAt(x, y, w);
+        ui::labelScaled(context, x, textTop(y), w + 2, status, tz, ui::palette::dim, ui::Align::Left, element.shadow);
     }
     context.flushText(0, std::nullopt);
     return ui::hud_editor::Box{at.x, at.y, boxWidth, boxHeight};

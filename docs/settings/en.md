@@ -239,6 +239,8 @@ While the key is held, list the server's players with platform, dimension and di
 | Dimension | On | While the key is held, list the server's players with platform, dimension and distance. |
 | Distance | On | While the key is held, list the server's players with platform, dimension and distance. |
 | Member marks | Off | Also mark ordinary members with the game's star. Off: only visitors, operators and custom permissions get their mark. |
+| Ping steps *Server side* | On | Five steps beside each player: more and greener means a shorter ping. Other players' need Lamium Server; your own always shows on a server. |
+| Ping, TPS and MSPT | On | One line under the list: your ping, and the server's TPS and MSPT where Lamium runs there too. What is not known is left out. |
 
 #### Debug view
 

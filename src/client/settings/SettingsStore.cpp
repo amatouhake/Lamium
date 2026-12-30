@@ -195,6 +195,8 @@ Json encode(Settings const& settings) {
                          {"playerListDimension", settings.information.playerListDimension},
                          {"playerListDistance", settings.information.playerListDistance},
                          {"playerListMembers", settings.information.playerListMembers},
+                         {"playerListPing", settings.information.playerListPing},
+                         {"playerListStatus", settings.information.playerListStatus},
                          {"inventoryHud", settings.information.inventoryHud},
                          {"usedSlots", settings.information.usedSlots},
                          {"inventoryHotbar", settings.information.inventoryHotbar},
@@ -541,6 +543,8 @@ Settings decodeSettings(std::string_view text) {
         value.information.playerListDimension = settingsValue(info, "playerListDimension", value.information.playerListDimension);
         value.information.playerListDistance = settingsValue(info, "playerListDistance", value.information.playerListDistance);
         value.information.playerListMembers = settingsValue(info, "playerListMembers", value.information.playerListMembers);
+        value.information.playerListPing = settingsValue(info, "playerListPing", value.information.playerListPing);
+        value.information.playerListStatus = settingsValue(info, "playerListStatus", value.information.playerListStatus);
         value.information.inventoryHud = settingsValue(info, "inventoryHud", value.information.inventoryHud);
         value.information.usedSlots = settingsValue(info, "usedSlots", value.information.usedSlots);
         value.information.inventoryHotbar = settingsValue(info, "inventoryHotbar", value.information.inventoryHotbar);

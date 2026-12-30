@@ -20,6 +20,7 @@ struct Row {
     bool dimensionCurrent = false; // In your dimension now; otherwise where they were last seen (L-131)
     std::optional<double> distance; // Blocks, only for players known to share your dimension
     std::optional<int> permission; // PlayerPermissionLevel: 0 visitor, 1 member, 2 operator, 3 custom
+    std::optional<std::int64_t> ping; // Milliseconds; others' only where the server side tells them
     int face = -1;                 // Radar face atlas index, -1 without one
 };
 
@@ -53,6 +54,23 @@ inline std::string_view permissionTexture(std::optional<int> level, bool members
 inline std::string distanceText(double blocks) {
     if (!std::isfinite(blocks) || blocks < 0) return "-";
     return std::format("{} m", static_cast<long long>(std::llround(blocks)));
+}
+// How many of the ping icon's five steps are lit (L-521).
+inline constexpr int pingSteps = 5;
+inline int pingLit(std::int64_t milliseconds) {
+    return milliseconds < 80 ? 5 : milliseconds < 150 ? 4 : milliseconds < 250 ? 3 : milliseconds < 400 ? 2 : 1;
+}
+// Step `index`, one unit wide with one between two, on the text's baseline.
+struct PingStep { float x, y, height; };
+inline PingStep pingStep(int index) { return {2.f * index, 4.f - index, 3.f + index}; }
+inline constexpr float pingWidth = 2 * pingSteps - 1;
+// The line under the list: what is known of the connection and the server.
+inline std::string statusLine(std::string const& ping, std::optional<double> ticks, std::optional<double> tickTime) {
+    std::string out = ping;
+    auto add = [&](std::string const& part) { out += (out.empty() ? "" : "   ") + part; };
+    if (ticks) add(std::format("{:.1f} TPS", *ticks));
+    if (tickTime) add(std::format("{:.1f} MSPT", *tickTime));
+    return out;
 }
 inline std::string folded(std::string_view text) {
     std::string out(text);
@@ -100,5 +118,6 @@ void setHeld(bool held);
 bool held();
 void forget();
 // The server's player list with what the client knows about each player.
-std::vector<Row> collect(IClientInstance&);
+// pings: also each one's ping, asking the server side for the others'.
+std::vector<Row> collect(IClientInstance&, bool pings);
 }

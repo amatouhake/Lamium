@@ -94,7 +94,7 @@ fixed to the screen edges and is not an element.
   that reorders. Target: icon, ID, states and details, block entity data,
   position, distance. Durability: main hand
   (on by default, L-349), offhand, armor, elytra, ammo. Inventory and Used slots HUD: the hotbar.
-  Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Player list: platform, dimension, distance, members. Schematic HUD: check counts, materials. Look
+  Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Player list: platform, dimension, distance, members, ping, the line under it. Schematic HUD: check counts, materials. Look
   choices (Durability's look, Target's meters) and behavior settings stay
   in the settings table only; Target's health, armor and growth have no off
   state, so no switch. The element is measured every frame, so it takes its

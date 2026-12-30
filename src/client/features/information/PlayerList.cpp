@@ -1,4 +1,6 @@
 #include "features/information/PlayerList.h"
+#include "features/information/NetworkInfo.h"
+#include "features/information/ServerPerformance.h"
 #include "features/map/RadarFaces.h"
 #include "mc/client/game/IClientInstance.h"
 #include "mc/client/player/LocalPlayer.h"
@@ -33,7 +35,7 @@ void forget() {
     lastDimension.clear();
 }
 
-std::vector<Row> collect(IClientInstance& client) {
+std::vector<Row> collect(IClientInstance& client, bool pings) {
     std::vector<Row> rows;
     auto* self = client.getLocalPlayer();
     if (!self) return rows;
@@ -55,6 +57,9 @@ std::vector<Row> collect(IClientInstance& client) {
     if (auto receiver = level.getPlayerLocationReceiver())
         for (auto const& [id, at] : *receiver->mCurrentPlayerLocationData)
             if (at) located[id.rawID] = *at;
+    std::unordered_map<std::int64_t, std::int64_t> measured;
+    if (pings)
+        for (auto const& ping : serverPerformance::pings()) measured[ping.player] = ping.milliseconds;
     for (auto const& [uuid, entry] : level.getPlayerList()) {
         Row row;
         row.name = *entry.mName;
@@ -65,6 +70,9 @@ std::vector<Row> collect(IClientInstance& client) {
         row.self = id == selfId.rawID;
         if (auto* abilities = level.getPlayerAbilities(*entry.mId))
             row.permission = static_cast<int>(static_cast<PlayerPermissionLevel>(abilities->mPermissions->mPlayerPermissions));
+        // One's own from the connection: none in one's own world, whatever its server says.
+        if (pings && row.self) row.ping = connectionPing(client);
+        else if (auto ping = measured.find(id); ping != measured.end()) row.ping = ping->second;
         if (row.self) {
             row.dimensionCurrent = true;
         } else if (auto found = loaded.find(id); found != loaded.end()) {

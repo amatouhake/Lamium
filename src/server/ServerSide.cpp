@@ -118,6 +118,19 @@ public:
         });
     }
 };
+class PingsHandler : public ll::network::PacketHandlerBase<PingsHandler, common::PingsRequestPacket> {
+public:
+    void handlePacket(NetworkIdentifier const& source, NetEventCallback&, ll::network::PacketSide,
+                      common::PingsRequestPacket const& packet) const {
+        serve(source, packet.mSenderSubId, [&](ServerPlayer& player) {
+            if (!allows(active.ping.see, player.isOperator())) return;
+            auto request = common::decodePingsRequest(packet.bytes);
+            if (!request) return logProblem("a malformed ping request was dropped");
+            common::PingsReplyPacket answer{common::encode(performance::pings(player.getLevel(), *request))};
+            if (answer.canSendTo(player)) answer.sendTo(player);
+        });
+    }
+};
 template <class Thing>
 void serveShared(NetworkIdentifier const& source, SubClientId subId, std::string const& bytes, SharedOptions Options::*kind) {
     serve(source, subId, [&](ServerPlayer& player) {

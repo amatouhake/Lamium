@@ -418,6 +418,8 @@ inline constexpr auto options = std::to_array<Option>({
     toggle<&Settings::information, &Settings::Information::playerListDimension>("information.playerListDimension", "playerList", "playerListDimension"),
     toggle<&Settings::information, &Settings::Information::playerListDistance>("information.playerListDistance", "playerList", "playerListDistance"),
     toggle<&Settings::information, &Settings::Information::playerListMembers>("information.playerListMembers", "playerList", "playerListMembers"),
+    toggle<&Settings::information, &Settings::Information::playerListPing>("information.playerListPing", "playerList", "playerListPing"),
+    toggle<&Settings::information, &Settings::Information::playerListStatus>("information.playerListStatus", "playerList", "playerListStatus"),
     hudNumeric<ui::HudElementId::Container, &ui::HudElement::scale>("hud.container.scale", "lookInside", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
     hudNumeric<ui::HudElementId::PlayerList, &ui::HudElement::scale>("hud.playerList.scale", "playerList", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
     hudChoice<ui::HudElementId::PlayerList, &ui::HudElement::background, lineBackgroundLabels>("hud.playerList.background", "playerList", "hudBackground"),

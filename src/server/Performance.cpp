@@ -5,6 +5,11 @@
 #include "ll/api/service/Bedrock.h"
 #include "mc/server/ServerInstance.h"
 #include "mc/server/ServerPerformanceData.h"
+#include "mc/legacy/ActorUniqueID.h"
+#include "mc/world/actor/player/Player.h"
+#include "mc/world/level/Level.h"
+#include <algorithm>
+#include <limits>
 
 namespace lamium::server::performance {
 namespace {
@@ -33,5 +38,17 @@ std::optional<common::PerformanceReply> read(common::PerformanceRequest const& r
     auto const ms = [](std::chrono::nanoseconds time) { return std::chrono::duration<double, std::milli>(time).count(); };
     return common::PerformanceReply{request.id, common::hundredths(*perSecond), common::hundredths(ms(*level.mSampleAverage)),
                                     common::hundredths(ms(longest))};
+}
+common::PingsReply pings(Level& level, common::PingsRequest const& request) {
+    common::PingsReply reply{request.id, {}};
+    level.forEachPlayer([&](Player& player) {
+        auto const status = player.getNetworkStatus();
+        // Negative: not measured.
+        if (auto const ms = status ? static_cast<std::int64_t>(status->mCurrentPing->count()) : -1; ms >= 0)
+            reply.pings.push_back({player.getOrCreateUniqueID().rawID,
+                                   static_cast<std::uint16_t>(std::min<std::int64_t>(ms, std::numeric_limits<std::uint16_t>::max()))});
+        return reply.pings.size() < common::maxPings;
+    });
+    return reply;
 }
 }

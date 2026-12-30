@@ -37,6 +37,10 @@ struct PerformanceOptions {
     Access see = Access::everyone;
     bool operator==(PerformanceOptions const&) const = default;
 };
+struct PingOptions {
+    Access see = Access::everyone; // Every player's
+    bool operator==(PingOptions const&) const = default;
+};
 // Of a kind players share. Who may not see them may not change them either.
 struct SharedOptions {
     Access see = Access::everyone;
@@ -54,6 +58,7 @@ struct Options {
     int version = 2;
     ContainerOptions containers;
     PerformanceOptions performance;
+    PingOptions ping;
     SharedOptions waypoints, shapes, schematics;
     MapOptions map;
     double requestsPerSecond = 5; // Per player
@@ -74,7 +79,7 @@ inline Options normalized(Options options) {
 // something from the players, so nobody is answered until it is mended.
 inline Options closed() {
     Options options;
-    options.containers.see = options.performance.see = Access::off;
+    options.containers.see = options.performance.see = options.ping.see = Access::off;
     options.waypoints = options.shapes = options.schematics = {Access::off, Access::off, Access::off};
     options.map = {Access::off, Access::off};
     return options;
@@ -95,6 +100,7 @@ inline std::uint32_t features(Options const& options, bool isOperator) {
     };
     return offer(options.containers.see, common::containerContentsFeature)
         | offer(options.performance.see, common::serverPerformanceFeature)
+        | offer(options.ping.see, common::playerPingsFeature)
         | offerShared(options.waypoints, common::sharedWaypointsFeature, common::changeWaypointsFeature, common::forgetWaypointsFeature)
         | offerShared(options.shapes, common::sharedShapesFeature, common::changeShapesFeature, common::forgetShapesFeature)
         | offerShared(options.schematics, common::sharedSchematicsFeature, common::changeSchematicsFeature, common::forgetSchematicsFeature)
@@ -110,6 +116,9 @@ inline std::string reachLine(Options const& options) {
 }
 inline std::string performanceLine(Options const& options) {
     return std::format("performance see: {} (off, operators, everyone)", accessName(options.performance.see));
+}
+inline std::string pingLine(Options const& options) {
+    return std::format("ping see: {} (off, operators, everyone)", accessName(options.ping.see));
 }
 // The settings of the kinds players share: `waypoints see` and so on.
 struct SharedSetting {
@@ -136,7 +145,7 @@ inline std::string requestsLine(Options const& options) {
     return std::format("requests: {:g} a second for each player ({:g} to {:g})", options.requestsPerSecond, requestRange.low, requestRange.high);
 }
 inline std::string listed(Options const& options) {
-    auto out = seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n";
+    auto out = seeLine(options) + "\n" + reachLine(options) + "\n" + performanceLine(options) + "\n" + pingLine(options) + "\n";
     for (auto const& setting : sharedSettings) out += sharedLine(setting, options) + "\n";
     return out + requestsLine(options);
 }

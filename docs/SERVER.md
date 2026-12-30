@@ -51,7 +51,7 @@ key and options can be set anywhere (maintainer 2026-12-23,
   for operators only, or another version. Outside a world and while the server side is still
   asked nothing is said (`ServerSupport.h`).
 - One row of a feature that works without it is marked the same way: the Info
-  HUD's TPS and MSPT, the Waypoints', Shape rendering's and Schematics'
+  HUD's TPS and MSPT, the player list's Ping steps, the Waypoints', Shape rendering's and Schematics'
   "Shared ones" and "My own" (`optionServerSide`).
 - The toast of such a switch, turned on by its key where it does not work,
   carries the same word, as the paused one does.
@@ -83,6 +83,7 @@ the world starts (`src/server/Management.cpp`).
 | `containers.see` | `/lamium containers see <who>` | everyone | off, operators, everyone |
 | `containers.reach` | `/lamium containers reach <blocks>` | 8 | 1 to 64 blocks from the player's body |
 | `performance.see` | `/lamium performance see <who>` | everyone | off, operators, everyone |
+| `ping.see` | `/lamium ping see <who>` | everyone | off, operators, everyone; every player's ping |
 | `waypoints.see` | `/lamium waypoints see <who>` | everyone | off, operators, everyone |
 | `waypoints.change` | `/lamium waypoints change <who>` | everyone | off, operators, everyone; add, change and delete, also another player's |
 | `waypoints.forget` | `/lamium waypoints forget <who>` | operators | off, operators, everyone; delete for good what was deleted; only who may also change |
@@ -110,7 +111,7 @@ the world starts (`src/server/Management.cpp`).
   owner may have meant to keep something back.
 
 With the defaults, every player with Lamium can see what is in a closed
-container within reach and the server's TPS and MSPT, and share
+container within reach, the server's TPS and MSPT and every player's ping, and share
 waypoints, shapes and schematic placements.
 
 ## Messages
@@ -134,6 +135,8 @@ another version then sees an unknown packet, never misread bytes.
 | `lamium:map_request`, `lamium:map_reply` | server, client | The shared map: chunks put, regions listed, a region's chunks asked for, one's own taken back |
 | `lamium:performance_request` | server | Request id |
 | `lamium:performance_reply` | client | Request id, TPS, the average and the longest tick in milliseconds, all in hundredths |
+| `lamium:pings_request` | server | Request id |
+| `lamium:pings_reply` | client | Request id, up to 1,000 players' ids with their ping in milliseconds; who has none measured is left out |
 
 ## Container contents
 
@@ -193,6 +196,22 @@ lagging PC: two Info HUD lines, off at first, and one line in Debug view, "Serve
   since a frozen 20.0 would mislead (`PerformanceQuery.h`).
 - Where the server side does not tell them, the Info HUD lines say
   "Unavailable" and Debug view leaves its line out.
+
+## Ping in the player list
+
+The player list (L-521, [mockup](demos/player-list-ping.html)) shows each
+player's ping and, under it, one line such as "Ping 24 ms   20.0 TPS   12.3
+MSPT". Both are on at first (maintainer 2026-12-31) and have their own switch.
+
+- **Ping steps**: five at the right of each row, all lit under 80 ms and one
+  less from 80, 150, 250 and 400 ms; green for five and four, yellow for
+  three and two, red for one (`pingLit`). No number: one's own is in the line.
+- One's own ping is the client connection's, without the server side, and
+  there is none in one's own world. Others' come from the server side
+  (`Player::getNetworkStatus`), asked for as TPS and MSPT are, only while the list is
+  held; without an answer they have no steps, and with nobody's known
+  the column is left out.
+- **The line** leaves out what is not known, itself too when nothing is.
 
 ## Shared waypoints, shapes and schematics
 

@@ -391,6 +391,8 @@ struct Settings {
         // Player list columns (L-128), all shown by default.
         bool playerListPlatform = true, playerListDimension = true, playerListDistance = true;
         bool playerListMembers = false; // Mark members too, not only operators, visitors and custom (L-131)
+        bool playerListPing = true;     // Each player's ping as five steps (L-521)
+        bool playerListStatus = true;   // Ping, TPS and MSPT under the list
         // Inventory grid and used-slot counter (L-127), each with its own hotbar switch:
         // the grid shows the main 27 by default, the counter counts all 36 (2026-10-11).
         bool inventoryHud = false, usedSlots = false, inventoryHotbar = false, usedSlotsHotbar = true;

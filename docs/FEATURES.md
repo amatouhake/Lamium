@@ -155,6 +155,10 @@ Where a player is is known only while they
 share your dimension: elsewhere the list shows the dimension they were last
 seen in, faded, without a distance.
 
+Five steps at the right show each player's ping, and a line under the list your
+own ping with the server's TPS and MSPT. Others' ping, and on a server TPS and
+MSPT too, need Lamium there; `/lamium ping see` decides who may see the pings.
+
 ### Debug view
 
 A panel like Java Edition's F3 screen: game, world, look-at and PC details,
