@@ -12,6 +12,13 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker box item two pixels up everywhere (2026-12-31)
+
+L-514, build `b51a55fc` of main (DLL SHA-256
+`b43f6f394da78d94cfbb4ec309baa4ea1dc5e30d774efdbb5772e19cb5376153`), 1.26.60.05 Dev, the
+maintainer: OK. The item on a box is at the same height, two pixels up, in every column and on the
+Inventory HUD. No errors in the log.
+
 ## Shulker box item's even pixels and height (2026-12-31)
 
 L-514, build `28919992` of main plus an uncommitted comparison (every second column two pixels up;
