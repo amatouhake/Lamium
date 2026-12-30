@@ -205,7 +205,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
-- [L-518](backlog/L-518.md) Swift mining cannot break slow blocks on a server (Bug / Research): Open; the maintainer sees it, the cause not confirmed (2026-12-30)
+- [L-518](backlog/L-518.md) Swift mining cannot break slow blocks on a server (Bug / Research): Built (2026-12-31), not checked in game
 - [L-515](backlog/L-515.md) Auto elytra puts on a chestplate the player only carries (Design): Open; the maintainer chooses the rule
 - [L-516](backlog/L-516.md) Lamium's tooltip lines disturb a server's own screens (Bug / Research): Built (2026-12-30), the box width in Chinese not checked in game; the reported screen not found again
 

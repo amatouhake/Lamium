@@ -90,6 +90,12 @@ where vanilla would not resume either — and is invisible to the press
 counter, so the breaking restriction keeps its anchor. The cooldown read is
 a version-sensitive capability: on an unverified game the feature stays
 off.
+On a server the release can cancel a break: the server was about 300 ms
+behind the client on an ender chest, and the block came back every time
+(L-518, 2026-12-31). So when the same block stands there again within 500 ms
+of a release, breaks of three quarters of that length or more get no release
+and pay the cooldown as in vanilla; quicker ones keep it. The first such block
+costs one lost break. Forgotten with the world or dimension (`ReleaseGate`).
 `SwiftMining.h` is the pure part (`tests/SwiftMiningTests.cpp`); the pair
 rides the attack button's adapter in `PeriodicInput.cpp` and the break is
 seen in `MiningSession.cpp`, which already hooks the destroy calls.

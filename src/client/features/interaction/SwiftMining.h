@@ -1,8 +1,43 @@
 #pragma once
+#include <algorithm>
+#include <limits>
+#include <optional>
 #include <vector>
 #include "features/interaction/AutomationInput.h"
 
 namespace lamium::interaction {
+// Which breaks the release may follow (L-518). A server can be behind the client's break by a good part of its
+// length; a release meanwhile cancels the server's, and the block comes back, again and again. Seen once, breaks
+// about as long or longer go on holding as vanilla does. Pos: anything with ==; block: an identity, never read.
+template <class Pos> class ReleaseGate {
+public:
+    // A block refilled later than this (a cobblestone generator) is a new one.
+    static constexpr long long backWithinMs = 500;
+    // Before each of the game's destroy calls; `progress` as it stands then. True when a cancelled break was learned.
+    bool mining(Pos const& pos, void const* block, float progress, long long now) {
+        if (progress <= 0) began = now; // the game's cooldown counts for nothing
+        if (!last || !(last->pos == pos) || last->block != block || now - last->at > backWithinMs) return false;
+        slow = std::min(slow, last->took * 3 / 4);
+        last.reset();
+        return true;
+    }
+    // The client broke the block and the game's cooldown began: whether the release may follow.
+    bool broke(Pos const& pos, void const* block, long long now) {
+        long long const took = now - began;
+        began = now;
+        last.reset();
+        if (took > 0 && took >= slow) return false;
+        last = Break{pos, block, now, took};
+        return true;
+    }
+    long long slowMs() const { return slow; }
+    void reset() { *this = {}; }
+
+private:
+    struct Break { Pos pos; void const* block; long long at, took; };
+    std::optional<Break> last;
+    long long began = 0, slow = std::numeric_limits<long long>::max();
+};
 // Swift mining (L-493): while the attack button is held, a block break is
 // followed by one release+press, because releasing clears the game's 250 ms
 // post-break cooldown and the next break can start at once. The game reads

@@ -58,4 +58,28 @@ void swiftMiningTests() {
         swift.tick(); swift.tick();
         check(swift.update(true).empty(), "and the press never lands afterwards");
     }
+    {
+        int const chest = 0, air = 0, other = 0;
+        ReleaseGate<int> gate;
+        gate.mining(1, &chest, 0.f, 1000);
+        gate.mining(1, &chest, .5f, 1200);
+        check(gate.broke(1, &chest, 1450), "L-518: a slow break is released while nothing speaks against it");
+        check(!gate.mining(1, &air, 0.f, 1450) && !gate.mining(2, &chest, 0.f, 1500), "L-518: air there or a block elsewhere teaches nothing");
+        check(gate.mining(1, &chest, 0.f, 1560), "L-518: the same block back after the release is a cancelled break");
+        gate.mining(1, &chest, .5f, 1800);
+        check(!gate.broke(1, &chest, 1960), "L-518: the next break as long keeps holding");
+        check(!gate.mining(1, &chest, 0.f, 2060), "L-518: a block back without a release teaches nothing");
+        gate.mining(3, &other, 0.f, 3000);
+        gate.mining(3, &other, .5f, 3100);
+        check(gate.broke(3, &other, 3150), "L-518: quicker blocks are still released");
+        check(!gate.mining(3, &other, 0.f, 3150 + ReleaseGate<int>::backWithinMs + 1), "L-518: a block refilled later is a new one");
+        gate.mining(4, &chest, 0.f, 5000);
+        gate.mining(4, &chest, 0.f, 5250);
+        gate.mining(4, &chest, .5f, 5300);
+        check(gate.broke(4, &chest, 5400), "L-518: waiting out the game's cooldown is not part of a break's length");
+        gate.reset();
+        gate.mining(1, &chest, 0.f, 9000);
+        gate.mining(1, &chest, .5f, 9100);
+        check(gate.broke(1, &chest, 9600), "L-518: another world starts anew");
+    }
 }

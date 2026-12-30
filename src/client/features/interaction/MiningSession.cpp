@@ -2,6 +2,7 @@
 #include "features/interaction/BreakingRestriction.h"
 #include "features/interaction/MiningTiming.h"
 #include "features/interaction/PeriodicInput.h"
+#include "features/interaction/SwiftMining.h"
 #include "features/interaction/ToolGuard.h"
 #include "features/inventory/ToolSwitch.h"
 #include "app/Runtime.h"
@@ -120,6 +121,33 @@ bool destroyCooldownImposed(GameMode& mode) {
     auto const& until = static_cast<std::chrono::steady_clock::time_point const&>(mode.mNoDestroyUntil);
     return until > std::chrono::steady_clock::now();
 }
+ReleaseGate<BlockKey> releaseGate;
+BlockSource const* releaseRegion = nullptr; // an identity: another world or dimension learns anew
+TraceBudget releaseBudget, releaseCaught;
+// Before the game's destroy call: the block it is about, for swiftBroke.
+void const* swiftBefore(GameMode& mode, Player& player, BlockPos const& pos) noexcept {
+    try {
+        auto& region = player.getDimensionBlockSource();
+        if (&region != releaseRegion) {
+            releaseGate.reset();
+            releaseRegion = &region;
+        }
+        void const* block = &region.getBlock(pos);
+        if (releaseGate.mining(timingKey(pos), block, static_cast<float const&>(mode.mDestroyProgress), timingNow()))
+            traceLog(releaseBudget, 20, "Swift mining: a block came back after the release; breaks of {} ms or more keep holding",
+                     releaseGate.slowMs());
+        return block;
+    } catch (...) { traceLog(releaseCaught, 5, "Swift mining: reading the block threw"); }
+    return nullptr;
+}
+void swiftBroke(GameMode& mode, BlockPos const& pos, void const* block) noexcept {
+    try {
+        // Only a break the release follows can teach the gate.
+        if (Runtime::instance().snapshot()->interaction.swiftMining && destroyCooldownImposed(mode)
+            && releaseGate.broke(timingKey(pos), block, timingNow()))
+            periodic::swiftMined();
+    } catch (...) { traceLog(releaseCaught, 5, "Swift mining: a break threw"); }
+}
 // L-493 cooldown research: the game's own rate limit. `mNoDestroyUntil` is
 // the earliest time a destroy may start; negative means elapsed. A `L-493c`
 // line per vanilla call shows it before and after, with the progress.
@@ -193,13 +221,15 @@ LL_TYPE_INSTANCE_HOOK(SessionStart, ll::memory::HookPriority::Highest, GameMode,
         timingBefore(*this, mPlayer, pos);
         cdBefore = timingCooldown(*this);
     }
+    BlockPos const at = pos;
+    void const* const block = swiftBefore(*this, mPlayer, at);
     bool result = origin(pos, face, destroyed);
     if constexpr (miningTiming) {
         timingStarted(pos, before, static_cast<float const&>(mDestroyProgress), destroyed);
         cooldownLine("start", pos, cdBefore, timingCooldown(*this), before, static_cast<float const&>(mDestroyProgress), destroyed);
     }
     inventory::tools::mined(destroyed);
-    if (destroyed && destroyCooldownImposed(*this)) periodic::swiftMined();
+    if (destroyed) swiftBroke(*this, at, block);
     return result;
 }
 LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMode,
@@ -217,6 +247,8 @@ LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMo
             cdBefore = timingCooldown(*this);
             progressBefore = static_cast<float const&>(mDestroyProgress);
         }
+        BlockPos const at = pos;
+        void const* const block = swiftBefore(*this, mPlayer, at);
         bool result = origin(pos, face, playerPos, destroyed);
         if constexpr (miningTiming) {
             timingContinued(pos, static_cast<float const&>(mDestroyProgress), destroyed);
@@ -224,7 +256,7 @@ LL_TYPE_INSTANCE_HOOK(SessionContinue, ll::memory::HookPriority::Highest, GameMo
                 static_cast<float const&>(mDestroyProgress), destroyed);
         }
         inventory::tools::mined(destroyed);
-        if (destroyed && destroyCooldownImposed(*this)) periodic::swiftMined();
+        if (destroyed) swiftBroke(*this, at, block);
         return result;
     }
     case Step::Keep: destroyed = false; return true;
@@ -281,6 +313,8 @@ void stop() {
     for (auto it = std::rbegin(hooks); it != std::rend(hooks); ++it)
         if (it->installed && it->remove(true)) it->installed = false;
     session.reset();
+    releaseGate.reset();
+    releaseRegion = nullptr;
     restarting = pausing = false;
     if constexpr (miningTiming) timingEnded();
 }
