@@ -61,7 +61,7 @@ inline Corner corner(float x, float y, float width, float height) {
 // With the bar on, which would cross the corner: the middle of the icon, `overBarRise` of its 16 units up. A flat
 // item's picture is 16 pixels wide, so at a size that is not a multiple of 16 screen pixels some of its columns come
 // out thinner than others: the largest such multiple that ends above the bar, unless that is under half the icon.
-inline constexpr float overBarRise = 1;
+inline constexpr float overBarRise = 2;
 inline Corner overBar(float x, float y, float width, float height, double pixelsPerUnit, float rise = overBarRise) {
     float const icon = std::min(width, height);
     float size = std::max(1.f, icon * 10 / 16);

@@ -42,8 +42,8 @@ void slotItemTests() {
               && fullnessRatio(14, false) > fullnessRatio(9, false),
           "the bar's color climbs durability's ramp and reaches its end only when the box is full");
     auto over = overBar(100, 50, 16, 16, 3);
-    check(std::round(over.size * 3) == 32 && std::round(over.x * 3) == 308 && std::round(over.y * 3) == 155,
-          "with the bar on, the item is in the middle, one unit up, two screen pixels to each of its own at GUI scale 3");
+    check(std::round(over.size * 3) == 32 && std::round(over.x * 3) == 308 && std::round(over.y * 3) == 152,
+          "with the bar on, the item is in the middle, two units up, two screen pixels to each of its own at GUI scale 3");
     check(overBar(100, 50, 16, 16, 1).size == 10, "where no whole multiple is large enough it keeps ten units");
     for (int scale = 2; scale <= 8; ++scale)
         for (float size : {16.f, 24.f, 32.f}) {

@@ -12,6 +12,13 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker box item's even pixels and height (2026-12-31)
+
+L-514, build `28919992` of main plus an uncommitted comparison (every second column two pixels up;
+DLL SHA-256 `14a05f0e550d08ae35e7d215f2468bef27ca57ba6d1f2d9796ff364ee40dac09`), 1.26.60.05 Dev, the
+maintainer: all OK. Pickaxes and swords on a box have even pixels; the item looks right on the
+Inventory HUD (one pixel up there). Of one and two pixels up, two was chosen. No errors in the log.
+
 ## Shulker box full by full stacks, larger item (2026-12-31)
 
 L-514, build `9b76e32a` of main (DLL SHA-256

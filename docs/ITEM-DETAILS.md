@@ -198,7 +198,7 @@ long as the button is).
   for a full box: every slot in use and every stack at its limit
   (`boxFull`; the limit is asked of the decoded stack once per kind). An empty box shows no bar, as an
   undamaged tool. While it is on, the box's only item is in the middle of
-  the icon, one unit up, as large as clears the bar there in a multiple of 16
+  the icon, two units up, as large as fits above the bar in a multiple of 16
   screen pixels, so that every pixel of a flat item is the same size
   (`slot_item::overBar`; 32 pixels at GUI scale 3, and no larger than the
   corner item at 2 and 4). Bundles
