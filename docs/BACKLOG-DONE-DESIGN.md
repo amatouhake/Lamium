@@ -2,6 +2,7 @@
 
 Finished, closed and parked Design items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-515](backlog/done/L-515.md) Auto elytra puts on a chestplate the player only carries
 - [L-513](backlog/done/L-513.md) The Nether's surface on both maps
 - [L-508](backlog/done/L-508.md) Share the recorded map through the server side
 - [L-509](backlog/done/L-509.md) Keep the block under each map color, so the map follows the resource packs

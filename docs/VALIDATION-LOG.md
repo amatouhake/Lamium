@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Auto elytra puts back only what it replaced (2026-12-31)
+
+L-515, build `a5db6ea5` of main (DLL SHA-256
+`8c7d4557ce59c895341b00d0bacb7ed0b167b0f76178b2f72468636a1c9df0db`), 1.26.60.05 Dev, the
+maintainer:
+
+- OK: after a firework jump and a flight the replaced chestplate goes back on, also when it was moved to
+  another slot meanwhile.
+- OK: an elytra worn by hand stays on after landing with another chestplate in the inventory; the key then
+  takes that chestplate.
+- OK: the replaced chestplate comes back after going through a Nether portal.
+- The log has no errors. Not seen: a server, an elytra put on over an empty chest, a Riptide launch.
+
 ## The Nether's surface on both maps (2026-12-31)
 
 L-513, build `0f2ad7bf` of main (DLL SHA-256
