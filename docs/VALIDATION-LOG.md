@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Tooltip lines drawn with the tooltip; a correction on Sneak placement (2026-12-30)
+
+L-516, build `fc10d39f` of main (DLL SHA-256
+`43eeefd3cd6289a703f75cbeea284fd3ffaf630898bd4cda7ceefb1836a6fb44`), 1.26.60.05 Dev, the
+maintainer, single player:
+
+- Not OK: some tooltips fit, others still run out of the frame or lie on its edge (a shulker box's
+  grid, a netherite sword's ID).
+- OK: near the right and lower edge; the ID line on open trades; locked trades in the game's tooltip box.
+- L-512, a correction of the entry below: "OK" there meant that the double placement was reproduced on
+  `534ccce7`, a hopper on a chest or a hopper and a chest on a chest. The trace shows two placements in
+  the same millisecond, no replay among them.
+
 ## Tooltip lines drawn by a probe; held mining, Impaling (2026-12-30)
 
 L-516, L-510, L-511, L-512, build `534ccce7` of main with `tooltip_draw_probe` and `sneak_trace` (DLL

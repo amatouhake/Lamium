@@ -442,18 +442,18 @@ public:
         auto shown = textWithLines(content, player->getLevel());
         if (!shown || details::plain(*shown) == details::plain(content)) return;
         auto& full = *shown;
-        auto widest = [&](std::string_view text) {
-            float width = 0;
-            for (size_t start = 0; start <= text.size();) {
-                auto const stop = std::min(text.find('\n', start), text.size());
-                width = std::max(width, ui::gameTextWidth(context, text.substr(start, stop - start)));
-                start = stop + 1;
-            }
-            return width;
-        };
+        // The lines the game's text has not: the box already holds its own.
+        float added = 0;
+        std::string const own = '\n' + content + '\n';
+        for (size_t start = 0; start <= full.size();) {
+            auto const stop = std::min(full.find('\n', start), full.size());
+            auto const line = full.substr(start, stop - start);
+            if (own.find('\n' + line + '\n') == std::string::npos) added = std::max(added, ui::gameTextWidth(context, line));
+            start = stop + 1;
+        }
         auto const breaks = [](std::string const& text) { return static_cast<int>(std::ranges::count(text, '\n')); };
         Vec2 const screen = *client.getGuiData()->mScreenSizeData->clientUIScreenSize;
-        auto const room = tooltip::resized(cursor.x + offset.x, cursor.y + offset.y, box.x, box.y, widest(content), widest(full),
+        auto const room = tooltip::resized(cursor.x + offset.x, cursor.y + offset.y, box.x, box.y, added,
             breaks(full) - breaks(content), screen.x, screen.y);
         mBox = box, mAt = offset;
         mText.emplace(full, std::move(full));

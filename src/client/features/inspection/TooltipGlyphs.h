@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -115,12 +116,14 @@ inline std::string gridLines(int glyphs) {
     for (int row = 0; row < gridRows; ++row) lines += glyphLine(glyphs);
     return lines;
 }
-// The tooltip's box once its text is replaced by a longer one (L-516), from the box the game made for its own:
-// what the box has around its text stays, and a box that would now pass the screen's right or lower edge is moved
-// back by dx, dy (never past the left or upper one).
+// The tooltip's box with lines added to its text (L-516), from the box the game made for its own: wide enough for
+// the widest added line with the game's room on each side, never narrower than the game's. The game's own lines are
+// not measured again: it gives Japanese text less width than Lamium does. A box that would now pass the screen's
+// right or lower edge is moved back by dx, dy (never past the left or upper one).
+inline constexpr float sideRoom = 5; // vanilla_frame::tooltipTextLeft
 struct Resized { float w = 0, h = 0, dx = 0, dy = 0; };
-inline Resized resized(float x, float y, float w, float h, float oldTextW, float newTextW, int addedLines, float screenW, float screenH) {
-    Resized out{w + newTextW - oldTextW, h + lineHeight * static_cast<float>(addedLines)};
+inline Resized resized(float x, float y, float w, float h, float addedTextW, int addedLines, float screenW, float screenH) {
+    Resized out{std::max(w, std::ceil(addedTextW) + 2 * sideRoom), h + lineHeight * static_cast<float>(addedLines)};
     auto back = [](float at, float size, float screen) { return std::max(std::min(0.f, screen - (at + size)), std::min(0.f, -at)); };
     out.dx = back(x, out.w, screenW), out.dy = back(y, out.h, screenH);
     return out;

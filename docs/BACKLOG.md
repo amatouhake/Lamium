@@ -205,9 +205,9 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
-- [L-512](backlog/L-512.md) Sneak placement places two blocks when the player sneaks (Bug / Research): Open; reported on 0.12.0 and `8e2388ec` (2026-12-30), the cause not found by reading
+- [L-512](backlog/L-512.md) Sneak placement places two blocks when the player sneaks (Bug / Research): Built (2026-12-30), not checked in game
 - [L-515](backlog/L-515.md) Auto elytra puts on a chestplate the player only carries (Design): Open; the maintainer chooses the rule
-- [L-516](backlog/L-516.md) Lamium's tooltip lines disturb a server's own screens (Bug / Research): Built (2026-12-30), its box width and trades not checked in game; the reported screen not found again
+- [L-516](backlog/L-516.md) Lamium's tooltip lines disturb a server's own screens (Bug / Research): Built (2026-12-30), the box width not checked in game; the reported screen not found again
 
 ## Feature work and research
 
