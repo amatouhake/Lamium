@@ -2,6 +2,7 @@
 
 Finished, closed and parked Bugs items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-519](backlog/done/L-519.md) A shulker box's enchanted item shows without its glint on the slot
 - [L-518](backlog/done/L-518.md) Swift mining cannot break slow blocks on a server
 - [L-512](backlog/done/L-512.md) Sneak placement places two blocks when the player sneaks
 - [L-510](backlog/done/L-510.md) Tool protection's swap ends held mining

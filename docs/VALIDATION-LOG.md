@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Glint of a shulker box's enchanted item (2026-12-31)
+
+L-519, build `cc7d55bd` of main (DLL SHA-256
+`eae63c3b23594fdff73fc1c28829d17233575f92c34df73eacde360385dff00c`), 1.26.60.05 Dev, the
+maintainer: all OK. Two or more boxes holding the same enchanted item each show it with its glint, on
+the hotbar, a chest's screen and the Inventory HUD; other items' glint and look are unchanged. No
+errors in the log. An enchanted shield was left out (L-91).
+
 ## How full a shulker box is, on its slot (2026-12-31)
 
 L-514, build `bb36ed85` of main (DLL SHA-256

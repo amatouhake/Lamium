@@ -205,13 +205,12 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
-- [L-519](backlog/L-519.md) A shulker box's enchanted item shows without its glint on the slot (Bug): Built (2026-12-31), not checked in game
 - [L-516](backlog/L-516.md) Lamium's tooltip lines disturb a server's own screens (Bug / Research): Fixed, seen in game on `25e89853` (2026-12-31); waits for the reporting player
 
 ## Feature work and research
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
-- [L-514](backlog/L-514.md) Tell how full a shulker box is from its slot (Design): Built and works in game (2026-12-31); the look is open again
+- [L-514](backlog/L-514.md) Tell how full a shulker box is from its slot (Design): Built with the second look (2026-12-31), not checked in game
 - [L-517](backlog/L-517.md) Placement restriction from the first press, without a face to aim at (Design): Open, not started; a player request
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves
