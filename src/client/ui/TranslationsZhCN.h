@@ -55,6 +55,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"capability.SwiftMining", "快速挖掘"},
     {"capability.SwiftPlacement", "快速放置"},
     {"capability.ShulkerSlotItem", "在槽位中显示潜影盒的唯一物品"},
+    {"capability.TooltipLines", "在物品提示中添加信息"},
     {"capability.PlacementRestriction", "放置限制"},
     {"capability.reason.game", "此Minecraft版本尚未验证"},
     {"capability.reason.loader", "此LeviLamina版本不在支持范围内"},

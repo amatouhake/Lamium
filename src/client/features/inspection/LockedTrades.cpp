@@ -2,21 +2,15 @@
 #include "features/inspection/Inspection.h"
 #include "app/Runtime.h"
 #include "features/inspection/LockedTradeIndex.h"
+#include "features/inspection/HoverLines.h"
+#include "ui/VanillaFrame.h"
+#include "ui/Widgets.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/client/ClientExitLevelEvent.h"
 #include "ll/api/event/render/UIRenderEvent.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/client/game/IClientInstance.h"
-#include "mc/client/game/IMinecraftGame.h"
-#include "mc/client/gui/CaretMeasureData.h"
-#include "mc/client/gui/Font.h"
-#include "ui/GameFont.h"
-#include "mc/client/gui/FontRepository.h"
-#include "mc/client/gui/TextAlignment.h"
-#include "mc/client/gui/TextMeasureData.h"
-#include "mc/client/gui/controls/MeasureResult.h"
 #include "mc/client/gui/controls/UIControl.h"
-#include "mc/client/gui/controls/UIMeasureStrategy.h"
 #include "mc/client/gui/controls/UIPropertyBag.h"
 #include "mc/client/gui/controls/VisualTree.h"
 #include "mc/client/gui/screens/ScreenController.h"
@@ -24,16 +18,12 @@
 #include "mc/client/network/ClientNetworkHandler.h"
 #include "mc/client/player/LocalPlayer.h"
 #include "mc/client/renderer/screen/MinecraftUIRenderContext.h"
-#include "mc/deps/core/math/Color.h"
 #include "mc/deps/core/string/HashedString.h"
-#include "mc/deps/core/utility/NonOwnerPointer.h"
-#include "mc/deps/input/RectangleArea.h"
 #include "mc/deps/json/Value.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/IntTag.h"
 #include "mc/deps/nbt/ListTag.h"
 #include "mc/network/packet/UpdateTradePacket.h"
-#include "mc/safety/RedactableString.h"
 #include "mc/world/item/ItemStack.h"
 #include "mc/world/level/Level.h"
 #include <array>
@@ -81,7 +71,9 @@ struct Tip {
     int tier = -1, row = -1, slot = -1;
     unsigned generation = 0;
     std::shared_ptr<Settings const> settings; // Its lines follow the settings (Item details).
-    std::string text;
+    std::optional<ItemStack> stack;
+    HoverName name;
+    std::vector<HoverLine> lines;
 };
 Tip lastTip;
 std::optional<ItemStack> itemOf(CompoundTag const& recipe, std::string_view key) {
@@ -143,15 +135,15 @@ bool tierLocked(UIControl const& tier) {
     auto const* holder = shownChild(tier, "tier_label_holder");
     return holder && shownChild(*holder, "tier_label_locked");
 }
-// The locked trade item under the pointer: tier, row within the tier, slot.
+// The trade item under the pointer, in a locked tier or an open one: tier, row within the tier, slot.
 struct Hit { int tier, row, slot; };
-std::optional<Hit> lockedItemUnder(UIControl const& list, glm::vec2 pointer) {
+std::optional<Hit> itemUnder(UIControl const& list, glm::vec2 pointer, bool locked) {
     if (!contains(list, pointer)) return std::nullopt;
     int tier = -1;
     for (auto const& panel : *list.mChildren) {
         if (!panel || *panel->mName != "tier_stack_panel") continue;
         ++tier;
-        if (!shown(*panel) || !contains(*panel, pointer) || !tierLocked(*panel)) continue;
+        if (!shown(*panel) || !contains(*panel, pointer) || tierLocked(*panel) != locked) continue;
         auto const* rows = shownChild(*panel, "trade_toggle_stack_panel");
         if (!rows) return std::nullopt;
         int row = -1;
@@ -166,24 +158,31 @@ std::optional<Hit> lockedItemUnder(UIControl const& list, glm::vec2 pointer) {
     return std::nullopt;
 }
 
-// Hover text in the look of Lamium's container previews.
-void drawTip(MinecraftUIRenderContext& context, glm::vec2 pointer, glm::vec2 screen, std::string text) {
-    auto& client = context.mClient;
-    auto const& fontHandle = client.getMinecraftGame_DEPRECATED().getFontRepository()->getFontFromFontType("default");
-    Bedrock::NotNullNonOwnerPtr<FontHandle const> const fontRef{Bedrock::NonOwnerPointer<FontHandle const>{fontHandle}};
-    TextMeasureData const textData{1.0f, 0.0f, true, false, false, ::ui::TextAlignment::Left}; // Color codes apply, not shown.
-    CaretMeasureData const caret{-1, false};
-    glm::vec2 size = context.getMeasureStrategy().measureText(fontRef, text, 1000, 1000, textData, caret).mSize;
-    constexpr float pad = 4;
-    float w = std::ceil(size.x) + 2 * pad, h = std::ceil(size.y) + 2 * pad;
-    auto at = tipBox(pointer.x, pointer.y, w, h, screen.x, screen.y);
-    RectangleArea frame{at.x, at.x + w, at.y, at.y + h};
-    context.fillRectangle(frame, mce::Color{0.10f, 0.10f, 0.10f, 1.0f}, 0.92f);
-    context.drawRectangle(frame, mce::Color{0.55f, 0.35f, 0.70f, 1.0f}, 1.0f, 1);
-    context.flushImages(mce::Color{1.f, 1.f, 1.f, 1.f}, 1.0f, HashedString{"ui_fillColor"});
-    context.drawText(ui::fontOf(fontHandle), RectangleArea{at.x + pad, at.x + pad + size.x + 1, at.y + pad, at.y + pad + size.y},
-        std::move(text), mce::Color{1.f, 1.f, 1.f, 1.f}, 1.0f, ::ui::TextAlignment::Left, textData, caret);
-    context.flushText(0.0f, std::nullopt);
+// The hover text in the game's tooltip box, as the recipe list draws an item's (ItemList.cpp drawTip).
+void drawTip(MinecraftUIRenderContext& context, glm::vec2 pointer, glm::vec2 screen, Tip const& tip) {
+    using namespace lamium::ui;
+    namespace vf = vanilla_frame;
+    if (!tip.stack || tip.name.raw.empty()) return;
+    float w = gameTextWidth(context, tip.name.raw);
+    for (auto const& line : tip.lines)
+        w = std::max(w, line.blanks ? static_cast<float>(line.blanks * tooltip::placeholderWidth) : gameTextWidth(context, line.raw));
+    w = std::ceil(std::min(vf::tooltipWidth(w), screen.x - 4));
+    float const h = vf::tooltipHeight(1 + static_cast<int>(tip.lines.size()));
+    auto const at = vf::tooltipAt(pointer.x, pointer.y, w, h, screen.x, screen.y);
+    float const left = at.x + vf::tooltipTextLeft, inside = w - 2 * vf::tooltipTextLeft;
+    float y = at.y + vf::tooltipTextTop - 1;
+    context.flushText(0, std::nullopt);
+    gameTooltipBox(context, at.x, at.y, w, h);
+    gameText(context, left, y, inside, tip.name.raw);
+    float foodAt = 0;
+    int blanks = 0;
+    for (auto const& line : tip.lines) {
+        y += vf::tooltipLine;
+        if (line.blanks) foodAt = y, blanks = line.blanks;
+        else gameText(context, left, y, inside, line.raw);
+    }
+    context.flushText(0, std::nullopt);
+    if (blanks) drawFoodLine(context, *tip.stack, blanks, left, foodAt);
 }
 ll::event::ListenerPtr renderListener, exitListener;
 void onRender(ll::event::AfterUIRenderEvent& event) {
@@ -194,36 +193,44 @@ void onRender(ll::event::AfterUIRenderEvent& event) {
     auto list = tree->getControlByName("trade_selector_stack_panel", true);
     if (!list || !shown(*list)) return;
     glm::vec2 pointer = view.mPointerLocationPrevious;
-    auto hit = lockedItemUnder(*list, pointer);
+    auto hit = itemUnder(*list, pointer, true);
     if (!hit) return;
     auto settings = Runtime::instance().snapshot();
-    std::optional<ItemStack> stack;
-    std::optional<std::string> remembered;
-    unsigned generation = 0;
+    Tip tip;
+    bool built = false;
     {
         std::lock_guard lock{offerMutex};
-        generation = offerGeneration;
-        if (lastTip.tier == hit->tier && lastTip.row == hit->row && lastTip.slot == hit->slot
-            && lastTip.generation == generation && lastTip.settings == settings)
-            remembered = lastTip.text;
-        else if (auto index = recipeAt(offer.tiers, hit->tier, hit->row))
-            stack = offer.recipes[*index].items[static_cast<size_t>(hit->slot)];
+        built = lastTip.tier == hit->tier && lastTip.row == hit->row && lastTip.slot == hit->slot
+            && lastTip.generation == offerGeneration && lastTip.settings == settings;
+        if (built) tip = lastTip;
+        else {
+            tip = {hit->tier, hit->row, hit->slot, offerGeneration, settings};
+            if (auto index = recipeAt(offer.tiers, hit->tier, hit->row))
+                tip.stack = offer.recipes[*index].items[static_cast<size_t>(hit->slot)];
+        }
     }
-    if (remembered) {
-        if (!remembered->empty()) drawTip(event.uiRenderContext(), pointer, *view.mSize, std::move(*remembered));
-        return;
-    }
-    auto* player = event.uiRenderContext().mClient.getLocalPlayer();
-    if (!stack || !player) return;
-    auto text = inspection::hoverText(*stack, player->getLevel());
-    {
+    if (!built) {
+        auto* player = event.uiRenderContext().mClient.getLocalPlayer();
+        if (!tip.stack || !player) return;
+        auto const text = inspection::hoverText(*tip.stack, player->getLevel());
+        tip.name = hoverName(text), tip.lines = hoverLines(text, 40);
+        std::erase_if(tip.lines, [&](auto const& line) { return line.blanks && !foodLineFits(*tip.stack, line.blanks); });
         std::lock_guard lock{offerMutex};
-        if (generation == offerGeneration) lastTip = {hit->tier, hit->row, hit->slot, generation, settings, text};
+        if (tip.generation == offerGeneration) lastTip = tip;
     }
-    if (text.empty()) return;
-    drawTip(event.uiRenderContext(), pointer, *view.mSize, std::move(text));
+    drawTip(event.uiRenderContext(), pointer, *view.mSize, tip);
 }
 bool hooked = false;
+}
+std::optional<ItemStack> openItemUnder(ScreenView const& view) {
+    auto* tree = view.mVisualTree.get();
+    auto list = tree ? tree->getControlByName("trade_selector_stack_panel", true) : nullptr;
+    if (!list || !shown(*list)) return std::nullopt;
+    auto const hit = itemUnder(*list, view.mPointerLocationPrevious, false);
+    if (!hit) return std::nullopt;
+    std::lock_guard lock{offerMutex};
+    auto const index = recipeAt(offer.tiers, hit->tier, hit->row);
+    return index ? offer.recipes[*index].items[static_cast<size_t>(hit->slot)] : std::nullopt;
 }
 bool start() {
     if (!hooked) {

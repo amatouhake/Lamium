@@ -58,6 +58,7 @@ inline constexpr auto entries = std::to_array<Entry>({
     {"capability.SwiftMining", "Swift mining", "高速採掘"},
     {"capability.SwiftPlacement", "Swift placement", "高速設置"},
     {"capability.ShulkerSlotItem", "A shulker box's only item in its slot", "シュルカーボックスの中身をスロットに表示"},
+    {"capability.TooltipLines", "Lamium's lines in item tooltips", "アイテムのツールチップへの情報の追加"},
     {"capability.PlacementRestriction", "Placement restriction", "設置制限"},
     {"capability.reason.game", "This Minecraft build has not been verified", "このMinecraftのビルドは未検証です"},
     {"capability.reason.loader", "This LeviLamina version is outside the supported range", "このLeviLaminaのバージョンは対応範囲外です"},

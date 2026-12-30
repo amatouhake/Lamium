@@ -66,6 +66,8 @@ void textFitTests() {
           "text without such a character keeps one run per script");
     check(lamium::ui::zeroGlyphs("条件 3 件", zero) == 2 && lamium::ui::zeroGlyphs("abc", zero) == 0,
           "zero-wide characters are counted for the width they are owed");
+    auto code = [&](std::string_view glyph) { return glyph == "\xC2\xA7" || zero(glyph); };
+    check(lamium::ui::zeroGlyphs("\xC2\xA7" "7件\xC2\xA7r", code) == 1, "a formatting code is owed no width");
     std::string const del = "Delete", confirm = "Confirm delete", brief = "Confirm";
     check(&lamium::ui::armedText(del, confirm, brief, false, 3, measure) == &del
               && &lamium::ui::armedText(del, confirm, brief, true, 14, measure) == &confirm

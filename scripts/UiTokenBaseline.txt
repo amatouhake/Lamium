@@ -21,7 +21,6 @@ packed src/client/features/information/InfoHud.cpp 2
 opacity src/client/features/information/InfoHud.cpp 4
 packed src/client/features/information/Saturation.h 2
 opacity src/client/features/information/ScoreboardPosition.cpp 1
-packed src/client/features/inspection/LockedTrades.cpp 4
 packed src/client/features/inspection/render/HeldItem.cpp 1
 packed src/client/features/inspection/render/ItemIcon.cpp 1
 packed src/client/features/inspection/render/PreviewRenderer.cpp 3

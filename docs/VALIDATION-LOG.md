@@ -12,6 +12,24 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Tooltip lines drawn by a probe; held mining, Impaling (2026-12-30)
+
+L-516, L-510, L-511, L-512, build `534ccce7` of main with `tooltip_draw_probe` and `sneak_trace` (DLL
+SHA-256 `56d22bfcce7ff18f904672b8ecdb3c384175080e695bd00dd9b7037c0f0c0be8`), 1.26.60.05 Dev, the
+maintainer, single player and an event server:
+
+- Not OK: the ID and other lines, the food icons and a shulker box's grid run out of the tooltip's frame.
+- OK: near the right and lower edge the frame stays on the screen, with text and frame together (the
+  frame was still too narrow).
+- Open trades show no ID line; locked trades show it, in Lamium's old frame. Creative list, recipe book
+  and anvil: nothing reported.
+- The server screen from the report was not found; on a similar one no ID in the text and no missing
+  texture.
+- OK: held mining goes on after Tool protection swaps the tool (L-510); the Impaling trident for a mob
+  in water, the sword on land (L-511). Rain not asked.
+- Sneak placement (L-512): marked OK, no double placement reported; the trace has one replay, which the
+  game refused.
+
 ## Sharing a schematic after the fix for one standing twice (2026-12-30)
 
 L-506, build `43063339` of main (DLL SHA-256

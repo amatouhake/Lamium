@@ -172,11 +172,12 @@ inline LineDraw lineDraw(bool raises, bool hasLatin, bool hasOther, bool zeros, 
     if (leftAligned && hasOther) return {false, false};
     return {true, !hasOther};
 }
-// How many characters of `text` are zero-wide ones.
+// How many characters of `text` are zero-wide ones; a formatting code's two are none.
 template<class IsZero>
 size_t zeroGlyphs(std::string_view text, IsZero isZero) {
     size_t count = 0;
     for (size_t at = 0; at < text.size();) {
+        if (text.substr(at, 2) == "\xC2\xA7") { at += 3; continue; }
         size_t next = at + 1;
         while (next < text.size() && (static_cast<unsigned char>(text[next]) & 0xc0) == 0x80) ++next;
         if (static_cast<unsigned char>(text[at]) >= 0x80 && isZero(text.substr(at, next - at))) ++count;

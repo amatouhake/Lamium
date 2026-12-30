@@ -14,7 +14,7 @@ enum class Id {
     SchematicBlend, SchematicActorLight, SchematicCreativePick,
     InventoryDiagnostics, LanguageDiagnostics, SneakPlacement, NoteBlockSounds,
     NoteBlockInstrument, BookPastePages, BlockHighlight, PaperDollPosition, ScoreboardPosition, EnchantOrder, BossBarPosition,
-    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, SwiftMining, SwiftPlacement, ShulkerSlotItem, PlacementRestriction, Count
+    ItemDetails, MapMaterialInstances, EnglishSearchEnchants, WorkPenalty, WorldMapMaterialInstances, RecipeTable, CountedPlaces, RealmIdentity, SearchHighlight, CreativeTake, PlacementAssist, PaperDollAlways, BundlePanel, DragonParts, BeaconLevels, SwiftMining, SwiftPlacement, ShulkerSlotItem, PlacementRestriction, TooltipLines, Count
 };
 enum class Impact { None, Partly, Fully };
 enum class Stage : std::uint8_t { Waiting, Ready, Stopped, Failed };
@@ -100,6 +100,7 @@ inline constexpr auto definitions = std::to_array<Definition>({
     // Written into the level's hit result and GameMode's build context for one held build call (L-15);
     // without it placement is not restricted.
     {Id::PlacementRestriction, "Placement restriction (hit result and build context of a held placement)", "restrictions", "capability.PlacementRestriction", Impact::Partly, true, true},
+    {Id::TooltipLines, "Lines in the game's tooltip (its text and box)", "itemDetails", "capability.TooltipLines", Impact::Partly, true, true},
 });
 inline constexpr size_t count = static_cast<size_t>(Id::Count);
 static_assert(definitions.size() == count);

@@ -6,6 +6,7 @@
 #include "features/information/SaturationHud.h"
 #include "features/inspection/TooltipGlyphs.h"
 #include "features/inspection/ItemDetails.h"
+#include "features/inspection/LockedTrades.h"
 #include "features/inspection/ShulkerSlotItem.h"
 #include "ui/Widgets.h"
 #include "ui/VanillaFrame.h"
@@ -71,7 +72,7 @@ namespace lamium::inspection {
 namespace {
 preview::HoveredPreviewCache cache;
 render::PreviewRenderer renderer;
-ll::event::ListenerPtr renderListener, exitListener;
+ll::event::ListenerPtr enterListener, renderListener, exitListener;
 bool tooltipHookInstalled = false, durabilityHookInstalled = false, foodHooksInstalled = false;
 // Food values by the hover text that carries their glyph line. The game
 // builds hover text for more items than the one shown, so the painter looks
@@ -195,12 +196,8 @@ bool holdsItems(ItemStackBase const& stack) {
     return items != data->mTags.end() && items->second.is_array() && items->second.get<ListTag>().size() > 0;
 }
 // Whether the hover text being built gets Lamium's lines (L-516). Servers build whole screens from items' hover text,
-// so the probe build gives them only to a text built for a tip.
-#ifdef LAMIUM_TOOLTIP_DRAW_PROBE
+// so only a text built for a tip gets them; the game's own stays as it is.
 thread_local bool composing = false;
-#else
-thread_local bool composing = true;
-#endif
 std::string composed(ItemStackBase const& stack, Level& level, bool category) {
     struct Restore { bool was; ~Restore() { composing = was; } } restore{std::exchange(composing, true)};
     return stack.getFormattedHovertext(level, category).mUnredactedString;
@@ -381,7 +378,31 @@ LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &
            shadow, linePadding, resetColorOverride, shaderDarkColor, outlineWidth, yCaretOffset,
            offscreenCaptureDescription, autoGenNormalsAndTangents);
 }
-#ifdef LAMIUM_TOOLTIP_DRAW_PROBE
+// The screen being drawn, for the trade item under the pointer; set only between its before- and after-render events.
+ScreenView* drawnView = nullptr;
+// The text last shown with Lamium's lines. The game's text and the hovered slot change a frame apart, so for a moment
+// a text without its item keeps the lines it had.
+struct ShownText { std::string game, full; std::chrono::steady_clock::time_point at; };
+ShownText shownText;
+// The shown text with Lamium's lines (L-516): from the hovered slot's item, or a trade row's, whose own text it has
+// to be. The game may close it with more codes than the item's text has.
+std::optional<std::string> textWithLines(std::string const& content, Level& level) {
+    auto const shown = details::plain(content);
+    auto from = [&](ItemStackBase const& stack) -> std::optional<std::string> {
+        if (stack.isNull()) return std::nullopt;
+        for (bool category : {false, true})
+            if (details::plain(stack.getFormattedHovertext(level, category).mUnredactedString) == shown) return composed(stack, level, category);
+        return std::nullopt;
+    };
+    auto const now = std::chrono::steady_clock::now();
+    std::optional<std::string> full;
+    if (auto const* stack = hover::HoverTracker::getInstance().currentItem()) full = from(*stack);
+    if (!full && drawnView)
+        if (auto const stack = lockedTrades::openItemUnder(*drawnView)) full = from(*stack);
+    if (full) shownText = {content, *full, now};
+    else if (shownText.game == content && now - shownText.at < std::chrono::milliseconds(250)) full = shownText.full;
+    return full;
+}
 // The renderer holds the full text and its box only while it draws; what the game made comes back right after.
 class DrawnText {
     HoverTextRenderer& mRenderer;
@@ -409,33 +430,18 @@ public:
         }
     }
     void apply(MinecraftUIRenderContext& context, IClientInstance& client) {
-        static std::string told;
-        static int lines = 0;
-        auto say = [&](std::string line) {
-            if (lines >= 60 || line == told) return;
-            told = line, ++lines;
-            Runtime::instance().self().getLogger().info("Tooltip probe: {}", line);
-        };
+        if (!versionSensitiveAllowed(capabilities::Id::TooltipLines)) return;
         std::string const content = *mRenderer.mContent;
-        if (content.empty()) return;
-        auto const* stack = hover::HoverTracker::getInstance().currentItem();
         auto* player = client.getLocalPlayer();
-        if (!stack || !player || stack->isNull()) {
-            say(std::format("no hovered slot for: {}", tooltip::describeLines(content)));
-            return;
-        }
-        auto& level = player->getLevel();
-        // The text shown has to be this item's; the game may close it with more codes than the item's text has.
-        std::optional<bool> category;
-        for (bool with : {false, true})
-            if (!category && details::plain(stack->getFormattedHovertext(level, with).mUnredactedString) == details::plain(content)) category = with;
-        if (!category) {
-            say(std::format("not the hovered {}'s text: {} / item: {}", stack->getTypeName(), tooltip::describeLines(content),
-                tooltip::describeLines(stack->getFormattedHovertext(level, false).mUnredactedString)));
-            return;
-        }
-        auto full = composed(*stack, level, *category);
-        if (full == content || details::plain(full) == details::plain(content)) return;
+        glm::vec2 const box = *mRenderer.mBoxDimensions, offset = *mRenderer.mOffset, cursor = *mRenderer.mCursorPosition;
+        auto* frame = mRenderer.mLayer.get();
+        if (content.empty() || !player || !frame || !(box.x > 0 && box.y > 0)) return;
+        // Text without its frame would run out of it: a frame laid out some other way keeps the game's tooltip.
+        float const frameW = frame->w, frameH = frame->h;
+        if (std::abs(frameW - box.x) > 1 || std::abs(frameH - box.y) > 1) return;
+        auto shown = textWithLines(content, player->getLevel());
+        if (!shown || details::plain(*shown) == details::plain(content)) return;
+        auto& full = *shown;
         auto widest = [&](std::string_view text) {
             float width = 0;
             for (size_t start = 0; start <= text.size();) {
@@ -446,17 +452,9 @@ public:
             return width;
         };
         auto const breaks = [](std::string const& text) { return static_cast<int>(std::ranges::count(text, '\n')); };
-        glm::vec2 const box = *mRenderer.mBoxDimensions, offset = *mRenderer.mOffset, cursor = *mRenderer.mCursorPosition;
         Vec2 const screen = *client.getGuiData()->mScreenSizeData->clientUIScreenSize;
-        if (!(box.x > 0 && box.y > 0)) return;
-        float const before = widest(content), after = widest(full);
-        auto const room = tooltip::resized(cursor.x + offset.x, cursor.y + offset.y, box.x, box.y, before, after,
+        auto const room = tooltip::resized(cursor.x + offset.x, cursor.y + offset.y, box.x, box.y, widest(content), widest(full),
             breaks(full) - breaks(content), screen.x, screen.y);
-        auto* frame = mRenderer.mLayer.get();
-        float const frameW = frame ? static_cast<float>(frame->w) : 0, frameH = frame ? static_cast<float>(frame->h) : 0;
-        say(std::format("{} category {} box {}x{} -> {}x{}, moved ({}, {}), text {} -> {} wide, offset ({}, {}), frame {}x{}, screen {}x{}",
-            stack->getTypeName(), *category, box.x, box.y, room.w, room.h, room.dx, room.dy, before, after, offset.x, offset.y,
-            frameW, frameH, screen.x, screen.y));
         mBox = box, mAt = offset;
         mText.emplace(full, std::move(full));
         mRenderer.mContent->swap(mText->first);
@@ -464,7 +462,6 @@ public:
         *mRenderer.mBoxDimensions = glm::vec2{room.w, room.h};
         *mRenderer.mOffset = glm::vec2{offset.x + room.dx, offset.y + room.dy};
         // The frame's nine parts, laid out for the game's box: the edges past its middle move with the size.
-        if (!frame || std::abs(frameW - box.x) > 1 || std::abs(frameH - box.y) > 1) return;
         mFrameW = frameW, mFrameH = frameH;
         float const growW = room.w - box.x, growH = room.h - box.y;
         for (size_t i = 0; i < mQuads.size(); ++i) {
@@ -479,7 +476,6 @@ public:
         mFrame = frame;
     }
 };
-#endif
 LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTextRenderer, &HoverTextRenderer::$render,
     void, MinecraftUIRenderContext& context, IClientInstance& client, UIControl& owner, int pass) {
     // Held back too while a shulker box's slot item waits to be drawn after the screen (L-494): the tooltip stays
@@ -490,10 +486,8 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
         if (defer && heldTooltips.size() < 8) { heldTooltips.push_back({this, &context, &client, &owner, pass}); return; }
     }
     if (beforeTooltip && !replayingTooltip) try { beforeTooltip(context); } catch (...) {}
-#ifdef LAMIUM_TOOLTIP_DRAW_PROBE
     DrawnText drawn{*this};
     try { drawn.apply(context, client); } catch (...) {}
-#endif
     glyphDraw.reset();
     gridDraw.reset();
     strayGlyphText.clear();
@@ -732,6 +726,8 @@ bool start() {
         foodHooksInstalled = TooltipFontDraw::hook(true) == 0;
         foodHooksInstalled = TooltipPainter::hook(true) == 0 && foodHooksInstalled;
         if (!foodHooksInstalled) throw std::runtime_error("Could not install food tooltip hooks");
+        capabilities::begin(capabilities::Id::TooltipLines);
+        capabilities::hooks(capabilities::Id::TooltipLines, foodHooksInstalled);
         hover::HoverTracker::getInstance().install();
         capabilities::begin(capabilities::Id::BundlePanel);
         capabilities::attachHook<BundlePanelHide>(bundlePanelHookInstalled, {capabilities::Id::BundlePanel});
@@ -739,10 +735,13 @@ bool start() {
         if (!bundlePanelHookInstalled)
             Runtime::instance().self().getLogger().warn("The game's bundle panel cannot be hidden; it shows instead of the bundle box");
         auto& bus = ll::event::EventBus::getInstance();
+        enterListener = bus.emplaceListener<ll::event::BeforeUIRenderEvent>([](auto& event) { drawnView = &event.screenView(); });
         // Last of the after-render listeners: a held tooltip goes over what the others painted, and the
         // container preview, which keeps clear of the tooltip's box, after that.
         renderListener = bus.emplaceListener<ll::event::AfterUIRenderEvent>([](auto& event) {
             unsigned const frame = uiFrame;
+            drawnView = &event.screenView();
+            struct Leave { ~Leave() { drawnView = nullptr; } } leave;
             try { slot_item::drawPending(event.screenView(), event.uiRenderContext()); } catch (...) {}
             bool const pointerFree = replayHeldTooltips(event.uiRenderContext());
             ++uiFrame;
@@ -797,7 +796,7 @@ bool start() {
 }
 void stop() {
     auto& bus = ll::event::EventBus::getInstance();
-    for (auto* listener : {&renderListener, &exitListener}) {
+    for (auto* listener : {&enterListener, &renderListener, &exitListener}) {
         if (*listener) { bus.removeListener(*listener); listener->reset(); }
     }
     slot_item::stop();
@@ -806,6 +805,9 @@ void stop() {
     bundleBox.reset();
     cache.clear();
     heldTooltips.clear();
+    drawnView = nullptr;
+    shownText = {};
+    capabilities::stop(capabilities::Id::TooltipLines);
     hover::HoverTracker::getInstance().uninstall();
     if (foodHooksInstalled) {
         bool removed = TooltipFontDraw::unhook(true);

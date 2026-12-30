@@ -165,12 +165,6 @@ option("camera_probe")
     set_description("Experimental render-only rotation while Zoom is held (enables camera trace)")
 option_end()
 
-option("tooltip_draw_probe")
-    set_default(false)
-    set_showmenu(true)
-    set_description("L-516 research: Lamium's tooltip lines added while the tooltip is drawn, not to the item's hover text, with a log")
-option_end()
-
 option("sneak_trace")
     set_default(false)
     set_showmenu(true)
@@ -269,7 +263,6 @@ target("Lamium")
     if has_config("assist_trace") then add_defines("LAMIUM_ASSIST_TRACE") end
     if has_config("assist_timing_trace") then add_defines("LAMIUM_ASSIST_TIMING") end
     if has_config("mining_timing_trace") then add_defines("LAMIUM_MINING_TIMING") end
-    if has_config("tooltip_draw_probe") then add_defines("LAMIUM_TOOLTIP_DRAW_PROBE") end
     if has_config("sneak_trace") then add_defines("LAMIUM_SNEAK_TRACE") end
     if has_config("research_trace") then add_defines("LAMIUM_RESEARCH_TRACE") end
     if has_config("world_probe") then add_defines("LAMIUM_WORLD_PROBE") end

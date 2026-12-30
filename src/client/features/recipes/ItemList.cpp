@@ -21,6 +21,7 @@
 #include "features/recipes/ItemSearch.h"
 #include "features/recipes/SlotHighlight.h"
 #include "features/recipes/ListFilter.h"
+#include "features/inspection/HoverLines.h"
 #include "features/inspection/EnglishSearch.h"
 #include "features/recipes/PlanViewDraw.h"
 #include "features/recipes/RecipeState.h"
@@ -77,6 +78,10 @@
 #include <vector>
 
 namespace lamium::recipes::itemList {
+using inspection::HoverLine;
+using inspection::HoverName;
+using inspection::hoverLines;
+using inspection::hoverName;
 namespace {
 ll::event::ListenerPtr renderListener, exitListener;
 // The items in the creative inventory's order, each once, by their keys (ItemKey.h: the name, with the aux

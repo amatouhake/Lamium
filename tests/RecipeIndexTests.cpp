@@ -5,6 +5,7 @@
 #include "features/recipes/ItemSearch.h"
 #include "features/recipes/MassCraftPlan.h"
 #include "features/recipes/ListFilter.h"
+#include "features/inspection/HoverLines.h"
 #include "features/recipes/PlacePlan.h"
 #include "features/recipes/Places.h"
 #include "features/recipes/RawView.h"
@@ -17,6 +18,10 @@
 void check(bool, char const*);
 void recipeIndexTests() {
     using namespace lamium::recipes;
+    using lamium::inspection::HoverLine;
+    using lamium::inspection::hoverLines;
+    using lamium::inspection::hoverName;
+    using lamium::inspection::cutVisible;
     using Raw = std::vector<std::pair<Item, Count>>;
     // The shapes the client's table has (L-116, read in game 2026-11-17), cut down.
     auto cells = [](std::string const& name, int times, bool tag = false) { return std::vector<SourcePart>(times, SourcePart{name, tag}); };

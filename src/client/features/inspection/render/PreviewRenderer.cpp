@@ -151,8 +151,7 @@ void PreviewRenderer::renderBundleBox(MinecraftUIRenderContext& context, preview
     if (layout.nameBox) {
         Rect const box = *layout.nameBox;
         float const inset = bundle_box::nameBoxInset;
-        // The game's white label, centered, in a box sized by the width Lamium lays it out at (sized by
-        // gameTextWidth the box came out far wider than its Japanese name, 2026-12-09).
+        // The game's white label, centered, in a box sized by the width Lamium lays it out at.
         ui::label(context, box.x0 + inset, box.y0 + inset, box.width() - 2 * inset, view.chosenName, ui::palette::text, ui::Align::Center);
     }
     std::vector<CellAt> cells;

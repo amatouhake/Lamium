@@ -86,6 +86,7 @@ inline bool requested(capabilities::Id id, Settings const& s) {
     // The planner screen says so itself when opened; the anvil's list is the standing use.
     case Id::EnchantOrder: return s.inventory.enchantOrderAnvil;
     case Id::EnglishSearchEnchants: return s.inspection.englishSearch;
+    case Id::TooltipLines: return s.inspection.itemTooltip;
     case Id::WorkPenalty: return s.inspection.itemTooltip && s.inspection.workPenalty;
     case Id::ItemDetails: {
         auto const& i = s.inspection;

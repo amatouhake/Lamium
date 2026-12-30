@@ -121,12 +121,14 @@ long as the button is).
   own capability under Item details: on a game version that is not verified
   the line is left out and, while the line and the main switch are on, the
   paused notice names Item details.
+- Every line in the game's tooltip, and a shulker box's grid, ask
+  `versionSensitiveAllowed(TooltipLines)`: they are written into the
+  tooltip's renderer. On an unverified game the game's tooltip shows alone.
 - The stew's effect, property values, ID, tags and NBT ask
   `versionSensitiveAllowed(ItemDetails)` ("Item details (item data reads)",
   partial impact). On an unverified game those lines are left out, the
   feature is marked partly paused and, while the main switch and one of
-  those lines are on, the paused notice names it; the game's tooltip, the durability
-  numbers and the food values stay. Reads only; no game memory is written.
+  those lines are on, the paused notice names it. Reads only.
   What it reads: `Item::mTags`, `ItemStackBase::mUserData` and
   `CompoundTag::mTags`, `Item::mFullName`, `Item::mMaxUseDuration`,
   `FurnaceBlockActor::getItemBurnDuration`,
@@ -138,16 +140,23 @@ long as the button is).
 
 ## Code
 
-- One hook, `DurabilityHovertext` on `ItemStackBase::getFormattedHovertext`
-  (`src/client/features/inspection/Inspection.cpp`), appends the lines to the
-  game's own text. The game lays out and places whatever text it is given;
-  Lamium does not resize or move the tooltip. The hook body is wrapped in
-  `try`/`catch (...)`: on a failure the text is returned with whatever was
-  appended so far.
-- `LockedTrades.cpp` asks `inspection::hoverText` itself for a hovered
-  locked trade, so the hook also runs from there, once per item hovered: the
-  text is remembered until the pointer moves to another item, a new offer
-  arrives or the settings change.
+- The item's hover text itself stays the game's: servers build whole screens
+  from it, labels and texture paths alike, and a line added there broke one
+  (L-516). `DurabilityHovertext` on `ItemStackBase::getFormattedHovertext`
+  and `ShulkerContentsText` (`src/client/features/inspection/Inspection.cpp`)
+  add Lamium's lines only to a text built for a tip (`composed`). The hook
+  body is wrapped in `try`/`catch (...)`: on a failure the text is returned
+  with whatever was appended so far.
+- The game's tooltip gets them while it is drawn: `DrawnText`, in
+  `TooltipPainter`, puts the full text into the renderer with the box and
+  frame sized for it (`tooltip::resized`) and restores both after. The item
+  is the hovered slot's (`HoverTracker::currentItem`) or an open trade
+  row's (`lockedTrades::openItemUnder`), taken only when its own text is the
+  one shown; otherwise the game's tooltip stays as it is.
+- A locked trade's tip is Lamium's own, in the game's tooltip box
+  (`LockedTrades.cpp` `drawTip`), from `inspection::hoverText`: built once
+  per item hovered and kept until the pointer moves to another item, a new
+  offer arrives or the settings change. The recipe list's tips ask the same.
 - Pure: `src/client/features/inspection/ItemDetails.h` (`details::lines`,
   `wrapped`, `clip`, `plain`, `toldBelowName`, `snbtKey`, `snbtText`, `effectTint`,
   `modifierLine`, the limits),
@@ -182,9 +191,8 @@ long as the button is).
 ## Known
 
 - The game asks for a slot's hover text once, when the pointer reaches the
-  slot, and keeps it. A setting changed meanwhile shows at the next hover.
-- The game places a tooltip for the text it has when the pointer arrives;
-  text changed afterwards is not re-placed.
+  slot, and places the tooltip for it. Lamium's lines are built on each draw,
+  and a box that would pass the screen's right or lower edge is moved back.
 - The tooltip frame is drawn from `HoverTextRenderer`'s `NinePatchLayer`
   (`mLayer`: size and nine cached quads); neither the renderer's
   `mBoxDimensions` nor the hover control's `mSize` sizes it.

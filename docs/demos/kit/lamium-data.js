@@ -1111,6 +1111,7 @@ window.LAMIUM_DATA = {
  "capability.SwiftMining": ["Swift mining","高速採掘","快速挖掘","快速挖掘"],
  "capability.SwiftPlacement": ["Swift placement","高速設置","快速放置","快速放置"],
  "capability.ShulkerSlotItem": ["A shulker box's only item in its slot","シュルカーボックスの中身をスロットに表示","在槽位中显示潜影盒的唯一物品","在格子中顯示界伏蚌盒的唯一物品"],
+ "capability.TooltipLines": ["Lamium's lines in item tooltips","アイテムのツールチップへの情報の追加","在物品提示中添加信息","在物品提示中加入資訊"],
  "capability.PlacementRestriction": ["Placement restriction","設置制限","放置限制","放置限制"],
  "capability.reason.game": ["This Minecraft build has not been verified","このMinecraftのビルドは未検証です","此Minecraft版本尚未验证","此 Minecraft 版本尚未驗證"],
  "capability.reason.loader": ["This LeviLamina version is outside the supported range","このLeviLaminaのバージョンは対応範囲外です","此LeviLamina版本不在支持范围内","此 LeviLamina 版本不在支援範圍內"],

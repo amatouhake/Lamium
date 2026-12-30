@@ -148,6 +148,7 @@ the package/SDK loader-policy alignment in CI.
 | Swift placement (held build delay scale) | `SwiftPlacement.cpp` `SwiftPlacementContinue` (`GameMode::$continueBuildBlock`'s `buildDelayScale` shortened; `mLastBuildTime` read for the log, L-59) | placing stays at the game's pace, Swift placement does nothing | single placements, every other held build rule |
 | Placement restriction (hit result and build context of a held placement) | `PlacementRestriction.cpp` `PlacementRestrictionContinue` (the level's `HitResult` and `GameMode::mBuildContext` set to the chosen neighbor face for one `continueBuildBlock` call and put back, as Placement assist's `AsClicked`; a block's slab kind, `minecraft:vertical_half` and count states read from its serialized states to tell where a click lands, L-15) | held placement is vanilla, the restriction does nothing | Breaking restriction, the shape key and wheel |
 | Shulker box item in its slot (slot item renderers) | `ShulkerSlotItem.cpp` `ShulkerSlotCorner` (`InventoryItemRenderer::mItemInstance` as the drawn item's kind; the owner `UIControl`'s `mCachedPosition`, `mSize`, `findAllCollectionIndices` and `findCollectionIndex`; the real stack from `ContainerManagerController::getItemStack` or the player's inventory, L-494) | no corner icon in the game's slots | the Inventory HUD's corner icons, every preview |
+| Lines in the game's tooltip (its text and box) | `Inspection.cpp` `DrawnText` (`HoverTextRenderer::mContent`, `mFormattedContent`, `mBoxDimensions`, `mOffset` and `mLayer`'s size and quads, written for the draw only and restored, L-516) | the game's own tooltip: none of Lamium's lines, a shulker box's own contents list | tips Lamium draws itself, every other preview |
 | Item details (item data reads) | `Inspection.cpp` (`Item::mTags`, `ItemStackBase::mUserData`, `Item::mMaxUseDuration`, burn and use times in the item's components, `getCooldownDuration`, the suspicious stew's effect) | the tooltip has no stew effect, property values, ID, tags or NBT lines | the game's tooltip, durability numbers, food values; the work penalty line has its own row |
 | Map colors of add-on blocks (block material instances) | `Minimap.cpp` `topMaterial` (the game's `type_id<void, BlockMaterialInstancesComponent>` id, resolved by name with `SymbolView`, `BlockComponentStorage::_findComponentBase` on the state then the type, `mMaterials` "up"/"*" and their `mTextureName` and `mTintMethod`, resolved with `BlockGraphics::getTextureUVCoordinateSet`) | an add-on block whose `BlockGraphics` texture is missing is drawn in the game's map color | every other map color, vanilla blocks |
 | English Search (enchanted books' enchantments) | `EnglishSearch.cpp` `storedEnchantNames` (`constructItemEnchantsFromUserData`, `Enchant::mEnchants`, `mEnchantType`, `mDescription`, `mStringId`) | Creative search does not find an enchanted book by its enchantments' names | English names and IDs of items, the book's own name |
@@ -472,7 +473,11 @@ painter covers with hunger-bar icons; fonts' sheet scales. A shulker box's
 grid goes on its rows of placeholders at the text's corner plus 10 units a
 line break, and only while `mBoxDimensions` is as tall as those lines (a
 wrapped line would move it); its rows stay within `HoverTextRenderer::mMaxWidth`,
-learned from a block the game wrapped. `TooltipPainter`
+learned from a block the game wrapped. The item's own hover text stays the
+game's (servers build screens from it, L-516): `DrawnText` puts the text with
+Lamium's lines, the box and the frame's nine quads into the renderer while it
+draws and restores them; the frame is taken to be as large as
+`mBoxDimensions`, else nothing is added. `TooltipPainter`
 takes the tooltip's box from `HoverTextRenderer::mCursorPosition`, `mOffset`
 and `mBoxDimensions`; the bundle's own tooltip is the panel named
 `bundle_cursor_tooltip`. While the recipe list shows, `TooltipPainter`
