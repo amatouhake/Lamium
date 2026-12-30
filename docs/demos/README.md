@@ -9,6 +9,7 @@ Text in the demos is Japanese because they were reviewed in Japanese.
 
 | Demo | Status | Notes |
 |---|---|---|
+| [shulker-fullness.html](shulker-fullness.html) | Proposed (2026-12-31) | L-514: how full a shulker box is, on its slot: today's corner item, a bar at the bottom shortened beside the corner item or under a lifted one, an upright bar at the left edge, marks for empty and full only; slots in use against items, an empty box, one color or another when full; the settings row. |
 | [map-sharing.html](map-sharing.html) | Decided (2026-12-29): a switch, asked once, the same look, every layer, an area alone too; built 2026-12-30 | L-508: the recorded map shared through the server side: today, the shared part looking the same or fainter; turning sharing on and off; sharing one area; colors against blocks with two resource packs. |
 | [shape-sharing.html](shape-sharing.html) | Decided (2026-12-29); built | L-507: the Shapes screen with shared shapes: today, and with the "Shared", "Mine" and "Recently deleted" headings; the buttons on a wide and a narrow screen; following shapes; without Lamium Server. |
 | [map-list-headings.html](map-list-headings.html) | Decided (2026-12-29): one heading for each kind under All, mixed, nearest first; built | L-506, L-507: the world map's list once waypoints, schematics and shapes can all be shared: today, one heading for each kind under All with "Shared" and "Mine" in a kind's own list, and both under All (six headings); nearest first mixed, or shared first. |

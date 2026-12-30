@@ -1451,6 +1451,21 @@
   L.slotCountText = (n) => (n < 1000 ? String(n) : n < 1e6 ? Math.floor(n / 1000) + 'k'
     : n < 1e7 ? Math.floor(n / 1e6) + '.' + (Math.floor(n / 1e5) % 10) + 'M' : n < 1e9 ? Math.floor(n / 1e6) + 'M' : '++');
 
+  // The game's slot on its grey window, 18 units with the 16-unit icon one unit in (a sketch of vanilla's texture).
+  L.gameSlot = (p, x, y) => {
+    L.fill(p, x, y, 18, 18, 'vanilla.slot');
+    L.fill(p, x, y, 18, 1, 'vanilla.slotDark'); L.fill(p, x, y, 1, 18, 'vanilla.slotDark');
+    L.fill(p, x + 1, y + 17, 17, 1, 'vanilla.slotLight'); L.fill(p, x + 17, y + 1, 1, 17, 'vanilla.slotLight');
+  };
+  // render/DurabilityBar geometry on an icon at (x, y): a 13 x 2 strip, the fill in its top row, 12 whole units.
+  L.durabilityBar = (p, x, y, ratio) => {
+    L.fill(p, x + 2, y + 13, 13, 2, 'shade');
+    const e = L.fill(p, x + 2, y + 13, Math.min(12, Math.floor(12 * ratio + .5)), 1, 'accent');
+    e.style.background = `hsl(${120 * ratio} 100% 50%)`; // durabilityColor: hue = ratio / 3
+  };
+  // SlotItem.h corner(): a shulker box's only item, half the icon, in its bottom-right corner. `lift`: a proposal's.
+  L.slotCorner = (p, x, y, icon8, lift = 0) => icon8(p, x + 8, y + 8 - lift);
+
   // ---- Container previews and the game's item tooltip (inspection/, VanillaFrame.h) ----
   // VanillaFrame.h tooltip(): the opaque dark fill and the purple line one unit in (Widgets.cpp gameTooltipBox).
   L.gameTooltip = (p, x, y, w, h) => {

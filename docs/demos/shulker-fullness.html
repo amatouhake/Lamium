@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>シュルカーボックスの中身の量</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>シュルカーボックスの中身の量（L-514）</h1>
+    <p class="lk-lede">カーソルを重ねなくても、空・少し・満杯が分かるようにする案です。どの図も同じ箱を同じ順に並べています。<b>箱を押すと</b>、図の下に中身が出ます。上の「図」で拡大できます。寸法は今のコードと同じですが、アイテムの絵は仮の絵で、ゲームの絵ではありません。</p>
+    <p class="lk-meta">L-514 · 2026-12-31 · 決めること: 見た目、満杯の数え方、空の箱、色、設定</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <h2>設定の行</h2>
+  <div id="settings"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li>見た目を 案 1a / 1b / 2 / 3 のどれにするか。角のアイテム（中身が 1 種類の箱に出る小さな絵）は右下の半分を使うので、下端のバーはそのままだと重なります。</li>
+      <li>満杯の数え方。「使っているマス」は 27 マスのうち何マス使っているか、「入っている個数」は各マスをスタックの上限まで詰めたときに対する割合です。27 マスに 1 個ずつ入った箱は、前者では満杯、後者ではほとんど空に見えます。</li>
+      <li>空の箱に、空のバー（印）を出すか、何も出さないか。出さない場合、中身を読めなかった箱と見分けがつきません。</li>
+      <li>色を 1 色にするか、満杯だけ別の色にするか。耐久値のような緑から赤への変化は、傷んだ道具と紛らわしいので入れていません。</li>
+      <li>「収納アイテムのプレビュー」の下に専用のスイッチを足し、最初からオンにしてよいか。</li>
+      <li>バンドルは対象外のままでよいか（この案ではシュルカーボックスだけです）。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const { fill, frame, label } = Lamium;
+const tr = (strings) => Lamium.pick(Lamium.text(strings));
+// ---- Placeholder pictures (palette tokens only); u: units a pixel, 2 fills an icon, 1 its corner ----
+const picture = (rows, pal) => (u) => (p, x, y) => {
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (pal[ch]) fill(p, x + i * u, y + j * u, u, u, pal[ch]); }));
+};
+const STONE = picture(['AABAAABA', 'ABBBABBB', 'BAAABAAA', 'AABAAABA', 'ABBBABBB', 'BAAABAAA', 'AABAAABA', 'ABBBABBB'], { A: 'dim', B: 'faint' });
+const GEM = picture(['..AAAA..', '.ABBBBA.', 'ABBAABBA', '.ABBBBA.', '..ABBA..', '...AA...', '........', '........'], { A: 'info', B: 'shapeCyan' });
+const PICK = picture(['..AAAA..', '.A..BAA.', '....B.AA', '...B...A', '..B....A', '.B......', 'B.......', '........'], { A: 'info', B: 'vanilla.brewingFuel' });
+const box = (A, B) => picture(['.AAAAAA.', 'AABBBBAA', 'AAAAAAAA', 'BAABBAAB', 'BBBBBBBB', 'AAABBAAA', 'AAAAAAAA', '.AAAAAA.'], { A, B });
+const PURPLE = box('experimental', 'vanilla.windowShadow'), WHITE = box('shapeWhite', 'dim'), DARK = box('off', 'panel');
+
+// ---- The boxes: slots in use of 27, items as a share of full stacks, the only kind ----
+const BOXES = [
+  { box: PURPLE, used: 0, items: 0, name: ['Empty', '空', '空的', '空的'] },
+  { box: PURPLE, used: 1, items: 1 / 27, only: STONE, name: ['One stack of cobblestone', '丸石 1 スタック', '一组圆石', '一組鵝卵石'] },
+  { box: WHITE, used: 5, items: .1, name: ['Several kinds, a little', '何種類か、少し', '多种，少量', '多種，少量'] },
+  { box: DARK, used: 14, items: .4, name: ['Several kinds, about half', '何種類か、半分ほど', '多种，约一半', '多種，約一半'] },
+  { box: PURPLE, used: 26, items: .8, name: ['Several kinds, one slot free', '何種類か、残り 1 マス', '多种，剩一格', '多種，剩一格'] },
+  { box: PURPLE, used: 27, items: 1, only: STONE, name: ['Full of cobblestone', '丸石で満杯', '装满圆石', '裝滿鵝卵石'] },
+  { box: WHITE, used: 27, items: 1, name: ['Full, several kinds', '何種類かで満杯', '多种，已满', '多種，已滿'] },
+  { box: DARK, used: 27, items: 1 / 64, only: GEM, name: ['One diamond in every slot', 'ダイヤモンドを 27 マスに 1 個ずつ', '每格一颗钻石', '每格一顆鑽石'] },
+];
+const state = { view: 'all', measure: 'slots', empty: 'bar', tone: 'one', chosen: 1 };
+const ratioOf = (b) => (state.measure === 'slots' ? b.used / 27 : b.items);
+const toneOf = (r) => (state.tone === 'full' && r >= 1 ? 'warning' : 'info');
+// Whole units, but a box with anything in it shows one and only a full one shows all.
+const units = (r, max) => (r <= 0 ? 0 : r >= 1 ? max : Math.min(max - 1, Math.max(1, Math.round(r * max))));
+const silent = (r) => r <= 0 && state.empty === 'none';
+
+const LOOKS = {
+  today: (p, x, y, b) => { if (b.only) Lamium.slotCorner(p, x, y, b.only(1)); },
+  short: (p, x, y, b) => {
+    LOOKS.today(p, x, y, b);
+    const r = ratioOf(b), w = b.only ? 6 : 12;
+    if (silent(r)) return;
+    fill(p, x + (b.only ? 1 : 2), y + 13, w + 1, 2, 'shade');
+    fill(p, x + (b.only ? 1 : 2), y + 13, units(r, w), 1, toneOf(r));
+  },
+  lifted: (p, x, y, b) => {
+    if (b.only) Lamium.slotCorner(p, x, y, b.only(1), 3);
+    const r = ratioOf(b);
+    if (silent(r)) return;
+    fill(p, x + 2, y + 13, 13, 2, 'shade');
+    fill(p, x + 2, y + 13, units(r, 12), 1, toneOf(r));
+  },
+  side: (p, x, y, b) => {
+    LOOKS.today(p, x, y, b);
+    const r = ratioOf(b), n = units(r, 14);
+    if (silent(r)) return;
+    fill(p, x, y + 1, 2, 14, 'shade');
+    fill(p, x, y + 15 - n, 1, n, toneOf(r));
+  },
+  mark: (p, x, y, b) => {
+    LOOKS.today(p, x, y, b);
+    const r = ratioOf(b);
+    if ((r > 0 && r < 1) || silent(r)) return;
+    fill(p, x, y, 5, 5, 'shade');
+    if (r >= 1) fill(p, x + 1, y + 1, 3, 3, toneOf(r)); else frame(p, x, y, 5, 5, 'dim');
+  },
+};
+
+const STAGE = { width: 214, height: 142 }, CLOSE = { width: 110, height: 58 };
+const CLOSE_UP = [0, 1, 3, 5, 6];
+function scene(p, look) {
+  const put = (x, y, i) => { const b = BOXES[i]; b.box(2)(p, x, y); LOOKS[look](p, x, y, b); press(p, x - 1, y - 1, i); };
+  const tool = (x, y) => { PICK(2)(p, x, y); Lamium.durabilityBar(p, x, y, .6); };
+  if (state.view === 'close') {
+    Lamium.gameWindow(p, 1, 4, 108, 34);
+    CLOSE_UP.forEach((b, i) => { Lamium.gameSlot(p, 10 + i * 18, 12); put(11 + i * 18, 13, b); });
+    const b = BOXES[state.chosen];
+    label(p, 0, 45, CLOSE.width, tr(b.name), { align: 'center' });
+    return;
+  }
+  // The game's inventory window, one row
+  Lamium.gameWindow(p, 18, 4, 178, 36);
+  label(p, 26, 8, 160, tr(['The game\'s inventory', 'ゲームのインベントリ', '游戏的物品栏', '遊戲的物品欄']), { color: 'vanilla.windowInk', shadow: false });
+  for (let i = 0; i < 9; i++) { Lamium.gameSlot(p, 26 + i * 18, 18); if (i < 8) put(27 + i * 18, 19, i); else tool(27 + i * 18, 19); }
+  // Lamium's Inventory HUD, one row (InfoHud.cpp drawInventoryGrid: 20-unit cells)
+  label(p, 17, 48, 180, tr(['Inventory HUD', 'インベントリ HUD', '背包 HUD', '物品欄 HUD']));
+  fill(p, 14, 58, 186, 26, 'panel', .6);
+  for (let i = 0; i < 9; i++) { frame(p, 17 + i * 20, 61, 20, 20, 'text', .18); if (i < 8) put(19 + i * 20, 63, i); else tool(19 + i * 20, 63); }
+  // The hotbar, a sketch
+  label(p, 17, 92, 180, tr(['Hotbar', 'ホットバー', '快捷栏', '快捷欄']));
+  fill(p, 16, 102, 182, 22, 'shade', .55);
+  for (let i = 0; i < 9; i++) { frame(p, 17 + i * 20, 103, 20, 20, 'faint'); if (i < 8) put(19 + i * 20, 105, i); else tool(19 + i * 20, 105); }
+  frame(p, 16 + state.chosen * 20, 102, 22, 22, 'white');
+  const b = BOXES[state.chosen];
+  label(p, 0, 129, STAGE.width, `${tr(b.name)}  ${b.used} / 27`, { align: 'center' });
+}
+function press(p, x, y, i) {
+  const e = Lamium.box(p, x, y, 18, 18);
+  e.style.cursor = 'pointer'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', tr(BOXES[i].name));
+  e.addEventListener('click', () => { state.chosen = i; draw(); });
+}
+const CASES = [
+  ['today', 'today', '角のアイテムだけ', '中身が 1 種類の箱にだけ、その小さな絵が出ます（L-494）。空の箱と、2 種類以上入った箱は、どれも同じに見えます。「全体」の右端は比較用の、傷んだつるはしです。'],
+  ['proposal', 'short', '案 1a: 下端のバー（角のアイテムがあれば短く）', '耐久値と同じ場所のバーです。角のアイテムがある箱だけ、バーを左半分に縮めます。角のアイテムは今のまま。短いバーは 6 段階なので、細かい量は読めません。'],
+  ['proposal', 'lifted', '案 1b: 下端のバー（角のアイテムを上げる）', 'バーはどの箱も同じ長さで、量を見比べやすくなります。代わりに、角のアイテムが 3 単位上がります。'],
+  ['proposal', 'side', '案 2: 左端の縦バー', '下から上へ溜まります。角のアイテムとも、耐久値のバーとも場所が重ならず、傷んだ道具と見間違えません。'],
+  ['proposal', 'mark', '案 3: 空と満杯だけの印', '左上に、空は枠だけの四角、満杯は塗った四角。途中の量は出ません。いちばん控えめですが、「少し」と「半分」は見分けられません。'],
+];
+function settingsCases() {
+  const rows = Lamium.rows('section.items');
+  const added = {
+    kind: 'option', id: 'inspection.shulkerFullness', child: true,
+    name: Lamium.text(['How full a shulker box is, in its slot', 'シュルカーボックスの中身の量をスロットに表示', '在槽位中显示潜影盒的装满程度', '在格子中顯示界伏蚌盒的裝滿程度']),
+    help: Lamium.text(['Show how full a shulker box is on its slot: in the hotbar, the game\'s inventory and container screens, and the Inventory HUD.',
+      'シュルカーボックスにどれだけ入っているかを、スロットに表示します。ホットバー、ゲームのインベントリやコンテナの画面、インベントリ HUD に出ます。',
+      '在槽位上显示潜影盒装了多少。显示于快捷栏、游戏的背包和容器界面，以及背包 HUD。',
+      '在格子上顯示界伏蚌盒裝了多少。顯示於快捷欄、遊戲的物品欄和容器介面，以及物品欄 HUD。']),
+    control: { type: 'switch', on: true },
+  };
+  const old = Lamium.rows.find(rows, 'inspection.shulkerSlotItem');
+  added.last = old.last; old.last = false;
+  Lamium.rows.insertAfter(rows, 'inspection.shulkerSlotItem', added);
+  return [
+    { kind: 'today', title: Lamium.t('section.items'), draw: (s) => Lamium.settings(s, { nav: 'section.items', open: ['previews'], selected: 'inspection.shulkerSlotItem' }) },
+    { kind: 'proposal', title: '角のアイテムの行の下に足す', note: 'どの案でも同じ行です。最初からオンにする想定です。',
+      draw: (s) => Lamium.settings(s, { nav: 'section.items', rows, open: ['previews'], selected: 'inspection.shulkerFullness' }) },
+  ];
+}
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  const choice = (name, key, options) => Lamium.page.choice(c, name, options, state[key], (v) => { state[key] = v; draw(); });
+  choice('図', 'view', [['all', '全体'], ['close', '拡大']]);
+  choice('満杯の数え方', 'measure', [['slots', '使っているマス'], ['items', '入っている個数']]);
+  choice('空の箱', 'empty', [['bar', '空のバー・印'], ['none', '何も出さない']]);
+  choice('色', 'tone', [['one', '1 色'], ['full', '満杯だけ別の色']]);
+  Lamium.page.languages(c, () => { controls(); draw(); drawSettings(); });
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('view'), CASES.map(([kind, look, title, note]) =>
+    ({ kind, title, note, ...(state.view === 'close' ? CLOSE : STAGE), draw: (stage) => scene(stage, look) })));
+}
+function drawSettings() { Lamium.page.compare(document.getElementById('settings'), settingsCases()); }
+Lamium.ready(() => { controls(); draw(); drawSettings(); });
+</script>
+</body>
+</html>
