@@ -24,6 +24,14 @@ struct Pulse {
     bool used = false;          // A use went out under the override.
     int idle = 0, waited = 0, matched = 0, bypass = 0;
 };
+// A press held back is still owed to the game while the button stays down: its press call starts the held build's
+// pace and direction. Let through by the held call alone, two blocks went in at once (L-512, 2026-12-30).
+struct OwedPress {
+    bool owed = false;
+    void pressed(bool held) { owed = held; }
+    // Whether the held call now makes the press in its own stead.
+    bool due(bool held) { return owed && !held && !(owed = false); }
+};
 enum class Gate { Pass, Hold };
 
 // The state a use on a block needs, or nothing when vanilla's own is right.

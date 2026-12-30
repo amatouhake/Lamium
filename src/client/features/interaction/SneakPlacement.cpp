@@ -52,12 +52,14 @@ bool installed = false;
 // selected then; Fake Offhand's slot is selected only during its own calls.
 struct HeldUse { BlockPos pos; uchar face; int slot; };
 std::optional<HeldUse> heldAt;
+OwedPress owedPress;
 ll::event::ListenerPtr exitListener;
 // A new world starts from vanilla's sneak, not from the last packet of the old one.
 void reset() {
     pulse = {};
     serverSneak = edited = false;
     heldAt.reset();
+    owedPress = {};
 }
 using Auth = PlayerAuthInputPacketPayload::InputData;
 
@@ -329,12 +331,29 @@ LL_TYPE_INSTANCE_HOOK(SneakPlacement##Mode##Build, ll::memory::HookPriority::Nor
 } \
 LL_TYPE_INSTANCE_HOOK(SneakPlacement##Mode##StartBuild, ll::memory::HookPriority::Normal, Mode, \
     &Mode::$startBuildBlock, void, BlockPos const& pos, uchar face, HandSlot hand) { \
-    if (!holds(mPlayer, heldIn(mPlayer, hand), pos, face)) origin(pos, face, hand); \
+    bool const held = holds(mPlayer, heldIn(mPlayer, hand), pos, face); \
+    if (static_cast<Player*>(localPlayer()) == &mPlayer) owedPress.pressed(held); \
+    if (!held) origin(pos, face, hand); \
 } \
 LL_TYPE_INSTANCE_HOOK(SneakPlacement##Mode##UseOn, ll::memory::HookPriority::Normal, Mode, \
     &Mode::$useItemOn, InteractionResult, ItemStack& item, BlockPos const& pos, uchar face, \
     Vec3 const& hit, HandSlot hand, Block const* target, bool first) { \
     return useOn(#Mode, mPlayer, item, pos, face, [&] { return origin(item, pos, face, hit, hand, target, first); }); \
+}
+// The button still down after a held-back press: the press itself comes first, once the state has been sent.
+LL_TYPE_INSTANCE_HOOK(SneakPlacementContinue, ll::memory::HookPriority::Highest, GameMode, &GameMode::$continueBuildBlock,
+    void, BlockPos const& pos, uchar face, HandSlot hand, float delayScale) {
+    if (!bypassing && owedPress.owed && static_cast<Player*>(localPlayer()) == &mPlayer) {
+        bool const held = holds(mPlayer, heldIn(mPlayer, hand), pos, face);
+        if (held) return;
+        if (owedPress.due(held)) {
+#ifdef LAMIUM_SNEAK_TRACE
+            trace(std::format("owed press ({},{},{})", pos.x, pos.y, pos.z));
+#endif
+            return startBuildBlock(pos, face, hand);
+        }
+    }
+    origin(pos, face, hand, delayScale);
 }
 GATE_HOOKS(GameMode)
 GATE_HOOKS(SurvivalMode)
@@ -344,6 +363,7 @@ struct Hook { int (*install)(bool); bool (*remove)(bool); bool installed = false
 Hook hooks[] = {
     {SneakPlacementInput::hook, SneakPlacementInput::unhook},
     {SneakPlacementSend::hook, SneakPlacementSend::unhook},
+    {SneakPlacementContinue::hook, SneakPlacementContinue::unhook},
     {SneakPlacementGameModeBuild::hook, SneakPlacementGameModeBuild::unhook},
     {SneakPlacementGameModeStartBuild::hook, SneakPlacementGameModeStartBuild::unhook},
     {SneakPlacementGameModeUseOn::hook, SneakPlacementGameModeUseOn::unhook},

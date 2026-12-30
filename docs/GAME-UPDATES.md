@@ -703,14 +703,16 @@ server's slot updates, and the entity event for a totem pop. Restocks are
 confirmed from the inventory, not from these events alone.
 
 ### `src/client/features/interaction/SneakPlacement.cpp`
-Hooks: `SneakPlacementInput`, `SneakPlacementSend`, `SneakPlacementGameModeBuild`, `SneakPlacementGameModeStartBuild`, `SneakPlacementGameModeUseOn`, `SneakPlacementSurvivalModeBuild`, `SneakPlacementSurvivalModeStartBuild`, `SneakPlacementSurvivalModeUseOn`
+Hooks: `SneakPlacementInput`, `SneakPlacementSend`, `SneakPlacementContinue`, `SneakPlacementGameModeBuild`, `SneakPlacementGameModeStartBuild`, `SneakPlacementGameModeUseOn`, `SneakPlacementSurvivalModeBuild`, `SneakPlacementSurvivalModeStartBuild`, `SneakPlacementSurvivalModeUseOn`
 Meaning (L-293): `SneakPlacementSend` (`LoopbackPacketSender::$send`) reads
 the `Sneaking` bit of each sent `PlayerAuthInputPacket`; the local server
 decides a use with the sneak state of the auth inputs that arrived before its
 `InventoryTransactionPacket` (VALIDATION-LOG 2026-11-01). The macro hooks
 (`buildBlock`, `startBuildBlock`, `useItemOn` of `GameMode` and
 `SurvivalMode`) hold back a local use on an interactive block until that state
-has been sent; `SneakPlacementInput` (`extractRawHIDInput`) feeds `SneakDown`
+has been sent; a press held back is made again by `SneakPlacementContinue`
+(`continueBuildBlock` calling `startBuildBlock`) while the button is down, as
+the held build's pace starts with it (L-512). `SneakPlacementInput` (`extractRawHIDInput`) feeds `SneakDown`
 into a transient copy of the move input meanwhile. The experimental send-only
 method edits the auth input's sneak bits instead, and for the length of the
 client's own `useItemOn` writes the local player's `ActorFlags::Sneaking` bit

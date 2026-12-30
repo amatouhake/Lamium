@@ -31,6 +31,12 @@ void sneakPlacementTests() {
     check(afterAuth(p, true) == Step::Release && !p.wanted,
         "L-293: the override ends a few ticks after the last use that needed it");
 
+    OwedPress press;
+    press.pressed(true);
+    check(!press.due(true) && press.due(false) && !press.due(false), "L-512: a held-back press is made once, when its state has been sent");
+    press.pressed(false);
+    check(!press.due(false), "L-512: a press that went through is owed nothing");
+
     Pulse sendOnly;
     gate(sendOnly, true, false, false, true, false, false);
     check(!releaseBeforeAuth(sendOnly), "L-293: send-only keeps the sneak while the use still waits");
