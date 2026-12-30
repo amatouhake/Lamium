@@ -30,6 +30,9 @@
 #include "mc/world/level/block/actor/FurnaceBlockActor.h"
 #include "mc/client/gui/Font.h"
 #include "mc/client/gui/GuiData.h"
+#include "mc/client/gui/ScreenSizeData.h"
+#include "mc/client/gui/components/NinePatchLayer.h"
+#include "mc/client/player/LocalPlayer.h"
 #include "mc/client/gui/screens/ScreenContext.h"
 #include "mc/client/gui/controls/renderers/HoverTextRenderer.h"
 #include "mc/client/renderer/screen/MinecraftUIRenderContext.h"
@@ -62,6 +65,7 @@
 #include "mc/world/item/ShulkerBoxBlockItem.h"
 #include "ui/Localization.h"
 #include <algorithm>
+#include <array>
 
 namespace lamium::inspection {
 namespace {
@@ -190,6 +194,17 @@ bool holdsItems(ItemStackBase const& stack) {
     auto const items = data->mTags.find("Items");
     return items != data->mTags.end() && items->second.is_array() && items->second.get<ListTag>().size() > 0;
 }
+// Whether the hover text being built gets Lamium's lines (L-516). Servers build whole screens from items' hover text,
+// so the probe build gives them only to a text built for a tip.
+#ifdef LAMIUM_TOOLTIP_DRAW_PROBE
+thread_local bool composing = false;
+#else
+thread_local bool composing = true;
+#endif
+std::string composed(ItemStackBase const& stack, Level& level, bool category) {
+    struct Restore { bool was; ~Restore() { composing = was; } } restore{std::exchange(composing, true)};
+    return stack.getFormattedHovertext(level, category).mUnredactedString;
+}
 // A shulker box's contents as room in its tooltip (L-463): the game's own text without its list of what the box
 // holds, then rows of placeholders the painter draws the grid over. Read from the tags alone: the game builds hover
 // text for more items than the one shown.
@@ -200,7 +215,7 @@ LL_TYPE_INSTANCE_HOOK(ShulkerContentsText, ll::memory::HookPriority::Normal, Shu
     auto const preferences = runtime.snapshot()->inspection;
     int glyphs = 0;
     try {
-        if (runtime.enabled() && preferences.containerPreviews && preferences.shulkerPreviews
+        if (composing && runtime.enabled() && preferences.containerPreviews && preferences.shulkerPreviews
             && (preferences.emptyPreviews || holdsItems(stack)))
             glyphs = tooltip::gridGlyphs(glyphUnits.load());
     } catch (...) {
@@ -218,7 +233,7 @@ LL_TYPE_INSTANCE_HOOK(DurabilityHovertext, ll::memory::HookPriority::Normal, Ite
     auto text = origin(level, showCategory);
     try {
         auto& runtime = Runtime::instance();
-        if (!runtime.enabled() || isNull() || !mItem) return text;
+        if (!composing || !runtime.enabled() || isNull() || !mItem) return text;
         auto const snapshot = runtime.snapshot();
         auto const& settings = snapshot->inspection;
         if (!settings.itemTooltip) return text;
@@ -366,6 +381,105 @@ LL_TYPE_INSTANCE_HOOK(TooltipFontDraw, ll::memory::HookPriority::Normal, Font, &
            shadow, linePadding, resetColorOverride, shaderDarkColor, outlineWidth, yCaretOffset,
            offscreenCaptureDescription, autoGenNormalsAndTangents);
 }
+#ifdef LAMIUM_TOOLTIP_DRAW_PROBE
+// The renderer holds the full text and its box only while it draws; what the game made comes back right after.
+class DrawnText {
+    HoverTextRenderer& mRenderer;
+    std::optional<std::pair<std::string, std::string>> mText;
+    glm::vec2 mBox{}, mAt{};
+    NinePatchLayer* mFrame = nullptr;
+    float mFrameW = 0, mFrameH = 0;
+    std::array<std::array<float, 4>, 9> mQuads{};
+
+public:
+    explicit DrawnText(HoverTextRenderer& renderer) : mRenderer(renderer) {}
+    DrawnText(DrawnText const&) = delete;
+    DrawnText& operator=(DrawnText const&) = delete;
+    ~DrawnText() {
+        if (!mText) return;
+        mRenderer.mContent->swap(mText->first);
+        mRenderer.mFormattedContent->swap(mText->second);
+        *mRenderer.mBoxDimensions = mBox;
+        *mRenderer.mOffset = mAt;
+        if (!mFrame) return;
+        mFrame->w = mFrameW, mFrame->h = mFrameH;
+        for (size_t i = 0; i < mQuads.size(); ++i) {
+            auto& quad = *mFrame->quads[i];
+            quad.x0 = mQuads[i][0], quad.x1 = mQuads[i][1], quad.y0 = mQuads[i][2], quad.y1 = mQuads[i][3];
+        }
+    }
+    void apply(MinecraftUIRenderContext& context, IClientInstance& client) {
+        static std::string told;
+        static int lines = 0;
+        auto say = [&](std::string line) {
+            if (lines >= 60 || line == told) return;
+            told = line, ++lines;
+            Runtime::instance().self().getLogger().info("Tooltip probe: {}", line);
+        };
+        std::string const content = *mRenderer.mContent;
+        if (content.empty()) return;
+        auto const* stack = hover::HoverTracker::getInstance().currentItem();
+        auto* player = client.getLocalPlayer();
+        if (!stack || !player || stack->isNull()) {
+            say(std::format("no hovered slot for: {}", tooltip::describeLines(content)));
+            return;
+        }
+        auto& level = player->getLevel();
+        // The text shown has to be this item's; the game may close it with more codes than the item's text has.
+        std::optional<bool> category;
+        for (bool with : {false, true})
+            if (!category && details::plain(stack->getFormattedHovertext(level, with).mUnredactedString) == details::plain(content)) category = with;
+        if (!category) {
+            say(std::format("not the hovered {}'s text: {} / item: {}", stack->getTypeName(), tooltip::describeLines(content),
+                tooltip::describeLines(stack->getFormattedHovertext(level, false).mUnredactedString)));
+            return;
+        }
+        auto full = composed(*stack, level, *category);
+        if (full == content || details::plain(full) == details::plain(content)) return;
+        auto widest = [&](std::string_view text) {
+            float width = 0;
+            for (size_t start = 0; start <= text.size();) {
+                auto const stop = std::min(text.find('\n', start), text.size());
+                width = std::max(width, ui::gameTextWidth(context, text.substr(start, stop - start)));
+                start = stop + 1;
+            }
+            return width;
+        };
+        auto const breaks = [](std::string const& text) { return static_cast<int>(std::ranges::count(text, '\n')); };
+        glm::vec2 const box = *mRenderer.mBoxDimensions, offset = *mRenderer.mOffset, cursor = *mRenderer.mCursorPosition;
+        Vec2 const screen = *client.getGuiData()->mScreenSizeData->clientUIScreenSize;
+        if (!(box.x > 0 && box.y > 0)) return;
+        float const before = widest(content), after = widest(full);
+        auto const room = tooltip::resized(cursor.x + offset.x, cursor.y + offset.y, box.x, box.y, before, after,
+            breaks(full) - breaks(content), screen.x, screen.y);
+        auto* frame = mRenderer.mLayer.get();
+        float const frameW = frame ? static_cast<float>(frame->w) : 0, frameH = frame ? static_cast<float>(frame->h) : 0;
+        say(std::format("{} category {} box {}x{} -> {}x{}, moved ({}, {}), text {} -> {} wide, offset ({}, {}), frame {}x{}, screen {}x{}",
+            stack->getTypeName(), *category, box.x, box.y, room.w, room.h, room.dx, room.dy, before, after, offset.x, offset.y,
+            frameW, frameH, screen.x, screen.y));
+        mBox = box, mAt = offset;
+        mText.emplace(full, std::move(full));
+        mRenderer.mContent->swap(mText->first);
+        mRenderer.mFormattedContent->swap(mText->second);
+        *mRenderer.mBoxDimensions = glm::vec2{room.w, room.h};
+        *mRenderer.mOffset = glm::vec2{offset.x + room.dx, offset.y + room.dy};
+        // The frame's nine parts, laid out for the game's box: the edges past its middle move with the size.
+        if (!frame || std::abs(frameW - box.x) > 1 || std::abs(frameH - box.y) > 1) return;
+        mFrameW = frameW, mFrameH = frameH;
+        float const growW = room.w - box.x, growH = room.h - box.y;
+        for (size_t i = 0; i < mQuads.size(); ++i) {
+            auto& quad = *frame->quads[i];
+            mQuads[i] = {quad.x0, quad.x1, quad.y0, quad.y1};
+            if (quad.x0 > frameW / 2) quad.x0 += growW;
+            if (quad.x1 > frameW / 2) quad.x1 += growW;
+            if (quad.y0 > frameH / 2) quad.y0 += growH;
+            if (quad.y1 > frameH / 2) quad.y1 += growH;
+        }
+        frame->w = frameW + growW, frame->h = frameH + growH;
+        mFrame = frame;
+    }
+};
+#endif
 LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTextRenderer, &HoverTextRenderer::$render,
     void, MinecraftUIRenderContext& context, IClientInstance& client, UIControl& owner, int pass) {
     // Held back too while a shulker box's slot item waits to be drawn after the screen (L-494): the tooltip stays
@@ -376,6 +490,10 @@ LL_TYPE_INSTANCE_HOOK(TooltipPainter, ll::memory::HookPriority::Normal, HoverTex
         if (defer && heldTooltips.size() < 8) { heldTooltips.push_back({this, &context, &client, &owner, pass}); return; }
     }
     if (beforeTooltip && !replayingTooltip) try { beforeTooltip(context); } catch (...) {}
+#ifdef LAMIUM_TOOLTIP_DRAW_PROBE
+    DrawnText drawn{*this};
+    try { drawn.apply(context, client); } catch (...) {}
+#endif
     glyphDraw.reset();
     gridDraw.reset();
     strayGlyphText.clear();
@@ -559,6 +677,7 @@ LL_TYPE_INSTANCE_HOOK(BundlePanelHide, ll::memory::HookPriority::Normal, ScreenV
     origin(context);
 }
 }
+std::string hoverText(ItemStackBase const& stack, Level& level) { return composed(stack, level, false); }
 void setBeforeTooltip(void (*painter)(MinecraftUIRenderContext&)) { beforeTooltip = painter; }
 void setDeferTooltip(bool (*wants)()) { deferTooltip = wants; }
 void dropDeferredTooltip() { heldTooltipsDropped = true; }

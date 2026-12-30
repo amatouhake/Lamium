@@ -115,6 +115,16 @@ inline std::string gridLines(int glyphs) {
     for (int row = 0; row < gridRows; ++row) lines += glyphLine(glyphs);
     return lines;
 }
+// The tooltip's box once its text is replaced by a longer one (L-516), from the box the game made for its own:
+// what the box has around its text stays, and a box that would now pass the screen's right or lower edge is moved
+// back by dx, dy (never past the left or upper one).
+struct Resized { float w = 0, h = 0, dx = 0, dy = 0; };
+inline Resized resized(float x, float y, float w, float h, float oldTextW, float newTextW, int addedLines, float screenW, float screenH) {
+    Resized out{w + newTextW - oldTextW, h + lineHeight * static_cast<float>(addedLines)};
+    auto back = [](float at, float size, float screen) { return std::max(std::min(0.f, screen - (at + size)), std::min(0.f, -at)); };
+    out.dx = back(x, out.w, screenW), out.dy = back(y, out.h, screenH);
+    return out;
+}
 // The first `gridRows` lines in a row below the first made of glyphs alone,
 // as many in each.
 inline std::optional<GlyphRun> findGridBlock(std::string_view text) {

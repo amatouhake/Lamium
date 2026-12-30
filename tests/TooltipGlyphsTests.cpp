@@ -30,6 +30,12 @@ void tooltipGlyphsTests() {
     check(block && block->line == 2 && block->count == 41, "the grid's block starts under the game's lines");
     check(!findGridBlock("Bread" + glyphLine(3)), "a food line is not a grid");
     check(!findGridBlock("Box" + glyphLine(41) + glyphLine(41) + glyphLine(40) + gridLines(0)), "rows of other widths are not a grid");
+    auto const room = resized(100, 50, 59, 18, 50, 80, 2, 400, 300);
+    check(room.w == 89 && room.h == 38 && room.dx == 0 && room.dy == 0, "a longer text keeps the box's margins and its place");
+    auto const edge = resized(340, 280, 59, 18, 50, 80, 2, 400, 300);
+    check(edge.dx == -29 && edge.dy == -18, "a box grown past the screen's edges is moved back onto it");
+    auto const wide = resized(10, 5, 59, 18, 50, 500, 40, 400, 300);
+    check(wide.dx == -10 && wide.dy == -5, "a box larger than the screen starts at its edge");
     check(withoutGridBlock("Shulker Box" + grid + "\n§8minecraft:shulker_box") == "Shulker Box\n§8minecraft:shulker_box"
               && withoutGridBlock("Box" + grid) == "Box" && withoutGridBlock("Bread\nx") == "Bread\nx",
           "a tooltip Lamium writes itself leaves the grid's room out");

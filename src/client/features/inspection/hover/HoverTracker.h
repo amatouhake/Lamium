@@ -47,6 +47,11 @@ public:
     /// being rendered).
     [[nodiscard]] ItemStackBase const* resolveItem(ScreenController const& controller) const;
 
+    /// The item in the tracked slot, for a caller inside the screen's own
+    /// drawing: a controller is forgotten when it leaves, so the tracked one
+    /// is alive there.
+    [[nodiscard]] ItemStackBase const* currentItem() const;
+
 private:
     std::optional<HoveredSlot> mCurrent;
     bool                       mInstalled{false};

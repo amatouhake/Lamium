@@ -158,5 +158,9 @@ ItemStackBase const* HoverTracker::resolveItem(ScreenController const& controlle
     return &mCurrent->controller->_getVisualItemStack(mCurrent->collectionName, mCurrent->collectionIndex);
 }
 
+ItemStackBase const* HoverTracker::currentItem() const {
+    return mCurrent ? resolveItem(*static_cast<ScreenController const*>(mCurrent->controller)) : nullptr;
+}
+
 } // namespace lamium::inspection::hover
 

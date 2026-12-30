@@ -275,7 +275,7 @@ void narrow(LocalPlayer& player, Bench const& bench) {
             // An item whose text the game cannot build is searched without it, not asked again every frame.
             try {
                 if (auto const* stack = schematic::items::iconStack(schematic::items::shown(names[tooltipTexts.size()]).icon))
-                    for (auto const& line : hoverLines(stack->getFormattedHovertext(player.getLevel(), false).mUnredactedString, 24))
+                    for (auto const& line : hoverLines(inspection::hoverText(*stack, player.getLevel()), 24))
                         if (!line.blanks) text += line.text + "\n";
             } catch (...) {
                 static int told = 0;
@@ -1382,7 +1382,7 @@ void drawTip(Frame& f) {
             details.clear(), detailsName = {};
             try {
                 if (auto const* stack = schematic::items::iconStack(schematic::items::shown(tipItem).icon)) {
-                    std::string const text = stack->getFormattedHovertext(player->getLevel(), false).mUnredactedString;
+                    std::string const text = inspection::hoverText(*stack, player->getLevel());
                     details = hoverLines(text), detailsName = hoverName(text);
                 }
             } catch (...) { details.clear(), detailsName = {}; }

@@ -1,7 +1,11 @@
 #pragma once
+#include <string>
 class ItemStackBase;
+class Level;
 class MinecraftUIRenderContext;
 namespace lamium::inspection {
+// An item's hover text with Lamium's lines, for a tip Lamium draws itself.
+std::string hoverText(ItemStackBase const&, Level&);
 bool start();
 void stop();
 // Called right before the game draws an item tooltip, inside the screen's

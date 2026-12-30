@@ -144,7 +144,7 @@ long as the button is).
   Lamium does not resize or move the tooltip. The hook body is wrapped in
   `try`/`catch (...)`: on a failure the text is returned with whatever was
   appended so far.
-- `LockedTrades.cpp` calls `getFormattedHovertext` itself for a hovered
+- `LockedTrades.cpp` asks `inspection::hoverText` itself for a hovered
   locked trade, so the hook also runs from there, once per item hovered: the
   text is remembered until the pointer moves to another item, a new offer
   arrives or the settings change.

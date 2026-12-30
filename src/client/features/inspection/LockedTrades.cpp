@@ -1,4 +1,5 @@
 #include "features/inspection/LockedTrades.h"
+#include "features/inspection/Inspection.h"
 #include "app/Runtime.h"
 #include "features/inspection/LockedTradeIndex.h"
 #include "ll/api/event/EventBus.h"
@@ -214,7 +215,7 @@ void onRender(ll::event::AfterUIRenderEvent& event) {
     }
     auto* player = event.uiRenderContext().mClient.getLocalPlayer();
     if (!stack || !player) return;
-    auto text = stack->getFormattedHovertext(player->getLevel(), false).mUnredactedString;
+    auto text = inspection::hoverText(*stack, player->getLevel());
     {
         std::lock_guard lock{offerMutex};
         if (generation == offerGeneration) lastTip = {hit->tier, hit->row, hit->slot, generation, settings, text};
