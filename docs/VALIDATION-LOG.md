@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Swift mining breaks slow blocks on a server; tooltip width (2026-12-31)
+
+L-518, L-516, build `25e89853` of main with `mining_timing_trace` (DLL SHA-256
+`29b5c40914de8cac015d6459e82f5d77327b02bdd75b388e6781be74c608ae4b`), 1.26.60.05 Dev, the
+maintainer:
+
+- OK: on the same server with Haste II and Swift mining on, slow blocks break. The log: the second of
+  three ender chests came back once and broke on the next round, the third broke at once.
+- OK: quick blocks as fast as before there (netherrack, which breaks without the cooldown). Not seen:
+  blocks of a length in between on that server.
+- OK: the tooltip's frame fits its text in `zh_CN`, `zh_TW`, Japanese and English.
+
 ## Swift mining on a server traced; tooltip width in Chinese (2026-12-31)
 
 L-518, L-516, build `44769c8d` of main with `mining_timing_trace` (DLL SHA-256
