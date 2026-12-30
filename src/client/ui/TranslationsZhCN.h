@@ -2181,7 +2181,7 @@ inline constexpr auto simplifiedChinese = std::to_array<Text>({
     {"help.inspection.bundlePreviews", "在收纳袋的提示框中显示其内容，代替游戏自己的显示。"},
     {"help.inspection.emptyPreviews", "空的潜影盒或收纳袋也显示其空格子。"},
     {"help.inspection.shulkerSlotItem", "潜影盒中只有一种物品时，在盒子所在槽位的右下角显示该物品的小图标。显示于快捷栏、游戏的背包和容器界面，以及背包 HUD。"},
-    {"help.inspection.shulkerFullness", "在潜影盒所在槽位上用条形显示盒内已占用多少格。没有条形表示空盒。装得越多，颜色从红变到黄绿；只有没有空格时才是绿色并填满整条。显示于快捷栏、游戏的背包和容器界面，以及背包 HUD。"},
+    {"help.inspection.shulkerFullness", "在潜影盒所在槽位上用条形显示盒内已占用多少格。没有条形表示空盒。装得越多，颜色从红变到黄绿；只有每一格都堆叠到上限时才是绿色并填满整条。显示于快捷栏、游戏的背包和容器界面，以及背包 HUD。"},
     {"help.inspection.durability", "在物品提示框中显示剩余耐久度。"},
     {"help.inspection.workPenalty", "在物品提示框中显示铁砧的累积惩罚：该物品每次使用铁砧时额外增加的等级，以及它经过铁砧的次数。从未经过铁砧的物品不显示。"},
     {"help.itemDetails", "Lamium 添加到物品提示框中的行，每种各有开关。关闭后显示游戏原本的提示框，下方开关的设置会保留。"},

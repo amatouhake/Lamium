@@ -2181,7 +2181,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"help.inspection.bundlePreviews", "在組合包的提示框中顯示它的內容，取代遊戲自己的顯示。"},
     {"help.inspection.emptyPreviews", "空的界伏蚌盒或組合包也顯示空格。"},
     {"help.inspection.shulkerSlotItem", "界伏蚌盒裡只有一種物品時，在盒子所在格子的右下角顯示該物品的小圖示。顯示於快捷欄、遊戲的物品欄和容器介面，以及物品欄 HUD。"},
-    {"help.inspection.shulkerFullness", "在界伏蚌盒所在格子上用長條顯示盒內已使用多少格。沒有長條表示空盒。裝得越多，顏色從紅變到黃綠；只有沒有空格時才是綠色並填滿整條。顯示於快捷欄、遊戲的物品欄和容器介面，以及物品欄 HUD。"},
+    {"help.inspection.shulkerFullness", "在界伏蚌盒所在格子上用長條顯示盒內已使用多少格。沒有長條表示空盒。裝得越多，顏色從紅變到黃綠；只有每一格都堆疊到上限時才是綠色並填滿整條。顯示於快捷欄、遊戲的物品欄和容器介面，以及物品欄 HUD。"},
     {"help.inspection.durability", "在物品提示中顯示剩餘耐久度。"},
     {"help.inspection.workPenalty", "在物品提示中顯示鐵砧的累積懲罰：該物品每次使用鐵砧時額外增加的等級，以及它經過鐵砧的次數。從未經過鐵砧的物品不顯示。"},
     {"help.itemDetails", "Lamium 加到物品提示中的行，每種各有開關。關閉後顯示遊戲原本的提示，下方開關的設定會保留。"},

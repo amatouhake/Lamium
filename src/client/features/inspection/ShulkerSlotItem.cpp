@@ -42,6 +42,8 @@ namespace {
 // put, so a stack handed out stays valid while more are added; past the limit a new kind shows nothing.
 std::unordered_map<std::string, ItemStack> kinds;
 constexpr size_t kindLimit = 1024;
+// How many of an item stack, by id and data value: asked of a decoded stack once, for a box with every slot in use.
+std::unordered_map<std::string, int> stackLimits;
 // A box holds 27 stacks; a longer list is not a box's.
 constexpr size_t storedLimit = 64;
 // A slot that draws a shulker box, by the collection and index its control belongs to: the item the renderer
@@ -128,6 +130,19 @@ ItemStack const* realStack(ScreenView& screen, MinecraftUIRenderContext& context
     if (!player) return nullptr;
     return &player->getInventory().getItem(slot.index);
 }
+int stackLimit(Stored const& one, CompoundTag const& entry) {
+    std::string key{one.name};
+    key += '#';
+    key += std::to_string(one.damage);
+    if (auto found = stackLimits.find(key); found != stackLimits.end()) return found->second;
+    if (stackLimits.size() >= kindLimit) return 0;
+    int most = 0;
+    try {
+        auto const stack = ItemStack::fromTag(entry);
+        if (!stack.isNull()) most = static_cast<int>(stack.getMaxStackSize());
+    } catch (...) { most = 0; }
+    return stackLimits.emplace(std::move(key), most).first->second;
+}
 }
 // After the game's own drawing, so the slot stays as vanilla draws it; the game draws a box in one pass.
 LL_TYPE_INSTANCE_HOOK(ShulkerSlotCorner, ll::memory::HookPriority::Normal, InventoryItemRenderer,
@@ -148,20 +163,29 @@ Contents contentsOf(ItemStackBase const& box) {
     if (list.empty() || list.size() > storedLimit) return {};
     std::array<Stored, storedLimit> stored{};
     size_t count = 0;
+    std::array<CompoundTag const*, storedLimit> tagsOf{};
     CompoundTag const* first = nullptr;
     for (auto const& entryPointer : list) {
         if (!entryPointer || entryPointer->getId() != Tag::Type::Compound) return {};
         auto const& entry = entryPointer->as<CompoundTag>();
+        tagsOf[count] = &entry;
         Stored& one = stored[count++];
         if (auto name = entry.mTags.find("Name"); name != entry.mTags.end() && name->second.is_string())
             one.name = static_cast<std::string const&>(name->second.get<StringTag>());
         if (auto damage = entry.mTags.find("Damage"); damage != entry.mTags.end() && damage->second.is_number_integer())
             one.damage = static_cast<int>(damage->second);
+        if (auto amount = entry.mTags.find("Count"); amount != entry.mTags.end() && amount->second.is_number_integer())
+            one.count = static_cast<int>(amount->second);
         if (!first) first = &entry;
     }
     std::span<Stored const> const entries{stored.data(), count};
     int const used = usedSlots(entries);
-    if (!first || !oneKind(entries)) return {nullptr, used};
+    bool full = false;
+    if (used >= boxSlots && Runtime::instance().snapshot()->inspection.shulkerFullness) {
+        for (size_t i = 0; i < count; ++i) stored[i].most = stackLimit(stored[i], *tagsOf[i]);
+        full = boxFull(entries);
+    }
+    if (!first || !oneKind(entries)) return {nullptr, used, full};
     // The decoded stack draws with its own data too (a dyed tunic's color, a banner's patterns), so the kept stack is
     // keyed by that as well; which box shows is still decided by id and data value alone.
     std::string key{stored[0].name};
@@ -173,7 +197,7 @@ Contents contentsOf(ItemStackBase const& box) {
     }
     auto found = kinds.find(key);
     if (found == kinds.end()) {
-        if (kinds.size() >= kindLimit) return {nullptr, used};
+        if (kinds.size() >= kindLimit) return {nullptr, used, full};
         ItemStack stack;
         // fromTag resolves the name through the item registry; an unknown one gives a null stack, kept as such.
         try { stack = ItemStack::fromTag(*first); } catch (...) { stack = ItemStack{}; }
@@ -182,7 +206,7 @@ Contents contentsOf(ItemStackBase const& box) {
         stack.mWasPickedUp = false;
         found = kinds.emplace(std::move(key), std::move(stack)).first;
     }
-    return {found->second.isNull() ? nullptr : &found->second, used};
+    return {found->second.isNull() ? nullptr : &found->second, used, full};
 }
 void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> corners) {
     if (corners.empty()) return;
@@ -204,13 +228,13 @@ void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> 
     }
     render::drawItemIcons(context, icons, 17);
 }
-void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, int used) {
-    int const units = fullnessUnits(used);
+void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, Contents const& inside) {
+    int const units = fullnessUnits(inside.used, inside.full);
     if (!units) return;
     float const unit = size / 16;
     auto const back = render::durabilityBackground({0, 0, 16, 16});
     ui::fill(context, x + back.x0 * unit, y + back.y0 * unit, back.width() * unit, back.height() * unit, ui::palette::shade);
-    auto const color = render::durabilityColor(fullnessRatio(used));
+    auto const color = render::durabilityColor(fullnessRatio(inside.used, inside.full));
     ui::fill(context, x + back.x0 * unit, y + back.y0 * unit, static_cast<float>(units) * unit,
              render::kDurabilityBarForegroundHeight * unit, ui::Rgb{color.r, color.g, color.b});
 }
@@ -223,7 +247,7 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
     auto const settings = Runtime::instance().snapshot();
     bool const item = settings->inspection.shulkerSlotItem, bar = settings->inspection.shulkerFullness;
     std::vector<CornerItem> corners;
-    std::vector<std::pair<Recorded const*, int>> bars;
+    std::vector<std::pair<Recorded const*, Contents>> bars;
     corners.reserve(slots.size());
     bars.reserve(slots.size());
     for (auto const& slot : slots) {
@@ -235,14 +259,15 @@ void drawPending(ScreenView& screen, MinecraftUIRenderContext& context) {
             if (real && !real->isNull() && real->mItem.get() == slot.item) inside = contentsOf(*real);
         } catch (...) {}
         if (item && inside.only) corners.push_back({inside.only, bar ? overBar(slot.x, slot.y, slot.w, slot.h) : corner(slot.x, slot.y, slot.w, slot.h)});
-        if (bar && inside.used) bars.push_back({&slot, inside.used});
+        if (bar && inside.used) bars.push_back({&slot, inside});
     }
     drawCorners(context, corners);
-    for (auto const& [slot, used] : bars) drawFullness(context, slot->x, slot->y, std::min(slot->w, slot->h), used);
+    for (auto const& [slot, inside] : bars) drawFullness(context, slot->x, slot->y, std::min(slot->w, slot->h), inside);
 }
 void forget() {
     recorded.clear();
     kinds.clear();
+    stackLimits.clear();
     boxKinds.clear();
 }
 void start() {

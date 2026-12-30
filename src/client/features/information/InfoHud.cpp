@@ -1445,7 +1445,7 @@ std::optional<ui::hud_editor::Box> drawInventoryGrid(MinecraftUIRenderContext& c
             if (snapshot->inspection.shulkerSlotItem && inside.only)
                 corners.push_back({inside.only, bar ? inspection::slot_item::wholeOverBar(icon.x, icon.y, icon.w, icon.h)
                                                     : inspection::slot_item::wholeCorner(icon.x, icon.y, icon.w, icon.h)});
-            if (bar) inspection::slot_item::drawFullness(context, icon.x, icon.y, icon.w, inside.used);
+            if (bar) inspection::slot_item::drawFullness(context, icon.x, icon.y, icon.w, inside);
         }
         inspection::slot_item::drawCorners(context, corners);
     }

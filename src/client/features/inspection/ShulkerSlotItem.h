@@ -16,6 +16,7 @@ namespace lamium::inspection::slot_item {
 struct Contents {
     ItemStack const* only = nullptr;
     int used = 0;
+    bool full = false; // Every slot in use, every stack at its limit; asked only while the bar is on
 };
 Contents contentsOf(ItemStackBase const& box);
 // The boxes' only items at their corners, with the glint of enchanted ones.
@@ -25,7 +26,7 @@ struct CornerItem {
 };
 void drawCorners(MinecraftUIRenderContext& context, std::span<CornerItem const> corners);
 // The bar over an icon of `size` units at (x, y); nothing for an empty box.
-void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, int used);
+void drawFullness(MinecraftUIRenderContext& context, float x, float y, float size, Contents const& inside);
 // The game's slots that draw a shulker box, recorded while their screen draws, by their collection and index. Their
 // real stacks are read and the corners drawn by Inspection's last after-render listener of that screen, before a held
 // tooltip goes on top.

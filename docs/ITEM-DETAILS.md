@@ -195,9 +195,11 @@ long as the button is).
   the box's `Items` tags out of 27, not their amounts
   (`slot_item::fullnessUnits`). Its color is durability's ramp by how much is
   in it, red to lime; the ramp's green and the strip's whole width are only
-  for a full box (`fullnessRatio`). An empty box shows no bar, as an
+  for a full box: every slot in use and every stack at its limit
+  (`boxFull`; the limit is asked of the decoded stack once per kind). An empty box shows no bar, as an
   undamaged tool. While it is on, the box's only item is in the middle of
-  the icon, one unit up (`slot_item::overBar`), clear of the bar. Bundles
+  the icon, one unit up and 10 units wide instead of 8, the largest that
+  clears the bar there (`slot_item::overBar`). Bundles
   are left out.
 
 ## Known

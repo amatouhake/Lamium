@@ -12,6 +12,17 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Shulker box bar in durability's colors (2026-12-31)
+
+L-514, build `df07d95b` of main (DLL SHA-256
+`82d0131240006bac95dddef2cd1de6518bce7025757e76a7ee26ea0e362f8e9f`), 1.26.60.05 Dev, the
+maintainer:
+
+- All OK: red to lime as the box fills, green to the right end with 27 slots in use, told apart from
+  one slot free; the item in the middle clear of the bar on the hotbar, a chest's screen and the
+  Inventory HUD; with the setting off no bar and the item back in the corner. No errors in the log.
+- Asked for: not full while a stack has room left, and a larger item while the bar is on.
+
 ## Glint of a shulker box's enchanted item (2026-12-31)
 
 L-519, build `cc7d55bd` of main (DLL SHA-256
