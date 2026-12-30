@@ -155,7 +155,9 @@ from the file); never restate them here.
    confirmation are done. Agree open choices before building. Feedback
    of 2026-12-18 added L-493 fastest breaking, L-494 a shulker box's item in
    its slot corner, L-495 weapon switch for boats and minecarts (done) and a vote
-   for L-59 held placement.
+   for L-59 held placement. Discord on 2026-12-29 and 30 added L-513 the Nether's
+   surface on the maps, L-511 Impaling in Weapon switch, L-514 how full a
+   shulker box is and L-517 placement restriction from the first press.
 3. **Material plan** (Recipes and the plan) runs beside this list, at its
    own pace: L-370 the plan's look, L-362 by-products, L-368 the game's
    recipe book, L-408 enchanted book search and L-450 review questions.
@@ -203,10 +205,18 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-299](backlog/L-299.md) Screenless inventory moves can leave a slot stuck when client and server desync (Research): Parked (maintainer 2026-12-02): no recovery in code; the player's in-game recovery is in the README. No release target.
 - [L-240](backlog/L-240.md) Death layout restore sometimes restores unexpectedly or wrongly (Bug / Research): Open; waiting to see whether L-338's time limit stops the unexpected restores
+- [L-512](backlog/L-512.md) Sneak placement places two blocks when the player sneaks (Bug / Research): Open; reported on 0.12.0 and `8e2388ec` (2026-12-30), the cause not found by reading
+- [L-510](backlog/L-510.md) Tool protection's swap ends held mining (Research): Built (2026-12-30), not checked in game; a player report
+- [L-515](backlog/L-515.md) Auto elytra puts on a chestplate the player only carries (Design): Open; the maintainer chooses the rule
+- [L-516](backlog/L-516.md) "Show ID" disturbs an event server's screen (Bug / Research): Open; the report's picture is needed
 
 ## Feature work and research
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
+- [L-513](backlog/L-513.md) The Nether's surface on both maps (Design): Open; the proposal below waits for the maintainer
+- [L-511](backlog/L-511.md) Weapon switch: an Impaling trident against what is in water (Ready): Built (2026-12-30), not checked in game
+- [L-514](backlog/L-514.md) Tell how full a shulker box is from its slot (Design): Open, not started; needs a mockup
+- [L-517](backlog/L-517.md) Placement restriction from the first press, without a face to aim at (Design): Open, not started; a player request
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves
 - [L-370](backlog/L-370.md) The plan: what it is for and how it shows (Design): The agreed tabs, tables and panel are built and seen in game (2026-11-22); the held column's real count and the stores tab are open

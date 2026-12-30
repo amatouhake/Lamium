@@ -38,7 +38,9 @@ hit.
   then other hotbar slots; closest enchantments, then most durability, then
   the higher slot. The worn item takes the replacement's slot; the selection
   never changes. One kept at 1 for Mending and merely selected is left alone.
-- Mining with it waits (no progress) until the swap, then restarts breaking.
+- Mining with it waits (no progress) until the swap, then restarts breaking;
+  also where every block begins with a start (instant breaks), whose refusal
+  would end the held mining (L-510).
 - Without a replacement, mining stops with a text-only toast "Stopped: the
   tool is about to break". "Never let it break" on keeps a new press from
   mining on; off, a new press mines on and breaks it.
@@ -60,8 +62,8 @@ breaking pauses until then, the tool moves and breaking restarts.
 
 When the local player attacks a living entity (anything with the Mob type
 except armor stands), the hotbar item with the highest attack damage plus
-the vanilla Sharpness/Smite/Bane bonus against that target is selected
-before the attack runs. Boats and minecarts, with their variants (L-495),
+the vanilla Sharpness/Smite/Bane bonus against that target, and Impaling's
+while water or rain touches it (L-511), is selected before the attack runs. Boats and minecarts, with their variants (L-495),
 are chosen for the same way on attack damage alone, without the enchantment
 bonus; they are told by their boat or minecart type family, add-ons' too,
 else by the game's vehicle types; other entities (armor stands, paintings, item frames, end crystals)
