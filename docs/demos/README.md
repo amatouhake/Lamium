@@ -9,7 +9,8 @@ Text in the demos is Japanese because they were reviewed in Japanese.
 
 | Demo | Status | Notes |
 |---|---|---|
-| [region-look.html](region-look.html) | Decided (2026-12-31): the next cell's frame with lines; built | L-520: the region a block restriction shows while pressed, quieter |
+| [region-look-again.html](region-look-again.html) | Proposed (2026-12-31) | L-520, after the built one was seen in game: an outline that stays where the press began, words only, or marks only when aimed outside; by shape, height, progress and aim |
+| [region-look.html](region-look.html) | Decided (2026-12-31): the next cell's frame with lines; built, then to be thought over again | L-520: the region a block restriction shows while pressed, quieter |
 | [player-list-ping.html](player-list-ping.html) | Decided (2026-12-31): the steps alone, and one line under the list; built | L-521: ping for each player in the player list, and a line under it with ping, TPS and MSPT |
 | [shulker-fullness.html](shulker-fullness.html) | Decided (2026-12-31): the bottom bar, no bar when empty; its colors and the item's place were changed after a look in game (L-514) | L-514: how full a shulker box is, on its slot: today's corner item, a bar at the bottom shortened beside the corner item or under a lifted one, an upright bar at the left edge, marks for empty and full only; slots in use against items, an empty box, one color or another when full; the settings row. |
 | [map-sharing.html](map-sharing.html) | Decided (2026-12-29): a switch, asked once, the same look, every layer, an area alone too; built 2026-12-30 | L-508: the recorded map shared through the server side: today, the shared part looking the same or fainter; turning sharing on and off; sharing one area; colors against blocks with two resource packs. |

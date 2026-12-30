@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>破壊・設置制限の範囲の見せ方（再検討）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>破壊・設置制限の範囲の見せ方、再検討（L-520）</h1>
+    <p class="lk-lede">今の枠と線は、押している間に次のブロックがすぐ置かれるのでちらつき、高さも分かりません。3 つの方向を同じ場面で比べます。灰色が置いたブロック、右奥が元からある柱です。景色は略図で、ゲームの絵ではありません。「今」の線の長さ、太さ、濃さは今のコードと同じです。</p>
+    <p class="lk-meta">L-520 · 2026-12-31 · 提案</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ul>
+      <li>どの案にするか。案 2 と案 3 は一緒にもできます（普段は文字だけ、外れたら枠）。</li>
+      <li>案 1 なら、枠を押している間ずっと出すか、今と同じく 1.2 秒ほどで消すか。</li>
+      <li>案 1 なら、枠の外まで進んだとき、その場所に枠を出し直すか。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const W = 300, H = 180, PX = 3;
+const state = { shape: 'Layer', height: 1, later: false, out: false };
+const color = (name, a = 1) => Lamium.color(name, a);
+// ---- The scene: x right, y up, z away; the ground's top is y = 1, a block is named by its low corner ----
+const EYE = [-1.9, 4.1, -1.2], FOCAL = 135; // Standing a block and a half up, to see past the first rows
+const PILLAR = [1, 2, 3].map((y) => [3, y, 8]);
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// How far a press got: its first block only, or after a while
+const WORK = {
+  Layer: { anchor: [0, 1, 4], next: [[1, 1, 4], [1, 1, 6]], later: [...range(-2, 2).flatMap((x) => [[x, 1, 4], [x, 1, 5]]), [-2, 1, 6], [-1, 1, 6], [0, 1, 6]] },
+  Wall: { anchor: [0, 1, 5], next: [[1, 1, 5], [1, 3, 5]], later: [...range(-2, 2).flatMap((x) => [[x, 1, 5], [x, 2, 5]]), [-2, 3, 5], [-1, 3, 5], [0, 3, 5]] },
+  Line: { anchor: [0, 1, 3], next: [[0, 1, 4], [0, 1, 8]], later: range(3, 7).map((z) => [0, 1, z]) },
+};
+const placed = () => (state.later ? WORK[state.shape].later : [WORK[state.shape].anchor]);
+const next = () => WORK[state.shape].next[state.later ? 1 : 0];
+// The region's rows (Layer, Line) or depth (Wall); null where it goes on without end
+function limits() {
+  const a = WORK[state.shape].anchor, h = state.height;
+  if (state.shape === 'Wall') return [null, null, [a[2], a[2] + h + 1]];
+  return [state.shape === 'Line' ? [a[0], a[0] + 1] : null, [a[1], a[1] + h + 1], null];
+}
+const nearest = (cell) => limits().map((l, k) => (l ? Math.min(l[1] - 1, Math.max(l[0], cell[k])) : cell[k]));
+// ---- Camera, turned to what is aimed at ----
+let camera;
+function aimAt(point) {
+  const d = point.map((v, k) => v - EYE[k]), yaw = Math.atan2(d[0], d[2]), pitch = Math.atan2(-d[1], Math.hypot(d[0], d[2]));
+  camera = { cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch) };
+}
+function project(p) {
+  const [dx, dy, dz] = p.map((v, k) => v - EYE[k]), { cy, sy, cp, sp } = camera;
+  const x = dx * cy - dz * sy, f = dx * sy + dz * cy, depth = f * cp - dy * sp, up = dy * cp + f * sp;
+  return depth > .08 ? [W / 2 + x / depth * FOCAL, H / 2 - up / depth * FOCAL] : null;
+}
+const distance = (p) => Math.hypot(...p.map((v, k) => v - EYE[k]));
+function poly(g, points, fill, stroke) {
+  const at = points.map(project);
+  if (at.some((p) => !p)) return;
+  g.beginPath(); at.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath();
+  g.fillStyle = fill; g.fill();
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = .5; g.stroke(); }
+}
+function cube(g, [x, y, z], tint) {
+  const edge = color('shade', .45), face = (points, dark) => { poly(g, points, color(tint)); poly(g, points, color('shade', dark), edge); };
+  if (EYE[0] < x) face([[x, y, z], [x, y, z + 1], [x, y + 1, z + 1], [x, y + 1, z]], .38);
+  if (EYE[0] > x + 1) face([[x + 1, y, z], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z]], .38);
+  if (EYE[2] < z) face([[x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z]], .22);
+  if (EYE[1] > y + 1) face([[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], .02);
+}
+// ---- Lines, cut into short pieces so blocks in front hide them ----
+let pieces;
+function line(a, b, name, alpha, end = alpha, width = 1.1) {
+  const n = Math.max(1, Math.ceil(Math.hypot(...a.map((v, k) => v - b[k])) / .2));
+  const at = (t) => a.map((v, k) => v + (b[k] - v) * t);
+  for (let i = 0; i < n; i++) pieces.push({ a: at(i / n), b: at((i + 1) / n), style: color(name, alpha + (end - alpha) * (i + .5) / n), width });
+}
+// The edges of a box; `open` leaves out the edges at an axis's far end and fades the ones along it
+function box(low, high, name, alpha, open = -1) {
+  for (let k = 0; k < 3; k++) {
+    const [i, j] = [(k + 1) % 3, (k + 2) % 3];
+    for (const u of [0, 1]) for (const v of [0, 1]) {
+      if ((i === open && u) || (j === open && v)) continue;
+      const a = [], b = [];
+      a[k] = low[k]; b[k] = high[k]; a[i] = b[i] = u ? high[i] : low[i]; a[j] = b[j] = v ? high[j] : low[j];
+      line(a, b, name, alpha, k === open ? 0 : alpha);
+    }
+  }
+}
+// ---- Today (RegionMark.h): the next cell framed, lines three blocks along the ways the region goes on ----
+function today() {
+  const cell = state.out ? nearest(PILLAR[2]) : next();
+  if (!state.out) box(cell, cell.map((v) => v + 1), 'white', .95);
+  const along = 2, normal = state.shape === 'Wall' ? along : 1, plane = cell[normal] + (EYE[normal] > cell[normal] + .5 ? 1 : 0);
+  for (let way = 0; way < 3; way++) {
+    if (way === normal || (state.shape === 'Line' && way !== along)) continue;
+    for (const s of [-1, 1]) {
+      const a = cell.map((v) => v + .5); a[normal] = plane;
+      const b = [...a]; a[way] += s * .5; b[way] += s * 3.5;
+      line(a, b, 'white', .85, 0);
+    }
+  }
+}
+// ---- Proposal 1 and 3: the region's outline around a block, as thick as its rows; an end that is only cut off here fades ----
+function outline(around, name, alpha, reach) {
+  const l = limits(), low = [], high = [];
+  for (let k = 0; k < 3; k++) { low[k] = l[k] ? l[k][0] : around[k] - reach; high[k] = l[k] ? l[k][1] : around[k] + reach + 1; }
+  if (state.shape === 'Wall') { low[1] = 1; high[1] = Math.max(1 + reach + 1, high[1]); }
+  if (state.shape === 'Line') { low[2] = around[2] - (name === 'white' ? 0 : reach); high[2] = around[2] + reach + 4; }
+  box(low, high, name, alpha, { Layer: -1, Wall: 1, Line: 2 }[state.shape]);
+}
+const LOOKS = {
+  today,
+  frame: () => outline(WORK[state.shape].anchor, 'white', .85, 2),
+  words: () => {},
+  outside: () => {
+    if (!state.out) return;
+    outline(nearest(PILLAR[2]), 'warning', .9, 1);
+    box(PILLAR[2], PILLAR[2].map((v) => v + 1), 'dangerEdge', 1);
+  },
+};
+function words(p) {
+  const shape = Lamium.t({ Layer: 'mode.layer', Wall: 'mode.wall', Line: 'mode.line' }[state.shape]);
+  const height = state.shape === 'Wall'
+    ? (state.height ? Lamium.pick([`${state.height} farther`, `奥へ ${state.height}`, `向远 ${state.height}`, `向遠 ${state.height}`]) : Lamium.t('restrictionDepth.zero'))
+    : (state.height ? Lamium.pick([`${state.height} up`, `上へ ${state.height} 段`, `向上 ${state.height} 层`, `向上 ${state.height} 層`]) : Lamium.t('restrictionHeight.zero'));
+  const text = `${shape} · ${height}`, w = Lamium.textWidth(text);
+  Lamium.fill(p, W / 2 - w / 2 - 4, H / 2 + 12, w + 8, 13, 'panel', .5);
+  Lamium.label(p, W / 2 - w / 2, H / 2 + 15, w + 4, text);
+}
+function scene(p, look) {
+  const holder = Lamium.box(p, 0, 0, W, H), c = document.createElement('canvas');
+  c.width = W * PX; c.height = H * PX; c.style.cssText = 'width:100%;height:100%;display:block';
+  holder.append(c);
+  const g = c.getContext('2d'); g.scale(PX, PX);
+  aimAt((state.out ? PILLAR[2] : next()).map((v) => v + .5));
+  g.fillStyle = color('info', .55); g.fillRect(0, 0, W, H);
+  for (let z = 60; z >= -3; z--) for (let x = -40; x <= 60; x++) {
+    poly(g, [[x, 1, z], [x + 1, 1, z], [x + 1, 1, z + 1], [x, 1, z + 1]], color('accentDeep', (x + z) & 1 ? 1 : .88));
+  }
+  pieces = [];
+  LOOKS[look]();
+  const blocks = [...placed().map((cell) => ({ cell, tint: 'dim' })), ...PILLAR.map((cell) => ({ cell, tint: 'faint' }))];
+  const things = [
+    ...blocks.map((b) => ({ far: distance(b.cell.map((v) => v + .5)), draw: () => cube(g, b.cell, b.tint) })),
+    ...pieces.map((s) => ({ far: distance(s.a.map((v, k) => (v + s.b[k]) / 2)) - .4, draw: () => {
+      const a = project(s.a), b = project(s.b);
+      if (!a || !b) return;
+      g.strokeStyle = s.style; g.lineWidth = s.width; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+    } })),
+  ];
+  things.sort((a, b) => b.far - a.far).forEach((t) => t.draw());
+  g.fillStyle = color('white', .9); g.fillRect(W / 2 - 4, H / 2 - .5, 9, 1); g.fillRect(W / 2, H / 2 - 4.5, 1, 9);
+  if (look === 'words') words(p);
+}
+const CASES = [
+  { kind: 'today', look: 'today', title: '次に置く場所の枠と、続く向きの線', note: '置くたびに枠と線が次の場所へ動くので、続けて置くとちらつきます。高さを足しても見た目は変わりません。' },
+  { kind: 'proposal', look: 'frame', title: '案 1: 動かない外枠', note: '最初のブロックを囲む枠を出し、離すまで動かしません。高さや奥行きの分だけ枠が厚くなります。範囲そのものは枠の先にも続きます（直線の奥と壁の上は薄く消えます）。置いたブロックに隠れた辺は見えなくなり、遠くまで進むと枠から離れます。' },
+  { kind: 'proposal', look: 'words', title: '案 2: 文字だけ', note: '世界には何も描かず、押している間だけ照準の下に形と高さを出します。右上の Status に出ている内容と同じで、見る場所が近くなります。どの段が基準かは見えません。' },
+  { kind: 'proposal', look: 'outside', title: '案 3: 外れたときだけ', note: '範囲の中では何も出しません。範囲の外のブロックを狙うと、そのブロックを赤、近くの範囲の端を黄色で示します。設置は外を狙っても範囲の中の近い場所に置かれるので、主に破壊で役立ちます。' },
+];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  const pick = (name, options, key) => Lamium.page.choice(c, name, options, state[key], (v) => { state[key] = v; draw(); });
+  pick('範囲の形', [['Layer', Lamium.t('mode.layer')], ['Wall', Lamium.t('mode.wall')], ['Line', Lamium.t('mode.line')]], 'shape');
+  pick('高さ（壁は奥行き）', [[0, '基準だけ'], [1, '+1'], [2, '+2']], 'height');
+  pick('進み具合', [[false, '押した直後'], [true, 'しばらく置いた後']], 'later');
+  pick('狙っている所', [[false, '範囲の中'], [true, '範囲の外（柱）']], 'out');
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('view'), CASES.map(({ kind, look, title, note }) =>
+    ({ kind, title, note, width: W, height: H, draw: (stage) => scene(stage, look) })));
+}
+Lamium.setLang('ja_JP');
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
