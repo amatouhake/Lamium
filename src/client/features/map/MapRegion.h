@@ -282,7 +282,7 @@ inline constexpr bool caveHeightAllowed(int dimension, int y) {
     return dimension == 0 ? y >= -64 && y <= 319 : dimension == 1 && y >= 0 && y <= 127;
 }
 inline constexpr bool layerAllowed(MapLayer layer) {
-    if (!layer.cave) return layer.dimension != 1;
+    if (!layer.cave) return true;
     if (layer.dimension >= 3) return layer.band >= customMinY / 16 && layer.band <= customMaxY / 16;
     return layer.dimension == 0 ? layer.band >= -4 && layer.band < 20
         : layer.dimension == 1 && layer.band >= 0 && layer.band < 8;
@@ -299,6 +299,7 @@ inline std::string layerFolder(MapLayer layer) {
         return "dimension" + std::to_string(layer.dimension) + "/y" + std::to_string(layer.band * bandHeight);
     }
     if (layer.dimension == 0) return "overworld";
+    if (layer.dimension == 1) return "nether"; // On the bedrock roof (L-513).
     if (layer.dimension == 2) return "end";
     return "dimension" + std::to_string(layer.dimension);
 }
@@ -334,6 +335,7 @@ inline std::optional<RegionKey> regionOfFileName(std::string_view name) {
 // `folder` relative to the world's map folder, with '/' separators.
 inline std::optional<MapLayer> layerOfFolder(std::string_view folder) {
     if (folder == "overworld") return surfaceLayer(0);
+    if (folder == "nether") return surfaceLayer(1);
     if (folder == "end") return surfaceLayer(2);
     if (folder.starts_with("overworld/y")) {
         auto y = detail::parseInt(folder.substr(11));

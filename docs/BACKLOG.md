@@ -211,7 +211,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 ## Feature work and research
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
-- [L-513](backlog/L-513.md) The Nether's surface on both maps (Design): Open; the proposal below waits for the maintainer
+- [L-513](backlog/L-513.md) The Nether's surface on both maps (Design): Built (2026-12-31), not checked in game
 - [L-514](backlog/L-514.md) Tell how full a shulker box is from its slot (Design): Open, not started; needs a mockup
 - [L-517](backlog/L-517.md) Placement restriction from the first press, without a face to aim at (Design): Open, not started; a player request
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started

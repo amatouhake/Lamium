@@ -312,21 +312,22 @@ int heightMin(int dimension) { return dimensions::custom(dimension) ? dimensions
 int heightMax(int dimension) { return dimensions::custom(dimension) ? dimensions::info(dimension).maxY : dimensions::heightMax(dimension); }
 int clampHeight(int dimension, int y) { return std::clamp(y, heightMin(dimension), heightMax(dimension)); }
 bool playerCave(PlayerSpot const& spot) {
-    if (spot.dimension == 1) return true;
     if (spot.dimension == 2) return false; // A custom dimension is read as the Overworld is (L-445).
     // The minimap's decision when it is about this reference (L-434).
     if (state.cameraReference || !map::automaticViewAtCamera()) return map::automaticView() == ViewMode::Cave;
     return state.client && map::bodyCave(*state.client);
 }
-// How the map opens on the player: the Nether has only cave bands, the
-// Overworld follows the Cave view row (L-434).
-bool opensCave(PlayerSpot const& spot) {
-    if (spot.dimension == 1 || spot.dimension == 2) return playerCave(spot);
+// How the map opens: as the minimap's view of that dimension, the Cave view row's or
+// in the Nether the Nether view's (L-434, L-513). `automatic`: what Automatic means there.
+bool opensCave(int dimension, bool automatic) {
+    if (dimension == 2) return false;
     // Read now, not kept from the last render: the map opens before its first
     // draw, so a kept value lagged one opening behind a changed row.
     auto settings = Runtime::instance().snapshot();
-    return map::opensInCave(settings ? settings->map.caveView : 0, playerCave(spot));
+    auto const force = settings ? map::resolveForce(settings->map.caveView, settings->map.netherView, dimension == 1) : map::ViewForce::Auto;
+    return map::opensInCave(force, automatic);
 }
+bool opensCave(PlayerSpot const& spot) { return opensCave(spot.dimension, playerCave(spot)); }
 bool canMatchHeight() {
     auto spot = sourceSpot();
     return spot && state.cave && spot->dimension == state.dimension && playerCave(*spot);
@@ -347,8 +348,7 @@ void syncFollowing() {
     state.following = reference && *reference == state.height && canMatchHeight();
 }
 MapLayer shownLayer() {
-    if (state.dimension == 1) return caveLayer(1, state.height);
-    if ((state.dimension == 0 || dimensions::custom(state.dimension)) && state.cave) return caveLayer(state.dimension, state.height);
+    if (state.dimension != 2 && state.cave) return caveLayer(state.dimension, state.height);
     return surfaceLayer(state.dimension);
 }
 std::optional<int> focusHeight() {
@@ -423,7 +423,7 @@ void showDimension(int dimension) {
                                   : clampHeight(dimension, blockFloor(spot->y));
         state.following = state.cave;
     } else {
-        state.cave = dimension == 1;
+        state.cave = dimension == 1 && opensCave(1, true); // Seen from elsewhere: the caves, as from below the roof.
         state.height = clampHeight(dimension, state.height);
         state.following = false;
     }
@@ -931,7 +931,7 @@ struct MenuCoordinates {
 };
 // The place a menu's Teleport and Copy coordinates mean. A footprint has no
 // saved point of its own: its middle X/Z, at the recorded surface outside
-// the Nether (whose map is its cave bands). With no recorded floor (unknown,
+// the Nether, there on the map shown (its caves or its surface). With no recorded floor (unknown,
 // a wall or a drop) the fallback is the player's height.
 std::optional<MenuCoordinates> menuCoordinates(Menu const& menu, WaypointSet const& set) {
     if (menu.kind == MenuKind::Ground) return {{menu.worldX, menu.worldY, menu.worldZ, menu.known}};
@@ -2317,7 +2317,7 @@ void drawCavePanel(MinecraftUIRenderContext& context, glm::vec2 size) {
     float h = state.cave ? 96 : 52;
     Rect const panel = world_layout::popupPanel(state.caveButton, size.x, size.y, state.panelWidth, state.top, bottomHeight, w, h, true);
     bool const matchEnabled = state.cave && canMatchHeight() && !state.following;
-    auto const layout = world_layout::cavePanel(panel, state.cave, state.dimension == 1, state.editingHeight, matchEnabled,
+    auto const layout = world_layout::cavePanel(panel, state.cave, state.editingHeight, matchEnabled,
         ui::switchWidth, ui::switchHeight, 14, 76, 13);
     float left = panel.x, top = panel.y;
     ui::fill(context, left, top, w, h, ui::palette::panel, ui::opacity::floating);
@@ -2336,15 +2336,11 @@ void drawCavePanel(MinecraftUIRenderContext& context, glm::vec2 size) {
         ui::label(context, x, rowY + 2, 52, text, ui::palette::dim);
     };
     labelAt(y, ui::translated("worldMap.cave"));
-    if (state.dimension == 1) {
-        ui::label(context, x + 54, y + 2, w - 64, ui::translated("worldMap.alwaysCave"), ui::palette::faint);
-    } else if (layout.caveToggle) {
-        auto const& box = *layout.caveToggle;
-        ui::toggleSwitch(context, box.x, box.y, state.cave);
-        state.hits.push_back(world_layout::hit(box, Target::CaveToggle));
-        ui::label(context, x + 76, y + 2, w - 86,
-                  ui::translated(state.cave ? "worldMap.caveOn" : "worldMap.surfaceOn"), ui::palette::faint);
-    }
+    auto const& toggle = layout.caveToggle;
+    ui::toggleSwitch(context, toggle.x, toggle.y, state.cave);
+    state.hits.push_back(world_layout::hit(toggle, Target::CaveToggle));
+    ui::label(context, x + 76, y + 2, w - 86,
+              ui::translated(state.cave ? "worldMap.caveOn" : "worldMap.surfaceOn"), ui::palette::faint);
     if (state.cave) {
         y = layout.broadRowY;
         labelAt(y, ui::translated("worldMap.broadToggle"));

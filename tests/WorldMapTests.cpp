@@ -149,7 +149,8 @@ void images() {
               && kept[static_cast<size_t>(128 * 256 + 255)] == stone,
           "clearing a quarter leaves the other three");
     check(layerFolder({0, 0, false}) == "overworld" && layerFolder({1, 4, true}) == "nether/y64"
-              && layerFolder({0, -4, true}) == "overworld/y-64" && layerFolder({2, 0, false}) == "end",
+              && layerFolder({0, -4, true}) == "overworld/y-64" && layerFolder({2, 0, false}) == "end"
+              && layerFolder({1, 0, false}) == "nether",
           "each dimension, cave layer and surface layer has its folder");
     check(mapLayer(1, 70, true) == MapLayer{1, 4, true} && mapLayer(1, 0, true) == MapLayer{1, 0, true}
               && mapLayer(0, 70, true) == MapLayer{0, 4, true} && mapLayer(0, 70, false) == MapLayer{0, 0, false},
@@ -168,7 +169,7 @@ void images() {
     check(layerOfFolder("overworld") == MapLayer{0, 0, false} && layerOfFolder("nether/y64") == MapLayer{1, 4, true}
               && !layerOfFolder("nether/y-16") && !layerOfFolder("nether/y128")
               && layerOfFolder("overworld/y-64") == MapLayer{0, -4, true} && layerOfFolder("end") == MapLayer{2, 0, false}
-              && layerOfFolder("dimension5") == MapLayer{5, 0, false} && !layerOfFolder("nether/y7") && !layerOfFolder("nether")
+              && layerOfFolder("dimension5") == MapLayer{5, 0, false} && !layerOfFolder("nether/y7") && layerOfFolder("nether") == MapLayer{1, 0, false}
               && layerOfFolder("dimension5/y-32") == MapLayer{5, -2, true} && layerFolder(caveLayer(5, -20)) == "dimension5/y-32"
               && !layerOfFolder("dimension5/y7") && !layerOfFolder("dimension5/x0") && !layerOfFolder("dimension2/y0")
               && !layerOfFolder("") && !layerOfFolder("overworld/old")
@@ -181,7 +182,7 @@ void images() {
           "cave recording stays inside each dimension's build range, add-on ones within the store's bound, and never records End caves");
     check(layerOfFolder("overworld/y304") == MapLayer{0, 19, true} && !layerOfFolder("overworld/y-80")
               && !layerOfFolder("overworld/y320") && !layerOfFolder("nether/y2147483632")
-              && layerAllowed({0, -4, true}) && layerAllowed({1, 7, true})
+              && layerAllowed({0, -4, true}) && layerAllowed({1, 7, true}) && layerAllowed({1, 0, false})
               && !layerAllowed({0, 20, true}) && !layerAllowed({1, -1, true}) && !layerAllowed({2, 0, true})
               && layerAllowed({5, 0, true}) && layerAllowed({5, -128, true}) && !layerAllowed({5, 128, true}),
           "listing and store guards reject out-of-range cave bands; custom dimensions keep caves (L-445)");
@@ -834,16 +835,16 @@ void layout() {
     check(stepper.down.x == 60 && stepper.up.x == 122 && stepper.field.x == 74 && stepper.field.w == 48,
           "a stepper's end cells leave the value field between them");
 
-    auto cave = cavePanel({10, 20, 212, 96}, true, false, false, true, 18, 9, 14, 76, 13);
+    auto cave = cavePanel({10, 20, 212, 96}, true, false, true, 18, 9, 14, 76, 13);
     check(cave.titleY == 24 && cave.caveRowY == 34 && cave.broadRowY == 52 && cave.dividerY == 70 && cave.heightRowY == 74 && cave.matchY == 92,
           "the terrain panel's rows keep their fixed spacing");
-    check(cave.caveToggle && cave.caveToggle->x == 69 && cave.caveToggle->y == 38
+    check(cave.caveToggle.x == 69 && cave.caveToggle.y == 38
               && cave.broadToggle && cave.broadToggle->y == 56 && cave.height.down.x == 69 && cave.height.up.x == 131
               && cave.matchHeight && cave.matchHeight->w == 202,
           "the terrain panel's switch, stepper and match button land in their rows");
-    auto fixed = cavePanel({10, 20, 212, 96}, true, true, true, false, 18, 9, 14, 76, 13);
-    check(!fixed.caveToggle && fixed.height.field.w == 0 && !fixed.matchHeight,
-          "the Nether has no cave switch, an edited field takes no hit, and an unavailable match takes none");
+    auto fixed = cavePanel({10, 20, 212, 96}, true, true, false, 18, 9, 14, 76, 13);
+    check(fixed.height.field.w == 0 && !fixed.matchHeight,
+          "an edited field takes no hit, and an unavailable match takes none");
 
     Rect below = areaPlate(20, 30, 20, 80, 20, 200, 100, 0, 14, 12);
     Rect inside = areaPlate(20, 30, 40, 80, 20, 200, 100, 0, 14, 12);

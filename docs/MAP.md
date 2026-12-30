@@ -67,17 +67,15 @@ ToggleWaypoints, ToggleWorldMap, RadarFaces, ToggleMapMarks, ToggleSlimeChunks, 
   The center snaps to the texture's pixel grid along the map's axes so
   terrain and dots step together; the arrow uses the unsnapped center.
   Positions are interpolated with the frame's tick fraction.
-- Cave view: under a ceiling it switches on its own; the Cave view setting or
-  MinimapView key forces surface or cave, or returns to automatic (L-253).
-  "Nether view" (Same as others default, Automatic, Surface, Cave) replaces
-  it in the Nether (L-317). No End row. Each row has its own key, shown on
-  the row: the MinimapView key steps only the Cave view row and the
-  MinimapNetherView key (unbound) only the Nether view row, as their
-  steppers do (Same as others included), wherever the player is; each says
-  the new choice in a toast.
-  Automatic switches wait 1 s after the previous one. The minimap stays broad
-  and follows the player; its held height moves only when the player is more
-  than 3 blocks away; the roof check uses most of the 3x3 columns around.
+- Cave view: under a ceiling it switches on its own; the Cave view setting or MinimapView key forces surface
+  or cave, or returns to automatic (L-253). "Nether view" (Same as others default, Automatic, Surface, Cave)
+  replaces it in the Nether (L-317). In the Nether Automatic goes by height: caves below Y128, the surface on
+  the bedrock roof, in a house there too, as the Nether has no sky light to tell by (L-513). No End row. Each
+  row has its own key, shown on the row: the MinimapView key steps only the Cave view row and the
+  MinimapNetherView key (unbound) only the Nether view row, as their steppers do (Same as others included),
+  wherever the player is; each says the new choice in a toast. Automatic switches wait 1 s after the previous
+  one. The minimap stays broad and follows the player; its held height moves only when the player is more than
+  3 blocks away; the roof check uses most of the 3x3 columns around.
 - HUD element, default top right; its HUD scale alone sizes it: at 100 % the
   side is 4/15 of the screen height, 288 px at 1080p (L-457; older files convert once, `fromSmallerSide`, text that followed the scale taking the nearer choice). Its text
   (compass letters with their margin, lines below, player names) keeps the
@@ -263,11 +261,10 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
   remain open; nothing claims a shown floor is walkably reachable.
 - Three reads only: floor, wall, no-floor (deep drops and unknown terrain
   share the dark no-floor). Only received or recorded terrain, bounded work.
-- Explored Overworld caves persist in 16-block bands (`overworld/y<Y>`)
-  beside the surface map; the Nether keeps its bands; the End has none.
-  Stacked spaces within a band are not distinguished. Cave recording is
-  limited to Overworld -64..319 and Nether 0..127; out-of-range folders are
-  ignored and never written.
+- Explored Overworld caves persist in 16-block bands (`overworld/y<Y>`) beside the surface map; the Nether has
+  its bands (`nether/y<Y>`) and the surface of its roof (`nether`, L-513); the End has no caves. Stacked
+  spaces within a band are not distinguished. Cave recording is limited to Overworld -64..319 and Nether
+  0..127; out-of-range folders are ignored and never written.
 - The cave read goes 128 blocks below and stops at the first floor (the
   Nether roof at Y110-127 still shows the lava sea), gently depth-dimmed.
   Layer view dims floors more than 8 blocks from the selected height to a
@@ -285,15 +282,18 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
 - Reference: the FreeCamera eye while it owns the view (`freeCameraPose`),
   else the body, named in the panel (`カメラ` / `本体`). "Center on me" goes
   to the body; the camera arrow is display-only; reopening returns to it.
-- Overworld: opens in the minimap's Cave view choice, Automatic as the
-  minimap decides it (L-434; the panel toggle lasts one opening). Caves start
-  layered, the Nether (cave bands only) broad; no switching while open.
+- Opens in the minimap's Cave view choice, in the Nether the Nether view's,
+  Automatic as the minimap decides it (L-434, L-513; the panel toggle lasts
+  one opening). The Nether seen from another dimension opens in its caves
+  unless Surface is chosen. Caves start layered, the Nether's broad; no
+  switching while open.
 
 ### Recording and storage
 
 - Recording runs while the World map feature is on, minimap shown or not. It follows the camera's X/Y/Z while
   FreeCamera owns the view, else the player; center, cave decision and stable band use that reference (L-241).
-  Surface and cave take turns. Range: the client's view distance, at least 384 blocks wide, at most the game's
+  Surface and cave take turns. The Nether's surface is recorded only on the roof or with Surface chosen: from below it is
+  nearly all bedrock (L-513). Range: the client's view distance, at least 384 blocks wide, at most the game's
   reported maximum (capped at 96 chunks), as the disc the client loads. Budgets: 1.5 ms a frame display, 1 ms
   recording.
 - Scan grid (L-210): each path (display surface, display caves, recording) keeps the state of every chunk in
@@ -307,7 +307,7 @@ Decided by the maintainer 2026-10-19 (L-228); the controls are mockup D
 - Unloaded chunks are filled from saved regions; incomplete chunks keep saved colors; missing sections are
   requested (L-104). Saved columns keep their block and multiplier (tint, cave brightness) and show in the look of the packs in use;
   without a block, or one the game lacks, in the saved color. Places saved before get their blocks when loaded again (L-509).
-- Storage per dimension (`overworld`, `nether/y<N>`, `end`, `overworld/y<Y>`, `dimension<N>[/y<Y>]` with add-on
+- Storage per dimension (`overworld`, `nether`, `nether/y<N>`, `end`, `overworld/y<Y>`, `dimension<N>[/y<Y>]` with add-on
   names and heights in `dimensions.json`): a local world's `lamium/map/` and `lamium/waypoints.json`; others
   under a key in Lamium's config folder (`map/<key>/`, `waypoints/<key>.json`, ...): a server's address (L-343),
   a Realm's id (`realm_<id>`, L-358), a friend's world's level id (`world_<hex>`), with a data set per world

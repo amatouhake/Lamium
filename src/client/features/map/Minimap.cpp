@@ -917,10 +917,10 @@ bool bodyCave(IClientInstance& client) {
     auto* player = client.getLocalPlayer();
     if (!player) return false;
     int dimension = static_cast<int>(player->getDimensionId());
-    if (dimension == 1) return true;
     if (dimension == 2) return false; // A custom dimension is read as the Overworld is (L-445).
     auto feet = player->getFeetPos();
     if (!std::isfinite(feet.x) || !std::isfinite(feet.y) || !std::isfinite(feet.z)) return false;
+    if (dimension == 1) return netherViewAt(blockFloor(feet.y)) == ViewMode::Cave;
     auto& region = player->getDimensionBlockSource();
     BlockPos feetPos{blockFloor(feet.x), blockFloor(feet.y), blockFloor(feet.z)};
     if (!region.getChunkAt(feetPos)) return false;
@@ -931,7 +931,7 @@ bool bodyCave(IClientInstance& client) {
             if (region.getHeightmapPos(BlockPos{feetPos.x + dx, 0, feetPos.z + dz}).y > head.y + 1) ++roofs;
     int sky = 15;
     if (head.y >= region.getMinHeight() && head.y < region.getMaxHeight()) sky = region.getBrightnessPair(head).sky->mValue;
-    return chooseView(ViewMode::Surface, false, coveredByMost(roofs), sky) == ViewMode::Cave;
+    return chooseView(ViewMode::Surface, false, feetPos.y, coveredByMost(roofs), sky) == ViewMode::Cave;
 }
 
 std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context, float width, float height,
@@ -951,7 +951,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         auto time = now();
         follow(view->dimension);
         int zoom = clampZoomIndex(settings.zoom);
-        auto wanted = chooseView(state.automatic.mode, view->dimension == 1, view->covered, view->skyLight);
+        auto wanted = chooseView(state.automatic.mode, view->dimension == 1, blockFloor(view->y), view->covered, view->skyLight);
         auto mode = applyForce(resolveForce(settings.caveView, settings.netherView, view->dimension == 1),
                                state.automatic.update(wanted, time));
         playerView = state.automatic.mode;
@@ -975,7 +975,7 @@ std::optional<ui::hud_editor::Box> drawMinimap(MinecraftUIRenderContext& context
         double const guiPixels = faces::screenPixelsPerGui(client);
         int const markPx = markPixels(height * guiPixels, settings.radarMarkSize);
         bool underground = view->dimension == 1 || state.automatic.mode == ViewMode::Cave;
-        bool saveable = cave ? caveHeightAllowed(view->dimension, layer) : view->dimension != 1;
+        bool saveable = !cave || caveHeightAllowed(view->dimension, layer);
         Saved saved{settings.worldMap && saveable && (cave ? underground : true),
                     mapLayer(view->dimension, layer, cave)};
         if (saved.on) {
@@ -1323,18 +1323,19 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
         if (!view) return;
         auto time = now();
         follow(view->dimension);
-        // The Nether is cave-only. The Overworld records the surface and,
-        // while the player is under a roof, the cave layer too (L-228).
-        // A forced HUD view does not decide what is recorded. The view is
+        // The Overworld records the surface and, while the player is under a
+        // roof, the cave layer too (L-228); a forced HUD view does not decide
+        // it. The Nether records its caves, its surface by recordsSurface. The view is
         // kept with Record off too: the world map opens by it (L-434).
         bool const nether = view->dimension == 1;
         bool const end = view->dimension == 2;
-        auto wanted = chooseView(state.recordView.mode, nether, view->covered, view->skyLight);
+        auto wanted = chooseView(state.recordView.mode, nether, blockFloor(view->y), view->covered, view->skyLight);
         bool const caveView = !end && state.recordView.update(wanted, time) == ViewMode::Cave;
-        playerView = nether || caveView ? ViewMode::Cave : ViewMode::Surface;
+        playerView = caveView ? ViewMode::Cave : ViewMode::Surface;
         playerViewAtCamera = view->camera;
         if (scanning && !settings.worldMap) return;
-        bool const surfaceWanted = !nether;
+        bool const surfaceWanted =
+            recordsSurface(nether, resolveForce(settings.caveView, settings.netherView, nether), state.recordView.mode);
         state.layer = stableLayer(state.layer.value_or(0), blockFloor(view->y), !state.layer);
         int layer = *state.layer;
         bool const caveWanted = caveView && caveHeightAllowed(view->dimension, blockFloor(view->y))
@@ -1370,8 +1371,7 @@ void record(IClientInstance& client, Settings::Map const& settings, bool scannin
             state.diagnostics.log(std::format("recording {} blocks across (view distance {} chunks, maximum {})", blocks,
                                               options.getViewDistanceChunks(), options.getMaxViewDistanceChunksRaw()));
         }
-        // Surface and cave share the budget by taking turns. The Nether has
-        // no surface layer, so it records the cave every call.
+        // Surface and cave share the budget by taking turns.
         bool const scanCave = caveWanted && (!surfaceWanted || (state.recordCaveTurn = !state.recordCaveTurn));
         auto& cache = scanCave ? state.cave : state.surface;
         auto& grid = scanCave ? state.recordCaveGrid : state.recordGrid;

@@ -433,8 +433,8 @@ A small map of the terrain around you, built from the chunks your game has loade
 | Zoom the minimap out | — | Runs once per press. |
 | Turn with view | Off | Keep the direction you face at the top. Off: north stays at the top and the arrow turns. |
 | Round | Off | Draws the minimap as a circle. Off: a square. |
-| Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and in the Nether; Surface or Cave keeps that view until the key or this row changes it. Outside the Nether the world map opens in it too. |
-| Nether view | Same as others | The view used in the Nether. Same as others: the Cave view row applies there too. This row has its own key; the Cave view row's key does not change it. |
+| Cave view | Automatic | Automatic switches to the cave view under a dark ceiling and below the Nether's bedrock roof; Surface or Cave keeps that view until the key or this row changes it. The world map opens in it too; the Nether can have its own in the Nether view row. |
+| Nether view | Same as others | The view used in the Nether. Same as others: the Cave view row applies there too. Automatic shows the caves below the bedrock roof and the surface on top of it. The world map opens in it too. This row has its own key; the Cave view row's key does not change it. |
 | Compass letters | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
 | Coordinates below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |
 | Scaled coordinates below the map | Off | A small map of the terrain around you, built from the chunks your game has loaded; nothing is asked of the server. While FreeCamera flies, it follows the camera. |

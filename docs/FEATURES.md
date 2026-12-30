@@ -253,9 +253,10 @@ server.
 - While FreeCamera flies it follows the camera, with a green arrow showing
   where the camera looks.
 - Cave view: under a roof and in the Nether it shows the floors around your
-  height. The Cave view row, or its key, fixes the surface or cave view, or
+  height; on the Nether's bedrock roof both maps show the surface. The Cave view row, or its key, fixes the surface or cave view, or
   returns to switching on its own. A Nether view row, with a key of its
-  own, can choose another view for the Nether alone.
+  own, can choose another view for the Nether alone. The world map opens in
+  the same view.
 
 #### Map marks
 

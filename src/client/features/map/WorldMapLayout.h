@@ -184,11 +184,12 @@ struct CaveLayout {
     Rect panel;
     float x = 0;
     float titleY = 0, caveRowY = 0, broadRowY = 0, dividerY = 0, heightRowY = 0, matchY = 0;
-    std::optional<Rect> caveToggle, broadToggle, matchHeight;
+    Rect caveToggle;
+    std::optional<Rect> broadToggle, matchHeight;
     StepperHits height{};
     float heightX = 0, heightY = 0;
 };
-inline CaveLayout cavePanel(Rect panel, bool cave, bool fixedCave, bool editingHeight, bool matchEnabled,
+inline CaveLayout cavePanel(Rect panel, bool cave, bool editingHeight, bool matchEnabled,
                             float switchWidth, float switchHeight, float stepperCell, float stepperWidth, float stepperHeight) {
     CaveLayout out;
     out.panel = panel;
@@ -197,7 +198,7 @@ inline CaveLayout cavePanel(Rect panel, bool cave, bool fixedCave, bool editingH
     out.titleY = y;
     y += 10;
     out.caveRowY = y;
-    if (!fixedCave) out.caveToggle = Rect{x + 54, y + 4, switchWidth, switchHeight};
+    out.caveToggle = Rect{x + 54, y + 4, switchWidth, switchHeight};
     y += 18;
     if (cave) {
         out.broadRowY = y;

@@ -445,16 +445,22 @@ void image() {
     check(near(turnedPoints[1].y, 10) && near(turnedPoints[1].x, 50), "facing east, E is at the top");
 }
 void cave() {
-    check(chooseView(ViewMode::Surface, true, false, 15) == ViewMode::Cave, "the Nether is always a cave");
-    check(opensInCave(0, true) && !opensInCave(0, false), "the world map opens by the roof on Automatic");
-    check(!opensInCave(1, true), "Surface opens the world map on the surface under a roof");
-    check(opensInCave(2, false), "Cave opens the world map in the cave under open sky");
-    check(opensInCave(7, true) && !opensInCave(-1, false), "a corrupt Cave view opens by the roof");
-    check(chooseView(ViewMode::Cave, false, false, 0) == ViewMode::Surface, "open sky is the surface");
-    check(chooseView(ViewMode::Surface, false, true, 13) == ViewMode::Surface, "tree shade stays on the surface");
-    check(chooseView(ViewMode::Surface, false, true, 0) == ViewMode::Cave, "a dark covered spot is a cave");
-    check(chooseView(ViewMode::Surface, false, true, 8) == ViewMode::Surface
-          && chooseView(ViewMode::Cave, false, true, 8) == ViewMode::Cave, "the view holds between the thresholds");
+    check(chooseView(ViewMode::Surface, true, 127, false, 15) == ViewMode::Cave && chooseView(ViewMode::Cave, true, 128, true, 0) == ViewMode::Surface,
+          "L-513: the Nether is a cave below its bedrock roof and the surface on it, under a house's roof too");
+    check(recordsSurface(false, ViewForce::Cave, ViewMode::Cave) && !recordsSurface(true, ViewForce::Auto, ViewMode::Cave)
+              && recordsSurface(true, ViewForce::Surface, ViewMode::Cave) && recordsSurface(true, ViewForce::Cave, ViewMode::Surface),
+          "L-513: the Nether's surface is recorded on the roof or when it is chosen");
+    check(!opensInCave(resolveForce(2, 2, true), true) && opensInCave(resolveForce(1, 3, true), false) && !opensInCave(resolveForce(0, 0, true), false),
+          "L-513: the world map opens in the Nether view's choice there");
+    check(opensInCave(viewForceOf(0), true) && !opensInCave(viewForceOf(0), false), "the world map opens by the roof on Automatic");
+    check(!opensInCave(viewForceOf(1), true), "Surface opens the world map on the surface under a roof");
+    check(opensInCave(viewForceOf(2), false), "Cave opens the world map in the cave under open sky");
+    check(opensInCave(viewForceOf(7), true) && !opensInCave(viewForceOf(-1), false), "a corrupt Cave view opens by the roof");
+    check(chooseView(ViewMode::Cave, false, 64, false, 0) == ViewMode::Surface, "open sky is the surface");
+    check(chooseView(ViewMode::Surface, false, 64, true, 13) == ViewMode::Surface, "tree shade stays on the surface");
+    check(chooseView(ViewMode::Surface, false, 64, true, 0) == ViewMode::Cave, "a dark covered spot is a cave");
+    check(chooseView(ViewMode::Surface, false, 64, true, 8) == ViewMode::Surface
+          && chooseView(ViewMode::Cave, false, 64, true, 8) == ViewMode::Cave, "the view holds between the thresholds");
     check(applyForce(ViewForce::Surface, ViewMode::Cave) == ViewMode::Surface
           && applyForce(ViewForce::Cave, ViewMode::Surface) == ViewMode::Cave
           && applyForce(ViewForce::Auto, ViewMode::Cave) == ViewMode::Cave, "a chosen view wins");

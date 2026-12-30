@@ -14,8 +14,12 @@ enum class ViewMode { Surface, Cave };
 // Covered: a block above the head. Sky light keeps open ravines and tree
 // shade on the surface; the gap between the two thresholds stops flicker at
 // cave mouths.
-inline ViewMode chooseView(ViewMode current, bool nether, bool covered, int skyLight) {
-    if (nether) return ViewMode::Cave;
+// The Nether has no sky light, and its bedrock covers everything below: there the height decides, a house on
+// the roof included (L-513).
+inline constexpr int netherRoofY = 128;
+inline ViewMode netherViewAt(int feetY) { return feetY >= netherRoofY ? ViewMode::Surface : ViewMode::Cave; }
+inline ViewMode chooseView(ViewMode current, bool nether, int feetY, bool covered, int skyLight) {
+    if (nether) return netherViewAt(feetY);
     if (!covered) return ViewMode::Surface;
     if (current == ViewMode::Cave) return skyLight < 10 ? ViewMode::Cave : ViewMode::Surface;
     return skyLight <= 6 ? ViewMode::Cave : ViewMode::Surface;
@@ -67,10 +71,15 @@ inline ViewForce resolveForce(int caveView, int netherView, bool nether) {
 // wherever the player is (L-317): the Cave view key walks cycleForce, the
 // Nether view key walks Same as others -> Automatic -> Surface -> Cave.
 inline int nextCaveView(int caveView) { return static_cast<int>(cycleForce(viewForceOf(caveView))); }
-// L-434: the Overworld world map opens in the Cave view row's choice;
-// Automatic keeps the roof's answer.
-inline bool opensInCave(int caveView, bool roofCave) {
-    return applyForce(viewForceOf(caveView), roofCave ? ViewMode::Cave : ViewMode::Surface) == ViewMode::Cave;
+// L-434, L-513: the world map opens in the row's choice, in the Nether the Nether
+// view's; Automatic keeps the minimap's own answer.
+inline bool opensInCave(ViewForce force, bool automaticCave) {
+    return applyForce(force, automaticCave ? ViewMode::Cave : ViewMode::Surface) == ViewMode::Cave;
+}
+// L-513: the Nether's surface is recorded only on the roof or with the surface chosen: from below it is
+// nearly all bedrock.
+inline bool recordsSurface(bool nether, ViewForce force, ViewMode automatic) {
+    return !nether || force == ViewForce::Surface || automatic == ViewMode::Surface;
 }
 inline int nextNetherView(int netherView) { return netherOverrides(netherView) ? (netherView + 1) % 4 : 1; }
 
