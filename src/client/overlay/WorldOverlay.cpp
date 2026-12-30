@@ -42,7 +42,6 @@
 #include "mc/world/level/dimension/Dimension.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/BlockSource.h"
-#include "mc/world/level/material/Material.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BrightnessPair.h"
 #include "mc/world/level/block/VanillaStates.h"
@@ -212,8 +211,8 @@ void drawLines(BaseActorRenderContext& context, std::span<LineBatch const> batch
         }, group.a);
     }
 }
-// Show region (RegionMark.h), white.
-void drawRegionMark(BaseActorRenderContext& context, FaceMaterial const& material, std::span<interaction::MarkStrip const> strips, float opacity) {
+// Show region (RegionMark.h), white. strength: the player's setting; opacity: the fading in and out.
+void drawRegionMark(BaseActorRenderContext& context, FaceMaterial const& material, std::span<interaction::MarkStrip const> strips, float strength, float opacity) {
     if (strips.empty() || !(opacity > 0)) return;
     auto const [r, g, b] = shapeColor(ShapeColor::White, false);
     if (!material.material.mRenderMaterialInfoPtr) return;
@@ -226,7 +225,7 @@ void drawRegionMark(BaseActorRenderContext& context, FaceMaterial const& materia
         for (auto const& strip : strips) {
             auto corner = [&](size_t i) {
                 auto const& p = strip.corners[i];
-                batch.color(r, g, b, strip.alpha[i] * opacity);
+                batch.color(r, g, b, std::min(1.f, strip.alpha[i] * strength) * opacity);
                 batch.vertex(static_cast<float>(p.x - camera.x), static_cast<float>(p.y - camera.y), static_cast<float>(p.z - camera.z));
             };
             for (size_t i = 0; i < 4; ++i) corner(i);
@@ -993,7 +992,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
             if (shapeMeshes.size() > shapes::count()) std::erase_if(shapeMeshes, [](auto const& entry) { return !shapes::held(entry.first); });
         }
         if (restricting) {
-            // Thin faces over the region where work is left, fading toward their edge so it reads as going on,
+            // Thin faces over the region, for placement where there is room, fading toward their edge so it reads as going on,
             // for a moment after a press anchors (L-15, L-520). Blocks come and go under it, so built each frame.
             std::optional<std::pair<interaction::RestrictionRegion, float>> shown;
             bool placing = false;
@@ -1020,15 +1019,16 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                 auto const material = faceMaterial(client);
                 auto& source = player->getDimensionBlockSource();
                 auto left = [&](Cell cell) {
+                    // Breaking shows the whole region: only what was not dug hid its shape (maintainer 2026-12-31).
+                    if (!placing) return true;
                     BlockPos const pos{cell.x, cell.y, cell.z};
                     auto const& block = source.getBlock(pos);
-                    if (placing) return block.getBlockType().canBeBuiltOver(block, source, pos);
-                    return !block.isAir() && !block.getMaterial().mLiquid;
+                    return block.getBlockType().canBeBuiltOver(block, source, pos);
                 };
                 drawRegionMark(context, material,
                                interaction::regionMark(region, center, {camera.x, camera.y, camera.z},
                                                        material.alpha * interaction::faceShare, left),
-                               shown->second * settings->interaction.restrictionFacesOpacity / 100);
+                               settings->interaction.restrictionFacesOpacity / interaction::usualOpacity, shown->second);
             }
         }
         if (storesShown && context.mImpl) {

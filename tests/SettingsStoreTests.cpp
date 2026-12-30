@@ -360,7 +360,7 @@ void settingsStoreTests() {
         Settings const fresh;
         check(fresh.interaction.restrictionShape == interaction::RestrictionMode::Layer && fresh.interaction.restrictionHeight == 0
                   && !fresh.interaction.placement && !fresh.interaction.placementFace && fresh.interaction.restrictionFaces
-                  && fresh.interaction.restrictionFacesOpacity == 100,
+                  && fresh.interaction.restrictionFacesOpacity == 50,
               "Layer, one row, faces at full opacity, placement restriction and the kept face off by default");
         decoded = decodeSettings(R"({"interaction":{"restrictionShape":"wall","placement":true}})");
         check(decoded.interaction.restrictionShape == interaction::RestrictionMode::Wall && decoded.interaction.placement,

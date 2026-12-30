@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Region as thin faces with the height framed (2026-12-31)
+
+L-520, build `a69590b0` of main (DLL SHA-256
+`dac3fb218aa2cd130d24d63439a0105d1e7a91d81f3d01c9bc821a9325042c2e`), 1.26.60.05 Dev, the
+maintainer:
+
+- All OK: while placing, the faces only where nothing is placed yet; the height's frame on the
+  first block, staying put; breaking, a tunnel from inside too; the strength at the setting's 100%
+  (the log has the lightning material of graphics mode 2 in use). No errors in the log.
+- Raised: for breaking, faces only over what is not dug yet make the shape hard to grasp, more so
+  with a Height; who lowered the opacity for the stronger faces before may see too little, so
+  today's look should be about 50%.
+- L-521: the player list's line has a fitting gap under its rule.
+
 ## Region frame and lines, ping in the player list (2026-12-31)
 
 L-520 and L-521, build `ffaa4e47` of main (DLL SHA-256

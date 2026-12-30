@@ -6,7 +6,7 @@
 #include <vector>
 
 // What Show region draws for a restriction (L-520): thin faces over the
-// region's surface where work is left, fading out around the aim so the region
+// region's surface (for placement where there is room), fading out around the aim so the region
 // reads as going on, and with a Height the first block's own rows framed.
 // Pure; WorldOverlay.cpp draws it.
 namespace lamium::interaction {
@@ -17,6 +17,7 @@ struct MarkStrip {
 inline constexpr int markReach = 5;                          // cells drawn around the center
 inline constexpr double fadeInner = 2.5, fadeOuter = 5.5;    // whole within, none from
 inline constexpr float faceShare = .46f;                     // of a shape's faces: 13% in Fancy
+inline constexpr float usualOpacity = 50;                    // the setting's value these strengths are for, its default
 // Strips, not lines: a one-pixel line was lost against wood before (L-369).
 inline constexpr double markWidth = .025;
 inline constexpr float frameAlpha = .7f;
@@ -52,9 +53,9 @@ inline float markFade(double distance) {
     double const t = std::clamp((fadeOuter - distance) / (fadeOuter - fadeInner), 0., 1.);
     return static_cast<float>(t * t * (3 - 2 * t));
 }
-// left(cell): whether there is still something to do in it, a block to break
-// or room to place one. A face shows while any cell behind it, through the
-// region, has: what is done looks as it is.
+// left(cell): whether it still belongs in the picture; for placement, whether
+// a block can go in. A face shows while any cell behind it, through the
+// region, does: what is built looks as it is.
 template <class Left>
 std::vector<MarkStrip> regionMark(RestrictionRegion const& region, overlay::Cell center, overlay::Point eye, float faceAlpha,
                                   Left&& left) {

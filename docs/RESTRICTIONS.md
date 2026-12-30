@@ -19,7 +19,7 @@ the first block's, default 0, shared), Keep to the first face
 (`interaction.placementFace`, `placementface` toggle, placement only, under
 Placement restriction) and Show region (`interaction.restrictionFaces`,
 `restrictionfaces` toggle) with its opacity (`interaction.restrictionFacesOpacity`,
-10-100%, default 100); the shape and Height rows work while either
+10-100%, default 50); the shape and Height rows work while either
 restriction is on. Edge guard switch
 (`edgeguard` toggle) with "Stop inside the edge by"
 (`interaction.edgeMargin`). All keys unbound by default. Decisions:
@@ -74,20 +74,23 @@ work, not the allowed region. No Minecraft pointers are stored.
   block mined or placed in the same press anchors a new one.
 - With Show region on, the world overlay draws thin white faces
   (`RegionMark.h`) over the region's surface around where the player aims, at
-  13% in Fancy graphics times the set opacity, without a grid. They are whole
+  13% in Fancy graphics, without a grid. That is the opacity setting's 50%, its
+  default; 100% is twice as strong (maintainer 2026-12-31, so that who lowered
+  the stronger faces before still sees them). They are whole
   within two and a half blocks and gone at five and a half, along the ways the
   region goes on, so it reads as going on past what is drawn (maintainer
   2026-12-21, kept 2026-12-31).
-  - Only where work is left: a face shows while a cell behind it, through the
-    region, can still take a block (placement) or has one to break
-    (breaking), so what is done looks as it is.
+  - For placement only where there is room: a face shows while a cell behind
+    it, through the region, can still take a block, so what is built looks as
+    it is. Breaking shows the whole region: faces only over what was not dug
+    yet hid its shape, more so with a Height (maintainer 2026-12-31).
   - From outside only the sides toward the eye; inside, as in a tunnel, every
     side. The far side behind the near one doubled the white before.
   - The center stays while the aim is within two blocks and with nothing in
     reach aimed at, then follows only as far as needed (`markCenter`).
   - With a Height, the first block's own rows (a Wall's depth) are framed at
     70%; the frame stays where the press began.
-  - Before (maintainer 2026-12-31): the same faces at twice the strength with
+  - Before (maintainer 2026-12-31): the faces at 28% on both sides with
     a grid stood out too much; a frame around the next block's place with
     lines from it moved with every block and did not tell the height.
 - They fade in

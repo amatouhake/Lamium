@@ -64,7 +64,7 @@ struct Settings {
         interaction::RestrictionMode restrictionShape = interaction::RestrictionMode::Layer;
         float restrictionHeight = 0;
         bool restrictionFaces = true;
-        float restrictionFacesOpacity = 100;
+        float restrictionFacesOpacity = 50; // RegionMark.h usualOpacity: 100 is twice as strong
     } interaction;
     struct Camera {
         // Activation: false = hold the key, true = press to switch. Zoom,
@@ -494,7 +494,7 @@ struct Settings {
         if (!std::isfinite(interaction.restrictionHeight)) interaction.restrictionHeight = 0;
         interaction.restrictionHeight = std::clamp(std::round(interaction.restrictionHeight),
             -static_cast<float>(lamium::interaction::restrictionHeightLimit), static_cast<float>(lamium::interaction::restrictionHeightLimit));
-        if (!std::isfinite(interaction.restrictionFacesOpacity)) interaction.restrictionFacesOpacity = 100;
+        if (!std::isfinite(interaction.restrictionFacesOpacity)) interaction.restrictionFacesOpacity = 50;
         interaction.restrictionFacesOpacity = std::clamp(std::round(interaction.restrictionFacesOpacity / 5) * 5, 10.f, 100.f);
         for (auto* mode : {&interaction.attackMode, &interaction.useMode})
             if (static_cast<unsigned>(*mode) >= lamium::interaction::autoModeNames.size()) *mode = lamium::interaction::AutoMode::Periodic;

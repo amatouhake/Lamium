@@ -1679,7 +1679,7 @@ inline constexpr auto traditionalChinese = std::to_array<Text>({
     {"restrictionDepth.zero", "僅基準列"},
     {"help.interaction.restrictionHeight", "在第一個方塊所在層之外增加的層數，破壞和放置共用：直線和層向上或向下，牆向遠處或近處加厚。從腳的高度向上 1 層可挖出能行走的隧道。按住形狀鍵轉動滾輪也可改變。"},
     {"restrictionFaces", "顯示範圍: {}"},
-    {"help.interaction.restrictionFaces", "按下並確定區域後，在尚未破壞或尚未放置的位置繪製淡淡的白色面。區域會繼續延伸，因此越靠邊緣越淡。設定了高度時，還會框出第一個方塊處的高度。約一秒後或放開時消失。"},
+    {"help.interaction.restrictionFaces", "按下並確定區域後，用淡淡的白色面顯示區域。區域會繼續延伸，因此越靠邊緣越淡。放置時只顯示在還能放置方塊的位置。設定了高度時，還會框出第一個方塊處的高度。約一秒後或放開時消失。"},
     {"restrictionFacesOpacity", "範圍顯示不透明度: {:.0f}%"},
     {"help.interaction.restrictionFacesOpacity", "區域的面和框繪製得有多濃。"},
     {"key.Lamium.capturebreaking", "Lamium: 在準心處設定破壞錨點"},

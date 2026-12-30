@@ -226,7 +226,7 @@ void restrictionRegionTests() {
         check(middle == .13f && most == .13f && reach > 4 && reach < 5.5f, "whole near the center, gone before the last cells");
         check(mark.size() < 121, "cells faded out are not drawn or read");
         auto without = regionMark(layer, at, eye, .13f, [&](Cell cell) { return cell != at && cell != Cell{1,64,0}; });
-        check(without.size() + 2 == mark.size(), "what is done is left out");
+        check(without.size() + 2 == mark.size(), "what is built is left out");
         layer.height = 1;
         auto high = regionMark(layer, at, eye, .13f, [](Cell cell) { return cell.y == 65; });
         check(high.size() == mark.size() + 24, "a place filled in its lower row only is still open, and the height is framed");
