@@ -14,15 +14,15 @@
   <div>
     <h1>破壊・設置制限の範囲の見せ方、再検討（L-520）</h1>
     <p class="lk-lede">今の枠と線は、押している間に次のブロックがすぐ置かれるのでちらつき、高さも分かりません。その前の白い面には、端を薄くして範囲が先まで続くと伝える、狙いを少し動かしても面が跳ねない、という良さがありました。それを残して主張を抑えた案（A〜C）と、先に出した 3 案を同じ場面で比べます。灰色が置いたブロック、右奥が元からある柱です。景色は略図で、ゲームの絵ではありません。「今」と「前の表示」の広さと濃さはコードと同じです。</p>
-    <p class="lk-meta">L-520 · 2026-12-31 · 提案</p>
+    <p class="lk-meta">L-520 · 2026-12-31 · 案 C に決定</p>
   </div>
   <div class="lk-controls" id="controls"></div>
   <div id="view"></div>
   <section class="lk-box">
-    <b>確認したいこと</b>
+    <b>決定事項（2026-12-31）</b>
     <ul>
-      <li>どの案にするか。案 A〜C なら濃さも。</li>
-      <li>案 A〜C なら、前と同じく 1.2 秒ほどで消すか、押している間ずっと出すか。</li>
+      <li>案 C: まだの所だけの薄い面（13%）と、高さを足したときの枠。</li>
+      <li>前と同じく、1.2 秒ほどで消す。</li>
     </ul>
   </section>
 </main>
@@ -94,7 +94,7 @@ function box(low, high, name, alpha, open = -1) {
     }
   }
 }
-// ---- Today (RegionMark.h): the next cell framed, lines three blocks along the ways the region goes on ----
+// ---- Today, as built in 7a60c15e: the next cell framed, lines three blocks along the ways the region goes on ----
 function today() {
   const cell = state.out ? nearest(PILLAR[2]) : next();
   if (!state.out) box(cell, cell.map((v) => v + 1), 'white', .95);

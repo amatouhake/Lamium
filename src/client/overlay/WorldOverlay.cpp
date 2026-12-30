@@ -42,6 +42,7 @@
 #include "mc/world/level/dimension/Dimension.h"
 #include "mc/world/level/Level.h"
 #include "mc/world/level/BlockSource.h"
+#include "mc/world/level/material/Material.h"
 #include "mc/world/level/block/Block.h"
 #include "mc/world/level/block/BrightnessPair.h"
 #include "mc/world/level/block/VanillaStates.h"
@@ -211,11 +212,9 @@ void drawLines(BaseActorRenderContext& context, std::span<LineBatch const> batch
         }, group.a);
     }
 }
-// Show region (RegionMark.h). White on every material: the additive ones need
-// no fainter share, the strips are too thin to add up.
-void drawRegionMark(BaseActorRenderContext& context, IClientInstance& client, std::span<interaction::MarkStrip const> strips, float opacity) {
+// Show region (RegionMark.h), white.
+void drawRegionMark(BaseActorRenderContext& context, FaceMaterial const& material, std::span<interaction::MarkStrip const> strips, float opacity) {
     if (strips.empty() || !(opacity > 0)) return;
-    auto const material = faceMaterial(client);
     auto const [r, g, b] = shapeColor(ShapeColor::White, false);
     if (!material.material.mRenderMaterialInfoPtr) return;
     Vec3 const camera = context.mImpl->mCameraPosition;
@@ -994,8 +993,8 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
             if (shapeMeshes.size() > shapes::count()) std::erase_if(shapeMeshes, [](auto const& entry) { return !shapes::held(entry.first); });
         }
         if (restricting) {
-            // The next block's cell framed, with lines along the ways the region goes on, for a moment after a
-            // press anchors (L-15, L-520). Follows the aim, so built each frame.
+            // Thin faces over the region where work is left, fading toward their edge so it reads as going on,
+            // for a moment after a press anchors (L-15, L-520). Blocks come and go under it, so built each frame.
             std::optional<std::pair<interaction::RestrictionRegion, float>> shown;
             bool placing = false;
             if (settings->interaction.breaking) shown = interaction::breaking::faces();
@@ -1005,7 +1004,7 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
             }
             if (shown && context.mImpl) {
                 auto const& region = shown->first;
-                // Past the player's reach nothing is aimed at: the mark stays.
+                // Past the player's reach nothing is aimed at: the center stays.
                 std::optional<Cell> aimed;
                 auto const& hit = client.getLatestHitResult();
                 if (hit.mType == HitResultType::Tile) {
@@ -1014,12 +1013,21 @@ LL_TYPE_INSTANCE_HOOK(WorldLines, ll::memory::HookPriority::Normal, LevelRendere
                     if (dx * dx + dy * dy + dz * dz <= reach * reach) aimed = Cell{hit.mBlock.x, hit.mBlock.y, hit.mBlock.z};
                 }
                 thread_local std::optional<std::pair<interaction::RestrictionRegion, Cell>> last;
-                auto const next = placing ? interaction::placement::next(*player) : std::nullopt;
-                Cell const cell = interaction::markCell(region, next, aimed,
-                    last && last->first.sameCells(region) ? std::optional(last->second) : std::nullopt);
-                last = {region, cell};
+                Cell const center = interaction::markCenter(region,
+                    last && last->first.sameCells(region) ? std::optional(last->second) : std::nullopt, aimed);
+                last = {region, center};
                 Vec3 const camera = context.mImpl->mCameraPosition;
-                drawRegionMark(context, client, interaction::regionMark(region, cell, next.has_value(), {camera.x, camera.y, camera.z}),
+                auto const material = faceMaterial(client);
+                auto& source = player->getDimensionBlockSource();
+                auto left = [&](Cell cell) {
+                    BlockPos const pos{cell.x, cell.y, cell.z};
+                    auto const& block = source.getBlock(pos);
+                    if (placing) return block.getBlockType().canBeBuiltOver(block, source, pos);
+                    return !block.isAir() && !block.getMaterial().mLiquid;
+                };
+                drawRegionMark(context, material,
+                               interaction::regionMark(region, center, {camera.x, camera.y, camera.z},
+                                                       material.alpha * interaction::faceShare, left),
                                shown->second * settings->interaction.restrictionFacesOpacity / 100);
             }
         }

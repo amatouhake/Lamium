@@ -156,10 +156,12 @@ void restrictionRegionTests() {
         check(line.nearest({30,60,5}) == Cell{30,64,0}, "a line's mark keeps its row and its fixed side");
         RestrictionRegion wall{RestrictionMode::Wall,{0,64,0},Axis::Z,2,1};
         check(wall.nearest({7,90,9}) == Cell{7,90,2} && wall.nearest({7,90,-4}) == Cell{7,90,0}, "a wall's mark stays in its depth");
-        check(markCell(layer, Cell{5,64,5}, Cell{9,70,9}, std::nullopt) == Cell{5,64,5}, "the mark is where the next block goes");
-        check(markCell(layer, std::nullopt, Cell{9,70,9}, Cell{1,64,1}) == Cell{9,65,9}, "else at the aim");
-        check(markCell(layer, std::nullopt, std::nullopt, Cell{5,64,5}) == Cell{5,64,5}
-              && markCell(layer, std::nullopt, std::nullopt, std::nullopt) == Cell{0,64,0}, "with nothing aimed at it stays, from the anchor on");
+        check(markCenter(layer, std::nullopt, Cell{9,70,9}) == Cell{9,65,9} && markCenter(layer, std::nullopt, std::nullopt) == Cell{0,64,0},
+              "the faces start around the aim, or the anchor with no aim");
+        check(markCenter(layer, Cell{5,64,5}, Cell{7,64,3}) == Cell{5,64,5}, "a small move of the aim leaves the faces in place");
+        check(markCenter(layer, Cell{5,64,5}, Cell{9,64,5}) == Cell{7,64,5}, "past the slack the faces follow only as far as needed");
+        check(markCenter(layer, Cell{5,64,5}, std::nullopt) == Cell{5,64,5}, "with nothing aimed at the faces stay");
+        check(markCenter(line, Cell{5,64,0}, Cell{40,70,9}) == Cell{38,64,0}, "the followed center stays in the region");
     }
     {
         Cell clicked{0,64,0}, onFace{0,65,0};
@@ -207,35 +209,51 @@ void restrictionRegionTests() {
             return std::pair{low, high};
         };
         using P = lamium::overlay::Point;
+        auto all = [](Cell) { return true; };
+        auto every = [&](std::vector<MarkStrip> const& mark, auto axis, double plane) {
+            return !mark.empty() && std::ranges::all_of(mark, [&](auto const& s) { return spans(s, axis) == std::pair{plane, plane}; });
+        };
         RestrictionRegion layer{RestrictionMode::Layer,at,Axis::Z};
-        auto mark = regionMark(layer, at, false, eye);
-        check(mark.size() == 4, "a layer goes on four ways");
-        double low = 0, high = 0;
-        bool onTop = true, fades = true;
-        for (auto const& s : mark) {
-            low = std::min(low, spans(s, &P::x).first);
-            high = std::max(high, spans(s, &P::z).second);
-            onTop = onTop && spans(s, &P::y) == std::pair{65., 65.};
-            fades = fades && s.alpha == std::array<float,4>{wayAlpha, 0, 0, wayAlpha};
+        auto mark = regionMark(layer, at, eye, .13f, all);
+        check(every(mark, &P::y, 65), "a layer seen from above has its top alone");
+        check(every(regionMark(layer, at, {.5, 60, .5}, .13f, all), &P::y, 64), "from below its underside");
+        float middle = 0, most = 0, reach = 0;
+        for (auto const& s : mark) for (size_t i = 0; i < 4; ++i) {
+            most = std::max(most, s.alpha[i]);
+            if (s.corners[i].x == 0 && s.corners[i].z == 0) middle = s.alpha[i];
+            if (s.alpha[i] > 0) reach = std::max(reach, static_cast<float>(std::abs(s.corners[i].x - .5)));
         }
-        check(low == -markReach && high == 1 + markReach && onTop && fades,
-              "its lines leave the cell on the side toward the eye and fade out three blocks away");
-        check(spans(regionMark(layer, at, false, {.5, 60, .5})[0], &P::y).first == 64, "from below they run along the underside");
-        RestrictionRegion line{RestrictionMode::Line,at,Axis::X}, wall{RestrictionMode::Wall,at,Axis::X};
-        mark = regionMark(line, at, false, eye);
-        check(mark.size() == 2 && spans(mark[0], &P::x).first == -markReach && spans(mark[0], &P::z).second < .6,
-              "a line goes on two ways, along the view");
-        mark = regionMark(wall, at, false, eye);
-        bool front = mark.size() == 4;
-        for (auto const& s : mark) front = front && spans(s, &P::x) == std::pair{0., 0.};
-        check(front, "a wall goes on sideways, up and down over its near side");
-        mark = regionMark(line, at, true, eye);
-        check(mark.size() == 3 * 4 + 2, "the next block's cell is framed on the three sides seen");
-        bool inside = true;
-        for (size_t i = 0; i < 12; ++i)
-            for (auto const& p : mark[i].corners)
-                inside = inside && p.x >= 0 && p.x <= 1 && p.y >= 64 && p.y <= 65 && p.z >= 0 && p.z <= 1;
-        check(inside, "and the frame stays on the cell");
+        check(middle == .13f && most == .13f && reach > 4 && reach < 5.5f, "whole near the center, gone before the last cells");
+        check(mark.size() < 121, "cells faded out are not drawn or read");
+        auto without = regionMark(layer, at, eye, .13f, [&](Cell cell) { return cell != at && cell != Cell{1,64,0}; });
+        check(without.size() + 2 == mark.size(), "what is done is left out");
+        layer.height = 1;
+        auto high = regionMark(layer, at, eye, .13f, [](Cell cell) { return cell.y == 65; });
+        check(high.size() == mark.size() + 24, "a place filled in its lower row only is still open, and the height is framed");
+        double top = 0, bottom = 100, side = 0;
+        for (size_t i = high.size() - 24; i < high.size(); ++i) {
+            top = std::max(top, spans(high[i], &P::y).second), bottom = std::min(bottom, spans(high[i], &P::y).first);
+            side = std::max(side, spans(high[i], &P::x).second);
+        }
+        check(top == 66 && bottom == 64 && side == 1, "the frame is the first block's own rows");
+        layer.height = 12;
+        auto tall = regionMark(layer, at, {0, 90, 0}, .13f, all);
+        check(tall.front().corners[0].y == 77 && tall.size() == high.size(), "a high region's surface is as strong as a low one's");
+        RestrictionRegion line{RestrictionMode::Line,at,Axis::X,1}, wall{RestrictionMode::Wall,at,Axis::X};
+        check(every(regionMark(wall, at, eye, .13f, all), &P::x, 0), "a wall has its near side alone");
+        mark = regionMark(line, at, eye, .13f, all);
+        mark.resize(mark.size() - 24);
+        bool near = true;
+        for (auto const& s : mark) near = near && (spans(s, &P::y) == std::pair{66., 66.} || spans(s, &P::z) == std::pair{1., 1.});
+        check(near, "a line from above beside it, its top and the side toward the eye");
+        mark = regionMark(line, at, {3, 65.6, .5}, .13f, all);
+        mark.resize(mark.size() - 24);
+        bool floor = false, ceiling = false, one = false, other = false;
+        for (auto const& s : mark) {
+            floor |= spans(s, &P::y) == std::pair{64., 64.}, ceiling |= spans(s, &P::y) == std::pair{66., 66.};
+            one |= spans(s, &P::z) == std::pair{0., 0.}, other |= spans(s, &P::z) == std::pair{1., 1.};
+        }
+        check(floor && ceiling && one && other, "inside a tunnel every side shows");
     }
 
     ShapeKey key;

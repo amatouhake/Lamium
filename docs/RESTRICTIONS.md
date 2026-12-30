@@ -72,16 +72,24 @@ work, not the allowed region. No Minecraft pointers are stored.
 - Toggling, changing the shape or the height (and, for placement, Keep to
   the first face), world exit and dimension change clear the anchor. The next
   block mined or placed in the same press anchors a new one.
-- With Show region on, the world overlay draws a mark (`RegionMark.h`) at the
-  set opacity: thin white strips from the cell aimed at, moved into the region
-  (`RestrictionRegion::nearest`), along the ways the region goes on, fading
-  out three blocks away: four for a Layer, four over the near side of a Wall,
-  two for a Line. For placement the cell the next block goes into is framed
-  and the strips start there; it is the cell the held call itself would choose
-  (`placement::next`), and nowhere to place means no frame. For breaking the
-  game's own outline marks the block. White faces over every allowed cell
-  hid the view while building (maintainer 2026-12-31). Rows beyond the
-  first are not drawn; the Status element says the height.
+- With Show region on, the world overlay draws thin white faces
+  (`RegionMark.h`) over the region's surface around where the player aims, at
+  13% in Fancy graphics times the set opacity, without a grid. They are whole
+  within two and a half blocks and gone at five and a half, along the ways the
+  region goes on, so it reads as going on past what is drawn (maintainer
+  2026-12-21, kept 2026-12-31).
+  - Only where work is left: a face shows while a cell behind it, through the
+    region, can still take a block (placement) or has one to break
+    (breaking), so what is done looks as it is.
+  - From outside only the sides toward the eye; inside, as in a tunnel, every
+    side. The far side behind the near one doubled the white before.
+  - The center stays while the aim is within two blocks and with nothing in
+    reach aimed at, then follows only as far as needed (`markCenter`).
+  - With a Height, the first block's own rows (a Wall's depth) are framed at
+    70%; the frame stays where the press began.
+  - Before (maintainer 2026-12-31): the same faces at twice the strength with
+    a grid stood out too much; a frame around the next block's place with
+    lines from it moved with every block and did not tell the height.
 - They fade in
   over 0.15 s from the anchoring press, with no wait, so a tap shows them
   faintly instead of flashing (maintainer 2026-12-21: waiting 0.3 s made
@@ -89,8 +97,7 @@ work, not the allowed region. No Minecraft pointers are stored.
   second in eight steps; a release fades them over a quarter second
   (`facesOpacity`, `FacesTimer`). A new press over the same cells while they
   still show carries them on instead of fading in anew (`sameCells`,
-  maintainer 2026-12-21). With nothing within reach aimed at, the mark stays
-  where it was.
+  maintainer 2026-12-21).
 - The Status element names the restrictions that are on (breaking,
   placement, the kept face) and shows the shape and the height (and the axis
   while anchored) whenever one is on, and

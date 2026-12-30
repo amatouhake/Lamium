@@ -935,8 +935,8 @@ Breaking and placement: the first block you mine or place sets the region, which
 | Restriction shape | Layer | — | The region's shape, shared by breaking and placement. Line: a straight row from the first block, along the direction you face. Wall: an upright plane through the first block, across the direction you face. Layer: the first block's row. Height adds rows to Line and Layer and thickness to Wall. The key steps the shape when released alone. |
 | Height | anchor row only | — | Rows added beyond the first block's, for breaking and placement alike: up or down for Line and Layer, and for Wall its depth, farther or nearer. 1 up from foot height digs a walking tunnel. Holding the shape key, the wheel changes it. Range: -15 to 15 |
 | Change the height | — | `Shape key+Wheel` |  |
-| Show region | On | — | As a press sets the region, draws thin lines from where you aim along the ways it goes on, and frames the place of the next block when building. They fade after about a second or when you let go. |
-| Region opacity | 100% | — | How strongly the region's lines and frame are drawn. Range: 10 to 100 |
+| Show region | On | — | As a press sets the region, draws thin white faces over it where there is still a block to break or room to place one, fading out toward the edges because the region goes on. With a height, the first block's rows are framed. They fade after about a second or when you let go. |
+| Region opacity | 100% | — | How strongly the region's faces and frame are drawn. Range: 10 to 100 |
 
 ### Hands and equipment
 
