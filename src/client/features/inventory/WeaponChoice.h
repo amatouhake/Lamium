@@ -9,10 +9,13 @@ namespace lamium::inventory {
 struct WeaponCandidate { float damage = 0; bool sword = false; };
 // Bedrock's melee enchantment bonuses: Sharpness 1.25 per level against
 // anything, Smite and Bane of Arthropods 2.5 per level against undead and
-// arthropods only.
-struct MeleeEnchants { int sharpness = 0, smite = 0, bane = 0; };
-inline float meleeBonus(MeleeEnchants levels, bool undead, bool arthropod) {
-    return 1.25f * levels.sharpness + (undead ? 2.5f * levels.smite : 0.f) + (arthropod ? 2.5f * levels.bane : 0.f);
+// arthropods only, Impaling 2.5 per level against whatever water or rain
+// touches (L-511), sea creatures on land not included.
+struct MeleeEnchants { int sharpness = 0, smite = 0, bane = 0, impaling = 0; };
+struct MeleeTarget { bool undead = false, arthropod = false, wet = false; };
+inline float meleeBonus(MeleeEnchants levels, MeleeTarget target) {
+    return 1.25f * levels.sharpness + (target.undead ? 2.5f * levels.smite : 0.f) + (target.arthropod ? 2.5f * levels.bane : 0.f)
+        + (target.wet ? 2.5f * levels.impaling : 0.f);
 }
 // L-495: boats and minecarts, with their variants, break sooner under a
 // stronger hit (Bedrock 26.40 and later), so Weapon switch covers them too

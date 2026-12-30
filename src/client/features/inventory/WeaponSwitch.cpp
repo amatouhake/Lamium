@@ -47,18 +47,20 @@ MeleeEnchants meleeEnchants(ItemStack const& stack) {
         case Enchant::Type::Sharpness: levels.sharpness = e.mLevel; break;
         case Enchant::Type::Smite: levels.smite = e.mLevel; break;
         case Enchant::Type::BaneOfArthropods: levels.bane = e.mLevel; break;
+        case Enchant::Type::Impaling: levels.impaling = e.mLevel; break;
         default: break;
         }
     return levels;
 }
-// Attack damage plus Sharpness, Smite and Bane of Arthropods against a
-// creature (decided 2026-10-02; nothing else counts); attack damage alone
-// against a boat or a minecart (L-495).
+// Attack damage plus Sharpness, Smite, Bane of Arthropods and Impaling
+// against a creature (decided 2026-10-02, Impaling L-511; nothing else
+// counts); attack damage alone against a boat or a minecart (L-495).
 WeaponCandidate rate(ItemStack const& stack, Actor const& target, bool vehicle) {
     if (stack.isNull() || !stack.mItem) return {};
     float damage = static_cast<float>(stack.mItem->getAttackDamage());
     if (damage <= 0) return {};
-    if (!vehicle) damage += meleeBonus(meleeEnchants(stack),target.hasType(ActorType::Undead),target.hasType(ActorType::Arthropod));
+    if (!vehicle) damage += meleeBonus(meleeEnchants(stack),
+        {target.hasType(ActorType::Undead),target.hasType(ActorType::Arthropod),target.isInWaterOrRain()});
     return {damage, stack.mItem->hasTag(VanillaItemTags::Sword())};
 }
 // The client reports its selected slot from its tick, after this attack's

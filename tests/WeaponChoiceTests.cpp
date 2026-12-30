@@ -38,10 +38,17 @@ void weaponChoiceTests() {
     check(weaponTarget(false, true, true) == WeaponTarget::None && weaponTarget(false, false, false) == WeaponTarget::None,
         "an armor stand, and anything that is neither, is left alone");
 
-    check(meleeBonus({},true,true) == 0, "no enchantments add nothing");
-    check(meleeBonus({4,0,0},false,false) == 5, "Sharpness counts against anything");
-    check(meleeBonus({0,5,0},true,false) == 12.5f && meleeBonus({0,5,0},false,true) == 0, "Smite counts only against undead");
-    check(meleeBonus({0,0,5},false,true) == 12.5f && meleeBonus({0,0,5},true,false) == 0, "Bane counts only against arthropods");
+    check(meleeBonus({},{true,true,true}) == 0, "no enchantments add nothing");
+    check(meleeBonus({4,0,0},{}) == 5, "Sharpness counts against anything");
+    check(meleeBonus({0,5,0},{.undead = true}) == 12.5f && meleeBonus({0,5,0},{.arthropod = true}) == 0, "Smite counts only against undead");
+    check(meleeBonus({0,0,5},{.arthropod = true}) == 12.5f && meleeBonus({0,0,5},{.undead = true}) == 0, "Bane counts only against arthropods");
+    MeleeEnchants const impaler{.impaling = 5};
+    check(meleeBonus(impaler,{.wet = true}) == 12.5f && meleeBonus(impaler,{true,true,false}) == 0, "Impaling counts only in water or rain");
+    std::array<WeaponCandidate,9> shore;
+    shore[0] = {8 + meleeBonus({5,0,0},{.wet = true}),true}; shore[1] = {8 + meleeBonus(impaler,{.wet = true}),false};
+    check(chooseHotbarWeapon(shore,0) == 1, "an Impaling trident wins over a Sharpness sword in water");
+    shore[1] = {8 + meleeBonus(impaler,{}),false};
+    check(chooseHotbarWeapon(shore,1) == 0, "the sword wins on land");
 
     std::array<WeaponCandidate,36> all;
     all[12] = {7,false}; all[20] = {7,true}; all[30] = {5,true};
