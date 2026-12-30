@@ -12,6 +12,18 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## How full a shulker box is, on its slot (2026-12-31)
+
+L-514, build `bb36ed85` of main (DLL SHA-256
+`d60544c4ba2d9c9619cc5a188e67b1d0ecff2ecfc3f7931430ce8172ab7775ee`), 1.26.60.05 Dev, the
+maintainer:
+
+- OK: no bar on an empty box, blue in between, orange with all 27 slots in use; the corner item just
+  above the bar; the same on the hotbar, a chest's screen and the Inventory HUD, tooltips over the bar.
+- Not OK: the look. Hard to read and not good looking beside the game's durability bars, though a
+  screenshot shows the same place and size to the pixel; the colors are what differs.
+- The log has no errors from it.
+
 ## Auto elytra puts back only what it replaced (2026-12-31)
 
 L-515, build `a5db6ea5` of main (DLL SHA-256
