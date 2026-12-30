@@ -18,7 +18,7 @@ primary src/client/ui/ShapesView.cpp 3
 opacity src/client/ui/ShapesView.cpp 11
 opacity src/client/features/information/ChatPosition.cpp 1
 packed src/client/features/information/InfoHud.cpp 2
-opacity src/client/features/information/InfoHud.cpp 4
+opacity src/client/features/information/InfoHud.cpp 3
 packed src/client/features/information/Saturation.h 2
 opacity src/client/features/information/ScoreboardPosition.cpp 1
 packed src/client/features/inspection/render/HeldItem.cpp 1
