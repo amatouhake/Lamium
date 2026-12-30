@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>破壊・設置制限の範囲の見せ方</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>破壊・設置制限の範囲の見せ方（L-520）</h1>
+    <p class="lk-lede">押している間に出る範囲の表示を、もっと控えめにする案です。灰色が置いてある床、奥が何もない所です。景色は略図で、ゲームの絵ではありません。「今」の広さ（中心から 5 マス、外側ほど薄い）と、面と線の濃さは今のコード（グラフィックスが Fancy のとき）と同じです。</p>
+    <p class="lk-meta">L-520 · 2026-12-31 · 決めること: 見せ方、破壊制限も同じにするか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ol>
+      <li>見せ方はどれか。おすすめは案 1（置き先の枠と、広がる向きの線）。</li>
+      <li>破壊制限も同じ見せ方にするか。おすすめは同じにする（形と高さを共有しているため）。</li>
+      <li>出すきっかけ。押すたび（今と同じ）か、形や高さを変えたあとの最初の 1 回だけか。</li>
+    </ol>
+  </section>
+</main>
+<script>
+const W = 300, H = 180, PX = 3;
+const state = { shape: 'Layer' };
+const color = (name, a = 1) => Lamium.color(name, a);
+// ---- A small pinhole camera: x right, y up, z away; the eye stands on the floor (its top is y = 1) ----
+const EYE = [.5, 2.62, 1.2], PITCH = .5, FOCAL = 165;
+function project([x, y, z]) {
+  const dx = x - EYE[0], dy = y - EYE[1], dz = z - EYE[2], c = Math.cos(PITCH), s = Math.sin(PITCH);
+  const depth = dz * c - dy * s, up = dy * c + dz * s;
+  return depth > .08 ? [W / 2 + dx / depth * FOCAL, H / 2 - up / depth * FOCAL] : null;
+}
+function quad(g, points, fill, stroke, width = .5) {
+  const at = points.map(project);
+  if (at.some((p) => !p)) return;
+  g.beginPath(); at.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); }
+}
+function line(g, a, b, stroke, width) {
+  const p = project(a), q = project(b);
+  if (!p || !q) return;
+  g.strokeStyle = stroke; g.lineWidth = width; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke();
+}
+const topOf = (x, y, z) => [[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]];
+const front = (x, y, z) => [[x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z]];
+const AIM = [0, 0, 5]; // The cell the next block takes, past the floor's edge
+const FLOOR = []; for (let z = 4; z >= 1; z--) for (let x = -4; x <= 4; x++) FLOOR.push([x, 0, z]);
+function ground(g) {
+  g.fillStyle = color('info', .55); g.fillRect(0, 0, W, H);
+  for (let z = 26; z >= 2; z--) for (let x = -20; x <= 20; x++) quad(g, topOf(x, -4, z), color((x + z) & 1 ? 'accentDeep' : 'accentDeep', (x + z) & 1 ? 1 : .88));
+}
+const floor = (g) => FLOOR.forEach((c) => quad(g, topOf(...c), color((c[0] + c[2]) & 1 ? 'dim' : 'faint'), color('shade', .35)));
+// edgeFade (overlay/CellSurface.h): whole within 2.5, none from 5.5
+const fade = (x, y, z, inner = 2.5, outer = 5.5) => {
+  const d = Math.hypot(x - AIM[0] - .5, y - AIM[1] - .5, z - AIM[2] - .5), t = Math.min(1, Math.max(0, (outer - d) / (outer - inner)));
+  return t * t * (3 - 2 * t);
+};
+function cells(radius) {
+  const out = [];
+  for (let a = radius; a >= -radius; a--) for (let b = -radius; b <= radius; b++) {
+    if (state.shape === 'Layer') out.push(topOf(AIM[0] + b, 0, AIM[2] + a));
+    else if (state.shape === 'Wall') out.push(front(AIM[0] + b, AIM[1] + a, AIM[2]));
+    else if (!b) out.push(topOf(AIM[0], 0, AIM[2] + a));
+  }
+  return out;
+}
+const middle = (q) => [0, 1, 2].map((k) => (q[0][k] + q[2][k]) / 2);
+const mesh = (g, radius, face, grid, inner, outer) => cells(radius).forEach((q) => {
+  const f = fade(...middle(q), inner, outer);
+  if (f > 0) quad(g, q, face ? color('shapeWhite', face * f) : null, grid ? color('shapeWhite', grid * f) : null, .7);
+});
+function outline(g, [x, y, z], a) {
+  const c = (i, j, k) => [x + i, y + j, z + k], s = color('white', a);
+  for (const [p, q] of [[[0,1,0],[1,1,0]],[[1,1,0],[1,1,1]],[[1,1,1],[0,1,1]],[[0,1,1],[0,1,0]],[[0,0,1],[1,0,1]],[[0,0,1],[0,1,1]],[[1,0,1],[1,1,1]]]) line(g, c(...p), c(...q), s, 1.1);
+}
+// Two lines (one for Line) through the aimed cell, along the ways the region goes on
+function axes(g) {
+  const m = [AIM[0] + .5, 1, AIM[2] + (state.shape === 'Wall' ? 0 : .5)];
+  const ways = { Layer: [[1, 0, 0], [0, 0, 1]], Wall: [[1, 0, 0], [0, 1, 0]], Line: [[0, 0, 1]] }[state.shape];
+  for (const w of ways) for (const s of [-1, 1]) for (let t = .5; t < 3.5; t += .125) {
+    const at = (d) => m.map((v, k) => v + w[k] * s * d);
+    line(g, at(t), at(t + .125), color('white', .85 * (1 - (t - .5) / 3)), 1.1);
+  }
+}
+function crosshair(g) {
+  g.fillStyle = color('white', .9); g.fillRect(W / 2 - 4, H / 2 - .5, 9, 1); g.fillRect(W / 2, H / 2 - 4.5, 1, 9);
+}
+// The region's shape in 9 units beside the crosshair, with the height's words
+function sign(p) {
+  const x = W / 2 + 12, y = H / 2 + 6, words = { Layer: '平面', Wall: '壁', Line: '直線' }[state.shape];
+  Lamium.fill(p, x - 3, y - 2, 18 + Lamium.textWidth(words), 13, 'panel', .6);
+  if (state.shape === 'Layer') { Lamium.fill(p, x + 2, y + 2, 7, 1, 'white'); Lamium.fill(p, x + 1, y + 3, 7, 1, 'white'); Lamium.fill(p, x, y + 4, 7, 1, 'white'); Lamium.fill(p, x, y + 5, 7, 1, 'dim'); }
+  else if (state.shape === 'Wall') { Lamium.fill(p, x + 1, y, 7, 8, 'white'); Lamium.fill(p, x + 1, y + 3, 7, 1, 'dim'); }
+  else for (let i = 0; i < 8; i++) Lamium.fill(p, x + i, y + 7 - i, 1.5, 1.5, 'white');
+  Lamium.label(p, x + 12, y + 1, 60, words);
+}
+const LOOKS = {
+  today: (g) => mesh(g, 5, .28, .16),
+  axes: (g) => { axes(g); outline(g, AIM, .95); },
+  small: (g) => mesh(g, 3, .13, .12, .5, 2.6),
+  lines: (g) => mesh(g, 3, 0, .55, .5, 3),
+  sign: () => {},
+};
+function scene(p, look) {
+  const holder = Lamium.box(p, 0, 0, W, H), c = document.createElement('canvas');
+  c.width = W * PX; c.height = H * PX; c.style.cssText = 'width:100%;height:100%;display:block';
+  holder.append(c);
+  const g = c.getContext('2d'); g.scale(PX, PX);
+  ground(g);
+  // A wall stands behind the floor's edge, so the floor covers its lower part.
+  if (state.shape === 'Wall') { LOOKS[look](g); floor(g); } else { floor(g); LOOKS[look](g); }
+  crosshair(g);
+  if (look === 'sign') sign(p);
+}
+const CASES = [
+  { kind: 'today', look: 'today', title: '白い面とマス目', note: '押すたびに、置ける範囲が 11 × 11 マスまで白く出ます。床を敷く間は、ほぼ画面の下半分を覆います。不透明度の行（10〜100%）で薄くはできます。' },
+  { kind: 'proposal', look: 'axes', title: '案 1: 置き先の枠と、広がる向きの線', note: '次に置くマスを枠で示し、範囲が続く向きへ細い線を 3 マスほど伸ばします。平面は十字、壁は縦横、直線は 1 本なので、形も分かります。景色はほとんど隠れません。' },
+  { kind: 'proposal', look: 'small', title: '案 2: 面を小さく薄く', note: '今と同じ見た目のまま、中心から 2 マスほどに縮めて薄くします。変化が少ない代わりに、白い面は残ります。' },
+  { kind: 'proposal', look: 'lines', title: '案 3: マス目の線だけ', note: '面をやめて線だけにします。マスの数は数えやすいですが、線が多く、案 1 よりにぎやかです。' },
+  { kind: 'proposal', look: 'sign', title: '案 4: 照準の横の小さな印', note: '世界には何も描かず、押している間だけ形を照準の横に出します。いちばん控えめですが、どの高さや列に固定されたかは分かりません。' },
+];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '範囲の形', [['Layer', '平面'], ['Wall', '壁'], ['Line', '直線']], state.shape, (v) => { state.shape = v; draw(); });
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('view'), CASES.map(({ kind, look, title, note }) =>
+    ({ kind, title, note, width: W, height: H, draw: (stage) => scene(stage, look) })));
+}
+Lamium.setLang('ja_JP');
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>

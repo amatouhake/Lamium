@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プレイヤーリストの ping と TPS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/lamium-data.js"></script>
+<script src="kit/kit.js"></script>
+</head>
+<body>
+<main class="lk-page">
+  <div>
+    <h1>プレイヤーリストの ping と TPS（L-521）</h1>
+    <p class="lk-lede">Tab を押している間のリストに、各プレイヤーの ping と、下の行にサーバーの状態を足す案です。列の幅と間隔は今のコード（drawPlayerList）と同じです。顔、権限の印、ディメンションの絵は仮の色です。</p>
+    <p class="lk-meta">L-521 · 2026-12-31 · 決めること: ping の見せ方、下の行、ほかの人の ping を誰に見せるか</p>
+  </div>
+  <div class="lk-controls" id="controls"></div>
+  <div id="view"></div>
+  <section class="lk-box">
+    <b>確認したいこと</b>
+    <ol>
+      <li>プレイヤーごとの ping: 段の印だけ（案 1）、印と数字（案 2）、数字だけ（案 3）のどれか。おすすめは案 1。</li>
+      <li>下の行: 自分の ping、TPS、MSPT を 1 行にまとめて最初からオンにするか。取れない値は書かない。おすすめはそうする。</li>
+      <li>ほかの人の ping を見られる人。TPS と同じく最初は全員、サーバー側のコマンドで変えられる形でよいか。</li>
+      <li>段の境目: 5 段は 80 ms 未満、以下 150、250、400 ms で 1 段ずつ減らす。</li>
+    </ol>
+  </section>
+</main>
+<script>
+const { fill, label } = Lamium;
+const tr = (strings) => Lamium.pick(Lamium.text(strings));
+const state = { place: 'lamium' };
+const PLAYERS = [
+  { name: 'Kaede', self: true, platform: 'Win', dim: 'accentDeep', now: true, ping: 24, face: 'shapeYellow', op: true },
+  { name: 'Aoi_1204', platform: 'Android', dim: 'accentDeep', now: true, distance: 38, ping: 96, face: 'info' },
+  { name: 'MossyStairs', platform: 'PS', dim: 'danger', now: false, ping: 210, face: 'shapePink' },
+  { name: 'ren', platform: 'Win', dim: 'accentDeep', now: true, distance: 412, ping: 61, face: 'experimental' },
+  { name: 'Tsubaki', platform: 'Switch', dim: 'shapeYellow', now: false, ping: 520, face: 'shapeCyan' },
+];
+// Own world: no connection of your own, TPS and MSPT from the game itself. Without Lamium Server: your own ping only.
+const PLACES = { lamium: { pings: 'all', own: 24, tps: '20.0', mspt: '12.3' }, plain: { pings: 'self', own: 24 }, alone: { pings: 'none', tps: '20.0', mspt: '6.1' } };
+const bars = (ms) => (ms < 80 ? 5 : ms < 150 ? 4 : ms < 250 ? 3 : ms < 400 ? 2 : 1);
+const tone = (n) => (n >= 4 ? 'accent' : n >= 2 ? 'warning' : 'dangerEdge');
+// Five steps, a unit wide with none between two, 8 units tall like the list's other marks
+function signal(p, x, y, ms) {
+  const n = bars(ms);
+  for (let i = 0; i < 5; i++) { const h = 2 + i * 1.5; fill(p, x + i * 2, y + 8 - h, 1.5, h, i < n ? tone(n) : 'faint', i < n ? 1 : .45); }
+}
+function list(p, look) {
+  const now = PLACES[state.place], icon = 8, gap = 3, pad = 5, rowH = 10, proposed = look !== 'today';
+  const rows = state.place === 'alone' ? PLAYERS.slice(0, 1) : PLAYERS;
+  const known = (r) => now.pings === 'all' || (now.pings === 'self' && r.self);
+  const ms = (r) => `${r.ping} ms`;
+  const wide = (texts) => Math.max(0, ...texts.map(Lamium.textWidth));
+  const nameW = Math.min(96, wide(rows.map((r) => r.name))), platW = wide(rows.map((r) => r.platform));
+  const distW = wide(['-', ...rows.filter((r) => r.distance).map((r) => `${r.distance} m`)]);
+  const column = proposed && rows.some(known);
+  const numW = column && look !== 'bars' ? wide(rows.filter(known).map(ms)) : 0;
+  const pingW = !column ? 0 : look === 'bars' ? 10 : look === 'both' ? 10 + gap + numW : numW;
+  const width = icon + gap + nameW + gap + icon + gap + platW + gap + icon + gap + distW + (pingW ? gap + pingW : 0);
+  const foot = proposed ? [now.own && `Ping ${now.own} ms`, now.tps && `${now.tps} TPS`, now.mspt && `${now.mspt} MSPT`].filter(Boolean).join('\u00a0\u00a0\u00a0') : '';
+  const header = Lamium.t('playerList.count', rows.length), inner = Math.max(width, Lamium.textWidth(header), foot ? Lamium.textWidth(foot) : 0);
+  const boxW = inner + 2 * pad, boxH = (1 + rows.length) * rowH + 6 + (foot ? rowH + 3 : 0), left = Math.round((STAGE.width - boxW) / 2) + pad, topAt = 8;
+  Lamium.panel(p, left - pad, topAt, boxW, boxH);
+  label(p, left, topAt + 4, inner, header, { color: 'dim' });
+  rows.forEach((r, i) => {
+    let x = left; const y = topAt + 4 + (i + 1) * rowH;
+    fill(p, x, y, icon, icon, r.face); fill(p, x + 1, y + 4, 2, 1, 'shade'); fill(p, x + 5, y + 4, 2, 1, 'shade'); x += icon + gap;
+    label(p, x, y, nameW + 2, r.name, { color: r.self ? 'accent' : 'text' }); x += nameW + gap;
+    if (r.op) { fill(p, x, y + 4, 8, 3, 'warning'); for (const k of [0, 3, 6]) fill(p, x + k, y + 2, 2, 2, 'warning'); } x += icon + gap;
+    label(p, x, y, platW + 2, r.platform, { color: 'dim' }); x += platW + gap;
+    fill(p, x, y, icon, icon, r.dim, r.now ? 1 : .4); x += icon + gap;
+    if (!r.self && r.now) label(p, x, y, distW, r.distance ? `${r.distance} m` : '-', { color: 'dim', align: 'right' }); x += distW + gap;
+    if (!pingW || !known(r)) return;
+    if (look !== 'bars') label(p, x, y, numW, ms(r), { color: look === 'number' ? tone(bars(r.ping)) : 'dim', align: 'right' });
+    if (look !== 'number') signal(p, left + width - 10, y, r.ping);
+  });
+  if (foot) {
+    const y = topAt + 4 + (rows.length + 1) * rowH;
+    Lamium.rule(p, left, y, inner);
+    label(p, left, y + 3, inner, foot, { color: 'dim', align: 'center' });
+  }
+}
+const STAGE = { width: 260, height: 100 };
+const CASES = [
+  { kind: 'today', look: 'today', title: '今のリスト', note: 'ping も TPS も出ません。自分の ping、TPS、MSPT は Info HUD の行にあります（どれも最初はオフ）。' },
+  { kind: 'proposal', look: 'bars', title: '案 1: 右端に段の印', note: 'Java 版のリストと同じ考え方です。色と段の数で分かり、列は 10 ドット分だけ広がります。自分の正確な値は下の行に出ます。' },
+  { kind: 'proposal', look: 'both', title: '案 2: 印と数字', note: '全員の正確な値が分かりますが、列が広くなり、人数が多いと 2 列に並びにくくなります。' },
+  { kind: 'proposal', look: 'number', title: '案 3: 色付きの数字だけ', note: '正確な値が分かります。印がないので、一目では比べにくくなります。' },
+];
+function controls() {
+  const c = document.getElementById('controls');
+  c.replaceChildren();
+  Lamium.page.choice(c, '遊んでいる場所', [['lamium', 'Lamium Server のあるサーバー'], ['plain', '入っていないサーバー'], ['alone', '自分のワールド']], state.place, (v) => { state.place = v; draw(); });
+  Lamium.page.languages(c, () => { controls(); draw(); });
+}
+function draw() {
+  Lamium.page.compare(document.getElementById('view'), CASES.map(({ kind, look, title, note }) =>
+    ({ kind, title, note, ...STAGE, draw: (stage) => list(stage, look) })));
+}
+Lamium.ready(() => { controls(); draw(); });
+</script>
+</body>
+</html>
