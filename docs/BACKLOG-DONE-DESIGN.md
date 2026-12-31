@@ -2,6 +2,7 @@
 
 Finished, closed and parked Design items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-520](backlog/done/L-520.md) Show a block restriction's region more quietly
 - [L-514](backlog/done/L-514.md) Tell how full a shulker box is from its slot
 - [L-515](backlog/done/L-515.md) Auto elytra puts on a chestplate the player only carries
 - [L-513](backlog/done/L-513.md) The Nether's surface on both maps

@@ -12,6 +12,14 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Region opacity: today's look at 50%, breaking's whole region (2026-12-31)
+
+L-520, build `7c1164d8` of main (DLL SHA-256
+`9dd29219923adb4368d31910ec623316fbea980c5ea1599dc3602a0022aa422e`), 1.26.60.05 Dev, the
+maintainer: all OK. A file with the old key at 100 showed 50% untouched, looking as 100% did on
+`a69590b0`; 100% chosen after that stayed over a restart; breaking shows faces over the whole
+region, also with a Height. The saved file has the new key only. No errors in the log.
+
 ## Region as thin faces with the height framed (2026-12-31)
 
 L-520, build `a69590b0` of main (DLL SHA-256
