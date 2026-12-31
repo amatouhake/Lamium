@@ -51,8 +51,8 @@ key and options can be set anywhere (maintainer 2026-12-23,
   for operators only, or another version. Outside a world and while the server side is still
   asked nothing is said (`ServerSupport.h`).
 - One row of a feature that works without it is marked the same way: the Info
-  HUD's TPS and MSPT, the player list's Ping steps, the Waypoints', Shape rendering's and Schematics'
-  "Shared ones" and "My own" (`optionServerSide`).
+  HUD's TPS and MSPT, the player list's Ping steps, the World map's "Shared map", the Waypoints', Shape
+  rendering's and Schematics' "Shared ones" and "My own" (`optionServerSide`).
 - The toast of such a switch, turned on by its key where it does not work,
   carries the same word, as the paused one does.
 
@@ -112,7 +112,7 @@ the world starts (`src/server/Management.cpp`).
 
 With the defaults, every player with Lamium can see what is in a closed
 container within reach, the server's TPS and MSPT and every player's ping, and share
-waypoints, shapes and schematic placements.
+waypoints, shapes, schematic placements and the map they recorded.
 
 ## Messages
 

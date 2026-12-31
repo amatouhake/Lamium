@@ -47,10 +47,11 @@ before using them there.
 
 After 0.12.0, a few features also need Lamium where the world runs
 ([server side](docs/SERVER.md)): Look into containers, shared waypoints,
-shapes and schematics, and the server's TPS and MSPT. Lamium brings that part
-to your own worlds and to those you host. A dedicated server needs Lamium
-Server, which is not in a release yet. While you host a world, guests with
-Lamium can see into its containers too; `/lamium containers see off` stops that.
+shapes and schematics, the shared map, other players' ping in the player list,
+and the server's TPS and MSPT. Lamium brings that part to your own worlds and
+to those you host. A dedicated server needs Lamium Server, which is not in a
+release yet. While you host a world, guests with Lamium can see into its
+containers too; `/lamium containers see off` stops that.
 
 ## Install
 
