@@ -60,17 +60,6 @@ void prepare(positioned_hud::Translation& translation, UIControl& control) {
     translation.apply(control, *active, {at.x, at.y, size.x, size.y});
     if (translation.owner) positioned_hud::rememberSize(seenMutex, seen, size.x, size.y, *active);
 }
-// For this draw only: Translation puts the control's place and size back.
-void roomForText(positioned_hud::Translation const& translation, TextComponent const& text) {
-    if (!translation.owner || translation.scale == 1) return;
-    UIControl& control = *translation.owner;
-    ::ui::TextAlignment const alignment = text.mAlignment;
-    float const side = alignment == ::ui::TextAlignment::Center ? .5f : alignment == ::ui::TextAlignment::Right ? 1.f : 0.f;
-    glm::vec2 at = *control.mCachedPosition, size = *control.mSize;
-    auto const span = labelSpan(at.x, translation.size.x, control.mMaxSize->x, translation.scale, side);
-    control.mCachedPosition = glm::vec2{span.x, at.y};
-    control.mSize = glm::vec2{span.width, size.y};
-}
 }
 LL_TYPE_INSTANCE_HOOK(ScoreboardHudRender, ll::memory::HookPriority::Normal, ScreenView,
     &ScreenView::render, void, UIRenderContext& context) {
@@ -83,7 +72,7 @@ LL_TYPE_INSTANCE_HOOK(ScoreboardTextRender, ll::memory::HookPriority::Normal, Te
     positioned_hud::Translation translation;
     try {
         prepare(translation, mOwner);
-        roomForText(translation, *this);
+        positioned_hud::roomForText(translation, *this);
     } catch (...) {}
     if (translation.skip) return;
     positioned_hud::TextScale scale(*this, translation);

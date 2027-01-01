@@ -40,6 +40,10 @@ public:
     ~Translation();
     void apply(UIControl& control, Frame const& frame, ui::hud_editor::Box const& panel);
 };
+// Widens a scaled label that is as wide as its text, or the game cuts the text's
+// end (chatPosition::labelSpan). For this draw only: Translation puts the
+// control's place and size back.
+void roomForText(Translation const& translation, TextComponent const& text);
 // The element's scale applied to a text render's font and line height, restored
 // after the origin call.
 class TextScale {

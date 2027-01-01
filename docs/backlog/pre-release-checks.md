@@ -272,7 +272,8 @@ not seen was still not seen in 0.7.0.
 - L-327: the "restore ended" toast was confirmed on `786424c4`; the help
   text naming 32 blocks was not looked at.
 - L-323 boss bar placement: Pocket UI (touch padding above the bars), other
-  GUI scales and servers are not checked.
+  GUI scales and servers are not checked; nor are names whole at 95 %, 105 %
+  and 150 %, still centered over their bars.
 - L-334 showing and hiding HUD elements: switching a Lamium element from the
   editor's tag switch was not itemized; a settings file from before with Hide
   boss bars on is covered by unit tests only; Pocket UI, other GUI scales and

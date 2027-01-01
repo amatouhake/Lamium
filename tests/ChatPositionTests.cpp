@@ -107,13 +107,16 @@ void chatPositionTests() {
     check(hudGameDrawn(HudElementId::Scoreboard) && hudConditional(HudElementId::Scoreboard),
           "the scoreboard is the game's and shown as a frame in the editor");
     {
-        // The sidebar's labels are as wide as their text, and the game measures
-        // text in whole units: a box of the scaled width alone cut it to "...".
-        using information::scoreboardPosition::labelSpan;
+        // The sidebar's labels and the boss bars' names are as wide as their
+        // text, and the game measures text in whole units: a box of the scaled
+        // width alone cut it to "...".
+        using information::chatPosition::labelSpan;
         auto kept = labelSpan(12, 36, 100, 1, 1);
         check(kept.x == 12 && kept.width == 36, "at 100 % a scoreboard label is drawn in the game's own box");
         check(std::ceil(36 * .95f) > 36 * .95f && labelSpan(12, 36, 0, .95f, 0).width >= std::ceil(36 * .95f),
               "a score of 36 units is not cut at 95 %");
+        auto boss = labelSpan(56, 70, 0, .95f, 0); // "Ender Dragon", centered over its bar by its own width.
+        check(boss.x == 56 && boss.width >= std::ceil(70 * .95f), "a boss's name is not cut at 95 % and stays in place");
         // Glyph widths of a whole-unit font and of a fractional one, summed and
         // rounded as a line or glyph by glyph.
         bool fits = true;
@@ -130,7 +133,7 @@ void chatPositionTests() {
                     fits = fits && labelSpan(0, measured(1), 0, scale, 0).width >= measured(scale);
                 }
             }
-        check(fits, "scoreboard text that fits at 100 % fits at every scale, however the font rounds");
+        check(fits, "text that fits its label at 100 % fits at every scale, however the font rounds");
         auto title = labelSpan(40, 31, 170, .95f, .5f);
         check(title.width == 31 && std::abs(title.x + title.width / 2 - (40 + 31 * .95f / 2)) < .001f,
               "a centered title stays centered in its wider box");

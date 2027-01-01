@@ -398,7 +398,8 @@ items are named after the template `boss_health_panel`, which is also the
 outer full-screen panel, so a part is recognized by the grid within 16
 controls. The first part drawn in a frame measures the box from the grid's
 top to its lowest shown item; every part is translated (and scaled) for its
-one draw from that box as for the scoreboard, then restored. Gated (Boss bar
+one draw from that box as for the scoreboard, then restored. A name's label is
+as wide as its text, so it gets the scoreboard labels' room too. Gated (Boss bar
 position); a renamed grid, a clipping panel on the way or invalid geometry
 leaves it vanilla. Hidden boss bars (L-334) are skipped here as well as by
 `HideEffects.cpp`. Hide boss bars skips the same draws whatever the hook
