@@ -414,7 +414,11 @@ names, so a part is recognized by that ancestor within 16 controls. As for
 the chat, the screen hook establishes the render scope and each part's cached
 position is translated for its one draw from the sidebar's measured box, then
 restored; a scale other than 100 % sets the control's size and a text's font
-scale and line height for that draw as the chat does. Gated (Scoreboard position); a renamed sidebar, a clipping panel on
+scale and line height for that draw as the chat does. The labels are as wide as
+their text (`"default"` in `scoreboards.json`) and the game measures text in
+whole units, so for a scaled draw a label that fits gets the width of the next
+whole scale (`labelSpan`), or the game cuts its end to "..."; one at its
+`mMaxSize` is only rounded up. Gated (Scoreboard position); a renamed sidebar, a clipping panel on
 the way (logged once when it is the sidebar itself) or invalid geometry
 leaves it vanilla. Checked locally on `f90e1f61` (L-321). A part hidden from Game HUD (L-334) is recognized the same way
 and its draw is skipped instead of moved.

@@ -7,8 +7,10 @@
 #include "settings/Options.h"
 #include "ui/SettingsRows.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <chrono>
+#include <vector>
 void check(bool, char const*);
 void chatPositionTests() {
     using namespace lamium;
@@ -104,6 +106,40 @@ void chatPositionTests() {
     check(shifted && shifted->x == 12 && shifted->y == 30, "a moved scoreboard carries its parts with it");
     check(hudGameDrawn(HudElementId::Scoreboard) && hudConditional(HudElementId::Scoreboard),
           "the scoreboard is the game's and shown as a frame in the editor");
+    {
+        // The sidebar's labels are as wide as their text, and the game measures
+        // text in whole units: a box of the scaled width alone cut it to "...".
+        using information::scoreboardPosition::labelSpan;
+        auto kept = labelSpan(12, 36, 100, 1, 1);
+        check(kept.x == 12 && kept.width == 36, "at 100 % a scoreboard label is drawn in the game's own box");
+        check(std::ceil(36 * .95f) > 36 * .95f && labelSpan(12, 36, 0, .95f, 0).width >= std::ceil(36 * .95f),
+              "a score of 36 units is not cut at 95 %");
+        // Glyph widths of a whole-unit font and of a fractional one, summed and
+        // rounded as a line or glyph by glyph.
+        bool fits = true;
+        for (auto const& glyphs : {std::vector<float>{6, 3, 6, 6, 4, 6, 3, 6, 6, 2, 6, 6}, std::vector<float>(6, 6.f),
+                                   std::vector<float>{3.75f, 1.53f, 3.36f, 7.26f, 3.75f, 7.26f}})
+            for (bool perGlyph : {false, true}) {
+                auto measured = [&](float scale) {
+                    float sum = 0;
+                    for (float w : glyphs) sum += perGlyph ? std::ceil(w * scale) : w * scale;
+                    return std::ceil(sum);
+                };
+                for (int percent = static_cast<int>(hudScaleMin); percent <= static_cast<int>(hudScaleMax); ++percent) {
+                    float const scale = static_cast<float>(percent) / 100;
+                    fits = fits && labelSpan(0, measured(1), 0, scale, 0).width >= measured(scale);
+                }
+            }
+        check(fits, "scoreboard text that fits at 100 % fits at every scale, however the font rounds");
+        auto title = labelSpan(40, 31, 170, .95f, .5f);
+        check(title.width == 31 && std::abs(title.x + title.width / 2 - (40 + 31 * .95f / 2)) < .001f,
+              "a centered title stays centered in its wider box");
+        auto right = labelSpan(40, 31, 0, 1.25f, 1);
+        check(right.width == 62 && std::abs(right.x + right.width - (40 + 31 * 1.25f)) < .001f,
+              "a label with its text at the right keeps its right edge");
+        check(labelSpan(0, 100, 100, .5f, 0).width == 50 && labelSpan(0, 100, 100, .95f, 0).width == 95,
+              "a name the game cuts at its maximum width shows no more of it when scaled");
+    }
     // Scale (L-321): the placed box and every part's place inside it scale together.
     auto big = defaults;
     big.scale = 150;
