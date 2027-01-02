@@ -877,13 +877,15 @@ Result press(float x, float y) {
 }
 void pressRight(float x, float y) {
     if (drag || resize || scroll_drag::holding(&settingsFirst)) return;
-    screen::finishEditing();
-    resetArmed = false;
+    // A press that does nothing leaves a scale being typed, and an armed button, as they are.
+    auto taken = [] { screen::finishEditing(); resetArmed = false; };
     // On a stepper a right press steps down like `-`; buttons and switches take only a left one (DESIGN "Controls").
     for (auto it = controls.rbegin(); it != controls.rend(); ++it) {
         if (!it->box.contains(x, y)) continue;
-        if (it->command == Command::Step) run({it->box, Command::Step, -1, it->id});
-        if (it->command == Command::ScaleDown || it->command == Command::ScaleUp || it->command == Command::ScaleEdit) run({it->box, Command::ScaleDown});
+        bool const scale = it->command == Command::ScaleDown || it->command == Command::ScaleUp || it->command == Command::ScaleEdit;
+        if (!scale && it->command != Command::Step) return;
+        taken();
+        run({it->box, scale ? Command::ScaleDown : Command::Step, -1, it->id});
         return;
     }
     for (auto const& box : {toolbarBox, popoverBox}) if (box && box->contains(x, y)) return;
@@ -891,6 +893,7 @@ void pressRight(float x, float y) {
     // left press, the selected element keeps it even under another one.
     auto const under = stackAt(lastBoxes, x, y);
     if (under.empty()) return;
+    taken();
     bool const held = selected && std::find(under.begin(), under.end(), *selected) != under.end();
     select(held ? *selected : under.front());
     if (popover != Popover::Settings) show(Popover::Settings);

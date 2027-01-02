@@ -634,11 +634,11 @@
     const w = Math.min(212, W0 - 4, Math.max(168, ...rows.filter((r) => !r.head).map((r) => Math.ceil(5 + L.textWidth(r.name) + 3 + control(r) + 4 + 4))));
     const height = (n) => n * rowH + 2 + rowH + (count ? 1 : 0), hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     const places = [], x = Math.min(Math.max(bar.x, 2), Math.max(2, W0 - w - 2)), under = bar.y + bar.h + 2;
-    const offer = (px, room, top) => { const n = Math.min(count, Math.max(0, Math.floor((room - height(0)) / rowH))), h = height(n); const at = { x: px, y: top(h), w, h, n }; at.clear = !keepClear.some((b) => hits(at, b)); places.push(at); };
+    const offer = (px, room, top) => { const n = Math.min(count, Math.max(0, Math.floor((room - height(0)) / rowH))), h = height(n); const at = { x: px, y: top(h), w, h, n }; const holds = room >= height(0), clear = !keepClear.some((b) => hits(at, b)); at.rank = (holds && clear && n >= Math.min(count, 4) ? 2000 : 0) + (holds ? 1000 : 0) + n; places.push(at); };
     offer(x, H0 - under - 2, () => under);
     for (const px of [bar.x - 2 - w, bar.x + bar.w + 2]) if (px >= 2 && px + w <= W0 - 2) offer(px, H0 - 4, (h) => Math.min(Math.max(bar.y, 2), Math.max(2, H0 - h - 2)));
     offer(x, bar.y - 4, (h) => bar.y - 2 - h);
-    const b = places.reduce((best, at) => ((best.clear !== at.clear ? best.clear : best.h >= at.h) ? best : at));
+    const b = places.reduce((best, at) => (best.rank >= at.rank ? best : at));
     L.fill(p, b.x, b.y, b.w, b.h, 'panel', S.opacity.screen);
     L.frame(p, b.x, b.y, b.w, b.h, 'keyEdge');
     const scroll = b.n < count, right = b.x + b.w - 4 - (scroll ? 4 : 0);

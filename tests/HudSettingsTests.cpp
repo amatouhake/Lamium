@@ -101,6 +101,13 @@ void hudSettingsTests() {
     check(place.x == 60 && place.y == 117 && place.h == settingsHeight(8, 30) && place.y + place.h <= 238, "a narrow screen: whole rows below, the rest scrolls");
     place = settingsPlace({60, 100, 171, bar}, {{0, 0, 320, 240}}, 4, settingsWidthMin, 320, 240);
     check(place.y == 117 && place.h == settingsHeight(4, 4), "an element as large as the screen cannot be kept clear of: under the toolbar then");
+    // The Inventory HUD's default place on a small screen: what is left under the toolbar is clear of it but
+    // holds not even the link. Over the element then, whole and on the screen.
+    place = settingsPlace({69, 163, 171, bar}, {{69, 105, 182, 54}}, 6, settingsWidthMin, 320, 180);
+    check(place.h == settingsHeight(6, 6) && place.y >= 2 && place.y + place.h <= 163 - 2, "a place without room for a few rows loses to one over the element");
+    place = settingsPlace({69, 20, 171, bar}, {}, 6, settingsWidthMin, 180, 60);
+    check(place.y >= 0 && place.y + place.h <= 60, "on the smallest screen the link at least stays on it");
+    place = settingsPlace({60, 100, 171, bar}, {{0, 0, 320, 240}}, 4, settingsWidthMin, 320, 240);
     check(settingsPlaceHolds(place, {60, 100, 171, bar}, {{0, 0, 50, 50}}, 320, 240)
               && !settingsPlaceHolds(place, {60, 120, 171, bar}, {}, 320, 240) && !settingsPlaceHolds(place, {60, 100, 171, bar}, {{60, 150, 20, 20}}, 320, 240)
               && !settingsPlaceHolds(place, {60, 100, 171, bar}, {}, 200, 240),

@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <variant>
 #include <vector>
 
@@ -122,6 +123,7 @@ inline constexpr float settingsRowHeight = 12, popoverEdge = 1, settingsRule = 1
 // The popover is as wide as its longest row, the stepper as its longest value, within these.
 inline constexpr float settingsWidthMin = 168, settingsWidthMax = 212, stepperWidthMin = 64, stepperWidthMax = 108, stepperCell = 10;
 inline constexpr float rowPadLeft = 5, rowPadRight = 4, rowNameGap = 3, lineArrowsWidth = 28;
+inline constexpr int settingsFewRows = 4; // fewer are not worth a place clear of the element
 struct SettingsRowBox {
     int index = 0;           // into the entries
     EntryKind kind = EntryKind::Switch;
@@ -151,20 +153,22 @@ inline float settingsHeight(int visible, int count) {
 }
 // Where the popover opens: under its toolbar, else beside it where more rows
 // fit, else above it. A place over the element (or its name tag: `keepClear`)
-// is taken only when no place is clear of them, since what the rows change
-// should be seen. Never over the toolbar; whole rows only.
+// is taken only when no place clear of them has room for a few rows, since
+// what the rows change should be seen. Never over the toolbar; whole rows only.
 inline Box settingsPlace(Box bar, std::vector<Box> const& keepClear, int count, float w, float screenW, float screenH) {
     constexpr float gap = 2, margin = 2;
     std::optional<Box> best;
-    bool bestClear = false;
+    std::tuple<bool, bool, int> bestRank; // clear with a few rows, holds the link at all, rows
     auto offer = [&](float x, float room, auto top) {
         int const rows = std::clamp(static_cast<int>((room - settingsHeight(0, count)) / settingsRowHeight), 0, count);
         float const h = settingsHeight(rows, count);
         Box const place{x, top(h), w, h};
         bool const clear = std::none_of(keepClear.begin(), keepClear.end(), [&](Box const& other) { return place.overlaps(other); });
-        if (best && (bestClear != clear ? bestClear : best->h >= h)) return;
+        bool const holds = room >= settingsHeight(0, count);
+        std::tuple const rank{holds && clear && rows >= std::min(count, settingsFewRows), holds, rows};
+        if (best && bestRank >= rank) return;
         best = place;
-        bestClear = clear;
+        bestRank = rank;
     };
     float const x = std::clamp(bar.x, margin, std::max(margin, screenW - w - margin));
     float const under = bar.y + bar.h + gap;
