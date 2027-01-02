@@ -300,7 +300,7 @@ Show how many inventory slots are in use, such as 13/36. Works without the inven
 
 State: Off
 
-Show the offhand item in a slot left of the hotbar, with its count and durability bar. Hidden while the offhand is empty.
+Show the offhand item in a slot left of the hotbar, with its count and durability bar. Hidden while the offhand is empty. Placement and size can be changed in HUD layout.
 
 | Setting | Default | Description |
 |---|---|---|

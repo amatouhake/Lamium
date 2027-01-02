@@ -42,6 +42,7 @@ inline Contents contentsOf(HudElementId id, std::vector<std::string> const& line
     // Map text (GitHub #80): in the order it is drawn, under the map.
     case HudElementId::Minimap: add({"map.compass", "map.coordinates", "map.scaledCoordinates", "map.chunk", "map.biome"}); break;
     case HudElementId::UsedSlots: add({"information.usedSlotsHotbar"}); break;
+    case HudElementId::OffhandSlot: add({"information.offhandSlotEmpty"}); break;
     case HudElementId::PlayerList:
         add({"information.playerListPlatform", "information.playerListDimension", "information.playerListDistance", "information.playerListMembers",
              "information.playerListPing", "information.playerListStatus"});

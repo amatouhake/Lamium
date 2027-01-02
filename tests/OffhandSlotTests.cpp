@@ -5,6 +5,15 @@
 void check(bool, char const*);
 void offhandSlotTests() {
     using namespace lamium::information::offhand;
+    namespace ui = lamium::ui;
+    // Where the element is drawn, as InfoHud does it.
+    auto slotBox = [](Box hotbar, float w, float h, ui::HudElement element = ui::defaultHudElement(ui::HudElementId::OffhandSlot)) -> std::optional<Box> {
+        auto placed = besideHotbar(element, hotbar, w, h);
+        if (!placed) return std::nullopt;
+        float const side = slotUnits * hotbarUnit(hotbar) * element.scale / 100;
+        auto at = ui::placeElement(w, h, side, side, *placed);
+        return Box{at.x, at.y, side, side};
+    };
     // Classic hotbar: 182x22 centered at the bottom of a 480x270 GUI screen.
     auto slot = slotBox({149, 248, 182, 22}, 480, 270);
     check(slot && slot->x == 149 - 28 && slot->y == 248 && slot->w == 22 && slot->h == 22,
@@ -13,8 +22,24 @@ void offhandSlotTests() {
     check(icon.x == slot->x + 3 && icon.y == 251 && icon.w == 16, "the icon sits where the hotbar puts one");
     auto tall = slotBox({200, 200, 300, 44}, 800, 300);
     check(tall && tall->w == 44 && tall->x == 200 - 56, "a taller hotbar scales the slot and the gap");
-    check(!slotBox({10, 248, 182, 22}, 480, 270), "no slot when it would leave the screen");
-    check(!slotBox({149, 248, 0, 22}, 480, 270) && !slotBox({149, 260, 182, 22}, 480, 270)
+    auto half = slotBox({229, 336.5f, 182, 22}, 640, 360);
+    check(half && half->x == 201 && half->y == 336.5f, "it keeps the hotbar's half unit");
+    auto edge = slotBox({10, 248, 182, 22}, 480, 270);
+    check(edge && edge->x == 0, "with no room left of the hotbar it stays on the screen");
+    auto larger = ui::defaultHudElement(ui::HudElementId::OffhandSlot);
+    larger.scale = 200;
+    auto twice = slotBox({149, 248, 182, 22}, 480, 270, larger);
+    check(twice && twice->w == 44 && twice->x + twice->w == 143 && twice->y + twice->h == 270,
+          "scaled, it grows away from the hotbar and keeps the gap and the line");
+    {
+        // L-522: a drop makes it an ordinary element, which no longer needs the hotbar.
+        auto dropped = ui::placeAt(larger, 4, 4, 44, 44, 480, 270);
+        check(dropped.anchor == ui::Anchor::TopLeft && dropped.scale == 200, "a drop holds it by the nearest edge");
+        auto free = besideHotbar(dropped, {0, 0, 0, 0}, 480, 270);
+        check(free && free->dx == dropped.dx && free->dy == dropped.dy, "one placed elsewhere ignores the hotbar");
+        check(ui::defaultHudElement(ui::HudElementId::OffhandSlot).anchor == ui::Anchor::BesideHotbar, "a reset puts it back");
+    }
+    check(!slotBox({149, 248, 0, 22}, 480, 270)
           && !slotBox({std::numeric_limits<float>::quiet_NaN(), 248, 182, 22}, 480, 270),
           "an unusable hotbar box draws nothing");
     check(shown(true, true, false) && !shown(true, false, false) && shown(true, false, true)
@@ -78,4 +103,11 @@ void offhandSlotTests() {
     check(!defaults.information.offhandSlot && !defaults.information.offhandSlotEmpty, "the offhand slot starts off");
     auto loaded = lamium::decodeSettings(R"({"information":{"offhandSlot":true,"offhandSlotEmpty":true}})");
     check(loaded.information.offhandSlot && loaded.information.offhandSlotEmpty, "offhand slot options load");
+    check(loaded.hud.offhandSlot.anchor == ui::Anchor::BesideHotbar && loaded.hud.offhandSlot.scale == 100,
+          "settings from before it was an element keep it beside the hotbar");
+    auto moved = lamium::decodeSettings(R"({"hud":{"offhandSlot":{"anchor":2,"dx":-8,"dy":6,"scale":150}}})").hud.offhandSlot;
+    check(moved.anchor == ui::Anchor::TopRight && moved.dx == -8 && moved.dy == 6 && moved.scale == 150, "its place and scale load");
+    check(lamium::decodeSettings(R"({"hud":{"offhandSlot":{"anchor":9}}})").hud.offhandSlot.anchor == ui::Anchor::BesideHotbar
+              && lamium::decodeSettings(R"({"hud":{"container":{"anchor":10}}})").hud.container.anchor == ui::Anchor::BesideCrosshair,
+          "only the offhand slot hangs from the hotbar");
 }

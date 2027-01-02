@@ -12,9 +12,9 @@ namespace lamium::ui {
 // Elements are info lines, target, status, toast and the zoom magnification.
 // The debug view is not an element: it is fixed to the screen edges. Pure
 // math; InfoHud draws. Append new ids: they index saved boxes.
-enum class HudElementId { Info, Target, Status, Toast, Magnification, Durability, Minimap, Schematic, PlayerList, Inventory, UsedSlots, StatusEffects, Chat, PaperDoll, Scoreboard, BossBars, Container };
+enum class HudElementId { Info, Target, Status, Toast, Magnification, Durability, Minimap, Schematic, PlayerList, Inventory, UsedSlots, StatusEffects, Chat, PaperDoll, Scoreboard, BossBars, Container, OffhandSlot };
 // How many elements there are: arrays indexed by HudElementId take their size from here.
-inline constexpr size_t hudElementCount = static_cast<size_t>(HudElementId::Container) + 1;
+inline constexpr size_t hudElementCount = static_cast<size_t>(HudElementId::OffhandSlot) + 1;
 enum class Anchor {
     TopLeft, TopCenter, TopRight,
     MiddleLeft, Center, MiddleRight,
@@ -22,6 +22,9 @@ enum class Anchor {
     // Its left edge hangs from the screen's middle, so it keeps its gap to the crosshair at any size (L-501).
     // Only a default: a drop or a snap gives one of the nine above.
     BesideCrosshair,
+    // Left of the game's hotbar, wherever the game puts that (L-522). Only a default too. The hotbar's
+    // place is not known here: offhand::besideHotbar gives the offsets from the screen's bottom middle.
+    BesideHotbar,
 };
 struct AnchorFactors { float x, y; };
 inline constexpr AnchorFactors anchorFactors(Anchor anchor) {
@@ -34,13 +37,15 @@ inline constexpr AnchorFactors anchorFactors(Anchor anchor) {
     case Anchor::BesideCrosshair: return {.5f, .5f};
     case Anchor::MiddleRight: return {1, .5f};
     case Anchor::BottomLeft: return {0, 1};
-    case Anchor::BottomCenter: return {.5f, 1};
+    case Anchor::BottomCenter:
+    case Anchor::BesideHotbar: return {.5f, 1};
     default: return {1, 1};
     }
 }
-// The point of the element that sits there: the same share of its size, but for the one beside the crosshair.
+// The point of the element that sits there: the same share of its size, but for the ones beside the crosshair and the hotbar.
 inline constexpr AnchorFactors elementFactors(Anchor anchor) {
-    return anchor == Anchor::BesideCrosshair ? AnchorFactors{0, .5f} : anchorFactors(anchor);
+    return anchor == Anchor::BesideCrosshair ? AnchorFactors{0, .5f}
+        : anchor == Anchor::BesideHotbar ? AnchorFactors{1, 1} : anchorFactors(anchor);
 }
 // Line: a background behind each line (Info, Status and the player list; L-98, L-128). Append: saved as ints.
 enum class ElementBackground { None, Card, Line };
@@ -142,6 +147,8 @@ inline constexpr HudElement defaultHudElement(HudElementId id) {
     case HudElementId::BossBars: return {Anchor::TopCenter, 0, 2, 100, ElementBackground::None, true};
     // Right of the crosshair, clear of it (docs/demos/container-look.html).
     case HudElementId::Container: return {Anchor::BesideCrosshair, 12, 0, 100, ElementBackground::None, false};
+    // The hotbar's own look and place, as if it were one more of its slots (L-75).
+    case HudElementId::OffhandSlot: return {Anchor::BesideHotbar, 0, 0, 100, ElementBackground::None, false};
     // Above the armor and absorption rows over the hotbar.
     default: return {Anchor::BottomCenter, 0, -72, 100, ElementBackground::Card, false};
     }
@@ -164,6 +171,7 @@ inline constexpr std::string_view hudElementKey(HudElementId id) {
     case HudElementId::Scoreboard: return "scoreboard";
     case HudElementId::BossBars: return "bossBars";
     case HudElementId::Container: return "container";
+    case HudElementId::OffhandSlot: return "offhandSlot";
     default: return "toast";
     }
 }

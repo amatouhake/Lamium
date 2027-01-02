@@ -19,7 +19,7 @@ struct Box {
 using Boxes = std::array<std::optional<Box>, hudElementCount>; // Indexed by HudElementId.
 // InfoHud draws the minimap, durability, magnification, status, target, toast, then info; later ones are on top.
 inline constexpr std::array<HudElementId, hudElementCount> drawOrder{
-    HudElementId::BossBars, HudElementId::Scoreboard, HudElementId::PaperDoll, HudElementId::Chat, HudElementId::Minimap, HudElementId::Schematic, HudElementId::Inventory, HudElementId::UsedSlots, HudElementId::StatusEffects, HudElementId::Durability, HudElementId::Magnification, HudElementId::Status, HudElementId::Target, HudElementId::Toast,
+    HudElementId::BossBars, HudElementId::Scoreboard, HudElementId::PaperDoll, HudElementId::Chat, HudElementId::Minimap, HudElementId::Schematic, HudElementId::Inventory, HudElementId::UsedSlots, HudElementId::OffhandSlot, HudElementId::StatusEffects, HudElementId::Durability, HudElementId::Magnification, HudElementId::Status, HudElementId::Target, HudElementId::Toast,
     HudElementId::Info, HudElementId::Container, HudElementId::PlayerList};
 
 // The anchor point on the screen (anchors sit on the screen edge).

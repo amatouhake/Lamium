@@ -65,9 +65,9 @@ std::optional<ContentsLayout> contentsShown;
 float screenW = 0, screenH = 0;
 bool resetArmed = false; // "Reset layout" asks for a second press.
 
-constexpr std::array<std::string_view, 10> growLabels{
+constexpr std::array<std::string_view, 11> growLabels{
     "grow.topLeft", "grow.topCenter", "grow.topRight", "grow.middleLeft", "grow.center",
-    "grow.middleRight", "grow.bottomLeft", "grow.bottomCenter", "grow.bottomRight", "grow.middleLeft"};
+    "grow.middleRight", "grow.bottomLeft", "grow.bottomCenter", "grow.bottomRight", "grow.middleLeft", "grow.bottomRight"};
 std::string_view elementName(HudElementId id) {
     switch (id) {
     case HudElementId::Info: return "feature.infoHud";
@@ -81,6 +81,7 @@ std::string_view elementName(HudElementId id) {
     case HudElementId::Container: return "feature.lookInside";
     case HudElementId::Inventory: return "feature.inventoryHud";
     case HudElementId::UsedSlots: return "feature.usedSlots";
+    case HudElementId::OffhandSlot: return "feature.offhandSlot";
     case HudElementId::StatusEffects: return "feature.statusEffects";
     case HudElementId::Chat: return "chatPosition";
     case HudElementId::PaperDoll: return "paperDollPosition";
@@ -102,6 +103,7 @@ HudElement& layoutElement(Settings::Hud& hud, HudElementId id) {
     case HudElementId::Container: return hud.container;
     case HudElementId::Inventory: return hud.inventory;
     case HudElementId::UsedSlots: return hud.usedSlots;
+    case HudElementId::OffhandSlot: return hud.offhandSlot;
     case HudElementId::StatusEffects: return hud.statusEffects;
     case HudElementId::Chat: return hud.chat;
     case HudElementId::PaperDoll: return hud.paperDoll;
@@ -618,15 +620,6 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
     for (int i = 0; i < 9; ++i) cells.push_back({hotbar.x + (1 + 20 * i) * unit, hotbar.y, 20 * unit, hotbar.h});
     images(context, "textures/ui/hotbar_0", cells, .6f);
     images(context, "textures/ui/hotbar_end_cap", {{hotbar.x + 181 * unit, hotbar.y, unit, hotbar.h}}, .6f);
-    // The offhand slot goes with the hotbar, so it is a picture too. It shows
-    // while its feature is on, also with the offhand empty: the room is what
-    // matters here.
-    if (value.information.offhandSlot)
-        if (auto slot = information::editorOffhandSlot(hotbar, width, height)) {
-            images(context, "textures/ui/hotbar_start_cap", {{slot->x, slot->y, unit, slot->h}}, .6f);
-            images(context, "textures/ui/hotbar_0", {{slot->x + unit, slot->y, 20 * unit, slot->h}}, .6f);
-            images(context, "textures/ui/hotbar_end_cap", {{slot->x + 21 * unit, slot->y, unit, slot->h}}, .6f);
-        }
     // The focused element is drawn in a second pass, on top of the others,
     // so it can be read where it overlaps them.
     std::optional<Box> behind;

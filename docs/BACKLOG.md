@@ -211,6 +211,7 @@ Known gaps to pick release checks from: [backlog/pre-release-checks.md](backlog/
 
 - [L-500](backlog/L-500.md) Lamium's server side: read what only the server knows, share what players hold (Design): Open; for small servers of friends first (maintainer 2026-12-23); scope and order proposed, not agreed
 - [L-521](backlog/L-521.md) Ping, TPS and MSPT in the player list (Design): Built (2026-12-31); another player's ping not seen yet
+- [L-522](backlog/L-522.md) Offhand slot as a HUD layout element (Ready): Built (2027-01-02), not checked in game
 - [L-517](backlog/L-517.md) Placement restriction from the first press, without a face to aim at (Design): One rule proposed; the reporting player was asked which case fails today (2026-12-31), waits for the answer
 - [L-362](backlog/L-362.md) What a recipe gives back (Design): Open, not started
 - [L-368](backlog/L-368.md) The game's recipe book: its button and its state beside Lamium (Research): Taken and called in game (2026-12-08): swallowing a press leaves the window as it was; calling the handler changes the saved layout but not the open window; the maintainer chooses how the setting behaves

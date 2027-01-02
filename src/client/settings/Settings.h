@@ -195,6 +195,7 @@ struct Settings {
         ui::HudElement container = ui::defaultHudElement(ui::HudElementId::Container);
         ui::HudElement inventory = ui::defaultHudElement(ui::HudElementId::Inventory);
         ui::HudElement usedSlots = ui::defaultHudElement(ui::HudElementId::UsedSlots);
+        ui::HudElement offhandSlot = ui::defaultHudElement(ui::HudElementId::OffhandSlot);
         ui::HudElement chat = ui::defaultHudElement(ui::HudElementId::Chat);
         ui::HudElement paperDoll = ui::defaultHudElement(ui::HudElementId::PaperDoll);
         ui::HudElement scoreboard = ui::defaultHudElement(ui::HudElementId::Scoreboard);
@@ -551,7 +552,7 @@ struct Settings {
             element.dy = std::clamp(element.dy, -ui::hudOffsetLimit, ui::hudOffsetLimit);
             if (!std::isfinite(element.scale)) element.scale = defaultValue.scale;
             element.scale = std::clamp(element.scale, ui::hudScaleMin, ui::hudScaleMax);
-            // Beside the crosshair only for the element that starts there.
+            // Beside the crosshair or the hotbar only for the element that starts there.
             if (static_cast<unsigned>(element.anchor) > 8 && element.anchor != defaultValue.anchor) element.anchor = defaultValue.anchor;
             if (static_cast<unsigned>(element.background) > (lines ? 2u : 1u)) element.background = defaultValue.background;
         };
@@ -566,6 +567,8 @@ struct Settings {
         normalizeElement(hud.playerList, ui::defaultHudElement(ui::HudElementId::PlayerList), true);
         normalizeElement(hud.container, ui::defaultHudElement(ui::HudElementId::Container));
         hud.container.background = ui::ElementBackground::None;
+        normalizeElement(hud.offhandSlot, ui::defaultHudElement(ui::HudElementId::OffhandSlot));
+        hud.offhandSlot.background = ui::ElementBackground::None;
         normalizeElement(hud.inventory, ui::defaultHudElement(ui::HudElementId::Inventory));
         normalizeElement(hud.usedSlots, ui::defaultHudElement(ui::HudElementId::UsedSlots));
         normalizeElement(hud.chat, ui::defaultHudElement(ui::HudElementId::Chat));

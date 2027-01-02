@@ -154,7 +154,8 @@ inline constexpr std::array<std::string_view,3> biomeDisplayLabels{
     "biomeDisplay.name", "biomeDisplay.nameAndId", "biomeDisplay.id"};
 inline constexpr auto anchorLabels = std::to_array<std::string_view>(
     {"anchor.topLeft", "anchor.topCenter", "anchor.topRight", "anchor.middleLeft", "anchor.center",
-     "anchor.middleRight", "anchor.bottomLeft", "anchor.bottomCenter", "anchor.bottomRight", "anchor.besideCrosshair"});
+     "anchor.middleRight", "anchor.bottomLeft", "anchor.bottomCenter", "anchor.bottomRight", "anchor.besideCrosshair",
+     "anchor.besideHotbar"});
 // The minimap's width in blocks is an amount: a slider on the zoom steps (L-473).
 inline constexpr auto mapWidthStops = [] {
     std::array<float, map::zoomSteps.size()> out{};
@@ -208,6 +209,7 @@ inline ui::HudElement const& hudElement(Settings const& value, ui::HudElementId 
     case ui::HudElementId::Container: return value.hud.container;
     case ui::HudElementId::Inventory: return value.hud.inventory;
     case ui::HudElementId::UsedSlots: return value.hud.usedSlots;
+    case ui::HudElementId::OffhandSlot: return value.hud.offhandSlot;
     case ui::HudElementId::StatusEffects: return value.hud.statusEffects;
     case ui::HudElementId::Chat: return value.hud.chat;
     case ui::HudElementId::PaperDoll: return value.hud.paperDoll;
@@ -229,6 +231,7 @@ inline ui::HudElement& hudElement(Settings& value, ui::HudElementId id) {
     case ui::HudElementId::Container: return value.hud.container;
     case ui::HudElementId::Inventory: return value.hud.inventory;
     case ui::HudElementId::UsedSlots: return value.hud.usedSlots;
+    case ui::HudElementId::OffhandSlot: return value.hud.offhandSlot;
     case ui::HudElementId::StatusEffects: return value.hud.statusEffects;
     case ui::HudElementId::Chat: return value.hud.chat;
     case ui::HudElementId::PaperDoll: return value.hud.paperDoll;
@@ -253,6 +256,7 @@ inline bool* hudShownField(Settings& value, ui::HudElementId id) {
     case ui::HudElementId::Schematic: return &value.schematic.hud;
     case ui::HudElementId::Inventory: return &info.inventoryHud;
     case ui::HudElementId::UsedSlots: return &info.usedSlots;
+    case ui::HudElementId::OffhandSlot: return &info.offhandSlot;
     case ui::HudElementId::StatusEffects: return &info.effectsHud;
     case ui::HudElementId::Chat: return info.placesChat() ? &info.showChat : nullptr;
     case ui::HudElementId::PaperDoll: return info.placesPaperDoll() ? &info.showPaperDoll : nullptr;
@@ -414,6 +418,7 @@ inline constexpr auto options = std::to_array<Option>({
     choice<&Settings::information, &Settings::Information::durabilityLook, durabilityLookLabels>("information.durabilityLook", "durabilityHud", "durabilityLook"),
     toggle<&Settings::information, &Settings::Information::offhandSlot>("information.offhandSlot", "offhandSlot", "offhandSlot"),
     toggle<&Settings::information, &Settings::Information::offhandSlotEmpty>("information.offhandSlotEmpty", "offhandSlot", "offhandSlotEmpty"),
+    hudNumeric<ui::HudElementId::OffhandSlot, &ui::HudElement::scale>("hud.offhandSlot.scale", "offhandSlot", "hudScale", ui::hudScaleMin, ui::hudScaleMax),
     toggle<&Settings::information, &Settings::Information::playerListPlatform>("information.playerListPlatform", "playerList", "playerListPlatform"),
     toggle<&Settings::information, &Settings::Information::playerListDimension>("information.playerListDimension", "playerList", "playerListDimension"),
     toggle<&Settings::information, &Settings::Information::playerListDistance>("information.playerListDistance", "playerList", "playerListDistance"),

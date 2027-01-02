@@ -372,6 +372,7 @@ Json encode(Settings const& settings) {
                    {"container", encodeHudElement(settings.hud.container)},
                    {"inventory", inventoryElementJson(settings.hud.inventory)},
                    {"usedSlots", encodeHudElement(settings.hud.usedSlots)},
+                   {"offhandSlot", encodeHudElement(settings.hud.offhandSlot)},
                    {"statusEffects", encodeHudElement(settings.hud.statusEffects)},
                    {"chat", encodeHudElement(settings.hud.chat)},
                    {"paperDoll", encodeHudElement(settings.hud.paperDoll)},
@@ -971,6 +972,7 @@ Settings decodeSettings(std::string_view text) {
             value.hud.inventory.scale = ui::clampHudScale(std::round(kept / ui::hudScaleStep) * ui::hudScaleStep);
         }
         element("usedSlots", value.hud.usedSlots, ui::HudElementId::UsedSlots);
+        element("offhandSlot", value.hud.offhandSlot, ui::HudElementId::OffhandSlot);
         element("chat", value.hud.chat, ui::HudElementId::Chat);
         element("paperDoll", value.hud.paperDoll, ui::HudElementId::PaperDoll);
         element("scoreboard", value.hud.scoreboard, ui::HudElementId::Scoreboard);
