@@ -618,6 +618,15 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
     for (int i = 0; i < 9; ++i) cells.push_back({hotbar.x + (1 + 20 * i) * unit, hotbar.y, 20 * unit, hotbar.h});
     images(context, "textures/ui/hotbar_0", cells, .6f);
     images(context, "textures/ui/hotbar_end_cap", {{hotbar.x + 181 * unit, hotbar.y, unit, hotbar.h}}, .6f);
+    // The offhand slot goes with the hotbar, so it is a picture too. It shows
+    // while its feature is on, also with the offhand empty: the room is what
+    // matters here.
+    if (value.information.offhandSlot)
+        if (auto slot = information::editorOffhandSlot(hotbar, width, height)) {
+            images(context, "textures/ui/hotbar_start_cap", {{slot->x, slot->y, unit, slot->h}}, .6f);
+            images(context, "textures/ui/hotbar_0", {{slot->x + unit, slot->y, 20 * unit, slot->h}}, .6f);
+            images(context, "textures/ui/hotbar_end_cap", {{slot->x + 21 * unit, slot->y, unit, slot->h}}, .6f);
+        }
     // The focused element is drawn in a second pass, on top of the others,
     // so it can be read where it overlaps them.
     std::optional<Box> behind;

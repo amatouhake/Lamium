@@ -1,6 +1,7 @@
 #pragma once
 #include "settings/Settings.h"
 #include "ui/HudEditorLayout.h"
+#include <optional>
 class MinecraftUIRenderContext;
 class ScreenView;
 class ItemStack;
@@ -39,6 +40,9 @@ struct HotbarPlace { float x, y, w, h; };
 // position line, for hiding them there (L-145, option on).
 void noteCoveredVanilla(ScreenView const& view, ui::hud_editor::Boxes const& drawn, Settings::Information const&);
 HotbarPlace editorHotbar(float width, float height);
+// The offhand slot beside that hotbar, where play draws it (L-75); nothing
+// where play would draw none.
+std::optional<HotbarPlace> editorOffhandSlot(HotbarPlace const& hotbar, float width, float height);
 // A biome's name in the game's language, or its id when it has none.
 std::string biomeName(std::string const& identifier);
 // Forget the status effect row order (L-247): the next frame sorts afresh.
