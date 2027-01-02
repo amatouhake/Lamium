@@ -220,6 +220,11 @@ HotbarPlace editorHotbar(float width, float height) {
         seenHotbar ? seenHotbar->screenW : 0, seenHotbar ? seenHotbar->screenH : 0, width, height);
     return {box.x, box.y, box.w, box.h};
 }
+std::optional<HotbarPlace> editorOffhandSlot(HotbarPlace const& hotbar, float width, float height) {
+    auto slot = offhand::slotBox({hotbar.x, hotbar.y, hotbar.w, hotbar.h}, width, height);
+    if (!slot) return std::nullopt;
+    return HotbarPlace{slot->x, slot->y, slot->w, slot->h};
+}
 namespace {
 // One line whenever what the slot was placed from changes.
 void logPlacement(HotbarLookup const& hotbar, std::optional<offhand::Box> const& slot, glm::vec2 screen) {

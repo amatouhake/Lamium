@@ -25,6 +25,9 @@ void offhandSlotTests() {
     check(fallback.x == 149 && fallback.y == 248 && fallback.w == 182,
           "on another screen size, or before any was seen, the desktop place");
     check(editorHotbar(std::nullopt, 0, 0, 480, 270).y == 248, "nothing seen yet: the desktop place");
+    auto beside = slotBox(drawn, 480, 270), besideFallback = slotBox(fallback, 480, 270);
+    check(beside && beside->x == slot->x && beside->y == slot->y && besideFallback && besideFallback->x == slot->x,
+          "the editor's offhand slot is where play draws it, also beside the desktop place");
     {
         namespace doll = lamium::information::paperDoll;
         doll::Box control{15, 15, 15, 15}; // the desktop paper doll's control
