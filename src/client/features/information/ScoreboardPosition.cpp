@@ -70,7 +70,10 @@ LL_TYPE_INSTANCE_HOOK(ScoreboardHudRender, ll::memory::HookPriority::Normal, Scr
 LL_TYPE_INSTANCE_HOOK(ScoreboardTextRender, ll::memory::HookPriority::Normal, TextComponent,
     &TextComponent::$render, void, UIRenderContext& context) {
     positioned_hud::Translation translation;
-    try { prepare(translation, mOwner); } catch (...) {}
+    try {
+        prepare(translation, mOwner);
+        positioned_hud::roomForText(translation, *this);
+    } catch (...) {}
     if (translation.skip) return;
     positioned_hud::TextScale scale(*this, translation);
     origin(context);

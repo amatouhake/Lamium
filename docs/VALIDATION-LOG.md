@@ -12,6 +12,20 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Scaled scoreboard and boss bar text whole (2027-01-02)
+
+PR 136 (L-321, L-323), build `b506823e` (DLL SHA-256
+`2ba7f804195314a7f7e2e003470d7b3951488d1991fe39c54393c828b97602d4`), 1.26.60.05 Dev, the
+maintainer: all OK.
+
+- Scoreboard at 95 %, 105 % and 150 %, English and Japanese names: names, scores and title whole,
+  the title centered, the scores at the right edge. At 50 % a name longer than the game shows is
+  still cut and does not run into the scores.
+- Boss bars at 95 %, 105 % and 150 %: the name whole and centered over its bar.
+- Both at 100 % as before. No errors in the log.
+- Not seen: the text loss on the build before, a boss name in Japanese or Chinese, names of several
+  lines.
+
 ## Region opacity: today's look at 50%, breaking's whole region (2026-12-31)
 
 L-520, build `7c1164d8` of main (DLL SHA-256
