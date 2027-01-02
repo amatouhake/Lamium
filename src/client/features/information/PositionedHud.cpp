@@ -53,6 +53,16 @@ void Translation::apply(UIControl& control, Frame const& frame, ui::hud_editor::
     control.mCachedPosition = glm::vec2{next->x, next->y};
     if (scale != 1) control.mSize = size * scale;
 }
+void roomForText(Translation const& translation, TextComponent const& text) {
+    if (!translation.owner || translation.scale == 1) return;
+    UIControl& control = *translation.owner;
+    ::ui::TextAlignment const alignment = text.mAlignment;
+    float const side = alignment == ::ui::TextAlignment::Center ? .5f : alignment == ::ui::TextAlignment::Right ? 1.f : 0.f;
+    glm::vec2 at = *control.mCachedPosition, size = *control.mSize;
+    auto const span = chatPosition::labelSpan(at.x, translation.size.x, control.mMaxSize->x, translation.scale, side);
+    control.mCachedPosition = glm::vec2{span.x, at.y};
+    control.mSize = glm::vec2{span.width, size.y};
+}
 TextScale::TextScale(TextComponent& component, Translation const& translation) {
     if (!translation.owner || translation.scale == 1) return;
     owner = &component;
