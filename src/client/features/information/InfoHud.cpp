@@ -1870,8 +1870,7 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
                                            cardDetails);
         }
         if (!cardTarget && preview) {
-            TargetInfo sample{ui::translated("feature.targetInfo"), "minecraft:grass_block"};
-            sample.icon = {IconKind::Item, "minecraft:grass_block", 0};
+            auto const sample = sampleTarget(ui::translated("feature.targetInfo"));
             box(ui::HudElementId::Target) = drawTargetCard(context, width, height, hud.target, sample, settings, false);
         }
         if (cardTarget) box(ui::HudElementId::Target) = drawTargetCard(context, width, height, hud.target, *cardTarget, settings, !preview);

@@ -111,6 +111,19 @@ inline std::vector<CardRow> cardRows(TargetInfo const& target, CardOptions const
     }
     return rows;
 }
+// The HUD layout editor's card while nothing is aimed at (L-523): a row for each of the meters, the states,
+// the position and the distance, so a change to any of them is seen on it.
+inline TargetInfo sampleTarget(std::string name) {
+    TargetInfo sample{std::move(name), "minecraft:grass_block"};
+    sample.icon = {IconKind::Item, "minecraft:grass_block", 0};
+    sample.details = {{"target.health", "15 / 20", false, .75f, DetailKind::Health, 15, 20},
+                      {"target.armor", "12", false, .6f, DetailKind::Armor},
+                      {"target.growth", "5 / 7", false, 5 / 7.f, DetailKind::Growth}};
+    sample.states = {"facing_direction: 2"};
+    sample.blockPosition = TargetInfo::BlockPosition{128, 64, -240};
+    sample.distance = 3.5;
+    return sample;
+}
 // How far the card looks (L-308). The render distance is a square of chunks, so
 // its corner is the farthest loaded block; a block never loaded just ends the ray.
 inline double targetReach(float range, bool fullRange, int renderChunks) {
