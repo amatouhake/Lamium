@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Offhand slot in the HUD layout editor (2027-01-02)
+
+PR 137, playtest build `30b99bd6` (main `e57b4db1` with PR 137; DLL SHA-256
+`9a83ccc427fe00382197508f965fad78e2c5504c8db53019ff8ca53a7cc43ea7`), 1.26.60.05 Dev, the
+maintainer: all OK.
+
+- With Offhand slot on, its empty frame is left of the hotbar picture, as faint, where play draws
+  the slot, also with the offhand empty; off, only the hotbar.
+- Clicks and drags on the frame do nothing; an element over it is still selected and moved.
+- The place matches at another GUI scale. No errors in the log.
+- Not seen: Pocket UI.
+- Raised: the slot is the one HUD part of its own that the editor cannot select or move.
+
 ## Scaled scoreboard and boss bar text whole (2027-01-02)
 
 PR 136 (L-321, L-323), build `b506823e` (DLL SHA-256
