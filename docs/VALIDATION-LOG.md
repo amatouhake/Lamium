@@ -12,6 +12,19 @@ Entries below that name 26.51.3 were verified on that release. After the
 26.51.5 update (commit 4a5b975) a brief in-game check found no regressions;
 it was not a full re-run of every entry.
 
+## Offhand slot as a HUD layout element (2027-01-02)
+
+L-522, build `1ff3f2e4` (same tree as main `beb46070`; DLL SHA-256
+`eac080967b89a9c3f085f39eb87dcb8970528cc39e13a618dfdd12d842792afd`), 1.26.60.05 Dev, the
+maintainer: all OK.
+
+- Untouched, the slot is left of the hotbar at the size it had, also at another GUI scale.
+- Moved and scaled in HUD layout, play shows it at the same place and size; the item, count and
+  durability bar fit the frame.
+- Reset returns it beside the hotbar at 100 %; scaled there it grows up and left, clear of the hotbar.
+- The name tag's switch hatches it and hides it in play; "Show when empty" in Contents works.
+- No errors in the log. Not seen: Pocket UI.
+
 ## Offhand slot in the HUD layout editor (2027-01-02)
 
 PR 137, playtest build `30b99bd6` (main `e57b4db1` with PR 137; DLL SHA-256

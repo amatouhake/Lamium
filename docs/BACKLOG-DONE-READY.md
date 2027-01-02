@@ -2,6 +2,7 @@
 
 Finished, closed and parked Ready items, newest first; one file each in [backlog/done/](backlog/done/). The other kinds: [BACKLOG-DONE.md](BACKLOG-DONE.md).
 
+- [L-522](backlog/done/L-522.md) Offhand slot as a HUD layout element
 - [L-511](backlog/done/L-511.md) Weapon switch: an Impaling trident against what is in water
 - [L-502](backlog/done/L-502.md) Share waypoints through the server side
 - [L-501](backlog/done/L-501.md) Look into a container while a key is held
