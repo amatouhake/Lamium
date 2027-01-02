@@ -2,8 +2,7 @@
 // Pieces the list-and-detail views (Shapes, Waypoints, Schematics) and the
 // prompts draw with, on top of Widgets.h.
 #include "features/sharing/SidedLines.h"
-#include "ui/HudContents.h"
-#include "ui/HudLook.h"
+#include "ui/HudSettings.h"
 #include "ui/ListColumns.h"
 #include "ui/NumberInput.h"
 #include "ui/RowSelection.h"
@@ -255,17 +254,18 @@ void listScrollbar(MinecraftUIRenderContext& context, float x, float top, float 
 void drawListScrollbar(MinecraftUIRenderContext& context, ShapesLayout const& l, bool hot = false);
 // Around the editor's rows: the line above them, which parts what scrolls from what stays, and their scrollbar.
 void drawEditorFrame(MinecraftUIRenderContext& context, ShapesLayout const& l, bool hot);
-// The HUD layout editor's Contents popover (L-336), laid out by
-// hud_editor::layoutContents: the panel, then per row a switch and its name
-// (faint while off; a row without a name is skipped) and, for a reorderable list, up and down arrows. `on` and
-// `names` are indexed like the entries; `scrollHot` lights the scroll bar.
-// `link` is the last row's text, in the accent as a settings row's link.
-void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::ContentsLayout const& layout,
-                         std::vector<std::string> const& names, std::vector<bool> const& on, float pointerX, float pointerY,
-                         bool scrollHot, std::string const& link);
-// The HUD layout editor's Look popover (L-357), laid out by hud_editor::layoutLook: the panel, then the
-// background as its name and a `< value >` stepper, and the switches as Contents rows are drawn.
-struct LookPopoverRow { hud_editor::LookItem item; std::string name, value; bool on = false; };
-void drawLookPopover(MinecraftUIRenderContext& context, hud_editor::Box box, std::vector<LookPopoverRow> const& rows,
-                     float pointerX, float pointerY);
+// The HUD layout editor's Settings popover (L-523), laid out by hud_editor::layoutSettings: the panel, faint
+// headings, and per row its name with a switch (and a line's up and down arrows) or a stepper. `rows` is
+// indexed like the entries, one without a name is skipped; `scrollHot` lights the scroll bar. `link` is the
+// last row's text, in the accent as a settings row's link.
+struct SettingsPopoverRow {
+    std::string name, value;
+    bool on = false;      // a switch
+    bool numeric = false; // a stepper: `- value +`, and whether its ends can step
+    bool lowEnabled = true, highEnabled = true;
+    bool dim = false;     // the row it belongs to is off, as in the settings table
+};
+void drawSettingsPopover(MinecraftUIRenderContext& context, hud_editor::SettingsLayout const& layout,
+                         std::vector<SettingsPopoverRow> const& rows, float pointerX, float pointerY, bool scrollHot,
+                         std::string const& link);
 }

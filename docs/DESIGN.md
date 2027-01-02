@@ -324,7 +324,7 @@ dark look. No control plays a sound.
   screen and on the map's side panel (right-click menu "Rename", L-489); position, size and look are edited in
   its own screen (the map also edits waypoints). Esc and the header button go back one step, to where the screen was opened from, and the
   button says so; the Settings key closes every Lamium screen at once, except while text or a number is typed and in the radial menu. A
-  button that opens another screen names it ("Open in Shapes"). Settings stay in the settings table; a screen links to its own there (L-487).
+  button that opens another screen names it ("Open in Shapes"). A screen links to its own settings in the table (L-487).
 - **Passing notices**: a toast is for what the player did outside a Lamium
   screen (keys, and the schematic radial menu, whose items are the same
   actions as their keys: every item toasts as its key would, seen once the

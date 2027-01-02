@@ -63,45 +63,37 @@ The **Debug** panel is fixed to the screen edges and is not an element.
   unchanged. Overlap matters only in the editor, so there are no overlap
   warnings, no automatic avoidance and, for now, no element list.
 - Selecting an element opens a small toolbar next to it (below, or above
-  when there is no room): snap-to 3x3, scale, a "Look" popover (below), a
-  "Contents" popover (below), then a divider and Reset. Game parts, Look into containers and the Offhand slot have no Look.
-  Contents ends with "More settings >" (L-487): the element's row in the settings; Esc there comes back to it.
+  when there is no room): snap-to 3x3, scale, a "Settings" popover (below), then a divider and Reset.
+- A right click on an element selects it and opens the same popover, never another screen (L-523). On a stepper it
+  steps down; on other controls and on empty ground it does nothing.
 - With nothing selected, the idle panel links "Game HUD settings >" to the
   Game HUD feature's row; Esc and the header button return with nothing selected (L-488).
-- Look and Contents rows read as settings rows: the name on the left, the
-  switch (or Look's background stepper) at the right end; the Info lines'
-  arrows sit before the switch. A scale handle follows the box drawn at the
-  scale being tried, so an element whose text keeps its size still grows
-  under the pointer.
-- Look (L-357): background (a `< value >` stepper), text shadow, and for an
-  element with graphics beside its text (minimap, durability, status
-  effects, target, schematic HUD, player list) "Standard text size": on,
-  its text stays as at 100 % whatever the element's scale; off, it follows
-  the scale. Text drawn on graphics (a slot's count) always follows the
-  scale; text-only elements keep their scale as their text. It is off
-  unless chosen: new installs, an element's Reset and layouts saved
-  without it follow the scale (maintainer 2026-11-30); a new or reset minimap alone starts on (L-457). The toolbar stays put while
-  only the look changes and re-anchors after a move or when the element grows
-  over it. Why: a side panel that follows the selection jumps across the
-  screen.
+- Settings (L-523): one list of everything that changes how the element is drawn; what changes how a feature behaves
+  (a distance, a key, what it looks for) stays in the settings table. Each row is the settings row's own option with its
+  control (same saved field; the settings rows stay): the name on the left, the switch or stepper at the right end, the
+  Info lines' arrows before the switch. The last row, "More settings >" (L-487), goes to the element's row in the
+  table, and Esc there comes back. An element with nothing to choose (the game's own, Look into containers) has that row alone.
+- Its first group, "Appearance", has the element's own looks: the minimap's width, turning and shape; Target's health, armor
+  and growth meters; Status effects' content and the warning before one runs out; Durability's look; the Info HUD's
+  biome name and date. Then background, text shadow and, for an element with graphics beside its text (minimap, durability,
+  status effects, target, schematic HUD, player list), "Standard text size" (L-357): on, its text stays as at 100 %
+  whatever the element's scale; off, it follows the scale. Text drawn on graphics (a slot's count) always follows the
+  scale; text-only elements keep their scale as their text. It is off unless chosen: new installs, an element's Reset and
+  layouts saved without it follow the scale (maintainer 2026-11-30); a new or reset minimap alone starts on (L-457).
+- A scale handle follows the box drawn at the scale being tried, so an element whose text keeps its size still grows under the pointer.
 - Scale: - and + step 5 %, a click on the value types any whole percent, and
   square handles drag in 5 % steps. The anchor point stays put, so handles
   sit only on the corners away from it: one for a corner anchor, two for an
   edge, four for the center.
-- Contents (L-336): one shared popover, a row per thing the element shows,
-  each with the settings row's own switch (same saved field; the settings
-  rows stay). Info lines: every line, switch plus up/down, the only list
-  that reorders. Target: icon, ID, states and details, block entity data,
-  position, distance. Durability: main hand
-  (on by default, L-349), offhand, armor, elytra, ammo. Inventory and Used slots HUD: the hotbar. Offhand slot: the empty frame.
-  Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Player list: platform, dimension, distance, members, ping, the line under it. Schematic HUD: check counts, materials. Look
-  choices (Durability's look, Target's meters) and behavior settings stay
-  in the settings table only; Target's health, armor and growth have no off
-  state, so no switch. The element is measured every frame, so it takes its
-  new size at once; the toolbar keeps its place unless the element grows
-  over it.
-- Popovers (snap-to, look, contents) never cover their toolbar: they open on the side
-  that fits and scroll when there is not enough room.
+- Its second group, "Contents" (L-336), has a switch per thing the element shows. Info lines: every line, switch plus
+  up/down, the only list that reorders. Target: icon, ID, states and details, block entity data, position, distance.
+  Durability: main hand (on by default, L-349), offhand, armor, elytra, ammo. Inventory and Used slots HUD: the hotbar.
+  Offhand slot: the empty frame. Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Player list:
+  platform, dimension, distance, members, ping, the line under it. Schematic HUD: check counts, materials.
+- The popovers (snap-to, settings) never cover the toolbar. Settings opens under it, beside it where more rows fit, or
+  above it, off the element where it can be, and scrolls when there is not enough room. It and the toolbar
+  stay put while the element changes its size, unless it grows over them. Why: what was just pressed stays under the pointer.
+- With nothing aimed at, the target card's sample has a row for each meter, a state, the position and the distance, so those choices can be seen.
 - Resets (decided 2026-11-11): the selected element's Reset applies at once,
   like a binding row's Reset (the Info HUD's also restores its line order);
   "Reset layout" (every element and the info-line order) is destructive: the
@@ -363,8 +355,8 @@ choices. The hotbar is not part of it.
 - `src/client/ui/HudElement.h` (pure): anchor/offset model, drop-to-anchor, snap,
   scale steps (`clampHudScale`), default placements. `HudEditorLayout.h`
   (pure): editor geometry. `HudEditor.cpp/.h`: the editor screen.
-  `HudContents.h` (pure): which switches each element's Contents popover
-  lists and its row layout, drawn by `drawContentsPopover`
+  `HudSettings.h` (pure): which settings each element's Settings popover
+  lists, where it opens and its row layout, drawn by `drawSettingsPopover`
   (`ListViewWidgets.h`). `HudLines.h` (pure): line height and per-line bands.
   `Toast.h`: toast timing and grouping.
 - `src/client/features/information/`: `InfoLines.h` / `InfoHud.cpp` (Info lines),

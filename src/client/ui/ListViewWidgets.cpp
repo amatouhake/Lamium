@@ -550,50 +550,39 @@ void drawScrollbar(MinecraftUIRenderContext& context, float x, float top, float 
     fill(context,x,top,2,track,palette::white,.08f);
     fill(context,x,thumbTop,2,thumb,hot ? palette::dim : palette::keyEdge);
 }
-void drawContentsPopover(MinecraftUIRenderContext& context, hud_editor::ContentsLayout const& layout,
-                         std::vector<std::string> const& names, std::vector<bool> const& on, float pointerX, float pointerY,
-                         bool scrollHot, std::string const& link) {
+void drawSettingsPopover(MinecraftUIRenderContext& context, hud_editor::SettingsLayout const& layout,
+                         std::vector<SettingsPopoverRow> const& rows, float pointerX, float pointerY, bool scrollHot,
+                         std::string const& link) {
     auto const& b = layout.box;
     panel(context, b.x, b.y, b.w, b.h, opacity::screen);
     frame(context, b.x, b.y, b.w, b.h, palette::keyEdge);
     auto triangle = [&](hud_editor::Point at, bool up, Rgb color) {
         for (int i = 0; i < 3; ++i) fill(context, at.x + 2 - i, up ? at.y + i : at.y + 2 - i, 1 + 2 * i, 1, color);
     };
-    for (auto const& row : layout.rows) {
-        auto i = static_cast<size_t>(row.index);
-        if (i >= names.size() || i >= on.size() || names[i].empty()) continue;
-        if (row.row.contains(pointerX, pointerY)) fill(context, row.row.x, row.row.y, row.row.w, row.row.h, palette::white, opacity::hover);
-        toggleSwitch(context, row.switchAt.x, row.switchAt.y, on[i]);
-        label(context, row.labelAt.x, row.labelAt.y, row.labelWidth, names[i], palette::text);
-        if (row.up) triangle(row.upAt, true, row.canUp ? palette::dim : palette::off);
-        if (row.down) triangle(row.downAt, false, row.canDown ? palette::dim : palette::off);
+    for (auto const& place : layout.rows) {
+        auto const i = static_cast<size_t>(place.index);
+        if (i >= rows.size() || rows[i].name.empty()) continue;
+        auto const& row = rows[i];
+        bool const heading = place.kind == hud_editor::EntryKind::Heading;
+        if (!heading && place.row.contains(pointerX, pointerY))
+            fill(context, place.row.x, place.row.y, place.row.w, place.row.h, palette::white, opacity::hover);
+        label(context, place.labelAt.x, place.labelAt.y, place.labelWidth, row.name, heading || row.dim ? palette::faint : palette::text);
+        if (place.kind == hud_editor::EntryKind::Switch) toggleSwitch(context, place.switchAt.x, place.switchAt.y, row.on);
+        if (place.kind == hud_editor::EntryKind::Stepper)
+            drawStepper(context, place.stepper.x, place.stepper.y, place.stepper.w, place.stepper.h, row.numeric, row.value,
+                        {.lowEnabled = row.lowEnabled, .highEnabled = row.highEnabled, .cell = hud_editor::stepperCell,
+                         .pointerX = pointerX, .pointerY = pointerY, .dimValue = row.dim});
+        if (place.up) triangle(place.upAt, true, place.canUp ? palette::dim : palette::off);
+        if (place.down) triangle(place.downAt, false, place.canDown ? palette::dim : palette::off);
     }
     if (auto const& t = layout.track) {
         auto thumb = hud_editor::scrollThumb(t->top, t->track, layout.count, layout.visible, layout.first);
-        bool over = pointerX >= t->x + 1 - barReach && pointerX < t->x + 5 && pointerY >= t->top && pointerY < t->top + t->track;
-        drawScrollbar(context, t->x + 1, t->top, t->track, thumb.top, thumb.h, scrollHot || over);
+        drawScrollbar(context, t->x + 1, t->top, t->track, thumb.top, thumb.h, scrollHot || hud_editor::onSettingsTrack(layout, pointerX, pointerY));
     }
     if (layout.rule) fill(context, b.x + 1, *layout.rule, b.w - 2, 1, palette::white, .14f);
     auto const& l = layout.link;
     if (l.contains(pointerX, pointerY)) fill(context, l.x, l.y, l.w, l.h, palette::white, opacity::hover);
     label(context, l.x + 4, l.y + 1, l.w - 8, link, palette::accent);
-}
-void drawLookPopover(MinecraftUIRenderContext& context, hud_editor::Box box, std::vector<LookPopoverRow> const& rows,
-                     float pointerX, float pointerY) {
-    panel(context, box.x, box.y, box.w, box.h, opacity::screen);
-    frame(context, box.x, box.y, box.w, box.h, palette::keyEdge);
-    for (auto const& r : rows) {
-        auto const& item = r.item;
-        if (item.row.contains(pointerX, pointerY)) fill(context, item.row.x, item.row.y, item.row.w, item.row.h, palette::white, opacity::hover);
-        if (item.kind == hud_editor::LookRow::Background) {
-            label(context, item.labelAt.x, item.labelAt.y, item.labelWidth, r.name, palette::text);
-            drawStepper(context, item.stepper.x, item.stepper.y, item.stepper.w, item.stepper.h, false, r.value,
-                        {.cell = hud_editor::lookCell, .pointerX = pointerX, .pointerY = pointerY});
-        } else {
-            toggleSwitch(context, item.switchAt.x, item.switchAt.y, r.on);
-            label(context, item.labelAt.x, item.labelAt.y, item.labelWidth, r.name, palette::text);
-        }
-    }
 }
 void drawListScrollbar(MinecraftUIRenderContext& context, ShapesLayout const& l, bool hot) {
     if (l.listCount <= l.listVisible) return;

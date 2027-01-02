@@ -592,16 +592,14 @@
     return { x: px, y: py, w: pw, h: ph };
   };
   // ---- HUD layout editor: HudEditor.cpp drawToolbar and the selected element's name tag ----
-  // hudToolbar(p, element, {scale, look, contents, settings}) -> its box; element: {x, y, w, h} on a stage of
-  // p.size. look / contents: whether the element has that popover. settings: a button before the
-  // divider (a proposal, L-487). Placed by HudEditorLayout.h toolbarSpot.
-  L.hudToolbar = (p, element, { scale = 100, look = false, contents = false, settings = null, open = false } = {}) => {
-    const openText = open ? L.t('hudEditor.contents') : null, barH = 15, itemH = 11, pad = 2, gap = 3, W0 = p.size.width, H0 = p.size.height;
-    const items = [{ text: L.t('hudEditor.snap'), drop: true }, { scale: true, w: L.textWidth('150%') + 24 }];
-    if (look) items.push({ text: L.t('hudEditor.look'), drop: true });
-    if (contents) items.push({ text: L.t('hudEditor.contents'), drop: true });
-    if (settings) items.push({ text: settings });
+  // hudToolbar(p, element, {scale, open}) -> its box; element: {x, y, w, h} on a stage of p.size. open: its
+  // Settings popover is showing (hudSettings). Placed by HudEditorLayout.h toolbarSpot.
+  L.hudToolbar = (p, element, { scale = 100, open = false } = {}) =>
+    hudBar(p, element, [{ text: L.t('hudEditor.snap'), drop: true }, { scale: true }, { text: L.t('hudEditor.settings'), drop: true, open }], scale);
+  const hudBar = (p, element, items, scale) => {
+    const barH = 15, itemH = 11, pad = 2, gap = 3, W0 = p.size.width, H0 = p.size.height;
     items.push({ divider: true, w: 1 }, { text: L.t('resetShort') });
+    for (const i of items) if (i.scale) i.w = L.textWidth('150%') + 24;
     for (const i of items) i.w ??= L.textWidth(i.text) + (i.drop ? 17 : 8);
     const w = 2 * pad + items.reduce((a, i) => a + i.w, 0) + gap * (items.length - 1);
     const below = element.y + element.h + 5 + barH <= H0;
@@ -617,8 +615,7 @@
       else {
         L.button(p, x, y, i.w, itemH, i.drop ? '' : i.text);
         if (i.drop) {
-          const open = i.text === openText;
-          if (open) L.button(p, x, y, i.w, itemH, '', { kind: 'primary' });
+          if (i.open) L.button(p, x, y, i.w, itemH, '', { kind: 'primary' });
           L.label(p, x, y + 2, i.w - 9, i.text, { align: 'center' }); L.chevron(p, x + i.w - 9, y + 3, true, 'text');
         }
       }
@@ -626,10 +623,55 @@
     }
     return { x: x0, y: y0, w, h: barH, below };
   };
-  // hudContents(p, bar, rows, {reorder, link}): the Contents popover under the toolbar hudToolbar returned:
-  // HudContents.h layoutContents over HudEditorLayout.h popoverSpot, ListViewWidgets.cpp drawContentsPopover.
-  // rows: [{name, on}]. link: a last row to the settings, kept in place while the rows scroll (a proposal, L-487).
-  L.hudContents = (p, bar, rows, { reorder = false, link = null } = {}) => {
+  // hudSettings(p, bar, keepClear, rows, {link}): the Settings popover of the toolbar hudToolbar returned:
+  // HudSettings.h settingsPlace and layoutSettings, ListViewWidgets.cpp drawSettingsPopover. keepClear: boxes it
+  // should not cover (the element, its tag). rows: [{head}] for a heading, else {name, on} for a switch ({line:
+  // true}: with the Info lines' arrows) or {name, value, numeric} for a stepper; dim: the row it hangs from is off.
+  L.hudSettings = (p, bar, keepClear, rows, { link = L.t('hudEditor.moreSettings') } = {}) => {
+    const rowH = 12, cell = 10, W0 = p.size.width, H0 = p.size.height, count = rows.length;
+    const stepperW = Math.min(108, Math.max(64, ...rows.filter((r) => r.value !== undefined).map((r) => L.textWidth(r.value) + 2 * cell + 4)));
+    const control = (r) => (r.value !== undefined ? stepperW : W.switchWidth + (r.line ? 28 : 0));
+    const w = Math.min(212, W0 - 4, Math.max(168, ...rows.filter((r) => !r.head).map((r) => Math.ceil(5 + L.textWidth(r.name) + 3 + control(r) + 4 + 4))));
+    const height = (n) => n * rowH + 2 + rowH + (count ? 1 : 0), hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const places = [], x = Math.min(Math.max(bar.x, 2), Math.max(2, W0 - w - 2)), under = bar.y + bar.h + 2;
+    const offer = (px, room, top) => { const n = Math.min(count, Math.max(0, Math.floor((room - height(0)) / rowH))), h = height(n); const at = { x: px, y: top(h), w, h, n }; at.clear = !keepClear.some((b) => hits(at, b)); places.push(at); };
+    offer(x, H0 - under - 2, () => under);
+    for (const px of [bar.x - 2 - w, bar.x + bar.w + 2]) if (px >= 2 && px + w <= W0 - 2) offer(px, H0 - 4, (h) => Math.min(Math.max(bar.y, 2), Math.max(2, H0 - h - 2)));
+    offer(x, bar.y - 4, (h) => bar.y - 2 - h);
+    const b = places.reduce((best, at) => ((best.clear !== at.clear ? best.clear : best.h >= at.h) ? best : at));
+    L.fill(p, b.x, b.y, b.w, b.h, 'panel', S.opacity.screen);
+    L.frame(p, b.x, b.y, b.w, b.h, 'keyEdge');
+    const scroll = b.n < count, right = b.x + b.w - 4 - (scroll ? 4 : 0);
+    rows.slice(0, b.n).forEach((r, i) => {
+      const y = b.y + 1 + i * rowH;
+      if (r.head) { L.label(p, b.x + 5, y + 2, b.w - 10, r.head, { color: 'faint' }); return; }
+      const cx = right - control(r);
+      L.label(p, b.x + 5, y + 2, cx - b.x - 8, r.name, { color: r.dim ? 'faint' : 'text' });
+      if (r.value !== undefined) { L.stepper(p, cx, y + 1, stepperW, 10, r.value, { numeric: !!r.numeric, cell }); return; }
+      const sx = right - W.switchWidth;
+      L.switch(p, sx, y + (rowH - W.switchHeight) / 2, r.on);
+      if (r.line) for (const up of [true, false]) {
+        const ax = sx - (up ? 24 : 13), color = (up ? rows[i - 1]?.line : rows[i + 1]?.line) ? 'dim' : 'off';
+        for (let k = 0; k < 3; k++) L.fill(p, ax + 2 - k, y + 4 + (up ? k : 2 - k), 1 + 2 * k, 1, color);
+      }
+    });
+    if (scroll && b.n) L.scrollbar(p, b.x + b.w - 4, b.y + 1, b.n * rowH, b.y + 1, Math.max(6, b.n * rowH * b.n / count));
+    if (count) L.rule(p, b.x + 1, b.y + b.h - 1 - rowH - 1, b.w - 2);
+    L.label(p, b.x + 5, b.y + b.h - 1 - rowH + 2, b.w - 10, link, { color: 'accent' });
+    return b;
+  };
+  // Until 2027-01-02 (L-523) the toolbar had "Look" and "Contents" in place of "Settings". look / contents:
+  // whether the element had that popover; settings: a button before the divider (a proposal, L-487).
+  const was = { look: ['Look', '見た目', '外观', '外觀'], contents: ['Contents', '内容', '内容', '內容'] };
+  L.retired.hudToolbar = (p, element, { scale = 100, look = false, contents = false, settings = null, open = false } = {}) => {
+    const items = [{ text: L.t('hudEditor.snap'), drop: true }, { scale: true }];
+    if (look) items.push({ text: L.pick(was.look), drop: true });
+    if (contents) items.push({ text: L.pick(was.contents), drop: true, open });
+    if (settings) items.push({ text: settings });
+    return hudBar(p, element, items, scale);
+  };
+  // Its Contents popover. rows: [{name, on}]. link: a last row to the settings, kept in place while the rows scroll.
+  L.retired.hudContents = (p, bar, rows, { reorder = false, link = null } = {}) => {
     const w = 136, rowH = 12, W0 = p.size.width, H0 = p.size.height, linkH = link ? rowH + (rows.length ? 1 : 0) : 0;
     const want = rows.length * rowH + 2 + linkH, roomBelow = Math.max(0, H0 - (bar.y + bar.h + 2) - 2), roomAbove = Math.max(0, bar.y - 4);
     const under = bar.below ? roomBelow >= want || roomBelow >= roomAbove : !(roomAbove >= want || roomAbove >= roomBelow);

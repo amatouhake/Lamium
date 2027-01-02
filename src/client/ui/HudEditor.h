@@ -15,6 +15,8 @@ void select(std::optional<HudElementId>);
 std::optional<HudElementId> selection();
 void render(MinecraftUIRenderContext&, float width, float height, float pointerX, float pointerY);
 Result press(float x, float y);
+// On an element: selects it and opens its Settings popover. Never leaves the screen (L-523).
+void pressRight(float x, float y);
 void release();
 void wheel(int step, float x, float y);
 Result key(int key, bool shift);
