@@ -186,12 +186,14 @@ HotbarLookup hotbarBox(ScreenView const& view) {
 }
 struct SeenHotbar { offhand::Box box; float screenW, screenH; };
 std::optional<SeenHotbar> seenHotbar;
+// What this frame of play found; without a box nothing is drawn beside the hotbar.
+HotbarLookup hotbarNow;
 }
 void noteHotbar(ScreenView const& view) {
-    auto hotbar = hotbarBox(view);
-    if (!hotbar.box) return;
+    hotbarNow = hotbarBox(view);
+    if (!hotbarNow.box) return;
     glm::vec2 screen = *view.mSize;
-    seenHotbar = SeenHotbar{*hotbar.box, screen.x, screen.y};
+    seenHotbar = SeenHotbar{*hotbarNow.box, screen.x, screen.y};
 }
 void noteCoveredVanilla(ScreenView const& view, ui::hud_editor::Boxes const& drawn, Settings::Information const& settings) {
     auto const& info = drawn[static_cast<size_t>(ui::HudElementId::Info)];
@@ -220,11 +222,6 @@ HotbarPlace editorHotbar(float width, float height) {
         seenHotbar ? seenHotbar->screenW : 0, seenHotbar ? seenHotbar->screenH : 0, width, height);
     return {box.x, box.y, box.w, box.h};
 }
-std::optional<HotbarPlace> editorOffhandSlot(HotbarPlace const& hotbar, float width, float height) {
-    auto slot = offhand::slotBox({hotbar.x, hotbar.y, hotbar.w, hotbar.h}, width, height);
-    if (!slot) return std::nullopt;
-    return HotbarPlace{slot->x, slot->y, slot->w, slot->h};
-}
 namespace {
 // One line whenever what the slot was placed from changes.
 void logPlacement(HotbarLookup const& hotbar, std::optional<offhand::Box> const& slot, glm::vec2 screen) {
@@ -233,7 +230,7 @@ void logPlacement(HotbarLookup const& hotbar, std::optional<offhand::Box> const&
         : !hotbar.box ? hotbar.name + " position not laid out yet"
         : std::format("{} at {:.1f},{:.1f} size {:.1f}x{:.1f} on {:.1f}x{:.1f}: {}", hotbar.name, hotbar.box->x,
                       hotbar.box->y, hotbar.box->w, hotbar.box->h, screen.x, screen.y,
-                      slot ? std::format("slot at {:.1f},{:.1f}", slot->x, slot->y) : std::string("slot off screen"));
+                      slot ? std::format("slot at {:.1f},{:.1f}", slot->x, slot->y) : std::string("no usable box"));
     if (line == last) return;
     last = line;
     Runtime::instance().self().getLogger().info("Offhand slot: {}", line);
@@ -1336,38 +1333,6 @@ void slotDecorations(MinecraftUIRenderContext& context, ItemStack const& stack, 
     }
     if (stack.mCount > 1) slotCount(context, icon, unit, stack.mCount);
 }
-void drawOffhandSlot(MinecraftUIRenderContext& context, ScreenView const& view, Settings::Information const& settings) {
-    if (!settings.offhandSlot) return;
-    auto* player = context.mClient.getLocalPlayer();
-    if (!player) return;
-    ItemStack const& source = player->getOffhandSlot();
-    bool holding = !source.isNull() && source.mCount > 0 && source.mItem;
-    if (!offhand::shown(settings.offhandSlot, holding, settings.offhandSlotEmpty)) return;
-    auto hotbar = hotbarBox(view);
-    glm::vec2 screen = *view.mSize;
-    auto slot = hotbar.box ? offhand::slotBox(*hotbar.box, screen.x, screen.y) : std::nullopt;
-    logPlacement(hotbar, slot, screen);
-    if (!slot) return;
-    // The hotbar's own pieces: a cap on each side of one slot image.
-    float unit = slot->h / offhand::slotUnits;
-    ui::images(context, "textures/ui/hotbar_start_cap", {{slot->x, slot->y, unit, slot->h}}, .65f);
-    ui::images(context, "textures/ui/hotbar_0", {{slot->x + unit, slot->y, 20 * unit, slot->h}});
-    ui::images(context, "textures/ui/hotbar_end_cap", {{slot->x + 21 * unit, slot->y, unit, slot->h}}, .65f);
-    if (!holding) return;
-    // A copy for this frame only: the renderer must not replay a pickup squash.
-    ItemStack stack = source;
-    stack.mShowPickUp = false;
-    stack.mWasPickedUp = false;
-    auto icon = offhand::iconBox(*slot);
-    {
-        // Unrounded like the hotbar's own icons (see iconBox).
-        float x = icon.x, y = icon.y;
-        // Compasses and clocks pick their frame as in an inventory slot.
-        int frame = stack.mItem->getAnimationFrameFor(player, false, &stack, true);
-        inspection::render::drawItemIcon(context, {&stack, x, y, unit, frame, 1.f, true}, 17);
-    }
-    slotDecorations(context, stack, icon, unit);
-}
 std::string biomeName(std::string const& identifier) { return localizedBiomeName(identifier); }
 // ---- Inventory grid and used-slot counter (L-127, docs/demos/inventory-hud.html) ----
 // Copies for this frame only: the renderer must not replay a pickup squash.
@@ -1407,6 +1372,49 @@ std::optional<InventorySample> sampleInventory(IClientInstance& client, bool pre
         }
     }
     return sample;
+}
+// The offhand item in a slot that looks like the hotbar's own (L-75). It starts
+// beside the hotbar and is placed like any element (L-522).
+std::optional<ui::hud_editor::Box> drawOffhandSlot(MinecraftUIRenderContext& context, float width, float height,
+    ui::HudElement const& element, Settings::Information const& settings, bool preview) {
+    auto* player = context.mClient.getLocalPlayer();
+    if (!player && !preview) return std::nullopt;
+    ItemStack const* source = player ? &player->getOffhandSlot() : nullptr;
+    bool const holding = source && !source->isNull() && source->mCount > 0 && source->mItem;
+    // The editor shows the empty frame too, or there would be nothing to place.
+    if (!preview && !offhand::shown(settings.offhandSlot, holding, settings.offhandSlotEmpty)) return std::nullopt;
+    bool const beside = element.anchor == ui::Anchor::BesideHotbar;
+    auto const known = editorHotbar(width, height);
+    offhand::Box hotbar{known.x, known.y, known.w, known.h};
+    if (beside && !preview) {
+        if (!hotbarNow.box) { logPlacement(hotbarNow, std::nullopt, {width, height}); return std::nullopt; }
+        hotbar = *hotbarNow.box;
+    }
+    auto const placed = offhand::besideHotbar(element, hotbar, width, height);
+    if (!placed) { if (!preview) logPlacement(hotbarNow, std::nullopt, {width, height}); return std::nullopt; }
+    float const unit = offhand::hotbarUnit(hotbar) * elementZoom(element), side = offhand::slotUnits * unit;
+    auto const at = ui::placeElement(width, height, side, side, *placed);
+    offhand::Box const slot{at.x, at.y, side, side};
+    if (beside && !preview) logPlacement(hotbarNow, slot, {width, height});
+    // The hotbar's own pieces: a cap on each side of one slot image.
+    ui::images(context, "textures/ui/hotbar_start_cap", {{slot.x, slot.y, unit, slot.h}}, .65f);
+    ui::images(context, "textures/ui/hotbar_0", {{slot.x + unit, slot.y, 20 * unit, slot.h}});
+    ui::images(context, "textures/ui/hotbar_end_cap", {{slot.x + 21 * unit, slot.y, unit, slot.h}}, .65f);
+    ui::hud_editor::Box const drawn{slot.x, slot.y, slot.w, slot.h};
+    if (!holding) return drawn;
+    // A copy for this frame only: the renderer must not replay a pickup squash.
+    ItemStack stack = *source;
+    stack.mShowPickUp = false;
+    stack.mWasPickedUp = false;
+    // Beside the hotbar unrounded like the hotbar's own icons (see iconBox); elsewhere on whole
+    // units, as layered icons show seams between them.
+    auto icon = offhand::iconBox(slot);
+    if (!beside) { icon.x = std::round(icon.x); icon.y = std::round(icon.y); }
+    // Compasses and clocks pick their frame as in an inventory slot.
+    int const frame = stack.mItem->getAnimationFrameFor(player, false, &stack, true);
+    inspection::render::drawItemIcon(context, {&stack, icon.x, icon.y, unit, frame, 1.f, true}, 17);
+    slotDecorations(context, stack, icon, unit);
+    return drawn;
 }
 std::optional<ui::hud_editor::Box> drawInventoryGrid(MinecraftUIRenderContext& context, float width, float height,
     ui::HudElement const& element, InventorySample const& sample, bool hotbar) {
@@ -1893,6 +1901,10 @@ ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext& context, float width, fl
                 box(ui::HudElementId::UsedSlots) = drawUsedSlots(context, width, height, hud.usedSlots, *sample, settings.usedSlotsHotbar);
             }
         }
+    }
+    if ((preview || settings.offhandSlot) && !skipped(ui::HudElementId::OffhandSlot)) {
+        Fading fading{preview, ui::HudElementId::OffhandSlot};
+        box(ui::HudElementId::OffhandSlot) = drawOffhandSlot(context, width, height, hud.offhandSlot, settings, preview != nullptr);
     }
     HUD_TRACE(6);
     if (skipped(ui::HudElementId::Schematic)) {}

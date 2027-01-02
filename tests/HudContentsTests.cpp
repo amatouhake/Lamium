@@ -31,10 +31,13 @@ void hudContentsTests() {
     check(contentsOf(HudElementId::Inventory, order).entries[0].option == "information.inventoryHotbar"
           && contentsOf(HudElementId::UsedSlots, order).entries[0].option == "information.usedSlotsHotbar",
           "Inventory and Used slots: the hotbar switch each keeps");
+    check(contentsOf(HudElementId::OffhandSlot, order).entries.size() == 1
+              && contentsOf(HudElementId::OffhandSlot, order).entries[0].option == "information.offhandSlotEmpty",
+          "Offhand slot: its empty frame (L-522)");
     // Every switch is a settings row's own on/off option: no new saved keys,
     // and no look choice (Target's health, armor and growth meters) slips in.
     lamium::Settings value;
-    for (int i = 0; i <= static_cast<int>(HudElementId::BossBars); ++i)
+    for (int i = 0; i < static_cast<int>(hudElementCount); ++i)
         for (auto const& entry : contentsOf(static_cast<HudElementId>(i), order).entries) {
             auto option = lamium::settings::find(entry.option);
             check(option != nullptr, "a Contents entry is an option of the settings table");
@@ -88,7 +91,7 @@ void hudContentsTests() {
     auto alone = layoutContents(below, 15, 0, false, 0, 640, 360, 18, 9);
     check(alone.rows.empty() && !alone.rule && alone.box.h == 12 + 2 && alone.link.y == alone.box.y + 1, "without switches the link is the only row");
     // Every element's link leads to a feature, and to its own row where several share one.
-    for (int i = 0; i <= static_cast<int>(HudElementId::BossBars); ++i) {
+    for (int i = 0; i < static_cast<int>(hudElementCount); ++i) {
         auto id = static_cast<HudElementId>(i);
         auto scale = lamium::settings::find("hud." + std::string(lamium::ui::hudElementKey(id)) + ".scale");
         check(scale && !scale->feature.empty(), "an element's feature is found from its scale");

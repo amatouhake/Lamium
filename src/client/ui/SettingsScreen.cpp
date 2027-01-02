@@ -1206,12 +1206,11 @@ void render(ll::event::UIRenderEvent& event) {
             // frame's state (AGENTS.md rule 5).
             { LAMIUM_STAGE(PlayFrame); playFrame(context.mClient); }
             LAMIUM_STAGE(Hud);
+            information::noteHotbar(view); // Before the HUD: the offhand slot may hang from it.
             auto drawn = information::drawHud(context,size.x,size.y,settings);
-            information::noteHotbar(view);
             information::noteCoveredVanilla(view,drawn,settings);
             paused_notice::frame(*published);
             if (!current.getOptions().getHideHud() && !camera::freeCameraHide::hudHidden()) {
-                information::drawOffhandSlot(context,view,settings);
                 information::drawSaturation(context,view,settings);
             }
         } else if (current.getScreenName() == "start_screen" && !current.getLocalPlayer()) {

@@ -466,6 +466,7 @@ inline std::optional<HudElementId> layoutElement(std::string_view feature) {
     if (feature == "lookInside") return HudElementId::Container;
     if (feature == "inventoryHud") return HudElementId::Inventory;
     if (feature == "usedSlots") return HudElementId::UsedSlots;
+    if (feature == "offhandSlot") return HudElementId::OffhandSlot;
     if (feature == "gameHud") return HudElementId::Chat;
     if (feature == "statusEffects") return HudElementId::StatusEffects;
     return std::nullopt;

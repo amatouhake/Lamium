@@ -1,7 +1,6 @@
 #pragma once
 #include "settings/Settings.h"
 #include "ui/HudEditorLayout.h"
-#include <optional>
 class MinecraftUIRenderContext;
 class ScreenView;
 class ItemStack;
@@ -30,19 +29,15 @@ std::array<double, hudTraceSections> takeHudTrace();
 #endif
 ui::hud_editor::Boxes drawHud(MinecraftUIRenderContext&, float width, float height, Settings::Information const&,
                               HudPreview const* preview = nullptr);
-// The offhand item beside the game's hotbar (L-75); `view` is the HUD view.
-void drawOffhandSlot(MinecraftUIRenderContext&, ScreenView const& view, Settings::Information const&);
 // Remembers where the game laid out the hotbar on the HUD view, for the
-// layout editor, which draws it there (it opens over another screen).
+// offhand slot beside it and for the layout editor, which draws it there (it
+// opens over another screen). Called before drawHud every frame of play.
 void noteHotbar(ScreenView const& view);
 struct HotbarPlace { float x, y, w, h; };
 // Whether the Info HUD drawn this frame covers the game's paper doll or its
 // position line, for hiding them there (L-145, option on).
 void noteCoveredVanilla(ScreenView const& view, ui::hud_editor::Boxes const& drawn, Settings::Information const&);
 HotbarPlace editorHotbar(float width, float height);
-// The offhand slot beside that hotbar, where play draws it (L-75); nothing
-// where play would draw none.
-std::optional<HotbarPlace> editorOffhandSlot(HotbarPlace const& hotbar, float width, float height);
 // A biome's name in the game's language, or its id when it has none.
 std::string biomeName(std::string const& identifier);
 // Forget the status effect row order (L-247): the next frame sorts afresh.

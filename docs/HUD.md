@@ -10,13 +10,11 @@ minimal; debug views may be dense. Mockups:
 [demos/hud-hide-v2.html](demos/hud-hide-v2.html); where a mockup and this
 text differ, this text wins.
 
-Elements: **Info lines**, **Target**, **Status**, **Toast**, **Zoom
-magnification**, **Durability**, **Minimap**, **Schematic HUD**, **Player
-list**, **Inventory**, **Used slots HUD**, **Status effects** and **Look into containers**
-([SERVER.md](SERVER.md)) are Lamium's; **Chat**, **Paper doll**, **Scoreboard** and
-**Boss bars** are the game's own parts, in the editor only while Game HUD places them.
-Feature documents describe the contents of the latter elements. The **Debug** panel is
-fixed to the screen edges and is not an element.
+Elements: **Info lines**, **Target**, **Status**, **Toast**, **Zoom magnification**, **Durability**, **Minimap**,
+**Schematic HUD**, **Player list**, **Inventory**, **Used slots HUD**, **Offhand slot**, **Status effects** and **Look into
+containers** ([SERVER.md](SERVER.md)) are Lamium's; **Chat**, **Paper doll**, **Scoreboard** and **Boss bars** are the game's
+own parts, in the editor only while Game HUD places them. Feature documents describe the contents of the latter elements.
+The **Debug** panel is fixed to the screen edges and is not an element.
 
 ## Placement (every element)
 
@@ -24,9 +22,7 @@ fixed to the screen edges and is not an element.
   never picks an anchor. Where an element is dropped decides it: on each
   axis the nearer screen edge gives the anchor, so the element grows away
   from that edge (info lines placed bottom-left grow upward); it is centered
-  on an axis only when its gaps to both edges are within a sixth of the
-  screen of each other. There is no "pin". Why: anchor + pin + offset was the
-  implementation showing through; people only want to put things somewhere.
+  on an axis only when its gaps to both edges are within a sixth of the screen of each other.
 - Elements can sit flush against the screen edge. Dragging snaps at the
   edge, at a 4-unit inset from it and to the center lines, never to other
   elements. Defaults and the 3x3 "snap to" buttons use the inset. Why: flush
@@ -46,6 +42,10 @@ fixed to the screen edges and is not an element.
 - Card look: Bedrock popup style, a dark translucent fill with corners
   stepped by one GUI pixel, no border, no accent stripe. One "Background
   opacity" setting (default 60 %) sets every HUD card and line band.
+- Two elements start beside something instead: Look into containers beside the crosshair, the Offhand slot (L-522) left of
+  the game's hotbar, as tall and on its line wherever the game puts it; scaled there, it grows away from the hotbar, and it
+  is not drawn while the game shows no hotbar. A move or a snap makes either an ordinary element; Reset puts it back.
+  The slot has the hotbar's look, and its 100 % is the hotbar's size anywhere.
 
 ## HUD layout editor
 
@@ -64,7 +64,7 @@ fixed to the screen edges and is not an element.
   warnings, no automatic avoidance and, for now, no element list.
 - Selecting an element opens a small toolbar next to it (below, or above
   when there is no room): snap-to 3x3, scale, a "Look" popover (below), a
-  "Contents" popover (below), then a divider and Reset. Game parts and Look into containers have no Look.
+  "Contents" popover (below), then a divider and Reset. Game parts, Look into containers and the Offhand slot have no Look.
   Contents ends with "More settings >" (L-487): the element's row in the settings; Esc there comes back to it.
 - With nothing selected, the idle panel links "Game HUD settings >" to the
   Game HUD feature's row; Esc and the header button return with nothing selected (L-488).
@@ -93,7 +93,7 @@ fixed to the screen edges and is not an element.
   rows stay). Info lines: every line, switch plus up/down, the only list
   that reorders. Target: icon, ID, states and details, block entity data,
   position, distance. Durability: main hand
-  (on by default, L-349), offhand, armor, elytra, ammo. Inventory and Used slots HUD: the hotbar.
+  (on by default, L-349), offhand, armor, elytra, ammo. Inventory and Used slots HUD: the hotbar. Offhand slot: the empty frame.
   Minimap: compass, coordinates, scaled coordinates, chunk coordinates, biome (#80). Player list: platform, dimension, distance, members, ping, the line under it. Schematic HUD: check counts, materials. Look
   choices (Durability's look, Target's meters) and behavior settings stay
   in the settings table only; Target's health, armor and growth have no off
