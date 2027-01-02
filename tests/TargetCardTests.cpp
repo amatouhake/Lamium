@@ -4,6 +4,18 @@
 void check(bool, char const*);
 void targetCardTests() {
     using namespace lamium::information;
+    {
+        // The editor's sample shows what each of the card's settings changes (L-523).
+        auto const sample = sampleTarget("Target info");
+        auto rowsWith = [&](auto change) { CardOptions options; change(options); return cardRows(sample, options); };
+        auto const plain = cardRows(sample, CardOptions{});
+        check(plain.size() == 3 && plain[0].label == "target.health" && plain[0].meter == Meter::Hearts && plain[1].meter == Meter::Icons
+                  && plain[2].meter == Meter::Bar, "the sample has a row for the health, armor and growth meters");
+        check(rowsWith([](CardOptions& o) { o.health = o.armor = Meter::Bar; o.growth = Meter::Number; })[0].meter == Meter::Bar,
+              "the sample's meters follow the settings");
+        check(rowsWith([](CardOptions& o) { o.coordinates = true; }).size() == 4 && rowsWith([](CardOptions& o) { o.distance = true; }).size() == 4
+                  && rowsWith([](CardOptions& o) { o.details = true; }).size() == 4, "the position, the distance and the states each add a row");
+    }
     TargetInfo mob{"Zombie", "minecraft:zombie"};
     mob.details.push_back({"target.armor", "2"});
     mob.details.push_back({"target.health", "16 / 20", false, .8f, DetailKind::Health, 16, 20});

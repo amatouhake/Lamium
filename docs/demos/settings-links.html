@@ -59,7 +59,7 @@ const link = () => Lamium.t('band.offSettings');
 const MORE = ['More settings >', 'その他の設定 >', '更多设置 >', '更多設定 >'];
 const more = () => Lamium.pick(MORE);
 
-// The switches the Contents popover lists, from the real settings rows (HudContents.h contentsOf).
+// The switches the Contents popover lists, from the real settings rows (HudSettings.h contentsOf).
 function contentsRows(element) {
   const rows = Lamium.rows(element === 'minimap' ? 'section.world' : 'section.hud');
   const at = rows.findIndex((r) => r.id === element), own = [];
@@ -99,8 +99,8 @@ function hudScreen(stage, { toolbar = null, tag = null, inContents = null } = {}
   }
   Lamium.hudTag(stage, box, name, { shown, settings: tag });
   const open = state.open && has;
-  const bar = Lamium.hudToolbar(stage, box, { look, contents: has, settings: toolbar, open });
-  if (open) Lamium.hudContents(stage, bar, contentsRows(state.element), { reorder: state.element === 'infoHud', link: inContents });
+  const bar = Lamium.retired.hudToolbar(stage, box, { look, contents: has, settings: toolbar, open });
+  if (open) Lamium.retired.hudContents(stage, bar, contentsRows(state.element), { reorder: state.element === 'infoHud', link: inContents });
   return bar;
 }
 function mapScreen(stage, { top = null, bottom = null, inInfo = null } = {}) {

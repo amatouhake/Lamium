@@ -1,7 +1,6 @@
 #include "ui/HudEditor.h"
-#include "ui/HudContents.h"
-#include "ui/HudLook.h"
 #include "ui/HudEditorLayout.h"
+#include "ui/HudSettings.h"
 #include "ui/ScrollDrag.h"
 #include "ui/ListViewWidgets.h"
 #include "ui/Localization.h"
@@ -31,10 +30,11 @@ namespace lamium::ui::hud_editor {
 namespace {
 // Everything clickable is laid out while drawing and hit-tested on the next
 // press, so drawing and hit testing can never disagree.
-enum class Command { Done, Reset, ResetAll, OpenSnap, OpenContents, OpenLook, Snap, ScaleDown, ScaleUp, ScaleEdit, Background, Shadow,
-                     StandardText, ContentSwitch, LineUp, LineDown, Shown, Settings };
-struct Control { Box box; Command command; int arg = 0; std::string line; };
-enum class Popover { None, Snap, Contents, Look };
+enum class Command { Done, Reset, ResetAll, OpenSnap, OpenSettings, Snap, ScaleDown, ScaleUp, ScaleEdit, Flip, Step, LineUp, LineDown,
+                     Shown, MoreSettings };
+// `id`: the option a popover row writes, or the Info line its arrows move.
+struct Control { Box box; Command command; int arg = 0; std::string id; };
+enum class Popover { None, Snap, Settings };
 // `under` is what lay under the press; `cycle` when the pressed element was
 // already selected, so a click without a move goes to the one below it.
 struct Drag {
@@ -56,12 +56,16 @@ bool editingScale = false;   // The toolbar's scale is being typed (screen::numb
 std::optional<Point> scaleField;
 std::optional<Spot> spot; // Toolbar position; kept while only the look changes.
 Popover popover = Popover::None;
-int contentsFirst = 0;
+int settingsFirst = 0;
+// The Settings popover's measured size, once per opening, and where it stands.
+struct SettingsFit { float width = 0, stepper = 0; };
+std::optional<SettingsFit> settingsFit;
+std::optional<Box> settingsBox;
 Boxes lastBoxes;
 std::vector<Control> controls;
-std::optional<Box> popoverBox;
-// The contents list as drawn (for its scroll bar), and whether the bar is being dragged.
-std::optional<ContentsLayout> contentsShown;
+std::optional<Box> toolbarBox, popoverBox;
+// The Settings popover as drawn, for its scroll bar.
+std::optional<SettingsLayout> settingsShown;
 float screenW = 0, screenH = 0;
 bool resetArmed = false; // "Reset layout" asks for a second press.
 
@@ -112,9 +116,21 @@ HudElement& layoutElement(Settings::Hud& hud, HudElementId id) {
     default: return hud.toast;
     }
 }
-// Look controls reuse the option definitions the settings list used to show.
+// The toolbar steps the scale through its option, as the popover's rows do theirs.
 settings::Option const* lookOption(HudElementId id, std::string_view field) {
     return settings::find("hud." + std::string(hudElementKey(id)) + "." + std::string(field));
+}
+// Opens or closes a popover; the Settings one is measured and placed anew.
+void show(Popover next) {
+    popover = next;
+    settingsFirst = 0;
+    settingsFit.reset();
+    settingsBox.reset();
+}
+// The element went elsewhere: its toolbar and popover follow.
+void unplace() {
+    spot.reset();
+    settingsBox.reset();
 }
 void save(Settings const& value) {
     screen::setMessage(Runtime::instance().save(value) ? std::string{} : translated("saveError"));
@@ -124,7 +140,7 @@ void moveTo(HudElementId id, float x, float y, Box const& box) {
     auto& element = settings::hudElement(value, id);
     element = placeAt(element, x, y, box.w, box.h, screenW, screenH);
     save(value);
-    spot.reset();
+    unplace();
 }
 // `open`: its popover is showing, so it draws as on.
 void button(MinecraftUIRenderContext& context, Box box, std::string text, bool hovered, bool open = false, bool dropdown = false) {
@@ -139,31 +155,97 @@ bool hovering(Box const& box, float px, float py) { return box.contains(px, py);
 // The toolbar, its popovers and the action bar are opaque: element previews
 // (the chat sample) showed through them (L-221).
 constexpr float barHeight = 15, itemHeight = 11, pad = 2, gap = 3;
-Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box element, float px, float py) {
+// A popover row's name as the settings table has it; a row that belongs to
+// another one there names it too, since the two may be far apart here.
+std::string rowName(settings::Option const& option) {
+    auto name = splitLabel(translated(option.label)).name;
+    auto const* under = rowUnder(option.id);
+    auto const* parent = under ? settings::find(under->under) : nullptr;
+    return parent ? splitLabel(translated(parent->label)).name + ": " + name : name;
+}
+std::string valueText(settings::Option const& option, settings::OptionValue const& value) {
+    return optionValueText(option, value, [](std::string_view key) { return translated(key); });
+}
+// As wide as the longest row, its steppers as wide as their longest value, in
+// every language, and the same whatever is chosen and however far it is scrolled.
+SettingsFit measureSettings(MinecraftUIRenderContext& context, std::vector<SettingsEntry> const& entries) {
+    SettingsFit fit{settingsWidthMin, stepperWidthMin};
+    std::vector<std::pair<SettingsEntry const*, settings::Option const*>> rows;
+    for (auto const& entry : entries)
+        if (auto option = entry.kind == EntryKind::Heading ? nullptr : settings::find(entry.option)) rows.push_back({&entry, option});
+    for (auto const& [entry, option] : rows)
+        if (entry->kind == EntryKind::Stepper)
+            for (auto const& value : stepperValues(*option))
+                fit.stepper = std::max(fit.stepper, textWidth(context, valueText(*option, value)) + 2 * stepperCell + 4);
+    fit.stepper = std::min(std::ceil(fit.stepper), stepperWidthMax);
+    for (auto const& [entry, option] : rows)
+        fit.width = std::max(fit.width, settingsRowWidth(textWidth(context, rowName(*option)),
+                                                         entry->kind == EntryKind::Stepper ? fit.stepper : switchWidth, !entry->line.empty()));
+    fit.width = std::min(std::ceil(fit.width), settingsWidthMax);
+    return fit;
+}
+// `keepClear`: the element, its name tag and the tag's switch.
+void drawSettings(MinecraftUIRenderContext& context, Settings const& value, Box bar, std::vector<Box> const& keepClear, float px, float py) {
+    auto const entries = settingsOf(*selected, value.information.lineOrder);
+    if (!settingsFit) settingsFit = measureSettings(context, entries);
+    if (!settingsBox || !settingsPlaceHolds(*settingsBox, bar, keepClear, screenW, screenH))
+        settingsBox = settingsPlace(bar, keepClear, static_cast<int>(entries.size()), std::min(settingsFit->width, screenW - 4), screenW, screenH);
+    if (scroll_drag::holding(&settingsFirst)) scroll_drag::follow(py);
+    auto layout = layoutSettings(*settingsBox, entries, settingsFirst, settingsFit->stepper, switchWidth, switchHeight);
+    settingsFirst = layout.first;
+    popoverBox = layout.box;
+    std::vector<SettingsPopoverRow> rows(entries.size());
+    for (auto const& place : layout.rows) {
+        auto const& entry = entries[static_cast<size_t>(place.index)];
+        auto& row = rows[static_cast<size_t>(place.index)];
+        if (entry.kind == EntryKind::Heading) { row.name = translated(entry.option); continue; }
+        // Each row is the settings row's own option, so it writes the same field.
+        auto option = settings::find(entry.option);
+        if (!option) continue;
+        auto const now = option->read(value);
+        row.name = rowName(*option);
+        row.dim = rowPause(option->feature, option->id, value) == RowPause::NeededRow && rowUnder(option->id)->also.empty();
+        if (entry.kind == EntryKind::Switch) {
+            if (auto flag = std::get_if<bool>(&now)) row.on = *flag;
+            controls.push_back({place.toggle, Command::Flip, 0, entry.option});
+            if (place.up) controls.push_back({*place.up, Command::LineUp, 0, entry.line});
+            if (place.down) controls.push_back({*place.down, Command::LineDown, 0, entry.line});
+            continue;
+        }
+        row.value = valueText(*option, now);
+        // Presses are tested from the last control back: the end cells go after the whole box. A press on
+        // a choice's value steps on; a number only steps at its ends.
+        if (auto number = std::get_if<float>(&now); number && option->numeric) {
+            float const at = settings::stepFraction(option->numeric->steps(), *number);
+            row.numeric = true;
+            row.lowEnabled = at > 0;
+            row.highEnabled = at < 1;
+            controls.push_back({place.stepper, Command::Step, 0, entry.option});
+        } else controls.push_back({place.stepper, Command::Step, 1, entry.option});
+        controls.push_back({place.less, Command::Step, -1, entry.option});
+        controls.push_back({place.more, Command::Step, 1, entry.option});
+    }
+    drawSettingsPopover(context, layout, rows, px, py, scroll_drag::holding(&settingsFirst), translated("hudEditor.moreSettings"));
+    controls.push_back({layout.link, Command::MoreSettings});
+    settingsShown = std::move(layout);
+}
+void drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box element, std::vector<Box> const& keepClear, float px, float py) {
     auto id = *selected;
-    auto background = lookOption(id, "background");
-    auto shadow = lookOption(id, "shadow");
-    auto standardText = hudTextChoice(id) ? lookOption(id, "standardText") : nullptr;
     auto const& current = settings::hudElement(value, id);
     // Measure first so the spot can be computed from the real width.
     std::string snapText = translated("hudEditor.snap");
     std::string scaleText = std::format("{}%", static_cast<int>(current.scale));
-    std::string lookText = translated("hudEditor.look");
-    // What the element shows (L-336); its size follows on the next frame,
-    // since every frame measures the HUD from the saved settings.
-    auto contents = contentsOf(id, value.information.lineOrder);
-    std::string contentsText = translated("hudEditor.contents");
+    std::string settingsText = translated("hudEditor.settings");
     std::string resetText = translated("resetShort");
     float snapW = textWidth(context, snapText) + 17, scaleW = textWidth(context, "150%") + 24;
-    float lookW = background || shadow || standardText ? textWidth(context, lookText) + 17 : 0;
-    float contentsW = textWidth(context, contentsText) + 17;
-    // The element's reset stands apart from the look controls, behind a divider.
+    float settingsW = textWidth(context, settingsText) + 17;
+    // The element's reset stands apart from the other controls, behind a divider.
     float resetW = textWidth(context, resetText) + 8;
-    float width = pad + snapW + (scaleW ? gap + scaleW : 0) + (lookW ? gap + lookW : 0)
-        + gap + contentsW + gap + 1 + gap + resetW + pad;
+    float width = pad + snapW + gap + scaleW + gap + settingsW + gap + 1 + gap + resetW + pad;
     if (!spot || element.overlaps(Box{spot->x, spot->y, width, barHeight}))
         spot = toolbarSpot(element, width, barHeight, screenW, screenH);
     Box bar{spot->x, spot->y, width, barHeight};
+    toolbarBox = bar;
     panel(context, bar.x, bar.y, bar.w, bar.h, opacity::screen);
     frame(context, bar.x, bar.y, bar.w, bar.h, palette::white, .14f);
     float x = bar.x + pad, y = bar.y + (barHeight - itemHeight) / 2;
@@ -188,20 +270,12 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
         if (editingScale) scaleField = Point{scaleBox.x + 11, y};
         x += scaleW + gap;
     }
-    if (lookW) {
-        auto box = add(lookW, Command::OpenLook);
-        button(context, box, lookText, hovering(box, px, py), popover == Popover::Look, true);
-    }
-    {
-        auto box = add(contentsW, Command::OpenContents);
-        button(context, box, contentsText, hovering(box, px, py), popover == Popover::Contents, true);
-    }
+    auto settingsButton = add(settingsW, Command::OpenSettings);
+    button(context, settingsButton, settingsText, hovering(settingsButton, px, py), popover == Popover::Settings, true);
     fill(context, x, bar.y + 3, 1, barHeight - 6, palette::white, .14f);
     x += 1 + gap;
     auto resetBox = add(resetW, Command::Reset);
     button(context, resetBox, resetText, hovering(resetBox, px, py));
-    popoverBox.reset();
-    contentsShown.reset();
     if (popover == Popover::Snap) {
         float cellW = 14, cellH = 9, cellGap = 2;
         std::string readout = translated("hudEditor.anchorReadout",
@@ -221,55 +295,7 @@ Box drawToolbar(MinecraftUIRenderContext& context, Settings const& value, Box el
             controls.push_back({cell, Command::Snap, i});
         }
         label(context, at.x + 6, at.y + 6 + 3 * cellH + 2 * cellGap + 3, w - 12, readout, palette::faint);
-    } else if (popover == Popover::Look && lookW) {
-        auto layout = layoutLook(*spot, barHeight, background != nullptr, shadow != nullptr, standardText != nullptr,
-                                 screenW, screenH, switchWidth, switchHeight);
-        popoverBox = layout.box;
-        std::vector<LookPopoverRow> rows;
-        for (auto const& item : layout.items) {
-            settings::Option const* option = item.kind == LookRow::Background ? background
-                : item.kind == LookRow::Shadow ? shadow : standardText;
-            LookPopoverRow row{item, splitLabel(translated(option->label)).name, {}, false};
-            auto now = option->read(value);
-            if (auto choice = std::get_if<settings::ChoiceValue>(&now)) row.value = translated(choice->label);
-            if (auto flag = std::get_if<bool>(&now)) row.on = *flag;
-            if (item.kind == LookRow::Background) {
-                // Presses are tested from the last control back: the end cells go after the whole box.
-                controls.push_back({item.stepper, Command::Background, 1});
-                controls.push_back({item.less, Command::Background, -1});
-                controls.push_back({item.more, Command::Background, 1});
-            } else controls.push_back({item.toggle, item.kind == LookRow::Shadow ? Command::Shadow : Command::StandardText});
-            rows.push_back(std::move(row));
-        }
-        drawLookPopover(context, layout.box, rows, px, py);
-    } else if (popover == Popover::Contents) {
-        auto const& entries = contents.entries;
-        if (scroll_drag::holding(&contentsFirst)) scroll_drag::follow(py);
-        auto layout = layoutContents(*spot, barHeight, static_cast<int>(entries.size()), contents.reorder, contentsFirst,
-                                     screenW, screenH, switchWidth, switchHeight);
-        contentsFirst = layout.first;
-        popoverBox = layout.box;
-        // Each switch is the settings row's own option, so it writes the same field.
-        std::vector<std::string> names(entries.size());
-        std::vector<bool> on(entries.size());
-        for (auto const& row : layout.rows) {
-            auto const& entry = entries[static_cast<size_t>(row.index)];
-            auto option = settings::find(entry.option);
-            if (!option) continue;
-            auto current = option->read(value);
-            auto flag = std::get_if<bool>(&current);
-            if (!flag) continue;
-            names[static_cast<size_t>(row.index)] = splitLabel(translated(option->label)).name;
-            on[static_cast<size_t>(row.index)] = *flag;
-            controls.push_back({row.toggle, Command::ContentSwitch, 0, entry.option});
-            if (row.up) controls.push_back({*row.up, Command::LineUp, 0, entry.line});
-            if (row.down) controls.push_back({*row.down, Command::LineDown, 0, entry.line});
-        }
-        drawContentsPopover(context, layout, names, on, px, py, scroll_drag::holding(&contentsFirst), translated("hudEditor.moreSettings"));
-        controls.push_back({layout.link, Command::Settings});
-        contentsShown = std::move(layout);
-    }
-    return bar;
+    } else if (popover == Popover::Settings) drawSettings(context, value, bar, keepClear, px, py);
 }
 // "Reset layout" and "Done" in a small titled panel, shown only while nothing
 // is selected: every corner may hold an element (L-321).
@@ -330,7 +356,7 @@ void drawIdlePanel(MinecraftUIRenderContext& context, float px, float py) {
     drawButton(context, doneBox.x, doneBox.y, doneBox.w, doneBox.h, done, hovering(doneBox, px, py), ButtonKind::Primary);
     // Only the controls take a press: the panel's passive parts let it reach
     // an element placed behind them.
-    controls.push_back({gameSettingsBox, Command::Settings});
+    controls.push_back({gameSettingsBox, Command::MoreSettings});
     controls.push_back({resetBox, Command::ResetAll});
     controls.push_back({doneBox, Command::Done});
 }
@@ -339,8 +365,8 @@ void resetElements(Settings& value, std::optional<HudElementId> only) {
         if (!only || *only == id) settings::hudElement(value, id) = defaultHudElement(id);
     // The Info HUD's own reset also restores its line order (L-221).
     if (!only || *only == HudElementId::Info) value.information.lineOrder = information::defaultLineOrder();
-    contentsFirst = 0;
-    spot.reset();
+    settingsFirst = 0;
+    unplace();
 }
 void run(Control const& control) {
     auto value = Runtime::instance().preferences();
@@ -352,9 +378,8 @@ void run(Control const& control) {
         return;
     }
     resetArmed = false;
-    if (control.command == Command::OpenSnap) { popover = popover == Popover::Snap ? Popover::None : Popover::Snap; return; }
-    if (control.command == Command::OpenContents) { popover = popover == Popover::Contents ? Popover::None : Popover::Contents; return; }
-    if (control.command == Command::OpenLook) { popover = popover == Popover::Look ? Popover::None : Popover::Look; return; }
+    if (control.command == Command::OpenSnap) { show(popover == Popover::Snap ? Popover::None : Popover::Snap); return; }
+    if (control.command == Command::OpenSettings) { show(popover == Popover::Settings ? Popover::None : Popover::Settings); return; }
     // The switch on the selected name tag: the element's own switch (L-334).
     if (control.command == Command::Shown) {
         if (auto* field = settings::hudShownField(value, static_cast<HudElementId>(control.arg))) {
@@ -375,27 +400,26 @@ void run(Control const& control) {
     case Command::Snap: {
         auto& element = settings::hudElement(value, id);
         element = snapTo(element, static_cast<Anchor>(control.arg));
-        spot.reset();
+        unplace();
         break;
     }
     case Command::ScaleDown: case Command::ScaleUp:
         if (auto option = lookOption(id, "scale"))
             for (int i = 0, times = screen::heldShift() ? 10 : 1; i < times; ++i) option->adjust(value, control.command == Command::ScaleUp ? 1 : -1);
         break;
-    case Command::Background:
-        if (auto option = lookOption(id, "background")) option->adjust(value, control.arg < 0 ? -1 : 1);
+    case Command::Flip:
+        if (auto option = settings::find(control.id)) option->adjust(value, 1);
         break;
-    case Command::Shadow:
-        if (auto option = lookOption(id, "shadow")) option->adjust(value, 1);
+    case Command::Step: {
+        if (!control.arg) return;
+        auto option = settings::find(control.id);
+        if (!option) return;
+        // As in the settings table: Shift steps a number ten, a choice ignores it.
+        for (int i = 0, times = option->numeric && screen::heldShift() ? 10 : 1; i < times; ++i) option->adjust(value, control.arg);
         break;
-    case Command::StandardText:
-        if (auto option = lookOption(id, "standardText")) option->adjust(value, 1);
-        break;
-    case Command::ContentSwitch:
-        if (auto option = settings::find(control.line)) option->adjust(value, 1);
-        break;
+    }
     case Command::LineUp: case Command::LineDown: {
-        auto order = information::moveLineOrder(value.information.lineOrder, control.line,
+        auto order = information::moveLineOrder(value.information.lineOrder, control.id,
                                                  control.command == Command::LineUp ? -1 : 1);
         if (order == value.information.lineOrder) return;
         value.information.lineOrder = std::move(order);
@@ -414,19 +438,27 @@ void reset() {
     editingScale = false;
     scaleField.reset();
     spot.reset();
-    popover = Popover::None;
-    contentsFirst = 0;
+    show(Popover::None);
     resetArmed = false;
     lastBoxes = {};
     controls.clear();
+    toolbarBox.reset();
     popoverBox.reset();
-    contentsShown.reset();
-    if (scroll_drag::holding(&contentsFirst)) scroll_drag::release();
+    settingsShown.reset();
+    if (scroll_drag::holding(&settingsFirst)) scroll_drag::release();
 }
 void select(std::optional<HudElementId> id) {
-    // The toolbar draw is what refreshes popoverBox, and nothing draws it
-    // once the selection goes, so a stale box would keep eating clicks.
-    if (selected != id) { spot.reset(); popover = Popover::None; popoverBox.reset(); contentsShown.reset(); contentsFirst = 0; resetArmed = false; editingScale = false; }
+    // Drawing is what refreshes these boxes: a stale one would keep eating
+    // presses until the next frame.
+    if (selected != id) {
+        spot.reset();
+        show(Popover::None);
+        toolbarBox.reset();
+        popoverBox.reset();
+        settingsShown.reset();
+        resetArmed = false;
+        editingScale = false;
+    }
     selected = id;
 }
 std::optional<HudElementId> selection() { return selected; }
@@ -558,6 +590,10 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
     for (auto id : drawOrder)
         if (!settings::hudInEditor(value, id)) preview.hidden[static_cast<size_t>(id)] = true;
     scaleField.reset();
+    bool const overUi = popoverBox && popoverBox->contains(pointerX, pointerY);
+    toolbarBox.reset();
+    popoverBox.reset();
+    settingsShown.reset();
     if (resize) {
         // From the box drawn at the scale being tried, so a box that does not grow in proportion still follows.
         if (auto const& box = lastBoxes[static_cast<size_t>(resize->id)])
@@ -583,7 +619,6 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
     // dashed frame and their name; switched-off ones (L-334) are a gray hatched
     // box with their name and no contents, faint contents only while
     // selected. Both are drawn in full while pointed at or selected.
-    bool overUi = popoverBox && popoverBox->contains(pointerX, pointerY);
     auto hovered = drag || resize || overUi ? std::nullopt : topmost(lastBoxes, pointerX, pointerY);
     // The selected element keeps the pointer even under another one, as it
     // keeps a press: what lies below shows no name over it.
@@ -790,7 +825,10 @@ void renderFrame(MinecraftUIRenderContext& context, float width, float height, f
             };
             if (focusTag) join(*focusTag);
             if (focusSwitch) join(focusSwitch->first);
-            drawToolbar(context, value, clear, pointerX, pointerY);
+            std::vector<Box> keepClear{*box};
+            if (focusTag) keepClear.push_back(*focusTag);
+            if (focusSwitch) keepClear.push_back(focusSwitch->first);
+            drawToolbar(context, value, clear, keepClear, pointerX, pointerY);
         }
     } else if (!selected && !drag) drawIdlePanel(context, pointerX, pointerY);
     context.flushText(0, std::nullopt);
@@ -803,20 +841,20 @@ Result press(float x, float y) {
         if (it->command == Command::ScaleEdit && editingScale) return Result::Stay;
         screen::finishEditing();
         if (it->command == Command::Done) return Result::Exit;
-        if (it->command == Command::Settings) return Result::Settings;
+        if (it->command == Command::MoreSettings) return Result::Settings;
         run(*it);
         return Result::Stay;
     }
     screen::finishEditing();
     resetArmed = false;
-    if (popover == Popover::Contents && contentsShown && onContentsTrack(*contentsShown, x, y)) {
-        auto const& t = *contentsShown->track;
-        scroll_drag::hold(rowScrollBar(t.x + 1, t.top, t.track, contentsShown->count, contentsShown->visible, contentsFirst, 6), y,
-                          scroll_drag::firstRow(contentsFirst), &contentsFirst);
+    if (settingsShown && onSettingsTrack(*settingsShown, x, y)) {
+        auto const& t = *settingsShown->track;
+        scroll_drag::hold(rowScrollBar(t.x + 1, t.top, t.track, settingsShown->count, settingsShown->visible, settingsFirst, 6), y,
+                          scroll_drag::firstRow(settingsFirst), &settingsFirst);
         return Result::Stay;
     }
     if (popoverBox && popoverBox->contains(x, y)) return Result::Stay;
-    popover = Popover::None;
+    show(Popover::None);
     if (selected)
         if (auto const& box = lastBoxes[static_cast<size_t>(*selected)])
             for (auto const& handle : handles) {
@@ -837,15 +875,38 @@ Result press(float x, float y) {
     }
     return Result::Stay;
 }
+void pressRight(float x, float y) {
+    if (drag || resize || scroll_drag::holding(&settingsFirst)) return;
+    // A press that does nothing leaves a scale being typed, and an armed button, as they are.
+    auto taken = [] { screen::finishEditing(); resetArmed = false; };
+    // On a stepper a right press steps down like `-`; buttons and switches take only a left one (DESIGN "Controls").
+    for (auto it = controls.rbegin(); it != controls.rend(); ++it) {
+        if (!it->box.contains(x, y)) continue;
+        bool const scale = it->command == Command::ScaleDown || it->command == Command::ScaleUp || it->command == Command::ScaleEdit;
+        if (!scale && it->command != Command::Step) return;
+        taken();
+        run({it->box, scale ? Command::ScaleDown : Command::Step, -1, it->id});
+        return;
+    }
+    for (auto const& box : {toolbarBox, popoverBox}) if (box && box->contains(x, y)) return;
+    // The shortcut to an element's settings: the popover its toolbar opens, on this screen. As with a
+    // left press, the selected element keeps it even under another one.
+    auto const under = stackAt(lastBoxes, x, y);
+    if (under.empty()) return;
+    taken();
+    bool const held = selected && std::find(under.begin(), under.end(), *selected) != under.end();
+    select(held ? *selected : under.front());
+    if (popover != Popover::Settings) show(Popover::Settings);
+}
 void release() {
-    if (scroll_drag::holding(&contentsFirst)) scroll_drag::release();
+    if (scroll_drag::holding(&settingsFirst)) scroll_drag::release();
     if (auto finished = std::exchange(resize, std::nullopt)) {
         auto value = Runtime::instance().preferences();
         auto& element = settings::hudElement(value, finished->id);
         if (element.scale == finished->scale) return;
         element.scale = finished->scale;
         save(value);
-        spot.reset();
+        unplace();
         return;
     }
     if (!drag) return;
@@ -859,7 +920,7 @@ void release() {
     moveTo(finished.id, finished.drop->box.x, finished.drop->box.y, finished.drop->box);
 }
 void wheel(int step, float x, float y) {
-    if (popover == Popover::Contents && popoverBox && popoverBox->contains(x, y)) contentsFirst = std::max(0, contentsFirst + step);
+    if (settingsShown && settingsShown->box.contains(x, y)) settingsFirst = std::max(0, settingsFirst + step);
 }
 bool editingNumber() { return editingScale && selected.has_value(); }
 void applyNumber() {
@@ -894,7 +955,7 @@ Result key(int key, bool shift) {
         if (resize) { resize.reset(); return Result::Stay; }
         if (drag) { drag.reset(); return Result::Stay; }
         if (resetArmed) { resetArmed = false; return Result::Stay; }
-        if (popover != Popover::None) { popover = Popover::None; return Result::Stay; }
+        if (popover != Popover::None) { show(Popover::None); return Result::Stay; }
         if (selected) { select(std::nullopt); return Result::Stay; }
         return Result::Exit;
     case 0x25: dx = -amount; break;

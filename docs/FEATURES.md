@@ -106,6 +106,9 @@ kept whenever Connected textures is on.
 A live HUD layout editor places and scales Lamium's HUD elements (25-400 %; Alt held while
 dragging lets an element go past the screen edge), switches them on or off from a check on their name tag (a switched-off element
 is drawn faint and hatched) and shows where the game's hotbar is. The Offhand slot starts beside the hotbar and can be moved and scaled like the rest.
+"Settings" on a selected element's toolbar, or a right click on the element,
+lists what changes how it is drawn: its looks, background and text, and what
+it shows.
 
 ### Game HUD
 

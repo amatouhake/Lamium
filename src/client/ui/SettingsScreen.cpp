@@ -1435,8 +1435,9 @@ void render(ll::event::UIRenderEvent& event) {
         if (released && !after) hud_editor::release();
         bool const all = std::exchange(pendingClose, false);
         bool exit = all, settings = false;
-        if (auto click = std::exchange(pendingClick, std::nullopt); !exit && click && !click->right) {
-            auto const result = hud_editor::press(click->x, click->y);
+        if (auto click = std::exchange(pendingClick, std::nullopt); !exit && click) {
+            auto const result = click->right ? hud_editor::Result::Stay : hud_editor::press(click->x, click->y);
+            if (click->right) hud_editor::pressRight(click->x, click->y);
             exit = result == hud_editor::Result::Exit;
             settings = result == hud_editor::Result::Settings;
         }

@@ -159,7 +159,7 @@ function editor(stage, place, name) {
   const box = place ? chestWindow(stage, CASES.mixed, place) : card(stage, true);
   Lamium.hudTag(stage, box, name, { shown: place ? null : true }); // A held key has no switch (HUD.md).
   const tag = box.y < 13 ? 13 : 0; // The tag is then below, and the toolbar keeps clear of it.
-  Lamium.hudToolbar(stage, { ...box, h: box.h + tag }, { scale: place ? Math.round(Number(state.size) * 100) : 100, look: !place, contents: !place });
+  Lamium.retired.hudToolbar(stage, { ...box, h: box.h + tag }, { scale: place ? Math.round(Number(state.size) * 100) : 100, look: !place, contents: !place });
 }
 const PLACES = [
   { kind: 'today', title: '今（試作）: 照準先カードごと動かす', draw: (s) => editor(s, null, Lamium.t('feature.targetInfo')),
